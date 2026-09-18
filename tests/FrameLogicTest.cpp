@@ -16,6 +16,7 @@
 #include <limits>
 
 #include "camera/FrameLogic.h"
+#include "game/AimAtSource.h"
 #include "core/MathFns.h"
 
 namespace {
@@ -1269,6 +1270,8 @@ void TestWorldPickGaze() {
 		const bool hook = (bits & 4) != 0;
 		const bool expected = third && gaze && hook;
 		const auto policy = WorldPickOverrideWanted(third, gaze, hook);
+		const auto motion = WorldPickOverrideWanted(third,gaze,hook,true);
+		Check(motion.replaceDirection==(gaze && hook) && !motion.replaceOrigin,"Full VR activation applies in first person too; keeps safe origin");
 		Check(policy.replaceDirection == expected,
 		      "one of all eight direction/fallback combinations");
 		Check(!policy.replaceOrigin,
@@ -2968,7 +2971,39 @@ void TestAimTiltCorrection() {
 	Check(kAimTiltMinCosine > 0.0f, "the limit exists");
 }
 
+void TestSourceAimModes() {
+ for (unsigned bits=0;bits<16;++bits) {
+  const bool wanted=bits&1,hand=bits&2,motion=bits&4,allowed=bits&8;
+  const obvr::game::AimSourcePose pose{wanted,0.75f,-0.25f,hand};
+  const auto retained=obvr::game::RetainAimSource(pose,motion,allowed);
+  const bool keep=(hand==motion) && (!motion || allowed);
+  Check(retained.wanted==(keep && wanted) && retained.handControlled==(keep && hand) &&
+        retained.headYaw==(keep?0.75f:0.0f) && retained.pitch==(keep?-0.25f:0.0f),
+        "cached aim is retained only in its own mode with valid hand eligibility");
+ }
+ using namespace obvr::camera;
+ for (unsigned bits=0;bits<512;++bits) {
+  SourceAimInput input{bool(bits&1),bool(bits&2),bool(bits&4),bool(bits&8),
+   bool(bits&16),bool(bits&32),bool(bits&64),bool(bits&128),bool(bits&256)};
+  const auto result=PlanSourceAim(input);
+  const bool common=(bits&56)==56 && !(bits&64);
+  const bool hand=common && (bits&1) && (bits&2) && (bits&128);
+  const bool gaze=common && !(bits&1) && (bits&4) && (bits&384);
+  Check(result==(hand?SourceAimKind::Hand:gaze?SourceAimKind::Gaze:SourceAimKind::None),
+        "all mode, tracking, menu, world, view and setting combinations select one source");
+ }
+ SourceAimInput input{true,true,false,true,true,true,false,true,false};
+ Check(PlanSourceAim(input)==SourceAimKind::Hand,"Full VR hand aim works with classic gaze off");
+ input.handValid=false; input.gazeEnabled=true;
+ Check(PlanSourceAim(input)==SourceAimKind::None,"lost hand cannot silently switch Full VR to gaze");
+ input.motionMode=false;
+ Check(PlanSourceAim(input)==SourceAimKind::Gaze,"switching back restores configured classic gaze");
+ input.gazeEnabled=false;
+ Check(PlanSourceAim(input)==SourceAimKind::None,"classic gaze off remains respected");
+}
+
 void TestAimAtSource() {
+ TestSourceAimModes();
 	std::printf("The aim set at the source, and what the turn still owns\n");
 
 	using obvr::camera::AimAtSourceWanted;

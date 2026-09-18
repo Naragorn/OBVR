@@ -1,4 +1,5 @@
 #include "game/WorldPickHook.h"
+#include "vr/HandSession.h"
 
 #include "camera/FrameLogic.h"
 #include "core/AddressSpace.h"
@@ -14,6 +15,7 @@ namespace {
 
 NiPoint3 g_direction{};
 bool g_gazeValid = false;
+bool g_handDirection=false;
 bool g_installed = false;
 bool g_reportedUse = false;
 bool g_reportedHudReticleUpdate = false;
@@ -74,7 +76,8 @@ extern "C" void __cdecl OBVR_UpdateHudReticleForThirdPerson() {
 	}
 }
 
-void SetWorldPickDirection(const NiPoint3& direction, bool valid) {
+void SetWorldPickDirection(const NiPoint3& direction, bool valid, bool handControlled) {
+ g_handDirection=handControlled;
 	g_direction = direction;
 	g_gazeValid = valid && SaneDirection(direction);
 }
@@ -85,8 +88,9 @@ extern "C" void __cdecl OBVR_ReplaceWorldPickRay(UInt8* stack) {
 	if (stack == nullptr) {
 		return;
 	}
+	const bool motion=vr::MotionPerspective(GetConfig().handTracking,IsThirdPerson());
 	const camera::WorldPickOverride policy =
-		camera::WorldPickOverrideWanted(IsThirdPerson(), g_gazeValid, g_installed);
+		camera::WorldPickOverrideWanted(IsThirdPerson(), g_gazeValid && g_handDirection==motion, g_installed,motion);
 	if (!policy.replaceDirection) {
 		return;
 	}
@@ -103,7 +107,7 @@ extern "C" void __cdecl OBVR_ReplaceWorldPickRay(UInt8* stack) {
 
 	if (!g_reportedUse) {
 		g_reportedUse = true;
-		OBVR_LOG("Crosshair target: third-person Activate and HUDInfo use the HMD direction "
+		OBVR_LOG("Crosshair target: Activate and HUDInfo use the selected HMD/controller direction "
 		         "from Oblivion's player-safe pick origin");
 	}
 }

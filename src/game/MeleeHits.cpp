@@ -182,6 +182,7 @@ SwingLedger g_ledger;
 bool g_armedReported = false;
 bool g_refusedReported = false;
 UInt32 g_strikeLinesLeft = 20;
+UInt32 g_sweepFailureLinesLeft = 10;
 
 }  // namespace
 
@@ -204,7 +205,20 @@ bool MeleeInHand(SInt32* weaponType) {
 	return WeaponIsSwung(type) && ReadPlayerWeaponState() == WeaponState::Drawn;
 }
 
-UInt32 StrikeByMotion(const MotionStrike& strike) {
+bool CaptureMotionStrike(const BonePose& placedHand, MotionStrike& strike) {
+ auto* player = PlayerOrNull();
+ UInt8* weapon = nullptr;
+ float reach = 0;
+ auto* root = FirstPersonArmsNode();
+ if (!player || !root || !EquippedWeapon(player, &weapon) ||
+     !WeaponIsSwung(WeaponTypeOf(weapon)) || ReadPlayerWeaponState() != WeaponState::Drawn ||
+     !ReachUnits(player, weapon, &reach) || !BladeFromPlacedHand(placedHand, reach, strike.blade)) return false;
+ strike.source = {player, weapon, root, *reinterpret_cast<void**>(player + addr::kRefParentCellOffset)};
+ if (!SameMotionSource(strike.source, strike.source)) return false;
+ return true;
+}
+
+UInt32 StrikeByMotion(const MotionStrike& strike, const MotionStrike* previous, float elapsedSeconds) {
 	UInt8* const player = PlayerOrNull();
 	if (player == nullptr) {
 		if (!g_refusedReported) {
@@ -219,20 +233,14 @@ UInt32 StrikeByMotion(const MotionStrike& strike) {
 	    ReadPlayerWeaponState() != WeaponState::Drawn) {
 		return 0;
 	}
-	float reach = 0.0f;
-	if (!ReachUnits(player, weapon, &reach)) {
-		return 0;
-	}
-
-	// The camera's frame, the space the hand's offset is measured from -
-	// the same the bones are pinned in.
-	NiAVObject* const root = FirstPersonArmsNode();
-	if (root == nullptr || !LooksLikeObject(root->parent)) {
-		return 0;
-	}
-	const NiAVObject* const camera = root->parent;
-	const Blade blade = BladeInWorld(camera->worldTransform.rot, camera->worldTransform.pos,
-	                                 strike.handRotation, strike.handOffsetUnits, reach);
+	// A swap/load between render and Present must not apply old weapon geometry.
+	const MotionPoseSource current{player, weapon, FirstPersonArmsNode(),
+		*reinterpret_cast<void**>(player + addr::kRefParentCellOffset)};
+	if (!SameMotionSource(strike.source, current)) return 0;
+	const bool sweepAllowed = previous && CanSweepMotion(previous->source, previous->swingSerial,
+		strike.source, strike.swingSerial, elapsedSeconds);
+	const Blade& blade = strike.blade;
+	const float reach = math::Sqrt((blade.tip - blade.base).LengthSquared());
 
 	if (!g_armedReported) {
 		g_armedReported = true;
@@ -263,9 +271,15 @@ UInt32 StrikeByMotion(const MotionStrike& strike) {
 		if (!ActorBound(actor, &bound)) {
 			continue;
 		}
-		if (!BladeStrikes(blade, bound.center, bound.radius, strike.boundFactor, strike.padUnits)) {
-			continue;
+		const auto contact = MotionBladeContact(blade, previous ? &previous->blade : nullptr,
+			sweepAllowed, bound.center, bound.radius, strike.boundFactor, strike.padUnits);
+		if ((contact.outcome == SweepOutcome::Unresolved || contact.outcome == SweepOutcome::Invalid) &&
+		    g_sweepFailureLinesLeft > 0) {
+			--g_sweepFailureLinesLeft;
+			OBVR_LOG("Hands: swept query refused (%s, %u iterations); no swept damage",
+				contact.outcome == SweepOutcome::Invalid ? "invalid" : "unresolved", contact.iterations);
 		}
+		if (contact.outcome != SweepOutcome::Hit) continue;
 		if (!LedgerAdmits(g_ledger, strike.swingSerial, actor)) {
 			continue;
 		}

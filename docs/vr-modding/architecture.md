@@ -237,7 +237,7 @@ cinema screen does not flash up; see `camera::DeliverFrame` in `src/camera/Frame
 | `src/vr/` | `HeadTracker` (sources, recenter, offsets), `HeadOffset` arithmetic, `Quaternion` and the change of basis, `OpenVRBackend` (poses, compositor, overlay, controllers), `HandMode`/`HandInput` (the standing experience's pure decisions) | all but the backend |
 | `src/render/` | The D3D9 side: device discovery (`GameDevice`), DXVK interop (`DxvkInterop.h`, `InteropBracket`), eye textures and placement (`EyeMirror`, `EyeGeometry`, `GameProjection`), the compositor loop (`HeadsetRenderer`, `SubmitPolicy`), the hooks (`SceneRenderHook`, `CullingHook`, `InterfaceRenderHook`, `PresentHook`, `ResolutionHook`, `CursorPickHook`, `CreateDeviceGuard`), the overlays (`HudLayer`, `CrosshairLayer`, `LaserLayer`), the bone lock (`BoneRebase.h`, `PaletteBuckets.h`, `LockLedger.h`, `PointerSet.h`), the probes (`SceneGraphProbe`, `LayoutProbe`, `CursorProbe`, `TestPattern`, `EyeTextures` D3D11 test path) | the pure parts |
 | `src/game/` | Engine addresses and structures, and every engine-facing action: player rotation and aim (`PlayerAim`, `AimAtSource`), crosshair target, world pick, menus (`MenuMode`, `MenuType`, `MenuPause`, `MenuBackground`), dialogue zoom, first-person arms and hiding, hand bones, melee hits, INI settings walk, camera frustum (`GameCamera`) | the decision headers (`MenuPausePolicy.h`, `BonePin.h`, `MeleeHit.h`, `NodeNameList.h`) |
-| `src/ui/` | OBVR's own menus: font, canvas, model, painter, settings table, settings menu, onboarding, and the overlay layer that shows them | all but the layer |
+| `src/ui/` | Native menu decisions and shared settings table; legacy font/canvas/painter/overlay fallback (MenuQue host in src/game/NativeMenuPrototype.cpp) | all but the layer |
 | `src/core/` | Code writer (mini assembler), entry detour, around-call stub, memory verify/write, address-space rule, stack scan, branch decode, config (INI + hot reload), log, watchdog, rotation and smoothing maths | most |
 | `src/platform/` | Win32 minimal layer, game window sizing, import hook, plugin path, freestanding stubs | partly |
 
@@ -384,3 +384,20 @@ Where a change needs extra care, and why. `CONFIRMED` unless marked.
   `0x0040C830` (all versions) and, in 8.x-derived builds, `0x0066BE6E` and `0x0066C6F0`.
   Whoever loads first keeps the site; OBVR refuses and names the DLL. There is no
   coexistence.
+
+
+## Full VR gameplay review, 2026-09-10
+
+Source-backed changes and runtime limits are recorded in
+[mode-input-review.md](../mode-input-review.md). Full VR now has explicit mode/source-aim
+selection, validated rendered hand-pose publication, source identity checks, cleared
+cached grab/aim state, and bounded linear swept reach-proxy collision. Rendering publishes
+read-only geometry; Present consumes it once and owns damage dispatch. This is a targeted
+gameplay data-flow change. Actual mesh collision and headset behavior remain unverified.
+
+## Perspective routing, 2026-09-11
+
+Full VR no longer forces first person. Left B switches gameplay perspectives; in
+menus it still closes/backtracks. Third person uses classic gamepad/gaze behavior,
+including head reticle and floating menus; first person retains motion behavior.
+The selected Hands.Enabled flag is distinct from effective MotionPerspective.

@@ -47,12 +47,12 @@ Everything here has been confirmed in a headset.
 [*][b]HUD, menus and dialogue in the headset.[/b] In-game menus keep the world behind them in stereo with Oblivion's own sepia pause look; the main menu, loading screens and videos take a cinema screen. The dialogue zoom is disabled.
 [*][b]OBVR's own settings menu in the headset[/b] (Insert), and a hot-reloaded OBVR.ini for every setting.
 [*][b]Recenter[/b] on a key (Del by default), [b]smooth turning[/b] as a comfort option, a [b]depth boost[/b] setting (EyeSeparationScale) for those who like more parallax.
-[*]A first-start walkthrough in the headset.
+[*]Native MenuQue mode chooser at the main menu; Keyboard/Gamepad + VR works, Full VR remains in development.
 [*]Works with and without the 4GB patch, and under Mod Organizer 2 without Root Builder.
 [/list]
 
 [size=4][b]Under construction, switched off[/b][/size]
-The standing experience: motion controllers in both hands, swings that strike what they pass through, spells from the left hand, menus on the wrists. All of it is built, [b]none of it has been seen working in a headset, and it is not working as intended[/b]. It is off by default; [i][Hands] Enabled=1[/i] switches it on at your own risk.
+The standing experience: motion controllers in both hands, swings that strike what they pass through, spells from the left hand, menus on the wrists. All of it is built, [b]motion hands and menu interaction have user-confirmed headset results; Full VR remains experimental[/b]. It is off by default; [i][Hands] Enabled=1[/i] switches it on at your own risk.
 
 Not built at all: snap turning, teleport, room-scale locomotion, physical interaction with objects by hand, Linux under Proton.
 
@@ -60,6 +60,7 @@ Not built at all: snap turning, teleport, room-scale locomotion, physical intera
 [list]
 [*]Oblivion [b]1.2.0.416[/b], 32-bit. Every edition with this executable version: the original release with the final patch and the Game of the Year edition alike. Steam (tested), GOG (untested), retail disc with the final patch (untested). OBVR checks the version and stays inactive on any other.
 [*][url=https://www.nexusmods.com/oblivion/mods/37952]xOBSE[/url] 22.13 or newer.
+[*][url=https://www.nexusmods.com/oblivion/mods/32200]MenuQue v16b[/url] for native onboarding and Insert settings. Install separately. Missing/unsupported MenuQue restores the legacy menus; VR remains available.
 [*][b]SteamVR[/b], and a headset it drives. OBVR talks OpenVR; there is no OpenXR path, because a 32-bit game needs a 32-bit runtime and SteamVR's OpenVR ships one. Meta headsets (Rift, Quest via Link, Air Link or Virtual Desktop) work like with any SteamVR title: SteamVR installed from Steam, "Unknown Sources" on in the Meta PC app, SteamVR started before the game. Quest owners can also use Steam Link, which needs no Meta PC app.
 [*][b]DXVK[/b] as the game's d3d9.dll. Not optional: it is what turns Oblivion's frame into a Vulkan image the SteamVR compositor accepts. Without it OBVR says so in the log and shows a test pattern.
 [*]Windows 10 or 11.
@@ -70,13 +71,14 @@ Tested on one headset (a Dream Air) with Valve Index controllers through SteamVR
 [list=1]
 [*]Install [url=https://www.nexusmods.com/oblivion/mods/37952]xOBSE[/url] as its page describes.
 [*]Install [url=https://github.com/doitsujin/dxvk/releases/latest]DXVK[/url]: from the archive's [i]x32[/i] folder, put [i]d3d9.dll[/i] next to Oblivion.exe. Only that one file.
-[*]Extract the OBVR archive into Oblivion's [i]Data[/i] folder. It contains OBSE/Plugins/OBVR.dll, OBSE/Plugins/OBVR.ini and the license text, nothing else. Under Mod Organizer 2 install it from the archive as an ordinary mod.
+[*]Install [url=https://www.nexusmods.com/oblivion/mods/32200]MenuQue v16b[/url], including its Data/OBSE/Plugins/MenuQue subfolder. Under MO2 enable it as a separate mod.
+[*]Extract the OBVR archive into Oblivion's [i]Data[/i] folder. It contains OBSE/Plugins/OBVR.dll, OBSE/Plugins/OBVR.ini, the license text, and the native XML assets under Menus/. Keep both folder trees. Under Mod Organizer 2 install it from the archive as an ordinary mod.
 [*]Copy the [b]32-bit[/b] [i]openvr_api.dll[/i] from SteamVR, at [i]Steam\steamapps\common\SteamVR\bin\win32\openvr_api.dll[/i], into [i]Data\OBSE\Plugins\[/i] next to OBVR.dll. The 64-bit one from bin\win64 will not load. Under MO2 put it into the same folder of the OBVR mod.
 [*]Start SteamVR, then start the game through the OBSE loader (Steam users: the Steam loader DLL does this for the normal Play button).
 [/list]
-The first start opens the walkthrough in the headset: choose the seated experience, set the comfort basics, done. [i]OBVR.log[/i] is written next to Oblivion.exe and opens with the OBVR, xOBSE and Oblivion versions found; further down it says whether DXVK answered ("DXVK") and whether SteamVR was reached ("OpenVR").
+The first start opens the native mode chooser: choose Keyboard/Gamepad + VR for seated first/third-person play. Full VR remains in development: first person uses motion controls and is selected once when gameplay starts. Later mod camera changes are respected. Left B opens/closes inventory. Insert opens all 58 previous settings on nine pages; click labels for help, -/+ for values, and Previous/Next to browse. [i]OBVR.log[/i] is written next to Oblivion.exe and opens with the OBVR, xOBSE and Oblivion versions found; further down it says whether DXVK answered ("DXVK") and whether SteamVR was reached ("OpenVR").
 
-[b]Uninstalling:[/b] delete OBVR.dll, OBVR.ini, OBVR-crosshair.cache and openvr_api.dll from Data\OBSE\Plugins. OBVR writes nothing else and touches no save.
+[b]Uninstalling:[/b] delete OBVR.dll, OBVR.ini, OBVR-crosshair.cache and openvr_api.dll from Data\OBSE\Plugins. Also remove Menus/Generic/OBVR_Onboarding.xml, Menus/Generic/OBVR_Settings.xml and Menus/Prefabs/OBVR/button_highlight.xml from Data. Keep MenuQue if other mods use it. OBVR touches no save.
 
 [size=4][b]Compatibility[/b][/size]
 [list]
@@ -146,6 +148,7 @@ structure, no extra parent folder.
 | Requirement | URL | Note |
 | --- | --- | --- |
 | Oblivion Script Extender (OBSE xOBSE) | https://www.nexusmods.com/oblivion/mods/37952 | 22.13 or newer; pick it from the Nexus list so it links |
+| MenuQue | https://www.nexusmods.com/oblivion/mods/32200 | v16b for native menus; installed separately, legacy fallback retained |
 | DXVK | https://github.com/doitsujin/dxvk/releases/latest | 32-bit d3d9.dll next to Oblivion.exe, from the x32 folder |
 | SteamVR | https://store.steampowered.com/app/250820/SteamVR/ | and its 32-bit openvr_api.dll next to OBVR.dll |
 
@@ -211,9 +214,17 @@ and is not part of the mod; disclose or tag it according to Nexus's current medi
 - [ ] Draft created, game Oblivion, category Utilities.
 - [ ] Short description and BBCode description pasted; preview checked, lists render.
 - [ ] Files: OBVR-0.1.3.zip uploaded as Main File, version 0.1.3, main Vortex file.
-- [ ] Requirements: xOBSE linked from the Nexus list, DXVK and SteamVR as external.
+- [ ] Requirements: xOBSE and MenuQue v16b linked from the Nexus list, DXVK and SteamVR as external.
 - [ ] Permissions: own text (GPL-3.0), credits, donations with Patreon.
 - [ ] Documentation: readme and changelog.
 - [ ] Media: at least five 16:9 shots and a header.
 - [ ] Mirror: GitHub Releases.
 - [ ] Preview, then publish. Then add the Nexus link to README.md under Installing.
+
+[size=4][b]Full VR placement and Index calibration[/b][/size]
+HUD and inventory have independent wrist/classic switches in the OBVR settings.
+Dialogue and pause/Esc use the classic world panel. IndexPointerPitch=-30 under
+[Hands] lowers the shared Index pointer/aim; 0 restores its runtime orientation.
+StableLeafBillboards=1 under [Render] makes main-view leaf cards face character
+position. This new leaf change still needs outdoor visual validation. HDR shimmer
+is under investigation; HDR-off almost removing it is a user observation.

@@ -5,13 +5,16 @@
 #include "game/FirstPersonArms.h"
 #include "game/GameAddresses.h"
 #include "game/GameTypes.h"
+#include "game/GameCamera.h"
 #include "game/NodeNameList.h"
+#include "game/BoundedTree.h"
+#include "game/SkinProbe.h"
+#include "platform/Win32Min.h"
 
 namespace obvr::game {
 namespace {
 
 constexpr UInt16 kAppCulledBit = 0x0001;
-constexpr UInt32 kMaxDepth = 6;
 constexpr UInt32 kMaxHidden = 32;
 
 bool LooksLikeObject(const void* pointer) {
@@ -123,7 +126,7 @@ UInt8* const* ChildrenOf(const UInt8* node, UInt32& count) {
 UInt8* g_hidden[kMaxHidden];
 UInt32 g_hiddenCount = 0;
 UInt32 g_hiddenReportsLeft = 12;
-const UInt8* g_probedRoot = nullptr;
+TreeProbeGate g_probeGate;
 UInt32 g_probeLinesLeft = 0;
 
 bool IsHidden(const UInt8* node) {
@@ -144,29 +147,25 @@ void ForgetHidden(UInt32 index) {
 
 // Whether `node` is still somewhere under `root`, so a node the engine has
 // since freed is never written to.
-bool StillUnder(const UInt8* root, const UInt8* node, UInt32 depth) {
-	if (root == node) {
-		return true;
-	}
-	if (depth >= kMaxDepth || !ClassIsNode(ClassNameOf(root))) {
-		return false;
-	}
-	UInt32 count = 0;
-	UInt8* const* const children = ChildrenOf(root, count);
-	for (UInt32 at = 0; at < count; ++at) {
-		if (LooksLikeObject(children[at]) && StillUnder(children[at], node, depth + 1)) {
-			return true;
-		}
-	}
-	return false;
+TreeChildren<UInt8*> ChildView(UInt8* node) {
+ if(!ClassIsNode(ClassNameOf(node))) return {};
+ UInt32 count=0;
+ auto values=ChildrenOf(node,count);
+ return {values,count};
+}
+template<class Visitor> bool WalkFirstPersonTree(UInt8* root,const Visitor& visit) {
+ TreeWalkBudget budget;
+ return WalkBoundedTree(root,budget,[](UInt8* node){return LooksLikeObject(node);},ChildView,visit);
+}
+bool StillUnder(const UInt8* root, const UInt8* node, UInt32) {
+ return WalkFirstPersonTree(const_cast<UInt8*>(root),[&](UInt8* current,UInt32){return current==node;});
 }
 
-void HideMatching(UInt8* node, const char* list, UInt32 depth) {
-	if (!LooksLikeObject(node)) {
-		return;
-	}
+void HideMatching(UInt8* root, const char* list, bool scabbard, bool menuWeapon) {
+ WalkFirstPersonTree(root,[&](UInt8* node,UInt32) {
 	const char* const name = NameOf(node);
-	if (NameInList(name, list) && !IsHidden(node)) {
+	if (HideFirstPersonPart(name, list, scabbard, menuWeapon)) {
+  if(IsHidden(node)) { FlagsOf(node) |= kAppCulledBit; return false; }
 		UInt16& flags = FlagsOf(node);
 		if ((flags & kAppCulledBit) == 0 && g_hiddenCount < kMaxHidden) {
 			flags = static_cast<UInt16>(flags | kAppCulledBit);
@@ -178,44 +177,59 @@ void HideMatching(UInt8* node, const char* list, UInt32 depth) {
 			}
 		}
 	}
-	if (depth >= kMaxDepth || !ClassIsNode(ClassNameOf(node))) {
-		return;
-	}
-	UInt32 count = 0;
-	UInt8* const* const children = ChildrenOf(node, count);
-	for (UInt32 at = 0; at < count; ++at) {
-		HideMatching(children[at], list, depth + 1);
-	}
+  return false;
+ });
 }
 
-UInt8* FindNamed(UInt8* node, const char* name, UInt32 depth) {
-	if (!LooksLikeObject(node)) {
-		return nullptr;
-	}
-	if (NameInList(NameOf(node), name)) {
-		return node;
-	}
-	if (depth >= kMaxDepth || !ClassIsNode(ClassNameOf(node))) {
-		return nullptr;
-	}
-	UInt32 count = 0;
-	UInt8* const* const children = ChildrenOf(node, count);
-	for (UInt32 at = 0; at < count; ++at) {
-		UInt8* const found = FindNamed(children[at], name, depth + 1);
-		if (found != nullptr) {
-			return found;
-		}
-	}
-	return nullptr;
+UInt8* FindNamed(UInt8* root, const char* name, UInt32) {
+ UInt8* found=nullptr;
+ WalkFirstPersonTree(root,[&](UInt8* node,UInt32) {
+  if(!NameInList(NameOf(node),name)) return false;
+  found=node; return true;
+ });
+ return found;
 }
 
-void ProbeNode(const UInt8* node, UInt32 depth) {
-	if (g_probeLinesLeft == 0 || !LooksLikeObject(node)) {
-		return;
-	}
+// Called synchronously with the existing tree probe; no pointers retained and
+// no engine writes. Refuse reads outside one committed readable memory region.
+template<class T> bool ReadProbeValue(unsigned long long address,T& value) {
+ if(address>0xFFFFFFFFu) return false;
+ const auto* p=reinterpret_cast<const UInt8*>(static_cast<UInt32>(address));
+ MemoryBasicInfo region{};
+ if(!QueryMemory(p,region) || region.state!=MEM_COMMIT || (region.protect&PAGE_GUARD) ||
+    !(region.protect&0xEE) || !ProbeRangeFits(static_cast<UInt32>(address),sizeof(T),
+                   reinterpret_cast<UInt32>(region.baseAddress),region.regionSize)) return false;
+ auto* out=reinterpret_cast<UInt8*>(&value);
+ for(UInt32 i=0;i<sizeof(T);++i) out[i]=p[i];
+ return true;
+}
+void ProbeSkinWeights(UInt8* node) {
+ const auto summary=ProbeSkin(reinterpret_cast<UInt32>(node),
+  [](unsigned long long at,auto& value){return ReadProbeValue(at,value);});
+ OBVR_LOG("First person skin: geometry=\"%s\" status=%u vertices=%u bones=%u",
+          NameOf(node),static_cast<UInt32>(summary.status),summary.vertices,summary.count);
+ if(summary.count>128) return;
+ for(UInt32 i=0;i<summary.count && summary.bones[i].node;++i) {
+  const auto& bone=summary.bones[i];UInt32 name=0;char label[64]{};
+  if(ReadProbeValue(static_cast<unsigned long long>(bone.node)+8,name) && name) {
+   for(UInt32 c=0;c<63;++c) {
+    char value=0;
+    if(!ReadProbeValue(static_cast<unsigned long long>(name)+c,value) || value<0x20 || value>0x7E) break;
+    label[c]=value;
+   }
+  }
+  OBVR_LOG("First person skin bone: geometry=\"%s\" index=%u node=%08X name=\"%s\" weights=%u total=%.4f",
+           NameOf(node),i,bone.node,label,bone.count,bone.total);
+ }
+}
+void ProbeNode(const UInt8* root, UInt32) {
+ WalkFirstPersonTree(const_cast<UInt8*>(root),[&](UInt8* node,UInt32 depth) {
+  if(g_probeLinesLeft==0) return true;
 	--g_probeLinesLeft;
 	const char* const className = ClassNameOf(node);
 	const bool isNode = ClassIsNode(className);
+	if(NameInList(className,"NiTriShape@@,NiTriStrips@@") && NameInList(NameOf(node),"Hand,Arms"))
+		ProbeSkinWeights(node);
 	UInt32 count = 0;
 	if (isNode) {
 		ChildrenOf(node, count);
@@ -226,15 +240,21 @@ void ProbeNode(const UInt8* node, UInt32 depth) {
 	         kIndent[depth < 6 ? depth : 6], className, NameOf(node),
 	         *reinterpret_cast<const UInt16*>(node + addr::kNiFlagsOffset), count,
 	         reinterpret_cast<UInt32>(node));
-	if (depth >= kMaxDepth || !isNode) {
-		return;
-	}
-	UInt8* const* const children = ChildrenOf(node, count);
-	for (UInt32 at = 0; at < count; ++at) {
-		if (LooksLikeObject(children[at])) {
-			ProbeNode(children[at], depth + 1);
-		}
-	}
+  const auto* object=reinterpret_cast<const NiAVObject*>(node);
+  const auto& w=object->worldTransform;
+  const auto& l=object->localTransform;
+  OBVR_LOG("First person transform: node=%08X parent=%08X depth=%u local=(%.3f,%.3f,%.3f; %.3f) "
+           "world=(%.3f,%.3f,%.3f; %.3f) X=(%.4f,%.4f,%.4f) Y=(%.4f,%.4f,%.4f) Z=(%.4f,%.4f,%.4f) "
+           "bound=(%.3f,%.3f,%.3f; %.3f)",
+           reinterpret_cast<UInt32>(node),reinterpret_cast<UInt32>(object->parent),depth,
+           l.pos.x,l.pos.y,l.pos.z,l.scale,w.pos.x,w.pos.y,w.pos.z,w.scale,
+           w.rot.data[0][0],w.rot.data[1][0],w.rot.data[2][0],
+           w.rot.data[0][1],w.rot.data[1][1],w.rot.data[2][1],
+           w.rot.data[0][2],w.rot.data[1][2],w.rot.data[2][2],
+           object->worldBound.center.x,object->worldBound.center.y,object->worldBound.center.z,
+           object->worldBound.radius);
+  return false;
+ });
 }
 
 }  // namespace
@@ -253,8 +273,8 @@ void ReleaseHiddenFirstPersonNodes() {
 	g_hiddenCount = 0;
 }
 
-void HideFirstPersonNodes(bool enabled, const char* list) {
-	if (!enabled || ListIsEmpty(list)) {
+void HideFirstPersonNodes(bool enabled, const char* list, bool hideScabbard, bool menuWeapon) {
+	if (!enabled || (ListIsEmpty(list) && !hideScabbard && !menuWeapon)) {
 		if (g_hiddenCount > 0) {
 			ReleaseHiddenFirstPersonNodes();
 		}
@@ -276,7 +296,7 @@ void HideFirstPersonNodes(bool enabled, const char* list) {
 			ForgetHidden(at);
 			continue;
 		}
-		if (!NameInList(NameOf(node), list)) {
+		if (!HideFirstPersonPart(NameOf(node), list, hideScabbard, menuWeapon)) {
 			FlagsOf(node) = static_cast<UInt16>(FlagsOf(node) & ~kAppCulledBit);
 			ForgetHidden(at);
 			continue;
@@ -284,7 +304,7 @@ void HideFirstPersonNodes(bool enabled, const char* list) {
 		++at;
 	}
 
-	HideMatching(rootBytes, list, 0);
+	HideMatching(rootBytes, list, hideScabbard, menuWeapon);
 }
 
 NiAVObject* FindFirstPersonNode(const char* name) {
@@ -298,16 +318,31 @@ NiAVObject* FindFirstPersonNode(const char* name) {
 	return reinterpret_cast<NiAVObject*>(FindNamed(reinterpret_cast<UInt8*>(root), name, 0));
 }
 
-void ProbeFirstPersonTree() {
-	NiAVObject* const root = FirstPersonArmsNode();
-	if (root == nullptr || reinterpret_cast<const UInt8*>(root) == g_probedRoot) {
+void RefreshFirstPersonGeometry() {
+ auto* root=FirstPersonArmsNode();
+ if(!root) return;
+ WalkFirstPersonTree(reinterpret_cast<UInt8*>(root),[](UInt8* node,UInt32) {
+  if(NameInList(ClassNameOf(node),"NiTriShape@@,NiTriStrips@@")) {
+   // Meshes are siblings of the bones: updating Forearm cannot update their
+   // bounds. Engine 707370 invokes virtual 18 with updateControllers=false;
+   // NiTriShape v18 (707580) calls v1E (722AA0), which derives a skin bound
+   // through 72BB30 from current bone world transforms, then updates ancestors.
+   // No guessed radius, disabled culling, or extra animation tick.
+   UpdateNodeTransforms(reinterpret_cast<NiAVObject*>(node));
+  }
+  return false;
+ });
+}
+
+void ProbeFirstPersonTree(bool enabled) {
+	NiAVObject* const root = enabled ? FirstPersonArmsNode() : nullptr;
+	if (!g_probeGate.Due(enabled,root)) {
 		return;
 	}
-	g_probedRoot = reinterpret_cast<const UInt8*>(root);
 	g_probeLinesLeft = 200;
 	OBVR_LOG("First person tree: root %08X - class, name, flags (bit 0 hidden), children",
 	         reinterpret_cast<UInt32>(root));
-	ProbeNode(g_probedRoot, 0);
+	ProbeNode(reinterpret_cast<const UInt8*>(root), 0);
 }
 
 }  // namespace obvr::game

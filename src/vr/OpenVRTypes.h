@@ -184,7 +184,9 @@ struct IVRSystemFnTable {
 
 	// Indices 22 to 36: the property getters, the event and hidden-area
 	// queries. Fifteen entries.
-	void* unusedBeforeControllerState[15];
+	void* unusedProperties[6]; // slots 22..27 (through GetArrayTrackedDeviceProperty)
+ UInt32(__stdcall* GetStringTrackedDeviceProperty)(UInt32 device,int property,char* buffer,UInt32 size,int* error); // slot 28
+ void* unusedAfterStringProperty[8]; // slots 29..36
 
 	// Index 37 and 38: the legacy controller state - buttons and axes - and
 	// the same together with the device's pose in one call, which is what a
@@ -517,7 +519,7 @@ struct IVROverlayFnTable {
 
 	int(__stdcall* SetOverlayWidthInMeters)(VROverlayHandle handle, float metres);  // 22
 
-	void* getOverlayWidthInMeters;  // 23
+	int(__stdcall* GetOverlayWidthInMeters)(VROverlayHandle handle, float* metres);  // 23
 
 	int(__stdcall* SetOverlayCurvature)(VROverlayHandle handle, float curvature);  // 24
 
@@ -531,7 +533,7 @@ struct IVROverlayFnTable {
 	                                        const VRTextureBounds* bounds);  // 30
 
 	void* getOverlayTextureBounds;  // 31
-	void* getOverlayTransformType;  // 32
+	int(__stdcall* GetOverlayTransformType)(VROverlayHandle handle, int* type);  // 32
 
 	int(__stdcall* SetOverlayTransformAbsolute)(
 		VROverlayHandle handle, int trackingOrigin,

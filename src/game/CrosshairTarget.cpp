@@ -112,6 +112,22 @@ CrosshairTarget ReadCrosshairTarget() {
 	return target;
 }
 
+int HudReticleSourceVisibility() {
+ const auto* data=*reinterpret_cast<const UInt32* const*>(addr::kTileMenuArrayData);
+ if(!data) return -2;
+ if(!LooksLikeObject(data)) return -1;
+ const auto count=*reinterpret_cast<const UInt16*>(addr::kTileMenuArrayCount);
+ const UInt32 index=kMenuIdHudReticle-kMenuIdFirst;
+ if(index>=count) return -2;
+ const auto* tile=reinterpret_cast<const UInt8*>(data[index]);
+ if(!tile) return -2;
+ if(!LooksLikeObject(tile)) return -1;
+ const auto* node=*reinterpret_cast<const UInt8* const*>(tile+addr::kTileRenderNodeOffset);
+ if(!node) return -2;
+ if(!LooksLikeObject(node)) return -1;
+ return (*reinterpret_cast<const UInt16*>(node+addr::kNiFlagsOffset)&1)?0:1;
+}
+
 bool SetHudReticleEnabled(bool enabled) {
 	auto* const data = *reinterpret_cast<UInt32**>(addr::kTileMenuArrayData);
 	if (!LooksLikeObject(data)) {

@@ -2,6 +2,9 @@
 
 #include "core/Types.h"
 #include "game/NiMath.h"
+#include "game/MeleeHit.h"
+#include "game/BonePin.h"
+#include "game/BladeSweep.h"
 
 namespace obvr::game {
 
@@ -10,8 +13,8 @@ namespace obvr::game {
 // The engine decides a melee hit at a moment in the attack animation, in a
 // cone in front of the actor. In the hand-tracked mode neither is right: the
 // animation is hidden and the blade is wherever the hand is. So the mode
-// draws the blade itself - the hand along the controller's pointing axis for
-// the weapon's reach - tests it against the actors the engine is animating,
+// captures a reach-based segment from the successfully placed hand bone,
+// tests it against the actors the engine is animating,
 // and hands each one it touches to the engine's own hit function with that
 // actor as the target. Everything after that is the engine's: the damage
 // from weapon and skill, the power attack's factor, the block, the sneak
@@ -26,18 +29,23 @@ bool MeleeInHand(SInt32* weaponType);
 struct MotionStrike {
 	UInt32 swingSerial = 0;  // the swing this frame belongs to
 	bool heavy = false;      // a power attack
-	// The right hand relative to the head, as HandMode answers it.
-	NiMatrix33 handRotation = NiMatrix33::Identity();
-	NiPoint3 handOffsetUnits{0.0f, 0.0f, 0.0f};
+	// Captured after successful bone placement, never reconstructed from raw input.
+	Blade blade;
+	MotionPoseSource source;
 	// How close to a body's bound centre the blade has to pass: this fraction
 	// of the bound's radius, plus this many units.
 	float boundFactor = 0.7f;
 	float padUnits = 8.0f;
 };
 
+// Read-only capture: same calibrated hand pose that the render pass produced.
+// The blade is still an explicit reach-based approximation along the bone X axis.
+bool CaptureMotionStrike(const BonePose& placedHand, MotionStrike& strike);
+
 // Strikes every actor the blade meets this frame that this swing has not
 // struck yet. Answers how many were struck.
-UInt32 StrikeByMotion(const MotionStrike& strike);
+UInt32 StrikeByMotion(const MotionStrike& strike, const MotionStrike* previous = nullptr,
+                     float elapsedSeconds = 0.0f);
 
 // Forgets the swing's ledger, for when the mode stops.
 void ForgetStrikes();

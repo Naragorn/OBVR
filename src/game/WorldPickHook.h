@@ -14,6 +14,6 @@ bool InstallWorldPickHook();
 // complete pose is intentional and avoids an uninitialised first frame. Its
 // origin remains Oblivion's player-safe activation origin, not the chase
 // camera behind the character.
-void SetWorldPickDirection(const NiPoint3& direction, bool valid);
+void SetWorldPickDirection(const NiPoint3& direction, bool valid, bool handControlled=false);
 
 }  // namespace obvr::game

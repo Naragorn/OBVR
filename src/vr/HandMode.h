@@ -1,4 +1,5 @@
 #pragma once
+#include "vr/HandSession.h"
 
 #include "core/Types.h"
 #include "game/NiMath.h"
@@ -11,6 +12,8 @@ namespace obvr::vr {
 // The hand-tracked mode's settings, all hot reloaded from [Hands].
 struct HandSettings {
 	bool enabled = false;
+ bool menuTouch=false; // in-world menus: contact tap/drag instead of laser
+
 	GestureThresholds gestures;
 
 	// The arms. Where the right hand rests when the animation's own pose is
@@ -30,9 +33,11 @@ struct HandSettings {
 	float wristUp = 0.06f;
 	float wristBack = 0.12f;
 	float wristTiltDegrees = 35.0f;
-	float wristHudWidth = 0.35f;   // the HUD on the right wrist
+	float wristHudWidth = 0.50f;   // the HUD on the right wrist
 	float wristMenuWidth = 0.70f;  // the Tab menu on the menu wrist
+	float indexPointerPitch = 0.0f; // calibration from user Index/SteamVR comparison
 	bool wristHud = true;
+ bool hudOnRight = true;
 	bool wristMenu = true;
 	bool menuOnRight = true;  // the menu wrist; the other hand points and presses
 
@@ -42,11 +47,10 @@ struct HandSettings {
 	float pokeTipForward = 0.08f;
 	PokeThresholds poke;
 
-	// The body: keep the player in first person while the mode is on (the
-	// hands are only drawn there), and hide the named parts of the
+	// The body: hands are driven in first person. Perspective selection is
+	// handled once per successful load; hide the named parts of the
 	// first-person model - the arms, whose animation the controllers do not
 	// follow - by the comma-separated list of node names.
-	bool forceFirstPerson = true;
 	bool hideArms = true;
 	char hideNodes[128] = "Arms";
 
@@ -105,8 +109,10 @@ struct HandSettings {
 // hook. Poses are as the backend reads them - OpenVR convention, seated
 // space - and converted in here.
 struct HandModeFrame {
-	float dtSeconds = 0.0f;
+	float movementSine=0,movementCosine=1;
+ float dtSeconds = 0.0f;
 	bool menuMode = false;
+ bool worldMenu = false; // dialogue/pause and other non-inventory menus use the classic world quad
 	bool settingsMenuOpen = false;  // OBVR's own menu: the sticks steer it, nothing else fires
 	bool firstPerson = true;
 	bool meleeInHand = false;  // a drawn blade, blunt weapon or bare fists: swung, not shot
@@ -116,6 +122,7 @@ struct HandModeFrame {
 	// menu, the intro) there is no wrist to hang a menu on, so it stays on
 	// its big quad and the laser points at that.
 	bool inWorld = true;
+	bool motionSpaceValid = true; // false when camera translation is capped
 	// The quad the game's menus hang on when they are not on a wrist - on
 	// the head or in the room - in tracking space, for the laser.
 	MenuQuad menuQuad;
@@ -148,6 +155,8 @@ struct HandModeResult {
 	// the head's, and the sine of its pitch (positive up), both in the
 	// game's convention.
 	bool aimValid = false;
+	openvr::HmdMatrix34 weaponTransform{};
+	NiPoint3 aimDirection{0,1,0}; // pointer direction in head-local game axes
 	float aimYawTurn = 0.0f;
 	float aimSinPitch = 0.0f;
 
@@ -175,7 +184,8 @@ struct HandModeResult {
 
 	// The wrists: device-to-overlay transforms for the HUD and the menu, and
 	// which hand carries the menu.
-	bool hudOnRightWrist = false;
+	bool hudOnWrist = false;
+ bool hudWristRight = true;
 	bool menuOnWrist = false;
 	bool menuWristRight = true;
 	openvr::HmdMatrix34 hudTransform{};
@@ -193,6 +203,7 @@ struct HandModeResult {
 	// quad, or a default length when it points past it.
 	bool laserVisible = false;
 	bool laserRight = true;
+	openvr::HmdMatrix34 laserTransform{};
 	float laserLengthMetres = 0.0f;
 	// The pixel the laser's hit asked the cursor to go to, for the log.
 	float laserPixelX = 0.0f;
@@ -205,6 +216,8 @@ struct HandModeResult {
 	// is open the sticks are its arrow keys.
 	bool settingsMenuToggle = false;
 	StickNavVerdict settingsNav;
+	StickNavVerdict gameMenuNav;
+	bool gameMenuAccept = false;
 	// The laser on OBVR's own panel: the canvas pixel it points at, and
 	// the pointing hand's trigger pulled on it - a click on that row, which
 	// the caller turns into the row's own action. While the pointer is on
@@ -214,9 +227,11 @@ struct HandModeResult {
 	float settingsPointerY = 0.0f;
 	bool settingsClick = false;
 
-	// The grab: whether the right grip holds it, and how far the right hand
+	// The grab: either grip holds it (right wins ties), and how far that hand
 	// is from the eyes in metres - the distance the held object is kept at.
 	bool grabWanted = false;
+	bool grabAimValid=false;
+	float grabYawTurn=0,grabSinPitch=0;
 	float grabDistanceMetres = 0.0f;
 
 	// The swing in progress, for the strikes by motion: whether the right
@@ -254,7 +269,7 @@ public:
 
 private:
 	// The mode off, the controllers on the menus alone.
-	HandModeResult UpdateMenusOnly(const HandModeFrame& frame, const HandSettings& settings);
+	HandModeResult UpdateMenusOnly(const HandModeFrame& frame, const HandSettings& settings, bool fullVRThirdPerson);
 	// Both sticks clicked: OBVR's menu. Answers its verdict for the clicks.
 	StickChordVerdict StepChord(const HandModeFrame& frame, HandModeResult& r);
 	// OBVR's own menu open: the sticks and buttons steer it, nothing else.
@@ -291,16 +306,24 @@ private:
 	RepeatState m_scrollUp;
 	RepeatState m_scrollDown;
 	StickChordState m_sticks;
+ ReadyCombatGate m_readyCombat;
 	StickNavState m_navRight;
 	StickNavState m_navLeft;
+	StickNavState m_gameNavRight, m_gameNavLeft;
+	bool m_gameMenuKeyboard = false;
+	float m_keyboardLaserX=0, m_keyboardLaserY=0;
 	PokeState m_poke;
+	TouchGesture m_touch;
+	int m_inputDomain = -1;
+	HandResumeGate m_resumeRight, m_resumeLeft;
+	void CancelCombat();
 	SwingDetector m_swing;
 	HeldControl m_heavyHold;
 	UInt32 m_swingSerial = 0;
 	bool m_haveLastRight = false;
 	bool m_reachArmed = false;  // the reach back seen since the last release
 	bool m_reachSpent = false;  // a draw used the armed reach
-	NiPoint3 m_lastRightRelative{0.0f, 0.0f, 0.0f};
+	NiPoint3 m_lastRightTracking{0.0f, 0.0f, 0.0f};
 };
 
 }  // namespace obvr::vr

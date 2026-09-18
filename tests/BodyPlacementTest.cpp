@@ -15,10 +15,12 @@
 
 using obvr::NiMatrix33;
 using obvr::NiPoint3;
+using obvr::NiTransform;
 using obvr::game::BodyRootInput;
 using obvr::game::BodyRootLocalPos;
 using obvr::game::BodyRootWorldWanted;
 using obvr::game::CyclopeanCamera;
+using obvr::game::CyclopeanCameraLocalTransform;
 using obvr::game::VisibleBodyWanted;
 
 namespace {
@@ -36,6 +38,13 @@ bool Near(float a, float b, float eps = 0.001f) { return a - b < eps && b - a < 
 
 bool NearPoint(const NiPoint3& a, const NiPoint3& b, float eps = 0.001f) {
 	return Near(a.x, b.x, eps) && Near(a.y, b.y, eps) && Near(a.z, b.z, eps);
+}
+
+bool NearMatrix(const NiMatrix33& a, const NiMatrix33& b, float eps = 0.001f) {
+	for (unsigned row=0;row<3;++row)
+		for (unsigned column=0;column<3;++column)
+			if (!Near(a.data[row][column],b.data[row][column],eps)) return false;
+	return true;
 }
 
 // The root as the engine would have it after the local position is written:
@@ -159,6 +168,18 @@ void TestCyclopeanCamera() {
 	Check(NearPoint(CyclopeanCamera(firstEye, NiPoint3{-2.2f, 0.4f, 0.0f}),
 	                NiPoint3{12.2f, 19.6f, 30.0f}),
 	      "the first eye's step is taken back out");
+	NiTransform parent{};parent.rot=NiMatrix33::Identity();parent.rot.data[0][0]=0;parent.rot.data[0][1]=-1;parent.rot.data[1][0]=1;parent.rot.data[1][1]=0;parent.pos={10.0f,20.0f,30.0f};parent.scale=2.0f;
+	NiTransform local{};local.rot=NiMatrix33::Identity();local.rot.data[0][0]=0;local.rot.data[0][2]=1;local.rot.data[2][0]=-1;local.rot.data[2][2]=0;local.pos={99.0f,88.0f,77.0f};local.scale=1.0f;
+	const NiPoint3 centre{14.0f,26.0f,38.0f};
+	const NiTransform centred=CyclopeanCameraLocalTransform(local,parent,centre);
+	Check(NearPoint(parent.pos+parent.rot*(centred.pos*parent.scale),centre),
+	      "cyclopean local position carries through rotated scaled parent to world centre");
+	Check(NearMatrix(centred.rot,local.rot) && centred.scale==local.scale,
+	      "cyclopean placement preserves current HMD local rotation and scale");
+	parent.scale=0.0f;
+	const NiTransform zeroScale=CyclopeanCameraLocalTransform(local,parent,centre);
+	Check(NearPoint(parent.pos+parent.rot*zeroScale.pos,centre),
+	      "invalid parent scale follows the existing unit-scale fallback");
 }
 
 void TestGate() {

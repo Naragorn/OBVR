@@ -62,6 +62,7 @@ float g_grabDistanceSaved = 0.0f;
 bool g_grabReported = false;
 
 AimSourcePose g_pose;
+AimSourcePose g_grabPose;
 
 // The rotation as it was on the way in, and whether it is currently swapped.
 // g_swapped is also the reentrancy guard the stubs rely on: a second entry
@@ -111,7 +112,7 @@ void LogCallers(const char* what, UInt32 argumentsAddress) {
 
 // Sets the player's rotation to the gaze and remembers what it was. Returns
 // whether it did.
-bool Swap(const Site& owner, const char* what) {
+bool Swap(const Site& owner, const char* what, const AimSourcePose& pose=g_pose) {
 	if (g_swapped) {
 		return false;
 	}
@@ -121,11 +122,11 @@ bool Swap(const Site& owner, const char* what) {
 
 	// The same arithmetic the turn used, so the sign has the measurement
 	// behind it: the head's turn is subtracted from the engine's heading.
-	const float yaw = camera::PlayerYawForGaze(g_saved.yaw, g_pose.headYaw);
+	const float yaw = camera::PlayerYawForGaze(g_saved.yaw, pose.headYaw);
 	if (!WritePlayerYaw(yaw)) {
 		return false;
 	}
-	WritePlayerPitch(g_pose.pitch);
+	WritePlayerPitch(pose.pitch);
 	g_swapped = true;
 	g_swapOwner = &owner;
 
@@ -134,7 +135,7 @@ bool Swap(const Site& owner, const char* what) {
 		OBVR_LOG("Aim: %s takes the gaze at the source - heading %.4f set to %.4f and pitch "
 		         "%.4f to %.4f for the length of one engine call, the body never turned",
 		         what, static_cast<double>(g_saved.yaw), static_cast<double>(yaw),
-		         static_cast<double>(g_saved.pitch), static_cast<double>(g_pose.pitch));
+		         static_cast<double>(g_saved.pitch), static_cast<double>(pose.pitch));
 	}
 	return true;
 }
@@ -250,7 +251,8 @@ void InstallAimAtSource() {
 	                "the grab update from the grab handler");
 }
 
-void SetGrabAtHand(bool wanted, float distanceUnits) {
+void SetGrabAtHand(bool wanted, float distanceUnits, const AimSourcePose& pose) {
+ g_grabPose=pose;
 	g_grabWanted = wanted;
 	g_grabDistanceUnits = distanceUnits;
 }
@@ -262,6 +264,9 @@ void SetGrabAtHand(bool wanted, float distanceUnits) {
 bool AimAtSourceInstalled() { return g_attackFromInput.installed; }
 
 void SetAimSourcePose(const AimSourcePose& pose) { g_pose = pose; }
+void InvalidateObsoleteAimSource(bool motionMode, bool handAllowed) {
+ g_pose = RetainAimSource(g_pose, motionMode, handAllowed);
+}
 
 }  // namespace obvr::game
 
@@ -354,11 +359,11 @@ extern "C" void __cdecl OBVR_AimSourceAfterAttack() { obvr::game::Restore(obvr::
 extern "C" void __cdecl OBVR_AimSourceBeforeGrab(void* actor) {
 	using namespace obvr;
 	const UInt32 player = game::PlayerAddressOrZero();
-	if (!game::g_grabWanted || !game::g_pose.wanted || player == 0 ||
+	if (!game::g_grabWanted || !game::g_grabPose.wanted || player == 0 ||
 	    reinterpret_cast<UInt32>(actor) != player) {
 		return;
 	}
-	if (!game::Swap(game::g_grab, "a grab")) {
+	if (!game::Swap(game::g_grab, "a grab",game::g_grabPose)) {
 		return;
 	}
 	auto* distance = reinterpret_cast<float*>(player + addr::kPlayerGrabDistanceOffset);

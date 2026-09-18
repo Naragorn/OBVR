@@ -1,6 +1,8 @@
+#include "game/MenuInput.h"
 #include "game/MenuType.h"
 
 #include "core/AddressSpace.h"
+#include "core/AtomicFlag.h"
 #include "game/GameAddresses.h"
 
 namespace obvr::game {
@@ -16,15 +18,36 @@ constexpr UInt32 kActiveMenuOffset = 0x9C;
 
 }  // namespace
 
+namespace { AtomicFlag laserCursorHidden; const void* hiddenCursor=nullptr; }
+void SetLaserCursorHidden(bool hidden) {laserCursorHidden.Set(hidden);}
+bool ApplyLaserCursorVisibility() {
+ const auto* im=*reinterpret_cast<const UInt8* const*>(addr::kInterfaceManagerPointer);
+ if(!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(im))) return false;
+ const auto* tile=*reinterpret_cast<const UInt8* const*>(im+addr::kInterfaceCursorTileOffset);
+ if(!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(tile))) return false;
+ auto* node=*reinterpret_cast<UInt8* const*>(tile+addr::kTileRenderNodeOffset);
+ if(!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(node))) return false;
+ auto& flags=*reinterpret_cast<UInt16*>(node+addr::kNiFlagsOffset);
+ const bool hide=laserCursorHidden.Get();
+ const auto result=CursorCull(flags,hide,hiddenCursor==node);
+ flags=result.flags;hiddenCursor=result.owned?node:nullptr;
+ return hide && (flags&1)!=0;
+}
+
+UInt32 TopVisibleMenuId() {
+ const auto* manager=*reinterpret_cast<const void* const*>(addr::kInterfaceManagerPointer);
+ if(!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(manager))) return kMenuIdNone;
+ return reinterpret_cast<UInt32(__thiscall*)(const void*)>(addr::kGetTopVisibleMenuId)(manager);
+}
 bool InterfaceCursorRaw(float& x, float& y) {
 	const auto* manager =
 		*reinterpret_cast<const UInt8* const*>(addr::kInterfaceManagerPointer);
 	if (!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(manager))) {
 		return false;
 	}
-	const float* pos = reinterpret_cast<const float*>(manager + addr::kInterfaceCursorPosOffset);
+	const float* pos = reinterpret_cast<const float*>(manager + addr::kInterfaceCursorDerivedOffset);
 	x = pos[0];
-	y = pos[1];
+	y = pos[2];
 	return true;
 }
 
@@ -34,17 +57,19 @@ bool InterfaceCursorPosition(float& x, float& y) {
 	if (!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(manager))) {
 		return false;
 	}
-	const float* pos = reinterpret_cast<const float*>(manager + addr::kInterfaceCursorPosOffset);
+	const float* pos = reinterpret_cast<const float*>(manager + addr::kInterfaceCursorDerivedOffset);
+	// Engine 0x57E9C4/0x57EA03 writes pixel X/Z to +0x2C/+0x34.
+	// +0x20/+0x24 are scene X/depth, not screen X/Y.
 	// Finite and inside any screen the copy could describe; a NaN fails
 	// every comparison and lands here too. A little above the top is
 	// allowed: at the main menu the game parks the cursor at (0, -16),
 	// measured 2026-09-07, and a laser that could not read it there could
 	// not walk it onto the buttons.
-	if (!(pos[0] >= -64.0f && pos[0] <= 16384.0f && pos[1] >= -64.0f && pos[1] <= 16384.0f)) {
+	if (!(pos[0] >= -64.0f && pos[0] <= 16384.0f && pos[2] >= -64.0f && pos[2] <= 16384.0f)) {
 		return false;
 	}
 	x = pos[0];
-	y = pos[1];
+	y = pos[2];
 	return true;
 }
 

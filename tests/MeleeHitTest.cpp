@@ -4,9 +4,11 @@
 // are swung.
 
 #include <cstdio>
+#include <limits>
 
 #include "core/Rotation.h"
 #include "game/MeleeHit.h"
+#include "game/BladeSweep.h"
 
 namespace {
 
@@ -134,9 +136,132 @@ void TestWeaponTypes() {
 	Check(!WeaponIsSwung(6) && !WeaponIsSwung(-2), "nor anything unknown");
 }
 
+void TestSweep() {
+ const Blade left{{-10,-5,0},{-10,5,0}},right{{10,-5,0},{10,5,0}};
+ const NiPoint3 centre{0,0,0};
+ Check(!BladeStrikes(left,centre,1,1,0) && !BladeStrikes(right,centre,1,1,0),
+       "discrete samples both miss the crossed body");
+ auto result=SweepBlade(left,right,centre,1);
+ Check(result.outcome==SweepOutcome::Hit && result.fraction>0 && result.fraction<1,
+       "translation crossing between samples hits");
+ Check(SweepBlade(right,left,centre,1).outcome==SweepOutcome::Hit,"reverse traversal hits");
+ Check(SweepBlade(left,left,centre,1).outcome==SweepOutcome::Miss,"stationary separated blade misses");
+ Check(SweepBlade(left,right,left.base,1).fraction==0,"initial overlap is a contact witness");
+ Check(SweepBlade(left,right,right.tip,1).fraction==1,"final overlap is a contact witness");
+ Check(SweepBlade(left,right,NiPoint3{0,0,30},1).outcome==SweepOutcome::Miss,"separated path misses");
+ Check(SweepBlade(left,right,centre,0,0).outcome==SweepOutcome::Unresolved,
+       "exhausted work budget is distinct from miss and hit");
+ const Blade pointA{{-5,0,0},{-5,0,0}},pointB{{5,0,0},{5,0,0}};
+ Check(SweepBlade(pointA,pointB,centre,0).outcome==SweepOutcome::Hit,"zero-length blade crossing a point");
+ Check(SweepBlade(pointA,pointB,NiPoint3{0,1,0},1).outcome==SweepOutcome::Hit,"tangent contact within tolerance");
+ const Blade up{{0,0,0},{10,10,0}},down{{0,0,0},{10,-10,0}};
+ Check(SweepBlade(up,down,NiPoint3{8,0,0},0.1f).outcome==SweepOutcome::Hit,
+       "changing segment direction crosses a target between samples");
+ for(int flags=0;flags<8;++flags) {
+  const auto target=(flags&1)?right.base:centre;
+  const auto query=MotionBladeContact(right,(flags&2)?&left:nullptr,flags&4,target,1,1,0);
+  Check((query.outcome==SweepOutcome::Hit)==(bool(flags&1) || (flags&6)==6),
+        "current contact is independent of history; crossing requires continuous history");
+ }
+ for(int flags=0;flags<8;++flags) {
+  const auto query=MotionBladeContact(right,&left,true,centre,
+                                     (flags&1)?-1:0,(flags&2)?-1:0,(flags&4)?-1:0);
+  Check(query.outcome==SweepOutcome::Hit,"negative hit-bound controls clamp to zero on the swept path");
+ }
+ SwingLedger ledger; int targetId=0;
+ const auto first=MotionBladeContact(right,&left,true,centre,1,1,0);
+ const auto again=MotionBladeContact(left,&right,true,centre,1,1,0);
+ Check(first.outcome==SweepOutcome::Hit && LedgerAdmits(ledger,42,&targetId),"first swept contact enters ledger");
+ Check(again.outcome==SweepOutcome::Hit && !LedgerAdmits(ledger,42,&targetId),"returning through same target cannot damage twice");
+ Check(LedgerAdmits(ledger,43,&targetId),"next deliberate swing can damage again");
+ // Near-tangent motion can exhaust the bounded solver; it must not become a hit.
+ const Blade nearA{{-100,1.002f,0},{-100,1.002f,0}},nearB{{100,1.002f,0},{100,1.002f,0}};
+ result=SweepBlade(nearA,nearB,centre,1,1000);
+ Check(result.outcome==SweepOutcome::Unresolved && result.iterations==64,"hard cap refuses unresolved near miss");
+ for(int offset=-8;offset<=8;++offset) for(int z=-4;z<=4;++z) {
+  NiPoint3 target{static_cast<float>(offset),0,static_cast<float>(z)};
+  const bool expected=z>=-1 && z<=1;
+  const auto query=SweepBlade(left,right,target,1.25f);
+  Check((query.outcome==SweepOutcome::Hit)==expected,"analytic translation grid has no false hits or missed crossings");
+ }
+ const NiPoint3 shift{1000000,-2000000,3000000};
+ const Blade shiftedLeft{left.base+shift,left.tip+shift},shiftedRight{right.base+shift,right.tip+shift};
+ Check(SweepBlade(shiftedLeft,shiftedRight,shift,1).outcome==SweepOutcome::Hit,
+       "large world translation preserves the crossing");
+ Check(SweepBlade(left,right,centre,10000000).outcome==SweepOutcome::Invalid,"radius upper bound refused");
+ const float bad[]={-1,std::numeric_limits<float>::infinity(),std::numeric_limits<float>::quiet_NaN()};
+ for(float r:bad) Check(SweepBlade(left,right,centre,r).outcome==SweepOutcome::Invalid,"invalid radius refused");
+ for(int part=0;part<5;++part) for(int axis=0;axis<3;++axis) {
+  auto a=left,b=right; auto c=centre;
+  NiPoint3* p=part==0?&a.base:part==1?&a.tip:part==2?&b.base:part==3?&b.tip:&c;
+  const float nan=std::numeric_limits<float>::quiet_NaN();
+  if(axis==0)p->x=nan; if(axis==1)p->y=nan; if(axis==2)p->z=nan;
+  Check(SweepBlade(a,b,c,1).outcome==SweepOutcome::Invalid,"every invalid coordinate refused");
+ }
+ int ids[5]{}; MotionPoseSource source{ids,ids+1,ids+2,ids+3},changed=source; changed.cell=ids+4;
+ for(int bits=0;bits<8;++bits) {
+  Check(CanSweepMotion(source,1,(bits&1)?changed:source,(bits&2)?2:1,(bits&4)?0.2f:0.01f)==(bits==0),
+        "source, swing and frame discontinuities never bridge");
+ }
+ Check(CanSweepMotion(source,1,source,1,0.1f),"maximum continuous interval accepted");
+ const float gaps[]={0,-1,0.10001f,std::numeric_limits<float>::infinity(),std::numeric_limits<float>::quiet_NaN()};
+ for(float dt:gaps) Check(!CanSweepMotion(source,1,source,1,dt),"invalid or long interval rejected");
+}
+
+void TestRenderedPose() {
+ using namespace obvr::game;
+ BonePose pose;
+ pose.pos = NiPoint3{10,20,30};
+ Blade blade;
+ Check(BladeFromPlacedHand(pose,50,blade),"placed pose produces blade");
+ Check(blade.base.x==10 && blade.tip.x==60 && blade.tip.y==20,"blade follows calibrated bone X");
+ // Rotate the bone X onto Y, as the default calibration does.
+ pose.rot.data[0][0]=0; pose.rot.data[1][0]=1; pose.rot.data[0][1]=-1; pose.rot.data[1][1]=0;
+ Check(BladeFromPlacedHand(pose,50,blade) && blade.tip.x==10 && blade.tip.y==70,
+       "changing visible hand calibration also changes collision direction");
+ const float bad[]={0,-1,4096,std::numeric_limits<float>::infinity(),std::numeric_limits<float>::quiet_NaN()};
+ for(float reach:bad) Check(!BladeFromPlacedHand(pose,reach,blade),"invalid reach refused");
+ for(int axis=0;axis<3;++axis) {
+  auto invalid=pose;
+  if(axis==0) invalid.pos.x=std::numeric_limits<float>::quiet_NaN();
+  if(axis==1) invalid.pos.y=std::numeric_limits<float>::infinity();
+  if(axis==2) invalid.pos.z=10000000;
+  Check(!BladeFromPlacedHand(invalid,50,blade),"invalid origin refused");
+ }
+ pose.rot.data[1][0]=0;
+ Check(!BladeFromPlacedHand(pose,50,blade),"zero direction refused");
+ pose.rot.data[1][0]=2;
+ Check(!BladeFromPlacedHand(pose,50,blade),"scaled direction refused");
+ pose.rot.data[1][0]=std::numeric_limits<float>::quiet_NaN();
+ Check(!BladeFromPlacedHand(pose,50,blade),"nan direction refused");
+ RenderPoseSlot<int> slot; int output=42;
+ Check(!slot.Take(true,output) && output==0,"no render means no strike");
+ slot.Publish(1); Check(slot.Take(true,output) && output==1,"successful placement consumed");
+ Check(!slot.Take(true,output),"pose cannot strike twice");
+ slot.Publish(2); slot.Clear(); Check(!slot.Take(true,output),"failed/new render clears old pose");
+ slot.Publish(3); Check(!slot.Take(false,output) && !slot.Take(true,output),"context veto permanently discards pose");
+ slot.Publish(4); slot.Publish(5); Check(slot.Take(true,output) && output==5,"latest placement supersedes prior pass");
+ int ids[8]{};
+ MotionPoseSource source{&ids[0],&ids[1],&ids[2],&ids[3]};
+ for(int mask=0;mask<16;++mask) {
+  MotionPoseSource now{&ids[(mask&1)?4:0],&ids[(mask&2)?5:1],&ids[(mask&4)?6:2],&ids[(mask&8)?7:3]};
+  Check(SameMotionSource(source,now)==(mask==0),"equipment/root/player/cell changes veto captured pose");
+ }
+ source.weapon=nullptr; Check(SameMotionSource(source,source),"fists remain valid");
+ for(int part=0;part<3;++part) {
+  auto invalid=source;
+  if(part==0) invalid.player=nullptr;
+  if(part==1) invalid.root=nullptr;
+  if(part==2) invalid.cell=nullptr;
+  Check(!SameMotionSource(invalid,invalid),"missing source refused");
+ }
+}
+
 }  // namespace
 
 int main() {
+	TestSweep();
+	TestRenderedPose();
 	TestBladeInWorld();
 	TestSegmentDistance();
 	TestStrike();

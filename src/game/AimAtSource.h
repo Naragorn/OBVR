@@ -47,18 +47,27 @@ struct AimSourcePose {
 	bool wanted = false;
 	float headYaw = 0.0f;
 	float pitch = 0.0f;
+	bool handControlled = false;
 };
+
+// A cached camera pose must belong to the currently selected input mode.
+// A lost/suspended hand invalidates its pose before another camera pass is needed.
+inline AimSourcePose RetainAimSource(const AimSourcePose& pose, bool motionMode, bool handAllowed) {
+ if (pose.handControlled != motionMode || (motionMode && !handAllowed)) return AimSourcePose{};
+ return pose;
+}
+void InvalidateObsoleteAimSource(bool motionMode, bool handAllowed);
 
 void SetAimSourcePose(const AimSourcePose& pose);
 
 // The hand-tracked mode's grab: while wanted, the per-frame grab update
 // (kGrabUpdate, called from the grab handler at kCallGrabUpdate) runs with
-// the player's rotation swapped to the aim pose above - the hand's
+// the player's rotation swapped to its separate selected-grip pose - that hand's
 // direction - AND the grab distance at kPlayerGrabDistanceOffset set to the
 // given game units, both put back on the way out. The engine then builds
 // the spring's target from the player's eye vector and that distance, so
 // the grabbed object hovers where the hand is; move the hand fast and let
 // go, and the object keeps the spring's velocity - vanilla's own fling.
-void SetGrabAtHand(bool wanted, float distanceUnits);
+void SetGrabAtHand(bool wanted, float distanceUnits, const AimSourcePose& pose);
 
 }  // namespace obvr::game

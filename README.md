@@ -19,7 +19,7 @@ the VR camera, rendered once per eye
 
 **Status: early public test build (0.1.3).** One developer, one headset, one machine so
 far. The seated experience below works and is what this release is for; the standing
-experience with motion controllers is under construction and switched off. Please test,
+experience with motion controllers is experimental and selectable in onboarding. Please test,
 and please report what you see - see [Reporting a problem](#reporting-a-problem).
 
 ## What works
@@ -47,7 +47,7 @@ Everything here has been confirmed in a headset.
 - **Native Oblivion-style onboarding and settings menu** (`Insert`) through MenuQue,
   using the existing game UI in the headset. The user confirmed the native menus;
   the latest hover clipping correction still needs an in-game visual check.
-  All 58 previous menu settings remain available, with live INI updates.
+  All 59 menu settings are available, with live INI updates.
 - **Recenter** on a key (`Del` by default).
 - **Smooth turning** as a comfort option for the mouse and stick turn.
 - Works with and without the 4GB patch, and under Mod Organizer 2 without Root Builder.
@@ -78,8 +78,7 @@ The **standing experience**: motion controllers in both hands, the weapon in the
 one, swings that strike what they pass through, a shield raised to block, spells from the
 left hand, menus on the wrists with a laser and finger presses, controllers steering every
 menu from the main menu on. All of it is built (`docs/hand-tracked-mode.md` is the ladder,
-rung by rung), **none of it has been seen working in a headset, and it is not working as
-intended**. It is off by default and can be selected in the onboarding as **Full VR (experimental)**.
+rung by rung), **motion hands and menu interaction have user-confirmed headset results, but Full VR remains experimental**. It is off by default and can be selected in the onboarding as **Full VR (experimental)**.
 The main menu and onboarding accept controller laser input before choosing a mode,
 even with `[Hands] ControllerMenus=0`. `[Hands] Enabled=1` in `OBVR.ini` or "Full VR" in the settings menu switch it on at your own risk; a report from doing so is
 welcome, marked as such.
@@ -95,17 +94,57 @@ objects by hand, real finger tracking (`IVRInput`), Linux under Proton.
 - Oblivion Reloaded and its derivatives are incompatible; see
   [Compatibility](#compatibility).
 
-Menu placement is selectable in the OBVR settings: **Wrist menus (off: floating)**.
-With **Menus in the world** enabled (`Render.Menus=world`), switch wrist menus off
-for the large floating panel in front of you. Switch them on for wrist placement.
+Full VR has independent **HUD: wrist / classic** and **Menus: wrist / classic**
+settings in the OBVR menu. On puts the HUD/inventory on the wrist; Off restores
+Keyboard/Gamepad + VR placement. With `Render.Menus=world`, classic menus float
+in front of the world. Dialogue and pause/Esc always use that classic panel.
+The INI equivalents are `[Hands] WristHud=0/1` and `WristMenu=0/1`.
 Open OBVR with **both thumbsticks physically clicked together**, or Insert.
-Stick movement navigates menu entries; it must never open OBVR. Point with the
-laser and pull the trigger to click. After stick navigation, the trigger confirms
+The pointing stick scrolls the list under the laser in world menus; the other stick
+navigates entries. Both sticks navigate startup menus. Stick movement never opens OBVR. Point with the
+laser and pull the trigger to click. The laser uses the standard Oblivion hover
+highlight; the game cursor is hidden while pointing. After stick navigation, the trigger confirms
 the selection; move the laser to return to pointing.
 
+Choose **Keyboard/Gamepad + VR** or **Full VR** in the main-menu onboarding.
+Full VR selects first person once when gameplay starts and after each successful save load. Later camera changes by
+mods/scenes are respected. **Left B opens/closes inventory; it never changes POV.**
+Left stick click also toggles inventory; right stick click draws/sheathes the weapon.
+Right B opens/closes pause; both stick clicks open/close OBVR settings.
+Right stick up jumps/down sneaks/horizontal turns; either A activates.
+First-person combat uses motion attacks/blocking, left trigger casting and either
+grip grabbing. During externally selected third person, button combat and gaze aiming
+remain available (right trigger attack, left trigger block, right grip cast, left grip grab).
+Dialogue and pause/options always float using the classic world-menu placement;
+inventory can still use the wrist. First-person weapon attachments are hidden while menus are open and restored afterwards; the animated hands are hidden too; the laser remains available. The first-person sword scabbard is hidden.
+The wrist HUD defaults to 50 cm width. In **Hands**, use **HUD size on the wrist**
+(10–100 cm) and **HUD on right hand** (off = left). INI equivalents are
+`WristHudWidth=0.50` and `HudOnRight=1`; menu hand selection is independent.
+See the [complete controller mapping](docs/hand-tracked-mode.md).
+`[Hands] TouchMenus=1` enables experimental controller-tip tap/drag for world menus;
+`0` keeps laser input. This contact proxy is not yet matched to the visible character
+finger. Index laser, gameplay aiming and crosshair share SteamVR's controller-local `tip` attachment (with the action pose as fallback) plus
+`[Hands] IndexPointerPitch=0` degrees of calibration. Negative values lower
+the ray; `0` restores the uncorrected pose. Adjust it live under **Hands → Index pointer pitch** (−90 to +90 degrees). Grip/skeleton poses stay unchanged.
+The user confirmed the Index laser alignment at 0 degrees. Index hand positioning
+uses SteamVR's tracked skeletal wrist (WithController); rotation remains controlled
+by the existing hand calibration. If skeleton data is unavailable, positioning
+falls back to the raw controller pose.
+Full VR activation follows that direction too; precise close-range alignment still
+needs fixture verification. B toggles and weapon-ready clicks use poll-consumed
+xOBSE input; the VR suite checks opening/closing and drawing/sheathing roundtrips.
+
 Install the packaged `Data/OBSE/Plugins/OBVR_Input` directory along with the DLL.
-Its SteamVR actions separate physical thumbstick clicks from stick deflection;
+Its SteamVR actions supply all controller buttons, triggers and sticks, keeping
+physical thumbstick clicks separate from stick deflection;
 Index and Oculus Touch default bindings are included. Touch hardware is untested.
+
+SpeedTree leaf billboards now face the character's horizontal position, so head
+rotation does not rotate the leaf cards. `[Render] StableLeafBillboards=0` restores
+vanilla behavior. This targets the main-view leaf shader only; visual coverage,
+wind, distant LOD and reflection/shadow consistency still need outdoor validation.
+The user reports that HDR-off nearly removes shimmering. HDR itself is not fixed;
+see [render investigation](docs/render-artifacts-review.md).
 
 ## Requirements
 
@@ -160,8 +199,9 @@ RTX 4090, Windows 11. Anything else is untested, which is exactly what reports a
    non-Steam installations.
 
 The first start opens the native mode chooser at the main menu. Choose **Keyboard/Gamepad + VR**
-for seated play in first or third person. **Full VR** is selectable and marked experimental. Full VR always uses first person during
-normal gameplay; game-controlled menu views remain exceptions. The old
+for seated play in first or third person. **Full VR** is selectable and marked experimental.
+It selects first person once at gameplay start and after successful save loads, then respects camera changes by mods.
+Left B opens/closes inventory. The old
 `[Hands] ForceFirstPerson` option is ignored and no longer appears in the settings. Press **Insert** for settings: click a label
 for help, use **-/+** to adjust it, and **Previous/Next** or **Page Up/Page Down** to
 browse nine pages. **Close** or **Insert** closes the menu. Changes are saved before

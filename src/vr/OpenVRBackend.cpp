@@ -1,4 +1,5 @@
 #include "vr/OpenVRBackend.h"
+#include "test/VRTestRuntime.h"
 
 #include "core/MathFns.h"
 
@@ -6,6 +7,7 @@
 #include "platform/PluginPath.h"
 #include "platform/Win32Min.h"
 #include "vr/OpenVRTypes.h"
+#include "vr/ControllerActions.h"
 #include "vr/Quaternion.h"
 
 namespace obvr::vr {
@@ -30,6 +32,33 @@ void OpenVRBackend::LogOnce(bool& alreadyLogged, const char* message) const {
 	}
 }
 
+void OpenVRBackend::InitControllerActions() {
+ m_input=nullptr;m_stickSet=0;for(auto& hand:m_stickActions) for(auto& action:hand) action=0;m_actionErrorReported=false;m_actionActiveReported[0]=m_actionActiveReported[1]=false;
+ char path[512];
+ if(!platform::BuildGamePath("Data\\OBSE\\Plugins\\OBVR_Input\\actions.json",path,sizeof(path)) || GetFileAttributesA(path)==0xFFFFFFFFu) {
+  OBVR_LOG("OpenVR input: OBVR_Input/actions.json missing; controller actions unavailable");return;
+ }
+ auto get=Resolve<openvr::VR_GetGenericInterfaceFn>(m_module,"VR_GetGenericInterface");
+ int error=0;auto* table=static_cast<input::Table*>(get("FnTable:IVRInput_011",&error));
+ if(!table || error || !table->SetManifest || !table->GetSet || !table->GetAction || !table->Update || !table->Digital || !table->Analog || !table->Pose) {
+  OBVR_LOG("OpenVR input: IVRInput_011 unavailable (%d)",error);return;
+ }
+ error=table->SetManifest(path);
+ if(!error) error=table->GetSet("/actions/obvr",&m_stickSet);
+ for(unsigned hand=0;hand<2 && !error;++hand) for(unsigned action=0;action<input::Count && !error;++action) {
+  char name[128];_snprintf(name,sizeof(name),"/actions/obvr/in/%s_%s",hand==0?"right":"left",input::ActionName(action));
+  error=table->GetAction(name,&m_stickActions[hand][action]);
+ }
+ for(unsigned hand=0;hand<2 && !error;++hand) {
+  error=table->GetAction(hand==0?"/actions/obvr/in/right_aim":"/actions/obvr/in/left_aim",&m_aimActions[hand]);
+ }
+ if(error) {OBVR_LOG("OpenVR input: controller action setup failed (%d)",error);return;}
+ for(unsigned hand=0;hand<2;++hand) {
+  m_skeletonActions[hand]=0;
+  table->GetAction(hand==0?"/actions/obvr/in/right_hand":"/actions/obvr/in/left_hand",&m_skeletonActions[hand]);
+ }
+ m_input=table;OBVR_LOG("OpenVR input: complete controller actions ready");
+}
 bool OpenVRBackend::Connect(int applicationType) {
 	auto initInternal = Resolve<openvr::VR_InitInternalFn>(m_module, "VR_InitInternal");
 	auto getInterface =
@@ -61,6 +90,16 @@ bool OpenVRBackend::Connect(int applicationType) {
 		return false;
 	}
 
+	InitControllerActions();
+ error=0;m_renderModels=getInterface("FnTable:IVRRenderModels_006",&error);
+ if(error) m_renderModels=nullptr;
+ if(m_input) {
+  const auto* input=static_cast<input::Table*>(m_input);
+  if(input->GetSource) {
+   if(input->GetSource("/user/hand/right",&m_handSources[0])) m_handSources[0]=0;
+   if(input->GetSource("/user/hand/left",&m_handSources[1])) m_handSources[1]=0;
+  }
+ }
 	return true;
 }
 
@@ -82,6 +121,7 @@ bool OpenVRBackend::Start(bool wantScene) {
 	// hooks, so the virtual path resolves.
 	char path[512];
 	if (platform::BuildPluginPath(kOpenVRLibrary, path, sizeof(path))) {
+		OBVR_LOG("OpenVR: loading runtime library");
 		m_module = LoadLibraryA(path);
 	}
 
@@ -99,6 +139,7 @@ bool OpenVRBackend::Start(bool wantScene) {
 
 	auto isRuntimeInstalled =
 		Resolve<openvr::VR_IsRuntimeInstalledFn>(m_module, "VR_IsRuntimeInstalled");
+	OBVR_LOG("OpenVR: runtime library loaded");
 	auto initInternal = Resolve<openvr::VR_InitInternalFn>(m_module, "VR_InitInternal");
 	auto getInterface =
 		Resolve<openvr::VR_GetGenericInterfaceFn>(m_module, "VR_GetGenericInterface");
@@ -175,6 +216,7 @@ bool OpenVRBackend::Start(bool wantScene) {
 }
 
 void OpenVRBackend::Stop() {
+ m_input=nullptr;m_stickSet=0;for(auto& hand:m_stickActions) for(auto& action:hand) action=0;
 	if (m_module == nullptr) {
 		return;
 	}
@@ -281,6 +323,14 @@ int OpenVRBackend::SetOverlayTransformDeviceRelative(
 }
 
 UInt32 OpenVRBackend::HandDeviceIndex(bool rightHand) const {
+ if(test::ReplayActive()) {
+  // The replay hands have no physical device. Use the real HMD only as a
+  // compositor-relative reference so wrist/world transitions can be tested.
+  // This does not count as evidence of live controller tracking.
+  static bool reported=false;
+  if(!reported) {reported=true;OBVR_LOG("VRTEST overlay-reference=hmd synthetic-wrist=1");}
+  return openvr::kTrackedDeviceIndexHmd;
+ }
 	if (m_system == nullptr) {
 		return openvr::kTrackedDeviceIndexInvalid;
 	}
@@ -304,6 +354,19 @@ int OpenVRBackend::SetOverlayTransformAbsolute(
 	// finds.
 	return table->SetOverlayTransformAbsolute(handle, openvr::kTrackingUniverseSeated,
 	                                          &trackingToOverlay);
+}
+
+float OpenVRBackend::OverlayWidthInMetres(openvr::VROverlayHandle handle) const {
+ auto* table=static_cast<openvr::IVROverlayFnTable*>(m_overlay);float width=0;
+ if(!table || !table->GetOverlayWidthInMeters || handle==openvr::kOverlayHandleInvalid) return -1;
+ return table->GetOverlayWidthInMeters(handle,&width)==0?width:-1;
+}
+
+int OpenVRBackend::OverlayTransformType(openvr::VROverlayHandle handle) const {
+ auto* table=static_cast<openvr::IVROverlayFnTable*>(m_overlay);
+ int type=-1;
+ if(!table || !table->GetOverlayTransformType || handle==openvr::kOverlayHandleInvalid) return -1;
+ return table->GetOverlayTransformType(handle,&type)==0?type:-1;
 }
 
 int OpenVRBackend::SetOverlayWidthInMetres(openvr::VROverlayHandle handle,
@@ -493,6 +556,7 @@ int OpenVRBackend::WaitGetPoses() {
 }
 
 bool OpenVRBackend::GetRenderPose(Quaternion& orientation, NiPoint3& position) const {
+	if(test::ReplayActive()) {const auto pose=test::CurrentReplay();orientation=pose.head;position=pose.position;return true;}
 	if (!m_renderPoseValid) {
 		return false;
 	}
@@ -503,6 +567,12 @@ bool OpenVRBackend::GetRenderPose(Quaternion& orientation, NiPoint3& position) c
 }
 
 bool OpenVRBackend::GetRenderPoseMatrix(openvr::HmdMatrix34& out) const {
+	if(test::ReplayActive()) {
+	 const auto pose=test::CurrentReplay();const auto rot=ToMatrix(pose.head);
+	 for(int r=0;r<3;++r) for(int c=0;c<3;++c) out.m[r][c]=rot.data[r][c];
+	 out.m[0][3]=pose.position.x;out.m[1][3]=pose.position.y;out.m[2][3]=pose.position.z;
+	 return true;
+	}
 	if (!m_renderPoseValid) {
 		return false;
 	}
@@ -572,6 +642,7 @@ bool OpenVRBackend::GetRecommendedRenderTargetSize(UInt32& width, UInt32& height
 }
 
 bool OpenVRBackend::ReadHeadPose(Quaternion& orientation, NiPoint3& position) const {
+	if(test::ReplayActive()) {const auto pose=test::CurrentReplay();orientation=pose.head;position=pose.position;return true;}
 	if (m_system == nullptr) {
 		return false;
 	}
@@ -605,14 +676,38 @@ bool OpenVRBackend::ReadHeadPose(Quaternion& orientation, NiPoint3& position) co
 	return true;
 }
 
-bool OpenVRBackend::ReadHand(bool rightHand, HandPose& out) const {
+bool OpenVRBackend::ReadHand(bool rightHand, HandPose& out, float indexPitch) const {
+ HandPose controls;
+ int actionError=-1;UInt32 activeMask=0;
+ if(m_input) {
+  auto* actions=static_cast<input::Table*>(m_input);
+  input::ActionSet set{};set.set=m_stickSet;
+  actionError=actions->Update(&set,sizeof(set),1);
+  if(!actionError) actionError=input::ReadControls(actions,m_stickActions[rightHand?0:1],true,controls,&activeMask);
+  if(actionError && !m_actionErrorReported) {m_actionErrorReported=true;OBVR_LOG("OpenVR input: action read failed (%d)",actionError);}
+ }
+
+ if((activeMask&0x6F)==0x6F && !m_actionActiveReported[rightHand?0:1]) {
+  m_actionActiveReported[rightHand?0:1]=true;OBVR_LOG("Controller actions: %s required bindings active",rightHand?"right":"left");
+ }
+ test::ObserveControllerBindings(rightHand,actionError==0 && (activeMask & 0x6F)==0x6F);
+ input::PoseData aim{};int aimError=-1;
+ if(m_input && !actionError) {
+  auto* actions=static_cast<input::Table*>(m_input);
+  aimError=actions->Pose(m_aimActions[rightHand?0:1],openvr::kTrackingUniverseSeated,0,&aim,sizeof(aim),0);
+ }
+ static bool reportedAim[2]={};
+ if(!aimError && aim.active && aim.pose.poseIsValid && aim.pose.deviceIsConnected && !reportedAim[rightHand?0:1]) {
+  reportedAim[rightHand?0:1]=true;OBVR_LOG("Controller aim: %s /pose/tip valid",rightHand?"right":"left");
+ }
+ if(test::ReplayActive()) {out=test::ReplayHand(rightHand);return out.valid;}
 	out = HandPose{};
 	if (m_system == nullptr) {
 		return false;
 	}
 	auto* table = static_cast<openvr::IVRSystemFnTable*>(m_system);
 	if (table->GetTrackedDeviceIndexForControllerRole == nullptr ||
-	    table->GetControllerStateWithPose == nullptr) {
+	    table->GetDeviceToAbsoluteTrackingPose == nullptr) {
 		return false;
 	}
 
@@ -622,16 +717,13 @@ bool OpenVRBackend::ReadHand(bool rightHand, HandPose& out) const {
 		return false;
 	}
 
-	// The state and the pose from one call, so a trigger pull is paired with
-	// where the hand was when it happened. The seated universe, like the head,
-	// so the two share an origin and the recenter reference cancels out of
-	// any difference between them.
-	openvr::VRControllerState state{};
-	openvr::TrackedDevicePose pose{};
-	if (!table->GetControllerStateWithPose(openvr::kTrackingUniverseSeated, device, &state,
-	                                       sizeof(state), &pose)) {
-		return false;
-	}
+ // Pose tracking is independent of the action bindings. Never call the
+ // legacy controller-state API after SetActionManifestPath (Valve issue1102).
+ // Read the raw device pose in the same seated universe as the head.
+ openvr::TrackedDevicePose poses[openvr::kMaxTrackedDeviceCount]{};
+ if(device>=openvr::kMaxTrackedDeviceCount) return false;
+ table->GetDeviceToAbsoluteTrackingPose(openvr::kTrackingUniverseSeated,0,poses,openvr::kMaxTrackedDeviceCount);
+ const auto& pose=poses[device];
 	if (!pose.poseIsValid || !pose.deviceIsConnected) {
 		return false;
 	}
@@ -639,23 +731,49 @@ bool OpenVRBackend::ReadHand(bool rightHand, HandPose& out) const {
 	out.valid = true;
 	out.orientation = FromOpenVRMatrix(pose.deviceToAbsoluteTracking.m);
 	out.position = PositionFromOpenVRMatrix(pose.deviceToAbsoluteTracking.m);
-	out.buttonsPressed = state.buttonPressed;
-	out.trigger = state.axis[openvr::kAxisTrigger].x;
-	// The stick: rAxis[0] on a wand's touchpad and on most bindings, rAxis[3]
-	// where the runtime puts an Index thumbstick - whichever is deflected.
-	const float x0 = state.axis[openvr::kAxisThumb].x;
-	const float y0 = state.axis[openvr::kAxisThumb].y;
-	const float x3 = state.axis[openvr::kAxisJoystick].x;
-	const float y3 = state.axis[openvr::kAxisJoystick].y;
-	if (x3 * x3 + y3 * y3 > x0 * x0 + y0 * y0) {
-		out.thumbX = x3;
-		out.thumbY = y3;
-		out.thumbFromJoystickAxis = true;
-	} else {
-		out.thumbX = x0;
-		out.thumbY = y0;
-	}
-	out.gripForce = state.axis[2].x;
+ input::ApplyAimPose(out,aimError==0,aim);
+ char controllerType[64]{};int propertyError=-1;
+ if(table->GetStringTrackedDeviceProperty)
+  table->GetStringTrackedDeviceProperty(device,7000,controllerType,sizeof(controllerType),&propertyError);
+ out.indexController=input::IsIndexController(controllerType,propertyError==0);
+ if(out.indexController && m_renderModels && m_handSources[rightHand?0:1]) {
+  char model[256]{};int modelError=-1;
+  table->GetStringTrackedDeviceProperty(device,1003,model,sizeof(model),&modelError);
+  auto* models=static_cast<input::RenderModelsTable*>(m_renderModels);
+  input::ComponentMode mode{};input::ComponentState component{};
+  const bool read=modelError==0 && models->GetComponentStateForDevicePath &&
+   models->GetComponentStateForDevicePath(model,"tip",m_handSources[rightHand?0:1],&mode,&component);
+  const bool applied=input::ApplyComponentTip(out,read,component.local);
+  static bool reportedTip[2]={};
+  if(applied && !reportedTip[rightHand?0:1]) {
+   reportedTip[rightHand?0:1]=true;
+   OBVR_LOG("Controller tip: %s runtime attachment offset=(%.4f,%.4f,%.4f) metres",rightHand?"right":"left",component.local.m[0][3],component.local.m[1][3],component.local.m[2][3]);
+  }
+ }
+ if(out.indexController && m_input && m_skeletonActions[rightHand?0:1]) {
+  auto* actions=static_cast<input::Table*>(m_input);const auto handle=m_skeletonActions[rightHand?0:1];
+  input::SkeletalData data{};input::PoseData base{};input::BoneTransform bones[31]{};
+  const bool ok=actions->Skeleton && actions->Bones && !actions->Skeleton(handle,&data,sizeof(data)) && data.active &&
+   !actions->Pose(handle,openvr::kTrackingUniverseSeated,0,&base,sizeof(base),0) &&
+   !actions->Bones(handle,0,0,bones,31); // model space, with controller; wrist is bone 1
+  const bool applied=input::ApplySkeletalWrist(out,ok,base,bones[1]);
+  static bool reportedWrist[2]={};
+  if(applied && !reportedWrist[rightHand?0:1]) {reportedWrist[rightHand?0:1]=true;
+   const auto offset=Rotate(out.orientation.Conjugate(),out.wristPosition-out.position);
+   OBVR_LOG("Controller wrist: %s skeletal offset=(%.4f,%.4f,%.4f) metres",rightHand?"right":"left",offset.x,offset.y,offset.z);
+  }
+ }
+ input::CalibrateIndexPointer(out,indexPitch);
+ static bool reportedIndex[2]={};
+ if(out.indexController && !reportedIndex[rightHand?0:1]) {
+  reportedIndex[rightHand?0:1]=true;
+  OBVR_LOG("Controller aim: %s Index calibration %.1f degrees (grip unchanged)",rightHand?"right":"left",static_cast<double>(indexPitch));
+ }
+
+ out.buttonsPressed=controls.buttonsPressed;out.trigger=controls.trigger;
+ out.thumbX=controls.thumbX;out.thumbY=controls.thumbY;out.thumbFromJoystickAxis=true;
+ static unsigned trace=0;
+ if(trace++%180==0) OBVR_LOG("Controller actions: hand=%s trigger=%.2f stick=(%.2f,%.2f) buttons=%08X pose=(%.2f,%.2f,%.2f) error=%d",rightHand?"right":"left",out.trigger,out.thumbX,out.thumbY,static_cast<UInt32>(out.buttonsPressed>>32),out.position.x,out.position.y,out.position.z,actionError);
 	return true;
 }
 

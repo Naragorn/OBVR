@@ -244,6 +244,7 @@ void TestPoseDistance() {
 }  // namespace
 
 int main() {
+ {obvr::vr::OpenVRBackend backend; Check(backend.OverlayTransformType(0)==-1 && backend.OverlayTransformType(42)==-1,"missing overlay backend reports unknown transform");}
 	std::printf("OBVR OpenVR backend, fallback without SteamVR\n\n");
 
 	TestLevelPoseKeepsHeadingOnly();

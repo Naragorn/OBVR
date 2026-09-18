@@ -1,5 +1,574 @@
 # OBVR — handover document
 
+## Per-tree leaf batch fix — 2026-09-16
+
+Leaf orientation was incorrectly updated only for the FIRST tree in the optimized
+leaf renderer. Added signature-checked wrappers at 007F8B51/007F8C66, which supply
+the current world transform, alongside the existing initial hook at 007F16CF.
+Matched old/new Hawkhaven replays reproduce missing foliage with the old hook
+and visible crowns with the fix (both eyes, especially views 4/5 and 14/15).
+59/59 CTest targets pass; new leaf_batch target has 1,768 checks.
+See docs/leaf-batch-fix.md for exact binary evidence, artifacts and limitations.
+Full engine suite is not green: physical controller bindings unavailable.
+Additional A/B runs are bounded diagnostics, not full-suite passes.
+The next acceptance step is the user's physical HMD edge test.
+## Index wrist placement, HUD controls and armed menus — 2026-09-12
+
+Supersedes earlier statements that hands remain visible in menus, that the HUD
+is always on the right, and that Index pitch defaults to -60 degrees.
+
+- User confirms the native Index laser is correct at `IndexPointerPitch=0`.
+  Default is now 0; laser attachment math is unchanged in this update.
+- Index skeletal actions read model-space bone 1 (wrist), WithController range,
+  and the pose of the same skeletal action. The wrist is composed once into
+  tracking space, then converted into the existing game hand position. Raw
+  controller and laser poses stay separate. Missing/inactive/invalid/distant
+  skeletal data falls back to the old raw-controller position. Game wrist bone
+  rotation still uses existing per-hand calibration; this is not finger retargeting
+  or proof of exact anatomical/mesh alignment for every hand size.
+- Real-input startup probe `20260912-170718-707` logged controller-local wrist
+  offsets left (-0.0428,0.0374,0.1630) m and right (0.0487,0.0347,0.1565) m.
+  Both native tip attachments and 0-degree calibration also remained active.
+  The replay-disabled 25-second probe intentionally times out; it is not a full
+  suite pass. Its log is separate from the replay integration report.
+- `[Hands] WristHudWidth` default and installed value are now 0.50 m. Native
+  settings expose width 0.10–1.00 m in 0.05 m steps and independent `HudOnRight`
+  (1=right, 0=left). `HandMode` gates on tracking of the selected hand and the
+  compositor uses that hand's device. Existing `MenuOnRight` is independent.
+- Menu hide policy now includes the Hand/Hands/Arms meshes and both hand-bone
+  subtrees alongside weapon attachments. Opening-input suppression also covers
+  the frozen last gameplay image. Closing restores only OBVR-owned hide flags.
+- Ready/sheath input previously coexisted with held attack, cast and block.
+  `ReadyCombatGate` suppresses combat from right-stick press through release,
+  until combat triggers/block gesture return to neutral. This prevents a held
+  combat action from opposing or undoing a draw/sheath request. The right stick
+  still fires on release to distinguish the two-stick OBVR chord. This corrects
+  that concrete conflict; not every cause of the user's intermittent symptom is
+  proven by a single successful roundtrip.
+- Schema 15 independently requires hand and weapon hidden-state evidence in
+  inventory/pause, and both restored after closing. Replay now holds the left
+  hand in a blocking posture during sheath/draw. Pure tests cover HUD side and
+  tracking/context combinations, combat gate states, wrist availability, invalid
+  positions/matrices, rotation and fallback. Native setting save/failure/bounds
+  tests automatically include the new setting. 58/58 CTest targets pass.
+
+Evidence: [Valve skeletal API](https://github.com/ValveSoftware/openvr/wiki/SteamVR-Skeletal-Input),
+[Valve skeleton input spaces](https://valvesoftware.github.io/steamvr_unity_plugin/articles/Skeleton-Input.html),
+local retrieved `build-ci/openvr_capi_review.h` (IVRInput_011 slots 9/19, model=0,
+WithController=0), and installed Index input profile. DeepWiki's prose mistakenly
+called model-space output parent-relative; the official API's model-space definition
+is used, so no extra root transform is multiplied into the wrist.
+
+Backups: `build-ci/OBVR-before-hand-hud.dll`, `build-ci/OBVR-before-hand-hud.ini`,
+`build-ci/input-before-hand-wrist/`, `build-ci/user-hand-hud-ready-20260912.log`.
+
+
+Delivered build validation: **58/58 CTest targets PASS**; native input/XML assets,
+report-parser failure flows and runner syntax/INI flows PASS. Schema-15 real-engine
+run `build-ci/vr-tests/20260912-170834-479/` **PASS**: all ten hand/stereo cases,
+ten controller roundtrips, live bindings, reload recovery, twenty journal tabs
+and 105 entry hovers. Inventory/pause/OBVR logs show `handHidden=1` and
+`weaponHidden=1`, followed by both 0 when closed. Sheath and draw succeed with
+left-hand block posture. The fixture has fists; equipped sword/gauntlet meshes
+and subjective real-hand alignment remain visual acceptance work.
+
+Installed + packaged DLL SHA256:
+`786CBD3AE5F893C2DA60F05C3FDD5F90A689D1D2FC43FE22C55C73B3EDBF471D`.
+Package: `build-ci/native-package/OBVR-0.1.3.zip`. Installed input bindings updated;
+installed INI changes only HUD width to 0.50 and adds HudOnRight=1. The user's
+IndexPointerPitch=0 stays intact. Both temporary test INIs were restored exactly;
+no Oblivion process remains. The suite deliberately tests 0.35 m HUD restoration
+as a non-default width; installed gameplay resumes at 0.50 m.
+
+## Reload recovery, journal laser checks and Index tip — 2026-09-12
+
+This status supersedes older startup-only perspective and ray-origin descriptions.
+
+- Full VR re-arms its one-shot first-person selection after each successful xOBSE
+  PostLoadGame notification. The previous gate stayed consumed after death/reload.
+  Failed loads do not reset it; normal mod-driven camera changes remain untouched.
+  `src/vr/HandSession.h` holds the decision, `NativeMenuPrototype.cpp` receives the
+  notification. The engine regression reloads the isolated fixture, seeds third
+  person, then checks that production code restores first person. It does not
+  simulate the complete combat/death sequence.
+- A right-wrist menu already displayed its laser from the left controller, but
+  the click state still started on the right: the first left trigger was swallowed
+  as a hand transfer. `HandMode.cpp` now selects the fixed wrist pointer before
+  trigger arbitration. World-menu hand transfer retains its release guard.
+- `HudLayer::Submit` synchronizes the compositor width on each capture. Runtime
+  readback verifies 0.70 m menus and restoration to 0.35 m HUD in the suite.
+  This hardens placement transitions; it does not prove every reported physical
+  misalignment has been reproduced or eliminated.
+- Index pointers now use IVRRenderModels' controller-local `tip` attachment, with
+  the existing action-pose fallback. This avoids reconstructing a relative origin
+  from separately sampled absolute poses. Calibration remains adjustable; raw
+  controller/skeleton transforms do not change. A real-input startup probe
+  (`build-ci/vr-tests/20260912-150420-624/OBVR.log`) read right
+  (-0.006,-0.015,0.020) m and left (+0.006,-0.015,0.020) m; the user's current
+  -20-degree calibration was preserved. Exact visual SteamVR Home parity remains
+  unverified. That bounded, replay-disabled probe intentionally times out and is
+  not a passing replay-suite run.
+- Schema 14 checks all 20 journal tabs (Stats, Inventory, Magic, Map) for hover
+  and trigger selection through the production laser/input path. It checks up to
+  ten visible target entries per tab, before and after a scroll attempt; empty
+  lists are counted explicitly and overflow fails. Text targets use rendered
+  bounds, not the unused parts of their XML layout rectangle. Entry activation,
+  actual scroll displacement and all context-specific menus are still not covered.
+  The report records these limitations rather than claiming complete menu coverage.
+- The new pure `menu_ray` matrix covers menu policy IDs, both pointer hands,
+  wrist/world placement, modes, aspect ratios, yaw and trigger release. Engine
+  probes separately inspect actual hovered Tile ancestry. Synthetic wrist overlays
+  use the HMD as a device reference: these tests do not prove physical panel/hand
+  alignment in the headset.
+- Foliage edge loss remains unresolved. User now identifies the middle save,
+  `Save 2 - Amy - Hawkhaven, Level 1, Playing Time 00.08.59.ess`, and the left
+  image edge as the trigger. Leaf audit now counts calls as well as identities;
+  equal setup counts do not establish correct pixels or per-tree culling. Do not
+  ship a broad culling bypass or report the existing orientation fix as an edge fix.
+
+Evidence: [xOBSE PluginAPI](https://github.com/llde/xOBSE/blob/5078a1dc/obse/obse/PluginAPI.h)
+(PostLoadGame=8 passes success in the pointer value),
+[xOBSE Tile layouts](https://github.com/llde/xOBSE/blob/master/obse/obse/GameTiles.h),
+[Valve render-model attachments](https://valvesoftware.github.io/steamvr_unity_plugin/articles/Render-Models.html),
+[OpenVR C ABI](https://github.com/ValveSoftware/openvr/blob/master/headers/openvr_capi.h).
+Local retrieved references: `build-ci/GameTiles-review.h`, `build-ci/GameTiles-review.cpp`,
+`build-ci/openvr_capi_review.h`. Production decisions and tests are in the source paths above.
+
+Validation: 58/58 CTest targets, report-parser missing/duplicate/failed/empty-list
+flows and runner syntax/INI flows pass. Engine run `20260912-145506-340` passes
+with 20 tabs and 108 entry hovers; middle-save run `20260912-150150-955` passes
+with 20 tabs and 106 entry hovers (Map has no eligible entries). Both restore
+both INIs and stop only the owned OBSE child. Earlier runs exposed test defects
+(wrong active-Tile field, reload wait continuing into menus, text target centers)
+that were corrected; some runs lacked live controller bindings and correctly failed.
+One earlier startup stopped during OpenVR initialization; its cause is unverified.
+User gameplay evidence was preserved at `build-ci/user-edge-foliage-20260912.log`;
+pre-change DLL backup: `build-ci/OBVR-before-reload-menu.dll`.
+
+
+Final delivered DLL SHA256:
+`7E10615E3BDECEF044F1B48E7530F3A9A78D6B8F4259015B925AEDD60C746538`.
+Build and installed DLL hashes match; package: `build-ci/native-package/OBVR-0.1.3.zip`.
+The final diagnostic run `20260912-150729-985` completed all synthetic engine,
+reload and journal checks, but its overall result is FAIL because live controller
+bindings were unavailable. The prior middle-save run `20260912-150510-563` was
+PASS; the only later C++ change adds tighter foliage sweep headings and captures
+at frames 0, 1, 5 and 20 after each step. Inspected left/right edge views retained
+foliage; the user's disappearance was not reproduced. All 64 diagnostic images
+were captured, but were not exhaustively visually adjudicated. Both INIs restored.
+Do not describe this as an overall green final runtime run or a foliage fix.
+
+## Menu weapon visibility and follow-up diagnostics — 2026-09-12
+
+This entry supersedes the earlier -30-degree calibration and validation status below.
+
+- User confirms NPC dialogue placement works. User still reports left-eye foliage
+  loss when moving horizontally right, a main-menu sneak icon and an Index ray
+  pointing too high. These are not all visually resolved by this build.
+- Full VR hides first-person `Weapon`, `SideWeapon` and `BackWeapon` attachment
+  subtrees during menus, including the controller opening intent before the last
+  gameplay render. Closing restores OBVR-owned visibility flags. Hands remain visible.
+  Decisions live in `src/vr/HandSession.h` and `src/game/NodeNameList.h`;
+  `CameraHook.cpp` applies them. All 32 mode/world/POV/menu/opening combinations
+  are tested. Engine tests read back the Weapon node hidden in inventory/pause
+  and restored after closing. The fixture has fists: an equipped sword's final
+  raster appearance, and menus opened by keyboard/mods, still need visual acceptance.
+- `InterfaceRenderHook.cpp` disables the vanilla HUDReticle source immediately
+  before out-of-world/main-menu UI rendering. This supplements overlay suppression.
+  Schema 13 distinguishes absent (-2), unreadable (-1), hidden (0), visible (1)
+  source state. Only absent/hidden pass. Fresh startup has no reticle node;
+  returning to the main menu after gameplay is not yet covered, so this does not
+  prove the user's remaining sneak icon is gone.
+- Index calibration is now **-60 degrees**, adjustable live in **Hands → Index
+  pointer pitch**, range -90..90 in 5-degree steps (59 settings total). The user's
+  previous log proved /pose/tip was valid and -30 already applied. This adds another
+  30 degrees downward in response to the report; physical SteamVR parity remains
+  unmeasured. Grip/hand skeleton poses are unchanged. The installed SteamVR Index
+  render-model JSON has tip rotate_xyz [-40,5,0] for right and [-40,-5,0] for left;
+  these values alone do not establish dashboard-ray alignment. Evidence:
+  `C:/Steam/steamapps/common/SteamVR/drivers/indexcontroller/resources/rendermodels/`.
+- Foliage orientation is user-confirmed stable. No speculative new culling fix:
+  bounded `LeafAudit` compares leaf-setup transform identities across the eye pair.
+  The new runtime sweep requests tracking-X 0/+1m at four head headings, with paired
+  captures. Head offset limits still apply. Both eyes submitted matching setup
+  identities; inspected tree views 6/7 retained foliage in both eyes. This measures
+  setup participation, not pixel correctness, and did not reproduce the user's loss.
+
+Validation: **57/57 CTest targets pass**, report-parser failure paths and runner
+syntax/INI flows pass. Schema-13 engine run `20260912-114241-404` **PASS** via
+`obse_loader.exe`, using an isolated copy of the user's autosave. Ten hand/stereo
+cases, ten button checks, startup navigation, reticle absence, weapon-node hide/restore
+and compositor placement readback pass. Runner restored both INIs and closed its
+owned process. Earlier run `20260912-113931-718` failed because the first readback
+conflated absent and unreadable reticles; explicit absence handling fixed the test.
+
+Built and installed DLL SHA256:
+`33232E3310E01EFFAD08F145384A2EA2E0C4EDEB87355B6A35DED21DD4469A05`.
+Artifacts: `build-ci/vr-tests/20260912-114241-404/` (report, log, stereo captures).
+Backups: `build-ci/OBVR-before-menu-leaf-review.dll` and
+`build-ci/OBVR-before-index-pitch-60.ini`. The installed INI changes only the old
+-30 pitch to -60; other user preferences survive the suite.
+
+Next: reproduce the left-eye loss with the user's actual head trajectory while
+correlating leaf-setup audit and paired pixels; test return-to-main sneak icon;
+physically calibrate the Index ray using the live setting. Do not treat synthetic
+pose tests as verification of those three perceptual symptoms.
+
+
+## Placement, Index ray and leaf stability — 2026-09-12
+
+This section supersedes the placement/foliage status in the older entries below.
+
+- `HudLayer::Submit` now invalidates the room anchor when leaving a wrist.
+  Previously wrist submission set `m_anchorValid=true` without updating the room
+  pose; `PlaceInRoom` then reused it and skipped the OpenVR absolute-transform call.
+  The old pause test only checked the intention, so it missed this renderer bug.
+- Menu context now comes from `TopVisibleMenuId`, not the cursor's active menu.
+  Inventory may use the wrist; dialogue/pause/options use the classic world panel.
+  Independent `HUD: wrist / classic` and `Menus: wrist / classic` switches persist
+  `Hands.WristHud` and `Hands.WristMenu`. Off follows the classic render settings.
+- Wrist HUD and lifted reticle now require loaded gameplay. Main-menu/menu state
+  suppresses the reticle independently of `ShowMenus`; stale HUD overlays are hidden.
+- `Hands.IndexPointerPitch=-30` adjusts Index (`knuckles`) aim orientation and the
+  matching compositor-relative ray, leaving grip/hand bones alone. Range -90..90;
+  invalid/out-of-range values skip correction. Zero restores the runtime pose.
+  The default is a user-reported approximate correction, not measured SteamVR parity.
+- `Render.StableLeafBillboards=1`: a signature-checked leaf-only call hook derives
+  right/up from character-to-tree XY displacement and world up. Current camera must
+  equal the world SceneGraph camera. Both eyes use the same character position;
+  head orientation and leaning do not enter this calculation. No wind clock,
+  camera matrices, particles or generic billboard nodes are modified. Disable
+  this option for comparison. See `docs/render-artifacts-review.md` for evidence.
+
+Validation: 57 CTest targets pass; parser failure cases and runner INI-flow tests
+pass. The initial engine run `20260912-110129-287` passed ten hand/stereo cases,
+ten button checks and startup navigation. It read back pause `overlayType=0`
+(absolute), but did not establish an actual preceding device-relative attachment.
+Schema 12 therefore adds strict inventory=1 / pause=0 compositor readback. Replay
+uses HMD device 0 as an explicitly logged synthetic wrist reference, allowing this
+transition to be exercised without a tracked Index. Live action-binding availability
+is checked independently; synthetic poses never establish physical ray alignment.
+Final validation and delivery: schema-12 run `20260912-110909-813` **PASS** on
+DLL SHA256 `15B742082644331AAAAD24F8666EE6018A6C3F0976AB02E10EF71107629BE044`.
+Ten hand/stereo cases, ten button roundtrip checks, onboarding/main-menu input and
+live action-binding availability passed. Compositor readback: inventory=1,
+pause=0, back to wrist HUD=1. Synthetic wrists use the logged HMD reference;
+this is not a physical Index ray/pose test. The final corrected leaf hook executed
+on the main camera. Both INIs were restored and the runner's game process closed.
+Installed DLL matches the build; existing INI values preserved, only absent
+`IndexPointerPitch=-30` and `StableLeafBillboards=1` added. Backups:
+`build-ci/OBVR-before-placement-leaves.dll` and `.ini`. Release package:
+`build-ci/native-package/OBVR-0.1.3.zip`. Physical visual checks listed above remain open.
+
+
+Not yet visually verified: NPC dialogue placement, the main-menu sneak icon in the
+HMD, physical Index ray alignment, and leaf appearance during head motion/LOD/wind.
+HDR-off nearly eliminating shimmer is user evidence; the HDR pass responsible is
+still unidentified. No HDR fix is claimed.
+
+## Separate modes and menu roundtrips — 2026-09-12
+
+Final installed/package DLL SHA256:
+`DAF2E241D226F94FEF03594CB0A19562175C5274F9B6993BA8FC671A915C4700`.
+57 CTest targets PASS. Schema 11 final engine run `20260912-103534-524`:
+all ten hand/stereo cases and ten button assertions PASS, including OBVR open/close
+and pause off-wrist. Initial POV was changed exactly once by production startup code.
+Onboarding and main-menu laser/navigation checks also PASS in that final run.
+The previous schema 11 run `20260912-103345-234` additionally failed main-menu
+navigation/accept; window automation detected foreign input then. The clean repeat
+passed those assertions; external interference is suspected, not proven.
+Overall report remains FAIL: live controller bindings were unavailable. Do not
+report a full hardware pass. Both INIs restored; game closed by its owned runner.
+Package: `build-ci/native-package/OBVR-0.1.3.zip`. Earlier schema 10 run
+`20260912-102852-190` also passed its ten cases/eight button assertions but had the
+same missing-bindings failure. No foliage/HDR patch shipped; sword and NPC dialogue
+visual checks remain outside the fists-only automated fixture.
+
+Current behavior supersedes the perspective-switching sections below. Choose
+Keyboard/Gamepad + VR or Full VR in the main-menu onboarding. Full VR selects
+first person once at the first controllable world entry; returning to the main
+menu re-arms that decision. Loads, cell transitions and mod-driven camera scenes
+do not. Left B opens/closes inventory and never changes POV. Left stick click
+also opens/closes inventory; right stick click draws/sheathes the weapon; right B
+opens/closes pause; both stick clicks open/close OBVR. A/trigger/grip/stick movement
+retain their existing actions. First-person motion is suspended during externally
+selected third-person scenes, with the existing gaze/controller fallback.
+
+Only inventory/stat/magic/map/quick-key pages may use the wrist. Dialogue, pause,
+options and unknown/mod menus use the existing classic world quad and laser input.
+First-person Scb subtrees are hidden independently of HideArms, reasserted after
+animation, and restored on leaving motion mode. Node naming evidence:
+https://cs.uesp.net/wiki/NifSkope_Comprehensive_Guide (Scabbards).
+The current test save has fists, so sword-scabbard disappearance and NPC-dialogue
+visual placement still require a matching fixture or physical headset check.
+
+Suite schema 11 requires same-button B inventory, stick inventory, pause, weapon
+and OBVR open/close pairs. Pause also asserts no wrist placement. Pure tests cover
+both POVs, held/released inputs, chord suppression, all menu IDs, startup-policy
+lifecycle and the scabbard filter. No live controller input is fabricated as proof
+of connected hardware. See docs/render-artifacts-review.md for foliage/HDR.
+
+
+## Unified Full VR controls — 2026-09-11
+
+Everyday inputs now stay identical across first/third person. The third-person
+planner is separate from the unchanged classic Keyboard/Gamepad + VR layout.
+57 CTest targets passed, including 1,024 button/tracking cases, 1,280 common-action
+cases and actual HandMode stick-release/vertical-axis checks in both perspectives.
+Release DLL built, packaged and installed; installed SHA256 verified:
+`F1C2DF6513A7EB7849AE34B93941BFC8678235B2D61AAC7AAF03C9D0DEE5F564`.
+Previous DLL backed up under `build-ci/unified-controls-backup-*`; installed INI
+values were preserved. No new in-engine replay or physical headset test
+was run for this mapping change; the schema 9 run below belongs to the earlier build.
+
+
+## Perspective-aware Full VR — earlier build, 2026-09-11
+
+Final installed/package build: SHA256
+`656149F0A85587B3EB99C575E4D5EA9FACE62C2081DEE75A8ACC51CEC7BC5192`.
+Schema 9 run `20260911-095742-745` PASS: ten hand/stereo cases and all eight
+controller roundtrips, including third/first perspective. 57 CTest targets PASS.
+Runner restored both INIs. Package: `build-ci/native-package/OBVR-0.1.3.zip`.
+Initial run `20260911-095425-193` lacked all three native menu XML assets in the
+installed Data/Menus directory and was terminated; project XML assets were restored.
+Run `20260911-095552-111` exposed that the fixture was saved in third person; its
+perspective/menu roundtrips passed, but first-person-only baseline assumptions failed.
+Test preparation now switches via B; no forced camera mutation was added to gameplay.
+Actual free-play gaze aiming and physical buttons after this refactor have not been
+manually headset-tested; runtime perspective/hand-state assertions and pure parity
+checks are the evidence. The old mode alone no longer changes saved perspective.
+
+This supersedes earlier mandatory-first-person statements. Full VR is the selected
+experience; `MotionPerspective(selected, thirdPerson)` determines the active behavior.
+Nothing forces the camera back to first person. Left B toggles POV during gameplay,
+using the poll-consumed input mailbox. In an open game menu it still closes/backtracks.
+
+| Behavior | Full VR first person | Full VR third person |
+|---|---|---|
+| Controls | Motion mapping | Shared everyday controls, button combat |
+| Aim / reticle / activation | Index tip pose | Same gaze policy and head reticle as classic third person |
+| Hand bones / gestures / motion hits | Active | Off; no hand-controlled grab override |
+| Head translation | Motion profile | Classic profile; reference rebased when profile changes |
+| Menu placement | Configured wrist/floating | Same floating/classic controller-menu path |
+| Open inventory | Left stick click (F1) | Left stick click (F1) |
+
+Full VR shares everyday controls across perspectives: either A activates, right
+stick up jumps/down sneaks, right stick click readies/sheathes the weapon, left
+stick click opens inventory (F1), left B switches POV, right B is Escape. Trackpad
+clicks have no gameplay action in Full VR. Third-person combat retains right trigger
+attack, left trigger block, right grip cast and left grip grab. First person retains
+motion attacks/blocking, left trigger cast and either grip grab.
+Full VR third-person controls work even with ControllerMenus=0 or GamepadLayout=0;
+those optional switches retain their classic-mode meaning. Held inputs must return
+to neutral across perspective boundaries before new gameplay actions can fire.
+
+Centralized policy is applied to input selection, source aim, activation ray ownership,
+reticle placement, head translation and skeletal/combat gates. Config.h handTracking
+and hands.enabled remain selected-mode flags and must not be used alone as proof
+that motion gameplay is currently active. No new INI mode setting is needed.
+
+Tests: 1,024 third-person button/tracking combinations plus 1,280 common-action
+combinations (deadzone boundaries and ignored trackpads), stick-release and
+vertical-stick integration checks, all session flag combinations,
+both held-trigger transition directions, POV edges and mailbox preservation. Schema 9
+adds mandatory third-person/first-person roundtrip assertions (including absence/
+presence of hand placement) alongside inventory, pause and weapon roundtrips. The
+Hawkhaven fixture was saved in third person; its preparation now explicitly presses
+left B before the existing first-person hand tests, instead of relying on the removed
+runtime forcing. Initial third-person gameplay is retained before that test input.
+
+
+## Menu buttons, weapon toggle and Full VR aiming — 2026-09-11
+
+Final validation: `20260911-094535-946`, schema 8 **PASS**: 10 world/hand/stereo
+cases plus all six input roundtrips. The first expanded run `20260911-094044-609`
+also passed before the additional activation-ray correction. 57 CTest targets pass.
+Final installed and packaged DLL SHA256:
+`698D4F65CBF9D9328C933B152DAA9E9CA6ED7F8F6CE7CF9C39BA391FBE2ED172`.
+Runner confirms both INIs restored. Final log shows the Full VR activation hook
+executing. Crosshair tip transform and world-ray basis changes have pure tests;
+real target/reticle intersection and physical grip pose have not been measured yet.
+Package: `build-ci/native-package/OBVR-0.1.3.zip`.
+
+Root causes read from production code:
+- The one-packet native input mailbox rejected a new B/navigation edge while an
+  older neutral packet was pending. Compatible packets now merge action edges;
+  later neutral frames cannot erase them, and pending click coordinates are retained.
+- Weapon-ready/quick-menu/B toggles used a single render-frame Windows key pulse.
+  They now enter a main-loop mailbox and xOBSE TapKey, consumed at the game input poll.
+- Tab/Escape were sent through MenuHoldKey's buffered text-key path. They now use
+  TapKey's current-key-state path; buffered Return remains for menu confirmation.
+  Source evidence: [xOBSE Commands_Input.cpp](https://github.com/llde/xOBSE/blob/5078a1dc/obse/obse/Commands_Input.cpp)
+  and [Hooks_Input.cpp](https://github.com/llde/xOBSE/blob/5078a1dc/obse/obse/Hooks_Input.cpp).
+  SetTap sets kStateTap; InputPollFakeHandle consumes/clears it after publishing
+  CurrentKeyState. This avoids guessing a longer Windows key-hold duration.
+- Gameplay aim, grabbing and CrosshairLayer still used raw controller -Z even though
+  menu rays already used /pose/tip. All now use the calibrated tip direction; the
+  reticle composes the same controller-relative tip transform, refreshed every frame.
+  Bone rotations remain raw tracking plus skeletal calibration.
+- WorldPickOverrideWanted was third-person-only. Full VR now supplies its pointer
+  direction to the first-person activation/HUDInfo ray as well. Classic behavior
+  stays unchanged. No hand means no stale motion pick and no head-fallback reticle.
+
+The user's preserved log `build-ci/user-menu-weapon-20260911.log` records BOTH live
+Index tip poses valid. This supersedes the earlier test-run uncertainty about right
+pose availability. Physical weapon-model alignment and near-field parallax are still
+unverified: the reticle is controller-relative but the engine activation/projectile
+origin remains the existing player-safe origin. Direction agreement alone does not
+prove exact close-range object alignment.
+
+Schema 8 adds six mandatory real-engine roundtrips after the ten existing stereo/
+hand cases: inventory open/close, pause open/close, weapon sheath/draw, driven by
+synthetic B and physical-stick-click action values through the production reader.
+The report rejects any missing/failed/duplicate check; no CloseAllMenus, forced
+weapon state or direct menu callbacks are used as test substitutes.
+
+Next priorities: (1) target fixture proving visible reticle, activation target and
+projectile hit alignment, including close-range origin/parallax; (2) per-weapon hand
+alignment and sword/bow tests; (3) physical object grabbing; (4) actual character
+fingertip/menu contact and drag. TouchMenus is still a controller-tip prototype.
+These are targeted input/aim/interaction boundaries; a full rewrite is not justified
+by the bugs identified here.
+
+
+## Full VR remapping — 2026-09-11
+
+Runtime regression `20260911-092610-621`: schema 7 PASS, startup plus ten world
+cases; both INIs restored by the runner. After this run only two header comments
+were edited, requiring a rebuild for the package freshness guard. No logic changed.
+Final installed/package DLL SHA256:
+`81B090B938A1A373ED1699C318D4A6C49FC17FF8532653D6C745AF854410B23A`.
+Installed INI mapping comments were updated afterward without changing settings.
+Package: `build-ci/native-package/OBVR-0.1.3.zip`. This engine replay does not exercise
+physical jump/sneak or a grabbed object; those new paths have pure logic tests only.
+
+Right stick Y now supplies jump above StickDeadZone and sneak below its negative.
+Horizontal turn is independent; menu navigation/scroll retains the vertical axis.
+Both A buttons activate; both grips grab. Grab distance AND aim now come from the
+selected grip hand, independently of the right-hand weapon aim. Simultaneous grips
+select right; releasing right transfers to a still-held tracked left grip. This is
+still one vanilla target/spring, not two independently held physical objects.
+
+Index system click cannot be assigned as requested through the supported app input
+API. Valve's [Reserved input sources](https://github.com/ValveSoftware/openvr/blob/master/docs/Driver_API_Documentation.md#reserved-input-sources)
+states: "The value of this component will not be available to applications."
+Older issue 838 workarounds concern legacy input/dashboard configuration; current
+canonical documentation is the basis here. Esc remains right B; SteamVR configuration
+was not modified. Other mappings remain unchanged, including the classic gamepad mode.
+
+57 CTest targets pass, including 896 planner combinations across validity, both A/grips,
+menu mode and deadzone boundaries, all 16 grab ownership combinations with actual
+HandMode pose/distance selection, release, vertical input routing and transition gates.
+Real physical object holding and the new jump/sneak bindings were not manually tested.
+
+
+## Controller fixes and current mapping — 2026-09-11
+
+Validation of the installed build: `20260911-091158-357`, schema 7 PASS,
+all ten world cases and startup checks; 57 CTest targets PASS. DLL/package SHA256:
+`37C2B432834B5D2702414871B4857A917E594667CBEE4D957A72476C840D937B`.
+The earlier `20260911-090811-137` failed weapon-ready assertions without foreground
+focus; `20260911-090920-542` passed with focus. Final run also focused explicitly.
+Both runner INIs restored byte-for-byte; afterward only the new TouchMenus=0 entry
+was intentionally added to the installed INI. Previous DLL/INI backed up at
+`build-ci/controller-fixes-backup`. Package: `build-ci/native-package/OBVR-0.1.3.zip`.
+Live action bindings were active for both hands. The new pose API logged a valid
+left `/pose/tip`; a valid right tip was not observed in that run. Replay still uses
+synthetic poses, so this is not proof of both physical laser directions. Visual
+capture 5-L shows symmetric hand placement. New movement/menu-close/scroll/contact
+behaviors have logic tests; the engine suite has no new dedicated movement, Tab-toggle
+or scrolling assertions yet. Physical headset validation of those remains open.
+Touchscreen UI using the actual animated fingertip remains unfinished.
+
+Full VR movement now rotates the left stick from HMD heading into the engine body
+frame, subtracting the yaw already transferred to the body (`g_aimBodyOffset`).
+Previously raw WASD ignored that difference. This addresses head/body heading offsets;
+the user's specific physical 90-degree symptom still needs headset confirmation.
+The native menu mailbox now carries left-B Tab, so opening and closing use the same
+button; right-B Escape still backs out. Only the pointing stick's vertical axis
+scrolls a hovered world-menu list, with repeat. The other stick navigates entries;
+startup menus retain navigation on both sticks. Wheel delivery uses the existing
+OS wheel bridge: xOBSE SetTap ignores codes 264/265, so TapKey cannot inject a wheel.
+
+Index and Touch bindings version 3 add left/right `/pose/tip` pose actions.
+Both ray hit-testing and the visible beam use that pose, while hand bones keep raw
+controller tracking. Inactive/error/lost aim poses fall back to raw pose. Evidence:
+[Valve input profiles](https://github.com/ValveSoftware/openvr/wiki/Input-Profiles)
+specifies `/pose/tip` for laser pointing; the installed SteamVR Index profile exposes
+that component. ABI follows [Valve openvr_capi.h](https://github.com/ValveSoftware/openvr/blob/master/headers/openvr_capi.h),
+IVRInput_011 GetPoseActionDataRelativeToNow, Windows PoseData size 96.
+The left bone calibration now accounts for mirrored skeleton axes: actual captured
+Finger0 offsets are R (2.626,1.341,2.091), L (2.626,1.341,-2.091).
+It mirrors the calibration convention, not the mesh, and preserves a proper rotation.
+
+| Full VR input | Action |
+|---|---|
+| Left stick | Move relative to gaze |
+| Right stick | Left/right turn; up jump; down sneak |
+| Right trigger | Attack / draw; motion melee remains enabled |
+| Left trigger | Cast spell |
+| Either grip | Hold/drag targeted object (vanilla grab); both held: right takes priority |
+| Either A | Activate targeted object/NPC: take, open, talk |
+| Left B / right B | Perspective toggle in gameplay (close in menus) / Escape-back |
+| Right stick click, released alone | Ready/sheath weapon |
+| Left stick click, released alone | Quick menu |
+| Both stick clicks together | OBVR settings |
+| Raised left hand | Block gesture |
+
+Activation/grab use the game's targeted object. There is no proximity pickup or
+physical attachment to a tracked hand yet. This mapping is Full VR; the optional
+Keyboard/Gamepad + VR controller layout has different bindings (PlanGamepadControls).
+
+`[Hands] TouchMenus=0` is the default laser mode. `TouchMenus=1` is experimental
+controller-tip contact input for in-world menu quads: tap and withdraw to select,
+or drag vertically to scroll. It uses `PokeTipForward` as a geometric proxy;
+it does **not** yet align the visible animated character fingertip to the contact
+point or guarantee a visible hand over every paused menu. Startup cinema menus
+remain laser-operated. Lost contact outside the panel cancels instead of clicking.
+This is a testable input foundation, not completed character-hand touchscreen UI.
+
+
+## Controller regression correction — 2026-09-11
+
+Final installed/package DLL SHA256: 4CB9A147F72B13DD0F999FBA700AC5A1A8D33B2BCF6E599D6389010A5FB02D24.
+Final installed build run: 20260911-083343-288, schema 7 PASS; 57 CTest targets PASS.
+Read this newest section before older installed hashes and schema-6 claims below.
+
+The preceding partial SteamVR migration was wrong: it called SetActionManifestPath
+but still read legacy GetControllerStateWithPose for trigger/stick/button data.
+Valve confirms that the old API no longer functions once an app uses the action
+manifest: [Valve issue 1102](https://github.com/ValveSoftware/openvr/issues/1102).
+This supersedes earlier claims that these input paths could coexist. The previous
+replay bypassed the input reader and therefore could not detect this regression.
+
+All controls now use IVRInput_011: five digital actions and trigger/vector2-stick
+analog actions per hand. Pose reads use GetDeviceToAbsoluteTrackingPose independently.
+Inactive/failed actions are neutral without discarding a valid hand pose. Both Index
+and Touch bindings include all required controls; Touch trackpad is optional/unbound.
+Binding version 2 rejects stale click-only bindings. Defaults were built from the
+installed SteamVR Index/Touch legacy profile component paths, not guessed layouts.
+Analog ABI is taken from Valve's openvr_capi.h (48 bytes on Windows).
+
+Laser hover uses the game's existing hit test with direct pixel deltas, without the
+previous smoothing lag. The cursor render node is culled while laser pointing;
+only OBVR's owned cull bit is restored when pointing ends, including disconnect.
+The normal Oblivion hover background remains intact. Captured onboarding and Load
+hover images were inspected: no cursor sprite. A separate laser-trigger test now
+opens Load after stick navigation, rather than accepting a keyboard-only test as
+proof of laser click delivery.
+
+Schema 7 replays buttons through the production action reader using a fake action
+table, AND separately requires all mandatory live bindings on both controllers.
+The first runs correctly failed because controllers were disconnected. Once both
+connected, `20260911-083343-288` passed: all mandatory bindings active, startup cursor,
+onboarding choice and laser click, main selection advance/return, direct Load laser
+click, and ten world hand/render cases. Both INIs restored byte-for-byte. Unit tests
+exercise 32,768 combinations of active/pressed/error actions, plus unavailable API,
+invalid axes, pose preservation and cursor ownership. Physical trigger actuation
+and an equipped sword are not simulated by binding activation; world fixtures use
+the existing fist/hand cases. Manual headset verification remains distinct.
+
+
 **A note on what this file is.** It was written for the AI coding agents that develop
 OBVR, as the handover between their sessions: the engine facts, the coordinate
 conventions, the addresses and the dead ends, in enough detail that a fresh session can
@@ -7,6 +576,281 @@ continue the work without asking questions first. It is kept in the repository b
 those facts are the evidence behind the code, but it is not a user manual and not a
 tutorial. The README is the document for people; this one is the document for the next
 agent.
+
+## Latest update — 2026-09-10: menu laser, navigation and physical stick clicks
+
+Current installed DLL SHA256: BFE0C60BB59A4135AB82730D0B324530799D8BF3B99DDE022AFAC0BCD4C93686.
+Final real-engine run: `build-ci/vr-tests/20260910-231751-526`, schema 6 PASS.
+Startup cursor convergence, onboarding stick choice + independent laser click,
+main-menu selection advance/return, trigger opening Load, and all 10 world cases
+passed. 57 CTest targets, Python XML/input-assets and report tests passed.
+Runner closed its owned game and restored both INIs byte-for-byte.
+
+Read docs/native-menus.md's newest section for addresses and causal evidence.
+Index legacy Axis0 includes deflection; physical-click-only IVRInput_011 bindings
+now normalize to the internal joystick-click bit. Both runtime bindings activated,
+but actual physical presses and Touch hardware remain untested. New assets/input
+files MUST ship as OBSE/Plugins/OBVR_Input alongside the DLL. Installer and package
+script include them. Stop clears the runtime action pointer before shutdown.
+
+Cursor pixels are IM+0x2C/+0x34, not scene X/depth at +0x20/+0x24. xOBSE mouse
+commands run through a context-checked render-to-main-loop mailbox. XML navigation
+uses 0x580BA0 (left1/right2/down3/up4); main-menu horizontal stick input maps to
+vertical selection. Buffered keys failed navigation in this NorthernUI installation;
+interception's exact internal cause is unverified. Confirmation via buffered Return
+held for one main-loop tick is tested. No hardcoded NorthernUI tile paths.
+
+Wrist menus (off: floating) exposes the existing Hands.WristMenu toggle; floating
+world presentation also requires Render.Menus=world / HUD overlay. No redundant
+setting. README, INI comments and docs updated. Do not alter the unrelated preexisting
+`docs/crash-suite-feasibility.html` changes. Physical in-headset verification remains
+valuable; successful synthetic replay does not establish complete Full VR gameplay.
+
+## Latest update - 2026-09-10: selectable Full VR and start-menu controller gate
+
+User explicitly requested Full VR in onboarding and laser navigation in onboarding/main menu.
+Root causes: native onboarding rejected the motion button; legacy onboarding also refused it;
+PlanHandSession disabled all hand input with the default Hands.Enabled=0/ControllerMenus=0.
+Both onboarding paths now select Full VR. Native choice saves before applying config and retries
+on save failure. Start menus (!inWorld && anyMenu) enable ControllerInput automatically when
+an HMD is connected, without selecting Motion or enabling world gamepad controls.
+Full VR still forces first person only during normal world gameplay.
+Release DLL/XML installed with backup build-ci/onboarding-backup-20260910-222307.
+Installed DLL SHA256: B3DAE2D4A8080CC5259286FD37BCE2235E23322311B2A7C24BC53BC8357A4589.
+56 CTest targets and NativeMenuAssetsTest.py passed; release package rebuilt.
+Tests cover 64 session combinations, both native save paths and menu/mode/tracking/held-input
+transitions. Physical-controller cursor alignment and MenuQue click delivery need in-game
+verification; pure laser tests do not prove those integrations. Previous schema-5 world run
+below does NOT cover this new start-menu change.
+
+## Latest handoff - 2026-09-10: real VR suite fixes wrist skin and disappearing hands
+
+USER STEERING: autonomously iterate in the actual game, without requiring the user
+for each run. Use obse_loader.exe on this installation. No Full VR release claim.
+Full VR remains experimental/off by default; the newer update above enables onboarding selection.
+
+Current implementation: src/test/VRTest{Plan,Runtime,Replay}, tools/vr-test-run.ps1,
+tools/vr_test_report.py, docs/vr-test-suite.md. Schema 5 has TEN cases (baseline,
+head lean, yaw, tracking loss/recovery, ready weapon, drawn yaw/lean/loss/recovery).
+Synthetic HMD/controller input; actual Oblivion, skeleton, renderer and compositor.
+Fixture is copied Amy Hawkhaven save with unarmed fists. 30 checks per case, 20 BMPs.
+56 CTest targets + Python report tests + PowerShell runner tests passed.
+Final Release build and package rebuilt at 22:10; installed DLL SHA256 matches
+build-ci/Release/OBVR.dll: A3128DD648FDC90A831625E26230FECA8D338D19348E713C19D574695AFE59C9.
+Archive: build-ci/native-package/OBVR-0.1.3.zip. Final byte comparison confirmed
+both installed INIs still equal the originals from run220622-808. The final build
+only extracts the same bound oracle into a unit-tested pure helper after that run.
+
+Verified fixes:
+1. Actual cyclopean camera is passed to PinHandBone. Skeleton-root parent is near
+   origin, NOT the world camera. Old code failed head lean, fixed five-case run.
+2. Hand NiTriShape weights include Forearm (34 influences per side), ForearmTwist
+   (54), Hand and fingers. Moving Hand alone stretched wrists to 38.22 / 35.43
+   instead of 14.776. PinHandBone now moves the verified forearm group, preserving
+   animated child-local transforms; restores still-owned rotation/position before
+   the next placement, with fresh root/member identity checks. No shoulder/elbow IK.
+3. Geometry bounds were computed BEFORE hand placement; separate Hand mesh stayed
+   near the animation and both hands vanished during 90-degree yaw. New
+   RefreshFirstPersonGeometry calls the existing engine transform/bound update on
+   NiTriShape/NiTriStrips after BOTH placements. No guessed radius/culling bypass.
+
+Red/green evidence in build-ci/vr-tests:
+- 215454-695 (full prefix 20260910-): old wrist pin fails schema3, lengths38/35.
+- 215725-999: group placement passes6, wrists14.776, stretched strips gone.
+- 220037-496: schema4 passes10 numerically, but drawn-yaw images have NO hands.
+- 220244-334: live mesh bound diagnostics establish stale skin bounds.
+- 220510-159: schema5 rejects those stale bounds in four drawn phases.
+- 220622-808: bound refresh passes ALL TEN, 20 captures; inspected drawn-yaw
+  left eye now shows both hands. Both INIs byte-exact restored. See suite doc.
+
+SkinProbe.h / SkinProbeTest.cpp: bounded read-only diagnostic integrated into
+FirstPersonTreeProbe. xOBSE header incorrectly declares Bone.numWeights UInt32.
+Actual binary uses UInt16+padding (Hand read F56D005A). Verified RTTI NiSkinData
+vtable A80424 ->72EFF0, word read72F06F, stride4C; serializer72F750 writes2bytes.
+Geometry update707370 ->v18(707580) ->v1E(722AA0) ->skin bounds72BB30.
+Evidence disassembly: build-ci/oblivion-disasm.txt; exact addresses in source/docs.
+DeepWiki lacked definitions; Context7 has no xOBSE library; primary source/binary win.
+
+Runner default obse_loader claims only its new matching-path game child. Steam
+route crashes before main-loop tasks even with replay disabled; internal cause
+unknown. Direct EXE route had Steam startup error. Loader load command accepted=1.
+Original saves never active: copy fixture + co-save into unique test-save directory.
+Both INIs backed up/restored in finally. Parser requires valid runner.json (owned
+PID, finished reason, both restoration booleans true), current schema, all results
+and captures. Process cleanup is verified by actual success/failure runs, not a
+comprehensive mock suite. Do not kill a pre-existing game or Steam.
+
+OS input bridge still needs foreground. Agent can autonomously focus it with
+computer-use skill (@oai/sky via mcp__node_repl__js): start runner with exec early
+yield, list windows until unique Oblivion.exe, get_window, activate, refresh. The
+script alone does not focus; a background ready test correctly fails. No input
+bridge replacement implemented. Primary Commands_Input.cpp does contain TapControl,
+HoldKey/ReleaseKey and MoveMouseX/Y (DeepWiki's earlier denial was wrong).
+
+NEXT: menu/mode transition + held-input regression cases, equipped weapons and NPC
+collision fixtures. Still no always-visible sheathed hands, wrist-cap asset, full
+arm IK, physical-controller verification or roomscale capsule collision. Current
+wrist/bounds oracles are explicitly tied to the vanilla fixture. Unsupported parent
+rigs refuse placement. Full VR is not finished; do not call passing bounds visual QA.
+Unrelated docs/crash-suite-feasibility.html remains untouched.
+
+## Earlier review history (pre-suite status statements below are superseded above)
+
+Just implemented head/hand translation profile: HeadTracker::Update(frame,fullVR) forces
+positional translation at UnitsPerMetre for Full VR, preserving saved classic settings.
+Profile transitions rebase position on next valid sample; existing MaxLeanUnits remains.
+TranslationLimited gates placement/source aim and HandModeFrame.motionSpaceValid gates
+combat/context, while controller menus remain available. Pure head/hand world-coordinate
+invariance and policy tests pass (54-suite), final menu-navigation test re-run pending.
+Docs/INI comments updated; see latest mode-input-review section. Full roomscale/capsule
+movement and collision-aware lean remain unimplemented. Current DLL build includes this
+step but deployed DLL is still bone-tree step until the next install.
+
+Newest completed block: bounded scene-tree traversal replaces the six-level search.
+BoundedTree.h is shared by node lookup, membership, hiding and probe; max depth 32,
+512 attempted nodes, tested with deep hierarchies/cycles/budgets/invalid children.
+HandBones resolves the configured name fresh every placement instead of permanently
+caching misses or descendants under a stable root. Probe adds parent/depth/transforms/
+world axes/bounds (200 nodes) and re-arms when disabled or root lost/changed.
+All 54 tests and Release build pass (bone-tree logs). No live skeleton depth or NIF-axis
+measurement: synthetic deep-tree regression is not proof of the user's root cause.
+Next review in progress: head/hand translation consistency, especially seated settings
+(PositionalTracking=0 and HeadMovementScale=1.25 in the inspected installed log) carried
+into Full VR. Do not change installed INI or selected mode without reason.
+
+Latest implemented block: BladeSweep.h adds bounded conservative advancement for the
+reach proxy with linearly interpolated endpoints and a stationary actor-bound sphere.
+CameraHook consumes previous accepted pose history once per Present; gaps/context
+loss/recenter clear it. CanSweepMotion requires same source and swing and dt <= 100 ms.
+MotionBladeContact prefers current contact, then sweep; ledger still limits damage to
+once per actor/swing. Outcomes distinguish Hit/Miss/Invalid/Unresolved; the latter two
+never damage. 64 iterations max, 0.001 game-unit contact tolerance. No physics dependency.
+All 53 tests and Release build pass (blade-sweep logs). Read the latest section of
+docs/mode-input-review.md for derivation, source links, tests and explicit limits.
+Next: actual equipped-mesh attachment/hilt/tip evidence and runtime hand/weapon alignment.
+Do not claim rigid-arc CCD, moving-target CCD, full mesh collision or headset validation.
+
+User authorized continuing successive Full VR review/implementation steps until the
+five-hour usage limit. Keep changes tested and documented; no headset run is implied.
+Do not redeem the account's reset credit without separate authorization.
+
+Motion hits now consume a single-use publication from successful render-time hand
+placement. PinHandBone reads world pose back after the engine update and checks it
+against the requested pose. CaptureMotionStrike attaches game reach to that calibrated
+bone X and records player/weapon/root/cell identities; StrikeByMotion rejects changes.
+PinHands=0, failed placement, missing render, context/tracking loss or recenter discard
+the sample. Damage still runs from Present, never the render callback.
+
+Follow-up review found a retained grab override on the inactive-session early return.
+UpdateHandMode now clears SetGrabAtHand before any return and republishes current intent;
+recenter clears it immediately. This releases the override, not the held game object.
+Engine grab lifecycle remains untested; evidence is the setter and BeforeGrab hook.
+
+All 53 CTest tests and Release build pass; logs: build-ci-tests/weapon-pose-tests.log,
+build-ci/weapon-pose-build.log. Pure tests cover publication lifecycle, source identity,
+calibrated proxy validation and transform readback. No in-engine/headset validation.
+The callback currently runs only under DualPass. This is a reach-based HAND proxy;
+actual mesh hilt/tip alignment remains open. Swept proxy collision was added afterward (above). Read the latest
+section of docs/mode-input-review.md before continuing. Preserve unrelated HTML work.
+
+Rendered-pose/grab deployment: installed DLL hash matches Release build. Previous DLL:
+`build-ci/rendered-pose-backup-20260910-155059.dll`. Package regenerated; INI/mode preserved.
+
+Further completed step: explicit source aim selection (PlanSourceAim). Full VR's hand
+aim no longer depends on classic AimFollowsGaze; an unavailable hand does not fall back
+to gaze. Menus/world/view/headset gates and classic view preferences are explicit.
+AimSourcePose tracks hand provenance; mode changes, suspended/lost hands and recenter
+invalidate the cached source. All 512 policy and 16 cache combinations pass within the
+53-test suite; Release build passed. Logs: build-ci-tests/source-aim-tests.log and
+build-ci/source-aim-build.log. Hook failure/AimAtSource=0 has no hand-aware fallback;
+actual projectile direction still requires engine/headset validation.
+
+Source-aim deployment: installed DLL hash matched Release build. Previous DLL:
+`build-ci/source-aim-backup-20260910-203236.dll`. INI and mode preserved.
+
+Swept-collision deployment: DLL hash matched Release build; backup:
+`build-ci/blade-sweep-backup-20260910-203932.dll`. INI/mode preserved.
+
+Bone-tree deployment: DLL hash matched; backup `build-ci/bone-tree-backup-20260910-204645.dll`.
+
+## Previous handoff - 2026-09-10: labels, mandatory first person, weapon review
+
+User-facing modes are now "Keyboard/Gamepad + VR" and "Full VR", in both onboarding
+presentations and the settings toggle. Full VR stays unfinished/unavailable in onboarding.
+Removed ForceFirstPerson configuration and its UI row: Full VR always forces first person
+in a loaded world outside menus; special game-menu views remain exempt. Old INI entries
+are ignored. Native settings now expose 58 definitions over nine pages.
+
+Continued source review of weapons: rendering applies hand calibration, collision uses
+raw controller forward/game reach; pinning failure or PinHands=0 does not gate motion
+hits; collision tests a single frame's blade with no swept history. No claim of actual
+mesh alignment or in-game verification. Findings and evidence are in the follow-up of
+[docs/mode-input-review.md](docs/mode-input-review.md). Next: one validated weapon pose
+shared by presentation and collision, failure invalidation, then swept collision. Do not
+paper over this with guessed calibration angles or bigger collision bounds.
+
+Validation/deployment: all 53 tests and Release build passed; XML checks include exact
+mode labels. Installed DLL/onboarding hashes match the workspace. Backup:
+`build-ci/native-menu-backup-20260910-153814`. Release package regenerated. Existing
+mode selection retained; no headset run was performed for this update.
+
+## Previous handoff - 2026-09-10: mode/input review implemented
+
+The user authorized proceeding with the gameplay architecture review and direct fixes.
+First block complete: [docs/mode-input-review.md](docs/mode-input-review.md).
+PlanHandSession centralizes mode/camera decisions; changing POV never selects Motion.
+HandMode now cancels combat for menus, tracking loss, absent world and third person,
+measures swing speed in tracking space, and requires neutral controls after input-context
+changes. Fixed bow reach consumption and omitted gamepad Reset fields. Recenter resets
+hand state, releases synthesized controls and forgets engine strike history.
+
+Reproduction initially yielded 15 failed checks. Final DLL build and all 53 tests pass;
+logs in build-ci/hand-review-build.log and build-ci-tests/hand-review-tests.log. Motion
+stays unfinished/default off. No game/headset validation of these changes was performed.
+Actual physical controller/body motion can still contribute to swings; there is no body
+compensation or general tracking-origin-event handling yet.
+
+Next: weapon pose -> bone placement -> aim -> collision segment consistency, then one
+runtime strike/one hit/menu interruption/tracking-loss/recenter sequence. No wholesale
+renderer refactor is justified by this review block. Preserve all prior menu work and
+unrelated docs/crash-suite-feasibility.html changes.
+
+
+Deployment 2026-09-10: the built DLL was installed with matching source/destination
+hashes. Previous DLL: `build-ci/mode-review-backup-20260910-153103.dll`. Existing INI
+and mode selection were preserved; the release package was regenerated.
+
+## Previous handoff - 2026-09-09: native menus and hover clipping
+
+The user confirmed the MenuQue onboarding and then the native Insert-menu update.
+Their latest finding was a clipped lower hover background. The shared prefab reduced
+64px native highlight images to 48px without zoom, cropping rather than scaling them.
+Both pieces now scale to 42px at 65.625%; the cap width scales from 104 to 68.25px.
+Their aligned y=3 fits the smallest 45px buttons. Text colors stay constant.
+The final clipping correction still needs an in-game visual check from the user.
+
+Current UI: Classic VR or unavailable Motion Controls, no Decide later, (OBVR) title.
+Insert exposes all 59 existing settings on nine pages through MenuQue. Save-before-apply
+preserves values on write failure. The full motion-controller port is still unfinished.
+MenuQue v16b is a separate requirement for the native menus; arbitrary newer binaries
+are not verified. Missing/unsupported dependencies retain the legacy overlays;
+NativePrototype=0 explicitly selects that fallback on restart. Release archives must
+include the three Menus XML assets. README, Nexus draft, INI comments and the UI
+knowledge base now describe installation, controls, fallback and uninstalling.
+
+Details: [docs/native-menus.md](docs/native-menus.md). The previous turn built the DLL
+and passed all 53 tests, with affected tests rerun after final code refinements. This
+turn only changes XML/docs: NativeMenuAssetsTest.py passes including full-height scaling,
+cap alignment and bounds for every button; diff checks and release packaging pass.
+No DLL rebuild was needed. Corrected prefab installed and its hash verified; backup:
+`build-ci/highlight-backup-20260909-110520.xml`. Release ZIP regenerated and all three
+XML payloads compared with workspace bytes. Reopen the menu/restart and check the bottom
+edge in both onboarding and Insert settings.
+
+Earlier agent launches did not reach the menu: direct launch showed Steam Application
+load error 5:0000065434. The cause remains unestablished; do not label it a menu regression.
+The user's confirmations are the runtime evidence. Preserve unrelated changes in
+docs/crash-suite-feasibility.html.
 
 **Since 2026-09-05 there is also `docs/vr-modding/`**, the consolidated knowledge base
 for coding agents: the same findings classified by status and scope, the dead ends in one

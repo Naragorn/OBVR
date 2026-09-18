@@ -4,6 +4,7 @@
 #include "game/NiMath.h"
 #include "vr/OpenVRBackend.h"
 #include "vr/Quaternion.h"
+#include "vr/HeadOffset.h"
 
 namespace obvr::vr {
 
@@ -560,7 +561,8 @@ public:
 	// show the user where their head was rather than where it is, and that
 	// latency is felt directly in a headset. What OBVR does ease is the
 	// camera motion it generates itself, in camera/LookControl.
-	void Update(UInt32 frameIndex);
+	void Update(UInt32 frameIndex, bool fullVR = false);
+	bool IsTranslationLimited() const { return m_translationLimited; }
 
 	// Takes the current head pose as the new zero. Everything after that is
 	// reported relative to it.
@@ -662,6 +664,8 @@ private:
 
 	NiPoint3 m_cameraOffset{0.0f, 0.0f, 0.0f};
 	float m_rawOffsetUnits = 0.0f;
+	bool m_translationLimited = false;
+	TranslationProfileState m_translationProfile;
 
 	// Read once from the headset, not per frame. A person's eyes do not move
 	// apart during a session, and the two vtable calls it costs would be two

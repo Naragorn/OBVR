@@ -126,7 +126,7 @@ public:
 	// out.valid false, when no controller holds that role or its pose is not
 	// valid - the caller keeps its last reading or does nothing, as with the
 	// head. The hand-tracked mode's only source of hands.
-	bool ReadHand(bool rightHand, HandPose& out) const;
+	bool ReadHand(bool rightHand, HandPose& out, float indexPitch = -60.0f) const;
 
 	// The tracked-device index of the controller in one hand, or
 	// openvr::kTrackedDeviceIndexInvalid. What an overlay is hung on to ride
@@ -262,6 +262,8 @@ public:
 
 	// The quad's width in the world, in metres. Height follows from the
 	// texture's aspect ratio; there is no separate control for it.
+	int OverlayTransformType(openvr::VROverlayHandle handle) const;
+ float OverlayWidthInMetres(openvr::VROverlayHandle handle) const;
 	int SetOverlayWidthInMetres(openvr::VROverlayHandle handle, float metres) const;
 
 	// Pixels from memory, RGBA, eight bits each: the picture for an overlay
@@ -303,7 +305,14 @@ private:
 	bool Connect(int applicationType);
 
 	void* m_module = nullptr;      // openvr_api.dll
-	void* m_system = nullptr;      // IVRSystemFnTable*
+	void* m_system = nullptr;
+	void* m_input=nullptr;
+ void* m_renderModels=nullptr;
+ UInt64 m_handSources[2]={};
+	UInt64 m_stickSet=0,m_stickActions[2][7]={},m_aimActions[2]={},m_skeletonActions[2]={};
+	void InitControllerActions();
+	mutable bool m_actionErrorReported=false;
+	mutable bool m_actionActiveReported[2]={};      // IVRSystemFnTable*
 	void* m_compositor = nullptr;  // IVRCompositorFnTable*, only when scene
 	void* m_overlay = nullptr;     // IVROverlayFnTable*, fetched on first use
 	bool m_overlayTried = false;

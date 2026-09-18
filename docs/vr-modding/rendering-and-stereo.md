@@ -94,7 +94,9 @@ measurement for any other machine.
 
 What is *not* doubled: the 2D layer (drawn once between the passes), the compositor
 submit, the simulation. What is doubled and known to be fine: culling (now shared),
-water reflection, HDR. What is doubled and known to misbehave: see below.
+water reflection. HDR has a new user-reported head-motion flicker (2026-09-12);
+its stereo/temporal correctness is unverified. See ../render-artifacts-review.md.
+What is doubled and known to misbehave: see below.
 
 ## Simulation versus rendering
 

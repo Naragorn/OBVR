@@ -642,7 +642,7 @@ struct WorldPickOverride {
 };
 
 WorldPickOverride WorldPickOverrideWanted(bool thirdPerson, bool gazeValid,
-	                                      bool hookInstalled);
+	                                      bool hookInstalled, bool motionMode=false);
 
 // Where the crosshair quad goes and how big it is there.
 //
@@ -1581,6 +1581,22 @@ bool AimTurnOwnsAction(bool aimAtSource, SInt32 action);
 // upstream.
 bool AimAtSourceWanted(bool enabled, bool aimAtSource, bool headsetConnected, bool menuIsUp,
                        bool viewAimed);
+
+// Full VR selects a tracked hand independently of the classic gaze toggle.
+// It never falls back to gaze when that hand is unavailable.
+enum class SourceAimKind { None, Gaze, Hand };
+struct SourceAimInput {
+ bool motionMode = false;
+ bool handValid = false;
+ bool gazeEnabled = false;
+ bool sourceEnabled = false;
+ bool headset = false;
+ bool inWorld = false;
+ bool anyMenu = false;
+ bool firstPerson = false;
+ bool thirdPersonGaze = false;
+};
+SourceAimKind PlanSourceAim(const SourceAimInput& input);
 
 // Whether one invocation of the key handler gets the swap: wanted, the
 // player's own, and an attack in flight - Attack for a swing or a cast, the

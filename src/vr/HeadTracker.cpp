@@ -34,6 +34,8 @@ void HeadTracker::Configure(const TrackerSettings& settings) {
 		m_hasReferencePosition = false;
 		m_cameraOffset = NiPoint3{0.0f, 0.0f, 0.0f};
 		m_rawOffsetUnits = 0.0f;
+		m_translationLimited = false;
+		m_translationProfile = TranslationProfileState{};
 	}
 
 	if (m_settings.source == TrackerSource::OpenVR) {
@@ -125,9 +127,12 @@ bool HeadTracker::ReadSource(UInt32 frameIndex, Quaternion& orientation,
 	return false;
 }
 
-void HeadTracker::Update(UInt32 frameIndex) {
+void HeadTracker::Update(UInt32 frameIndex, bool fullVR) {
 	NiPoint3 position{0.0f, 0.0f, 0.0f};
 	const bool hasPosition = ReadSource(frameIndex, m_rawOrientation, position);
+	const bool rebase = m_translationProfile.RebaseDue(fullVR, hasPosition);
+	const auto translation = PlanHeadTranslation(fullVR, m_settings.positionalTracking,
+		m_settings.unitsPerMetre, m_settings.movementScale, m_settings.maxOffsetUnits);
 
 	// Once, as soon as a headset is answering. Before that there is nothing to
 	// read, and asking every frame would be two calls for a constant.
@@ -160,13 +165,14 @@ void HeadTracker::Update(UInt32 frameIndex) {
 	// head actually is rather than from a stale reading.
 	if (hasPosition) {
 		m_rawPosition = position;
-		if (!m_hasReferencePosition) {
+		if (!m_hasReferencePosition || rebase) {
 			m_referencePosition = position;
 			m_hasReferencePosition = true;
 		}
 	}
 
-	if (!hasPosition || !m_settings.positionalTracking) {
+	m_translationLimited = false;
+	if (!hasPosition || !translation.enabled) {
 		m_cameraOffset = NiPoint3{0.0f, 0.0f, 0.0f};
 		m_rawOffsetUnits = 0.0f;
 		return;
@@ -176,12 +182,14 @@ void HeadTracker::Update(UInt32 frameIndex) {
 	// actually asked for, and the log reports it so that a lean cut short by
 	// maxOffsetUnits can be told from one that was simply small.
 	const NiPoint3 rawOffset = OffsetFromPose(m_reference, m_rawPosition, m_referencePosition,
-	                                          m_settings.EffectiveUnitsPerMetre());
+	                                          translation.unitsPerMetre);
 	m_rawOffsetUnits = math::Sqrt(rawOffset.LengthSquared());
-	m_cameraOffset = ClampOffset(rawOffset, m_settings.maxOffsetUnits);
+	m_translationLimited = HeadTranslationLimited(m_rawOffsetUnits, translation.maxUnits);
+	m_cameraOffset = ClampOffset(rawOffset, translation.maxUnits);
 }
 
 void HeadTracker::Recenter() {
+	m_translationLimited = false;
 	// Heading only. Recentring decides which way is forward, not which way is
 	// up - and a reference carrying pitch or roll tilts the whole world for as
 	// long as it stands, because every later pose is measured against it. A

@@ -918,6 +918,21 @@ inline constexpr UInt32 kNiCameraFrustumOffset = 0xEC;
 inline constexpr UInt32 kCullingProcessProcess = 0x0070E0A0;
 inline constexpr UInt32 kCullingProcessProcessEntryLength = 7;
 
+// WaterManager::RenderReflections(this, camera, shadowScene). At 0049E9BF
+// the render walk passes the active NiCamera as its first stack argument. The
+// callee begins with four complete, non-relative instructions:
+//
+//   0049BEF0  push ebp              55
+//   0049BEF1  mov  ebp,esp          8B EC
+//   0049BEF3  and  esp,FFFFFFF0h    83 E4 F0
+//   0049BEF6  push -1               6A FF
+//
+// The hook keeps only the camera's world rotation stable while this routine
+// builds the reflection texture. Its byte check prevents an unknown executable
+// or already-detoured entry from being patched.
+inline constexpr UInt32 kWaterRenderReflections = 0x0049BEF0;
+inline constexpr UInt32 kWaterRenderReflectionsEntryLength = 8;
+
 // The engine's own switch for a live world behind menus, and the reason it
 // is normally still.
 //

@@ -18,6 +18,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 enable_testing()
 
+add_executable(native_onboarding_test NativeOnboardingTest.cpp)
+target_include_directories(native_onboarding_test PRIVATE ../src)
+add_test(NAME native_onboarding COMMAND native_onboarding_test)
+
 add_executable(trampoline_test
 	TrampolineTest.cpp
 	../src/camera/CameraTrampoline.cpp
@@ -177,6 +181,7 @@ if(WIN32)
 	add_executable(openvr_backend_test
 		OpenVRBackendTest.cpp
 		../src/vr/OpenVRBackend.cpp
+		../src/test/VRTestReplay.cpp
 		../src/vr/Quaternion.cpp
 		../src/core/Log.cpp
 		../src/platform/PluginPath.cpp
@@ -221,6 +226,7 @@ if(WIN32)
 		../src/vr/HeadTracker.cpp
 		../src/vr/HeadOffset.cpp
 		../src/vr/OpenVRBackend.cpp
+		../src/test/VRTestReplay.cpp
 		../src/vr/Quaternion.cpp
 		../src/core/Rotation.cpp
 		../src/core/Smoothing.cpp
@@ -727,3 +733,53 @@ if(NOT MSVC)
 endif()
 
 add_test(NAME stack_scan COMMAND stack_scan_test)
+
+add_executable(native_settings_test NativeSettingsTest.cpp ../src/ui/NativeSettings.cpp ../src/ui/SettingsList.cpp ../src/ui/MenuModel.cpp)
+target_include_directories(native_settings_test PRIVATE ../src)
+add_test(NAME native_settings COMMAND native_settings_test)
+
+add_executable(bounded_tree_test BoundedTreeTest.cpp)
+target_include_directories(bounded_tree_test PRIVATE ../src)
+add_test(NAME bounded_tree COMMAND bounded_tree_test)
+
+add_executable(vr_test_plan_test VRTestPlanTest.cpp ../src/test/VRTestReplay.cpp ../src/vr/Quaternion.cpp)
+target_include_directories(vr_test_plan_test PRIVATE ../src)
+add_test(NAME vr_test_plan COMMAND vr_test_plan_test)
+
+add_executable(skin_probe_test SkinProbeTest.cpp)
+target_include_directories(skin_probe_test PRIVATE ../src)
+add_test(NAME skin_probe COMMAND skin_probe_test)
+
+add_executable(menu_input_test MenuInputTest.cpp)
+target_include_directories(menu_input_test PRIVATE ../src)
+add_test(NAME menu_input COMMAND menu_input_test)
+
+add_executable(menu_ray_test MenuRayTest.cpp ../src/vr/HandMode.cpp ../src/vr/HeadOffset.cpp ../src/vr/Quaternion.cpp ../src/core/Rotation.cpp ../src/core/Smoothing.cpp)
+target_include_directories(menu_ray_test PRIVATE ../src)
+add_test(NAME menu_ray COMMAND menu_ray_test)
+
+add_executable(leaf_batch_test LeafBatchTest.cpp ../src/core/AroundCall.cpp ../src/core/CodeWriter.cpp)
+target_include_directories(leaf_batch_test PRIVATE ../src)
+add_test(NAME leaf_batch COMMAND leaf_batch_test)
+
+add_executable(water_reflection_test WaterReflectionTest.cpp)
+target_include_directories(water_reflection_test PRIVATE ../src)
+add_test(NAME water_reflection COMMAND water_reflection_test)
+add_executable(water_reprojection_test WaterReprojectionTest.cpp ../src/core/Rotation.cpp)
+target_include_directories(water_reprojection_test PRIVATE ../src)
+add_test(NAME water_reprojection COMMAND water_reprojection_test)
+
+# Screenshot and source-contract oracle for the water reflection/HMD drift bug.
+# It is optional at configure time because the standalone test project can also
+# be built on machines without Python; the same script is runnable directly
+# with any Python 3 interpreter.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+	add_test(NAME water_visual_harness
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/WaterVisualHarnessTest.py)
+endif()
+
+if(WIN32)
+	add_test(NAME vr_test_runner
+		COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_CURRENT_SOURCE_DIR}/VRTestRunnerTest.ps1)
+endif()

@@ -73,6 +73,18 @@ inline NiPoint3 CyclopeanCamera(const NiPoint3& cameraNodeWorld, const NiPoint3&
 	return cameraNodeWorld - firstEyeStep;
 }
 
+// Keeps the current HMD-carried rotation but moves the local camera from an
+// eye back to the common centre under the same parent transform.
+inline NiTransform CyclopeanCameraLocalTransform(const NiTransform& currentLocal,
+                                                  const NiTransform& parentWorld,
+                                                  const NiPoint3& cyclopeanWorld) {
+	NiTransform result = currentLocal;
+	const float parentScale = parentWorld.scale > 0.0f ? parentWorld.scale : 1.0f;
+	result.pos = InverseRotation(parentWorld.rot) *
+	             ((cyclopeanWorld - parentWorld.pos) * (1.0f / parentScale));
+	return result;
+}
+
 // Whether the body is shown this frame. First person only: in third person
 // the engine draws it itself and moving its root would drag it away from the
 // player. Not while a menu is up, where the camera pass has not run and the

@@ -31,4 +31,16 @@ const State& GetState();
 // The tracker whose rotation is laid onto the camera.
 vr::HeadTracker& GetHeadTracker();
 
+
+// Current camera state used to couple the water reflection capture to the
+// projective lookup. Both return false until the frame camera is valid.
+bool GetCyclopeanCameraTransforms(NiTransform& local, NiTransform& world);
+bool GetHeadIndependentWaterCameraTransforms(NiTransform& local, NiTransform& world);
+bool GetCurrentCameraWorldTransform(NiTransform& transform);
+
+// Returns the common world-space midpoint between the two rendered eyes for
+// the current frame. The snapshot is taken immediately before the first world
+// pass and remains unchanged for the second pass.
+bool GetCyclopeanCameraWorldPosition(NiPoint3& position);
+
 }  // namespace obvr::camera

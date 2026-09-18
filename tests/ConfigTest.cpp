@@ -348,8 +348,8 @@ void TestHandTracking() {
 	LoadFrom("ConfigTestHands.ini", "[Hands]\nEnabled=1\n", configured);
 	Check(configured.handTracking, "Hands.Enabled=1 switches it on");
 
-	Check(untouched.hands.wristHudWidth == 0.35f && untouched.hands.wristMenuWidth == 0.70f,
-	      "the wrist HUD is 35 cm wide and the wrist menu 70 cm by default");
+	Check(untouched.hands.wristHudWidth == 0.50f && untouched.hands.wristMenuWidth == 0.70f,
+	      "the wrist HUD is 50 cm wide and the wrist menu 70 cm by default");
 	Check(untouched.hands.menuOnRight, "and the menu hangs on the right wrist");
 	Check(untouched.hands.pokeTipForward == 0.08f && untouched.hands.poke.hover == 0.10f &&
 	          untouched.hands.poke.press == 0.015f && untouched.hands.poke.release == 0.04f &&
@@ -358,27 +358,28 @@ void TestHandTracking() {
 
 	obvr::Config wrists;
 	LoadFrom("ConfigTestWrists.ini",
-	         "[Hands]\nWristHudWidth=0.5\nWristMenuWidth=1.0\nMenuOnRight=0\n"
+	         "[Hands]\nWristHudWidth=0.5\nWristMenuWidth=1.0\nMenuOnRight=0\nHudOnRight=0\n"
 	         "PokeTipForward=0.1\nPokeHover=0.2\nPokePress=0.02\nPokeRelease=0.05\n"
 	         "PokeThrough=0.09\n",
 	         wrists);
 	Check(wrists.hands.wristHudWidth == 0.5f && wrists.hands.wristMenuWidth == 1.0f,
 	      "the wrist widths are read");
+	Check(!wrists.hands.hudOnRight,"HUD side is read independently");
 	Check(!wrists.hands.menuOnRight, "MenuOnRight=0 is read");
 	Check(wrists.hands.pokeTipForward == 0.1f && wrists.hands.poke.hover == 0.2f &&
 	          wrists.hands.poke.press == 0.02f && wrists.hands.poke.release == 0.05f &&
 	          wrists.hands.poke.through == 0.09f,
 	      "and so are the poke's five numbers");
 
-	Check(untouched.hands.forceFirstPerson && untouched.hands.hideArms,
-	      "first person is forced and the arms hidden by default");
+	Check(untouched.hands.hideArms,
+	      "arms hidden by default");
 	Check(std::strcmp(untouched.hands.hideNodes, "Arms") == 0,
 	      "and the shape to hide is Arms");
 	obvr::Config body;
 	LoadFrom("ConfigTestBody.ini",
 	         "[Hands]\nForceFirstPerson=0\nHideArms=0\nHideFirstPersonNodes=UpperBody, Hand\n",
 	         body);
-	Check(!body.hands.forceFirstPerson && !body.hands.hideArms, "both switches are read");
+	Check(!body.hands.hideArms, "HideArms is read; legacy ForceFirstPerson is ignored");
 	Check(std::strcmp(body.hands.hideNodes, "UpperBody, Hand") == 0,
 	      "and the list is read as written");
 	obvr::Config cleared;
@@ -492,7 +493,35 @@ void TestLookRanges() {
 }  // namespace
 
 int main() {
+ {obvr::Config c;
+  Check(c.stableLeafBillboards && c.stableWaterReflections && c.waterReflectionMode==obvr::render::WaterReflectionMode::CyclopeanCapture && c.hands.indexPointerPitch==0,"leaf, cyclopean water capture and Index calibration defaults");
+  LoadFrom("ConfigTestPlacement.ini","[Render]\nStableLeafBillboards=0\nStableWaterReflections=0\nWaterReflectionMode=2\n[Hands]\nIndexPointerPitch=-15\nWristHud=0\nWristMenu=1\n",c);
+  Check(!c.stableLeafBillboards && !c.stableWaterReflections && c.waterReflectionMode==obvr::render::WaterReflectionMode::Vanilla && c.hands.indexPointerPitch==-15 && !c.hands.wristHud && c.hands.wristMenu,"leaf/water opt out, Index calibration and independent placements parsed");
+  LoadFrom("ConfigTestPlacement2.ini","[Render]\nStableLeafBillboards=1\nStableWaterReflections=1\nWaterReflectionMode=1\n[Hands]\nIndexPointerPitch=0\nWristHud=1\nWristMenu=0\n",c);
+  Check(c.stableLeafBillboards && c.stableWaterReflections && c.waterReflectionMode==obvr::render::WaterReflectionMode::StaticColor && c.hands.indexPointerPitch==0 && c.hands.wristHud && !c.hands.wristMenu,"water option and reverse placement restore parsed");
+  obvr::Config invalid;
+  LoadFrom("ConfigTestWaterInvalid.ini","[Render]\nStableWaterReflections=1\nWaterReflectionMode=9\n",invalid);
+  Check(invalid.waterReflectionMode==obvr::render::WaterReflectionMode::CyclopeanCapture,"invalid water mode retains configured default" );
+ }
+
+ {obvr::Config c;
+ LoadFrom("ConfigTestTouch.ini","[Hands]\nTouchMenus=1\n",c);Check(c.hands.menuTouch,"touch mode INI enabled");
+ LoadFrom("ConfigTestTouch.ini","[Hands]\nTouchMenus=0\n",c);Check(!c.hands.menuTouch,"laser mode INI restored");}
+
 	std::printf("OBVR config test\n\n");
+	{
+		obvr::Config c;
+		Check(c.nativeOnboardingPrototype, "native menus enabled by default");
+		Check(!c.vrTestSuite && !c.vrTestWaterOnly, "runtime suite and water-only mode off by default");
+		LoadFrom("ConfigTestVRTest.ini", "[Debug]\nVRTestSuite=1\nVRTestWaterOnly=1\n", c);
+		Check(c.vrTestSuite && c.vrTestWaterOnly, "explicit water-only runtime test opt in");
+		LoadFrom("ConfigTestVRTest.ini", "[Debug]\nVRTestSuite=0\nVRTestWaterOnly=0\n", c);
+		Check(!c.vrTestSuite && !c.vrTestWaterOnly, "runtime test and water-only mode opt out");
+		LoadFrom("ConfigTestNativeMenu.ini", "[Onboarding]\nNativePrototype=1\n", c);
+		Check(c.nativeOnboardingPrototype, "native prototype enabled through INI");
+		LoadFrom("ConfigTestNativeMenu.ini", "[Onboarding]\nNativePrototype=0\n", c);
+		Check(!c.nativeOnboardingPrototype, "native prototype disabled through INI");
+	}
 
 	TestMissingFileKeepsDefaults();
 	std::printf("\n");

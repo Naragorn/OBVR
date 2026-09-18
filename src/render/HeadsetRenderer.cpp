@@ -1,4 +1,5 @@
 #include "render/HeadsetRenderer.h"
+#include "test/VRTestRuntime.h"
 
 #include "camera/FrameLogic.h"
 
@@ -396,6 +397,7 @@ bool HeadsetRenderer::CaptureEye(const FrameRequest& request, bool isLeft) {
 	}
 
 	m_dualCaptured[isLeft ? 0 : 1] = true;
+	test::ObserveEye(isLeft,request.gameDevice);
 	return true;
 }
 
@@ -488,6 +490,7 @@ bool HeadsetRenderer::SubmitDualEyes(const vr::OpenVRBackend& backend,
 	                         nullptr, nullptr);
 	right = backend.SubmitEye(vr::openvr::kEyeRight, &dataRight,
 	                          vr::openvr::kTextureTypeVulkan, nullptr, nullptr);
+	test::ObserveSubmits(left,right);
 	if (trace) {
 		--m_dualTraceLeft;
 		OBVR_LOG("Dual trace: submitted, left=%d right=%d", left, right);

@@ -30,7 +30,7 @@ public:
 	// Once per frame, after the eyes. visible false hides the beam; visible
 	// true hangs it on the given tracked device for the given length.
 	void Submit(vr::OpenVRBackend& backend, bool visible, UInt32 deviceIndex,
-	            float lengthMetres);
+	            float lengthMetres, const vr::openvr::HmdMatrix34& aim);
 
 	void Destroy();
 
@@ -50,12 +50,12 @@ private:
 // controller's pointing direction (-z), its centre half the length out, so
 // the quad runs from the controller's origin to the length. Pure, so the
 // axes can be checked without a headset.
-vr::openvr::HmdMatrix34 LaserBeamTransform(float lengthMetres);
+vr::openvr::HmdMatrix34 LaserBeamTransform(float lengthMetres, const vr::openvr::HmdMatrix34& aim);
 
 // The quad's width for a beam of this length: the texture is kLaserTextureWidth
 // by kLaserTextureHeight, so the compositor draws it length / aspect wide.
 constexpr UInt32 kLaserTextureWidth = 4;
 constexpr UInt32 kLaserTextureHeight = 1024;
-float LaserBeamWidth(float lengthMetres);
+float LaserBeamWidth(float lengthMetres, const vr::openvr::HmdMatrix34& aim);
 
 }  // namespace obvr::render

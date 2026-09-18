@@ -62,4 +62,9 @@ inline bool ListIsEmpty(const char* list) {
 	return true;
 }
 
+// Oblivion weapon meshes use a separate Scb scene root for the scabbard.
+inline bool HideFirstPersonPart(const char* name,const char* list,bool scabbard,bool menuWeapon=false) {
+ return NameInList(name,list) || (scabbard && NameInList(name,"Scb")) ||
+        (menuWeapon && NameInList(name,"Weapon,SideWeapon,BackWeapon,Hand,Hands,Arms,Bip01 R Hand,Bip01 L Hand"));
+}
 }  // namespace obvr::game

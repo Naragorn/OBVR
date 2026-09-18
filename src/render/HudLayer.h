@@ -99,6 +99,8 @@ public:
 	void SetWristPlacement(UInt32 deviceIndex, const vr::openvr::HmdMatrix34& deviceToOverlay,
 	                       float widthMetres);
 	void ClearWristPlacement() { m_wristSet = false; }
+ int RuntimeTransformType(const vr::OpenVRBackend& backend) const;
+ float RuntimeWidth(const vr::OpenVRBackend& backend) const;
 
 	// The rectangle of the layer texture the overlay shows, in texture
 	// pixels - the 2D's believed size, or the whole texture when belief and

@@ -3,6 +3,9 @@
 #include "core/Types.h"
 
 namespace obvr::game {
+void SetLaserCursorHidden(bool hidden);
+bool ApplyLaserCursorVisibility();
+UInt32 TopVisibleMenuId();
 
 // Which menu Oblivion currently has open, rather than whether it has one.
 //
@@ -79,6 +82,13 @@ enum : UInt32 {
 	kMenuIdLast = 0x41B,
 };
 
+// Only personal inventory pages may follow the wrist. Dialogue, pause,
+// options, loading and unknown/mod menus retain the classic world placement.
+inline bool MenuAllowsWrist(UInt32 id) {
+ return id==kMenuIdBigFour || id==kMenuIdInventory || id==kMenuIdStats ||
+        id==kMenuIdMagic || id==kMenuIdMap || id==kMenuIdMagicPopup || id==kMenuIdQuickKeys;
+}
+
 // The values above were counted by hand along xOBSE's enum, which is exactly
 // the kind of arithmetic that is wrong by one and looks right. These pin the
 // count to its two fixed points: SleepWait is the eleventh entry and was
@@ -122,7 +132,7 @@ const char* MenuIdName(UInt32 id);
 
 // Where the game's menu cursor is, in the pixels of the screen-size copy the
 // 2D lays out in (the believed size). Read from the InterfaceManager's
-// position floats at kInterfaceCursorPosOffset - the fields the cursor
+// pixel X/Z floats at kInterfaceCursorDerivedOffset - the fields the cursor
 // probe has been logging since the hover-offset work, and the same ones the
 // tile search is fed from. False when the manager cannot be reached or the
 // numbers are not finite pixels.

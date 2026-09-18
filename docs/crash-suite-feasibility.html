@@ -644,6 +644,25 @@ figcaption {
 			<figcaption>The chain walk on the left needs each function to have saved EBP. In this build 96.3% of them did not, so the walk terminates or follows an unrelated value after one or two frames. The scan on the right makes no structural assumption: it tests every stack slot for plausibility and reports a ranked candidate set.</figcaption>
 		</figure>
 
+		<h3>Worked example: the dump that was already on this machine</h3>
+		<p><span class="mark m-measured">Measured</span> While writing this study I found an unexamined <code>OBSECrashDump.dmp</code> in the game folder, 2.2&nbsp;MB, written 2026-09-04 08:46 by xOBSE&rsquo;s own handler. Parsing it directly gives:</p>
+		<div class="table-wrap">
+		<table>
+			<thead><tr><th>Field</th><th>Value</th><th>Reading</th></tr></thead>
+			<tbody>
+				<tr><td>Exception</td><td class="mono">0xC0000005, read at 0x00000018</td><td>Access violation, null dereference at offset 0x18.</td></tr>
+				<tr><td>Faulting address</td><td class="mono">Oblivion.exe+0x320D7</td><td>In the game binary, not in a plugin.</td></tr>
+				<tr><td>Instruction there</td><td class="mono">8B 42 18 &rarr; <code>mov eax,[edx+0x18]</code><br>then <code>mov ecx,esi</code> / <code>call eax</code></td><td>A virtual call: fetch a function pointer from a vtable, then call it.</td></tr>
+				<tr><td>EDX</td><td class="mono">0x00000000</td><td>Loaded four instructions earlier by <code>mov edx,[esi]</code> &mdash; so the object&rsquo;s <em>vtable pointer</em> is null while the object itself is addressable. A freed or never-constructed object.</td></tr>
+				<tr><td>EBP</td><td class="mono">0x0117E68A</td><td><strong>Outside the crashing thread&rsquo;s stack</strong> (0x001AD3E0&ndash;0x001B0000). It is holding data, not a frame link.</td></tr>
+				<tr><td>Loaded modules</td><td class="mono">148</td><td>Five engine-fix plugins, DXVK, OpenVR, OBVR itself.</td></tr>
+			</tbody>
+		</table>
+		</div>
+		<p><span class="mark m-derived">Derived</span> An EBP chain walk on this dump &mdash; the method Cobb&rsquo;s logger uses &mdash; produces <strong>zero frames</strong>, because the very first link points outside the stack. That is the 3.7% measurement showing up in practice on the first real crash available.</p>
+		<p><span class="mark m-measured">Measured</span> The validated stack scan does not rescue this particular dump either: across all 930 stack slots from ESP to the top of the thread stack, 59 values point into some loaded module and <strong>none</strong> qualifies as a return address into <code>Oblivion.exe</code>. <span class="mark m-open">Open</span> The most likely reading is that this is not the main thread &mdash; the process had 101 threads, and the stack region holds what looks like a local structure array rather than a call chain &mdash; but I have not confirmed which thread this is or what it was doing. It is an honest negative result: the scan degrades to &ldquo;nothing confident here&rdquo; rather than to a fabricated chain.</p>
+		<p><span class="mark m-derived">Derived</span> Even so, the dump alone already yields a specific, actionable hypothesis &mdash; a virtual call through a null vtable pointer at a known address &mdash; which is more than the crash produced when it happened, since nothing examined it. That gap is the whole argument for the suite in one artefact.</p>
+
 		<h3>Three ways out, and what each really buys</h3>
 
 		<div class="cards">
@@ -828,6 +847,58 @@ figcaption {
 		<p>The precedent is established and well-trodden: <span class="mark m-measured">Measured</span> EngineBugFixes, AveSithis Engine Fixes and BA_EngineFixes are all OBSE plugins that patch the engine binary in memory, and EngineBugFixes distinguishes &ldquo;fixes&rdquo; from &ldquo;patches&rdquo; and lets each be toggled separately.<a href="#s10">&#8202;[10]</a> xOBSE itself ships engine fixes in every release &mdash; null-parent-cell checks, iterator dereference fixes, container-loop corrections.<a href="#s11">&#8202;[11]</a></p>
 		<p>OBVR already writes into Oblivion&rsquo;s code segment through <code>obvr::mem::SafeWrite</code>, and already verifies expected bytes before patching with <code>obvr::mem::Verify</code>. A crash fix is the same operation as a camera hook, applied to a different address.</p>
 
+		<h3>But not every crash becomes a patch</h3>
+		<p>On a heavily modded install, &ldquo;the game crashed&rdquo; covers at least six different situations, and a binary patch is the right answer to two of them. Being clear about which is which is the difference between a suite that pays for itself and one that generates work.</p>
+
+		<div class="table-wrap">
+		<table>
+			<thead>
+				<tr><th>Crash class</th><th>Is a fix DLL the right answer?</th><th>What the suite gives you either way</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><strong>Genuine engine bug</strong><br>missing null check, sign error, unchecked index</td>
+					<td><strong>Yes</strong> &mdash; this is the classic case, and the whole existing fix ecosystem is made of them.</td>
+					<td>The faulting address, the register that was null, and the disassembly around it. Usually enough to write the patch the same day.</td>
+				</tr>
+				<tr>
+					<td><strong>Engine dies on bad mod data</strong><br>missing mesh, dangling FormID, malformed record</td>
+					<td><strong>Yes, as hardening</strong> &mdash; a robust engine skips the object instead of dereferencing nothing. The data is also worth fixing, but the engine should not die either way.</td>
+					<td>The FormID and its plugin index, which names the offending mod directly.</td>
+				</tr>
+				<tr>
+					<td><strong>Address space exhausted</strong><br>the classic heavily-modded ceiling</td>
+					<td><strong>No point fix exists.</strong> Only allocator replacement or reducing load helps.</td>
+					<td>Proof that it <em>was</em> memory &mdash; currently the most-guessed and least-evidenced diagnosis in this community.</td>
+				</tr>
+				<tr>
+					<td><strong>Bug in another OBSE plugin</strong></td>
+					<td><strong>No</strong> &mdash; the fix belongs in that plugin.</td>
+					<td>Module attribution: the faulting address resolves inside that DLL, with its base and offset.</td>
+				</tr>
+				<tr>
+					<td><strong>Mod conflict or script logic</strong></td>
+					<td><strong>No</strong> &mdash; load order, a patch plugin, or the mod author.</td>
+					<td>The script or menu breadcrumb leading into the fault.</td>
+				</tr>
+				<tr>
+					<td><strong>Heap corruption</strong><br>someone wrote out of bounds, the fault lands elsewhere</td>
+					<td><strong>Only after reproduction.</strong> The crash site is innocent; patching it hides the bug.</td>
+					<td>This is what layer 3 exists for &mdash; see below.</td>
+				</tr>
+			</tbody>
+		</table>
+		</div>
+
+		<p><span class="mark m-open">Open</span> <strong>How your crashes distribute across those six rows is unknown, and cannot be guessed from here.</strong> That distribution <em>is</em> the first deliverable: after a fortnight of bucketed captures you know whether you are looking at three recurring buckets or forty one-offs, and that answer decides whether patch work is worth starting at all. Anyone who tells you the split without measuring it is guessing.</p>
+
+		<h3>Why anything is still left to find</h3>
+		<p><span class="mark m-measured">Measured</span> Blue&rsquo;s Oblivion Engine Fixes ships exactly one fix, and it is instructive: Oblivion looks for an underscore in a texture path with <code>strrchr</code>, but instead of checking the result for NULL it subtracts it from the original pointer and tests whether the length came out negative &mdash; which fails when the string sits in the upper 2&nbsp;GB of memory.<a href="#s13">&#8202;[13]</a></p>
+		<p><span class="mark m-derived">Derived</span> That bug is invisible on an unpatched install, because without LARGE_ADDRESS_AWARE nothing ever lives in the upper 2&nbsp;GB. It only became reachable when the 4&nbsp;GB patch became standard practice &mdash; and your copy has that flag set. Twenty years of bug-fixing did not exhaust this binary; it exhausted the bugs that were reachable under 2002-era assumptions. A heavily modded, large-address-aware, 60-plugin install in 2026 walks code paths nobody was walking when the existing fixes were written, and a signed-pointer-comparison bug is exactly the shape of thing that hides there.</p>
+
+		<h3>The hard row, and what changes it</h3>
+		<p>Heap corruption is the row that has historically ended investigations, because the crash happens far from the cause and the log describes an innocent bystander. <span class="mark m-measured">Measured</span> TTD&rsquo;s <code>!tt ba-</code> finds the previous time a memory range was accessed, and <code>!tt br</code> the previous time a register changed value.<a href="#s7">&#8202;[7]</a> <span class="mark m-derived">Derived</span> Against a recorded trace that means: take the corrupted pointer from the crash, ask when that memory was last written, and land on the instruction that did it &mdash; in the module that actually caused the crash. That is a class of bug that was effectively unfixable for this game and is now merely difficult.</p>
+
 		<h3>Every fix carries a test</h3>
 		<p>This project&rsquo;s standing rule is that decisions get extracted into pure functions over plain values and every flow through them is covered &mdash; the <code>FrameLogic</code> pattern, with <code>tests/FrameLogicTest.cpp</code> as the model. That applies here without modification, and it is what stops a fix from silently regressing:</p>
 		<ul>
@@ -944,6 +1015,7 @@ figcaption {
 		<li id="s9">Microsoft, <em>Collecting User-Mode Dumps</em>. <a href="https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps">learn.microsoft.com</a></li>
 		<li id="s10">EngineBugFixes (Nexus 47085), AveSithis Engine Fixes (Nexus 53911), BA_EngineFixes-obse. <a href="https://www.nexusmods.com/oblivion/mods/47085">nexusmods.com/oblivion/mods/47085</a></li>
 		<li id="s11">xOBSE release notes 21.8&ndash;22.13. <a href="https://github.com/llde/xOBSE/releases">github.com/llde/xOBSE/releases</a></li>
+		<li id="s13">BlueAmulet, <em>Blue&rsquo;s Oblivion Engine Fixes</em> &mdash; README read directly; the <code>strrchr</code> return-value bug. <a href="https://github.com/BlueAmulet/BA_EngineFixes">github.com/BlueAmulet/BA_EngineFixes</a></li>
 		<li id="s12">rust-minidump / minidump-stackwalk &mdash; Breakpad-compatible symbolication, considered as the offline analysis backend. <a href="https://github.com/rust-minidump/rust-minidump">github.com/rust-minidump</a></li>
 	</ol>
 	<p style="font-size:0.82rem; color:var(--muted); margin-top:1.5rem; max-width:70ch;">All measurements attributed to <code>Oblivion.exe</code> were taken during this study from the installed copy at <code>D:\SteamLibrary\steamapps\common\Oblivion\Oblivion.exe</code> by parsing its PE headers and scanning its code section. They describe that file and nothing else.</p>

@@ -1,4 +1,5 @@
 #include "render/LaserLayer.h"
+#include "vr/HandInput.h"
 
 #include "core/Log.h"
 #include "vr/OpenVRBackend.h"
@@ -70,7 +71,7 @@ bool LaserLayer::EnsureOverlay(vr::OpenVRBackend& backend) {
 }
 
 void LaserLayer::Submit(vr::OpenVRBackend& backend, bool visible, UInt32 deviceIndex,
-                        float lengthMetres) {
+                        float lengthMetres, const vr::openvr::HmdMatrix34& aim) {
 	if (!visible || deviceIndex == vr::openvr::kTrackedDeviceIndexInvalid ||
 	    !(lengthMetres > 0.01f)) {
 		if (m_overlayVisible && m_overlay != vr::openvr::kOverlayHandleInvalid) {
@@ -89,10 +90,10 @@ void LaserLayer::Submit(vr::OpenVRBackend& backend, bool visible, UInt32 deviceI
 	// centimetre: a beam that follows a hand changes every frame anyway,
 	// but one resting on a wrist panel does not have to talk to the
 	// compositor twice a frame for nothing.
-	const float delta = lengthMetres - m_placedLength;
-	if (!m_placed || m_placedDevice != deviceIndex || delta > 0.01f || delta < -0.01f) {
+	// The controller-relative aim transform is refreshed every frame.
+	{ // Aim offset may change independently of beam length (binding/tracking recovery).
 		backend.SetOverlayTransformDeviceRelative(m_overlay, deviceIndex,
-		                                          LaserBeamTransform(lengthMetres));
+		                                          vr::ComposeTrackingTransform(aim,LaserBeamTransform(lengthMetres)));
 		backend.SetOverlayWidthInMetres(m_overlay, LaserBeamWidth(lengthMetres));
 		m_placed = true;
 		m_placedDevice = deviceIndex;

@@ -40,4 +40,33 @@ NiPoint3 OffsetFromPose(const Quaternion& reference, const NiPoint3& rawPosition
 // through the nearest wall, and Oblivion's occlusion does not survive that.
 NiPoint3 ClampOffset(const NiPoint3& offset, float maxUnits);
 
+struct HeadTranslationPlan {
+ bool enabled = false;
+ float unitsPerMetre = 0;
+ float maxUnits = 0;
+};
+inline HeadTranslationPlan PlanHeadTranslation(bool fullVR, bool classicEnabled,
+                                               float unitsPerMetre, float classicScale,
+                                               float maxUnits) {
+ return {fullVR || classicEnabled, unitsPerMetre * (fullVR ? 1.0f : classicScale), maxUnits};
+}
+inline bool HeadTranslationLimited(float rawLength, float maxUnits) {
+ return maxUnits>0 && rawLength>maxUnits;
+}
+
+// A mode change re-bases translation on the next valid sample, even if tracking
+// was missing when the mode changed. Heading recentering remains a separate action.
+class TranslationProfileState {
+public:
+ bool RebaseDue(bool fullVR,bool validPosition) {
+  if(fullVR!=m_fullVR) m_pending=true;
+  m_fullVR=fullVR;
+  if(!validPosition || !m_pending) return false;
+  m_pending=false; return true;
+ }
+private:
+ bool m_fullVR=false;
+ bool m_pending=false;
+};
+
 }  // namespace obvr::vr

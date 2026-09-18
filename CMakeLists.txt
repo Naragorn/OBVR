@@ -23,6 +23,8 @@ endif()
 
 add_library(OBVR SHARED
 	src/Plugin.cpp
+	src/test/VRTestRuntime.cpp
+	src/test/VRTestReplay.cpp
 	src/camera/CameraHook.cpp
 	src/camera/CameraTrampoline.cpp
 	src/camera/CastTrampoline.cpp
@@ -34,6 +36,7 @@ add_library(OBVR SHARED
 	src/ui/SettingsList.cpp
 	src/ui/SettingsMenuLayer.cpp
 	src/ui/SettingsMenu.cpp
+	src/ui/NativeSettings.cpp
 	src/ui/Onboarding.cpp
 	src/camera/LookControl.cpp
 	src/core/CodeWriter.cpp
@@ -58,6 +61,7 @@ add_library(OBVR SHARED
 	src/game/DialogZoom.cpp
 	src/game/GameCamera.cpp
 	src/game/MenuMode.cpp
+	src/game/NativeMenuPrototype.cpp
 	src/game/MenuPause.cpp
 	src/game/HandControls.cpp
 	src/game/MenuBackground.cpp
@@ -83,6 +87,10 @@ add_library(OBVR SHARED
 	src/render/CrosshairLayer.cpp
 	src/render/LaserLayer.cpp
 	src/render/CullingHook.cpp
+	src/render/LeafFacingHook.cpp
+	src/render/WaterReflectionHook.cpp
+	src/render/WaterReflectionBlend.cpp
+	src/render/WaterReprojection.cpp
 	src/render/InterfaceRenderHook.cpp
 	src/render/LayoutProbe.cpp
 	src/render/ResolutionHook.cpp

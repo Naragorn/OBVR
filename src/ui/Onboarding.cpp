@@ -51,8 +51,7 @@ constexpr UInt32 kStandingRows = sizeof(kStandingIcon) / sizeof(kStandingIcon[0]
 
 }  // namespace
 
-// The standing experience is not working as intended yet, so the walkthrough
-// shows it and refuses it (see StandingUnderConstruction in the header).
+// Experimental status is informational; both modes can be selected.
 constexpr bool kStandingUnderConstruction = true;
 bool StandingUnderConstruction() { return kStandingUnderConstruction; }
 
@@ -63,23 +62,23 @@ constexpr OnboardingRow kWelcome[] = {
 	 OnboardingAction::None, nullptr, 0},
 	{OnboardingRowKind::Text, "Choose how you want to play. Right confirms.", "", "", "",
 	 OnboardingAction::None, nullptr, 0},
-	{OnboardingRowKind::Choice, "Seated Experience", "Keyboard, mouse or gamepad. Oblivion in VR.",
+	{OnboardingRowKind::Choice, "Keyboard/Gamepad + VR", "Keyboard, mouse or gamepad. Oblivion in VR.",
 	 "Hands", "Enabled", OnboardingAction::ChooseSeated, kSeatedIcon, kSeatedRows},
-	{OnboardingRowKind::Choice, "Standing Experience",
-	 "Under construction: not working as intended yet, cannot be chosen here.", "Hands",
+	{OnboardingRowKind::Choice, "Full VR",
+	 "Experimental. Starts in first person. Left B: inventory.", "Hands",
 	 "Enabled", OnboardingAction::ChooseStanding, kStandingIcon, kStandingRows},
-	{OnboardingRowKind::Text, "Standing (motion controllers) is under construction and stays off.",
+	{OnboardingRowKind::Text, "Full VR is experimental and can be selected here.",
 	 "", "", "", OnboardingAction::None, nullptr, 0},
 };
 
 constexpr OnboardingRow kControls[] = {
-	{OnboardingRowKind::Text, "Seated: Del recenters the view, Insert opens the settings.", "",
+	{OnboardingRowKind::Text, "Keyboard/Gamepad + VR: Del recenters the view, Insert opens the settings.", "",
 	 "", "", OnboardingAction::None, nullptr, 0},
 	{OnboardingRowKind::Text, "The arrow keys steer OBVR's menus.", "", "", "",
 	 OnboardingAction::None, nullptr, 0},
-	{OnboardingRowKind::Text, "Standing (motion controllers) is under construction: off here.", "",
+	{OnboardingRowKind::Text, "Full VR: point at menus and pull the trigger to select.", "",
 	 "", "", OnboardingAction::None, nullptr, 0},
-	{OnboardingRowKind::Text, "OBVR.ini and the settings menu can switch it on, at your own risk.",
+	{OnboardingRowKind::Text, "Both stick clicks together open the VR settings.",
 	 "", "", "", OnboardingAction::None, nullptr, 0},
 	{OnboardingRowKind::Text, "Recenter view is the first row of the settings menu.", "", "",
 	 "", OnboardingAction::None, nullptr, 0},
@@ -232,13 +231,6 @@ const SettingDefinition* OnboardingMenu::Apply(MenuAction action, Config& config
 
 	const OnboardingRow& row = page.rows[m_state.selected];
 	if (row.kind == OnboardingRowKind::Choice) {
-		// The standing experience is under construction: the row is shown so
-		// the shape is known, but pressing it neither switches the mode on
-		// nor turns the page. The INI and the settings menu remain the way
-		// in for whoever wants to try it regardless.
-		if (row.action == OnboardingAction::ChooseStanding && kStandingUnderConstruction) {
-			return nullptr;
-		}
 		// The choice writes the mode through the settings table - the same
 		// key the settings menu changes - and goes on to the next page. The
 		// definition is answered so the caller saves it, even when the mode

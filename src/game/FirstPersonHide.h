@@ -6,7 +6,7 @@
 namespace obvr::game {
 
 // The first node under the first-person root with this name, a few levels
-// down, or null. Case does not matter. A fresh walk each call; callers that
+// down (at most 32 levels/512 attempts), or null. Case does not matter. A fresh walk each call; callers that
 // need it every frame keep the answer.
 NiAVObject* FindFirstPersonNode(const char* name);
 
@@ -35,14 +35,17 @@ NiAVObject* FindFirstPersonNode(const char* name);
 // is in `list` (see NodeNameList.h), and clears it again on any node it hid
 // before that is no longer in the list. `enabled` false clears everything
 // it hid. Safe to call every frame: a bit already right is left alone.
-void HideFirstPersonNodes(bool enabled, const char* list);
+void HideFirstPersonNodes(bool enabled, const char* list, bool hideScabbard=false, bool menuWeapon=false);
 
 // Clears every bit this code set. For when the mode is switched off.
 void ReleaseHiddenFirstPersonNodes();
 
 // Logs the first-person tree once - class, name, flags and child count of
-// every node a few levels down - and again when the root changes (a new
-// model after a race change or a load). For Debug.FirstPersonTreeProbe.
-void ProbeFirstPersonTree();
+// every visited node (plus transforms/axes/bounds), up to 200 nodes, 32 levels.
+// Re-arms on a new root, missing model, or disabled probe. For Debug.FirstPersonTreeProbe.
+void ProbeFirstPersonTree(bool enabled);
+// Refresh geometry bounds after all bone placements, before either eye is drawn.
+// A bone subtree update cannot reach the separate skinned mesh siblings.
+void RefreshFirstPersonGeometry();
 
 }  // namespace obvr::game

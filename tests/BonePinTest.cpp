@@ -3,6 +3,8 @@
 // onto the controller's, and the guards hold.
 
 #include <cstdio>
+#include <limits>
+#include <initializer_list>
 
 #include "core/Rotation.h"
 #include "game/BonePin.h"
@@ -114,9 +116,78 @@ void TestCalibration() {
 	Check(!NearMatrix(rolled, yaw), "but is a different rotation");
 }
 
+void TestPlacementReadback() {
+ BonePose desired;
+ Check(obvr::game::PlacedHandMatches(desired,desired),"exact readback accepted");
+ BonePose actual=desired; actual.pos.x=0.05f;
+ Check(obvr::game::PlacedHandMatches(desired,actual),"small floating-point position error accepted");
+ for(int coordinate=0;coordinate<3;++coordinate) {
+  actual=desired;
+  if(coordinate==0) actual.pos.x=1;
+  if(coordinate==1) actual.pos.y=1;
+  if(coordinate==2) actual.pos.z=1;
+  Check(!obvr::game::PlacedHandMatches(desired,actual),"overwritten position refused");
+ }
+ for(int row=0;row<3;++row) for(int col=0;col<3;++col) {
+  actual=desired; actual.rot.data[row][col]+=0.002f;
+  Check(!obvr::game::PlacedHandMatches(desired,actual),"every overwritten rotation component refused");
+  actual=desired; actual.rot.data[row][col]-=0.002f;
+  Check(!obvr::game::PlacedHandMatches(desired,actual),"negative rotation mismatch refused");
+ }
+ actual=desired; actual.pos.x=std::numeric_limits<float>::quiet_NaN();
+ Check(!obvr::game::PlacedHandMatches(desired,actual),"nan position refused");
+ actual=desired; actual.rot.data[0][0]=std::numeric_limits<float>::quiet_NaN();
+ Check(!obvr::game::PlacedHandMatches(desired,actual),"nan rotation refused");
+}
+
+void TestForearmGroup() {
+ using obvr::game::ParentForChild;
+ using obvr::game::RestoreOwnedPose;
+ const BonePose wanted{EulerToMatrix(-25,60,110),{2000,4000,120}};
+ const BonePose animatedHand{EulerToMatrix(12,25,-45),{14.776f,0,0}};
+ for(float scale: {0.5f,1.f,2.f}) {
+  BonePose group;
+  Check(ParentForChild(wanted,animatedHand,scale,group),"valid forearm solve");
+  const BonePose actual{group.rot*animatedHand.rot,group.pos+group.rot*(animatedHand.pos*scale)};
+  Check(obvr::game::PlacedHandMatches(wanted,actual),"unchanged animated wrist reaches controller");
+  Check(Near((actual.pos-group.pos).LengthSquared(),14.776f*14.776f*scale*scale,0.05f),
+        "scaled wrist length preserved across large world translation and rotation");
+ }
+ for(float scale: {0.f,-1.f,1000.f,std::numeric_limits<float>::quiet_NaN(),std::numeric_limits<float>::infinity()}) {
+  BonePose group;Check(!ParentForChild(wanted,animatedHand,scale,group),"invalid group scale refused");
+ }
+ BonePose group,invalid=animatedHand;invalid.pos.x=std::numeric_limits<float>::infinity();
+ Check(!ParentForChild(wanted,invalid,1,group),"nonfinite child position refused");
+ invalid=animatedHand;invalid.rot.data[1][2]=std::numeric_limits<float>::quiet_NaN();
+ Check(!ParentForChild(wanted,invalid,1,group),"nonfinite child rotation refused");
+ const BonePose original{EulerToMatrix(1,2,3),{1,2,3}};
+ const BonePose written{EulerToMatrix(10,20,30),{10,20,30}};
+ for(unsigned changed=0;changed<4;++changed) {
+  auto current=written;
+  if(changed&1) current.rot=EulerToMatrix(15,25,35);
+  if(changed&2) current.pos={15,25,35};
+  const auto restored=RestoreOwnedPose(current,original,written);
+  Check(NearMatrix(restored.rot,(changed&1)?current.rot:original.rot) &&
+        NearPoint(restored.pos,(changed&2)?current.pos:original.pos),
+        "restore only owned components across all animation overwrite combinations");
+ }
+}
+
 }  // namespace
 
 int main() {
+ for(const auto angles : {NiPoint3{0,0,90},NiPoint3{13,27,65}}) {
+  auto right=HandCalibration(angles.x,angles.y,angles.z);
+  auto left=obvr::game::HandedCalibration(right,false);
+  Check(NearMatrix(right,obvr::game::HandedCalibration(right,true)),"right calibration preserved");
+  const auto r=right*NiPoint3{2.626f,1.341f,2.091f};
+  const auto l=left*NiPoint3{2.626f,1.341f,-2.091f};
+  Check(NearPoint(l,NiPoint3{-r.x,r.y,r.z}),"actual mirrored thumb bones produce mirrored world thumbs");
+  Check(NearMatrix(left*obvr::InverseRotation(left),NiMatrix33::Identity()),"left calibration stays orthonormal");
+ }
+
+	TestForearmGroup();
+	TestPlacementReadback();
 	TestWorldPose();
 	TestLocalUnderParent();
 	TestCalibration();

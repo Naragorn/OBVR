@@ -1,4 +1,5 @@
 #include "vr/HandMode.h"
+#include "vr/HandSession.h"
 
 #include "core/MathFns.h"
 #include "core/Rotation.h"
@@ -64,7 +65,22 @@ void HandMode::StepPointerHand(const HandModeFrame& f, bool rightTrigger, bool l
 	}
 }
 
+void HandMode::CancelCombat() {
+	m_swing = SwingDetector{};
+	m_heavyHold = HeldControl{};
+	m_haveLastRight = false;
+	m_reachArmed = false;
+	m_reachSpent = false;
+}
+
 void HandMode::Reset() {
+	m_inputDomain = -1;
+	m_resumeRight.Block();
+	m_resumeLeft.Block();
+	m_gpRightB = ButtonEdge{};
+	m_gpLeftB = ButtonEdge{};
+	m_gpRightTrackpad = ButtonEdge{};
+	m_gpLeftTrackpad = ButtonEdge{};
 	m_pointRight = true;
 	m_clickBlocked = false;
 	m_rightPointEdge = ButtonEdge{};
@@ -82,25 +98,47 @@ void HandMode::Reset() {
 	m_scrollUp = RepeatState{};
 	m_scrollDown = RepeatState{};
 	m_sticks = StickChordState{};
+ m_readyCombat={};
 	m_navRight = StickNavState{};
 	m_navLeft = StickNavState{};
-	m_poke = PokeState{};
-	m_swing = SwingDetector{};
-	m_heavyHold = HeldControl{};
-	m_haveLastRight = false;
-	m_reachArmed = false;
-	m_reachSpent = false;
+	m_gameNavRight = {}; m_gameNavLeft = {}; m_gameMenuKeyboard = false;
+	m_poke = PokeState{}; m_touch={};
+	CancelCombat();
 }
 
-HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
+HandModeResult HandMode::Update(const HandModeFrame& input, const HandSettings& selected) {
+ HandSettings s=selected;
+ const bool hybrid=selected.enabled && !input.firstPerson;
+ if(hybrid) {s.enabled=false;s.gamepadLayout=true;}
+	HandModeFrame f = input;
+ if(hybrid) f.menusOnly=true;
 	HandModeResult r;
 	if (!f.headValid || (!s.enabled && !f.menusOnly)) {
 		Reset();
 		return r;
 	}
+	// Input domains distinguish presentation from selected play mode. A trigger
+	// used for a menu click cannot become an attack when that menu closes.
+	const int domain = HandInputContext(s.enabled, f.settingsMenuOpen, f.menuMode,
+		f.inWorld && (!s.enabled || f.motionSpaceValid), f.firstPerson);
+	if (m_inputDomain != -1 && m_inputDomain != domain) Reset();
+	m_inputDomain = domain;
+	const auto filter = [&](HandPose& hand, HandResumeGate& gate) {
+		const bool neutral = HandControlsNeutral(hand.trigger, hand.buttonsPressed,
+			hand.thumbX, hand.thumbY, s.stickDeadZone);
+		if (!gate.Allow(hand.valid, neutral)) {
+			hand.trigger = 0; hand.buttonsPressed = 0;
+			hand.thumbX = 0; hand.thumbY = 0;
+		}
+	};
+	filter(f.right, m_resumeRight); filter(f.left, m_resumeLeft);
 	if (!s.enabled) {
-		return UpdateMenusOnly(f, s);
+		CancelCombat();
+		return UpdateMenusOnly(f,s,hybrid);
 	}
+
+	const bool gameplay = MotionGameplayAllowed(f.inWorld, f.firstPerson, f.menuMode, f.settingsMenuOpen, f.motionSpaceValid);
+	if (!gameplay || !f.right.valid) CancelCombat();
 
 	// The hands relative to the head, in metres, in the game's axes: what
 	// every gesture reads.
@@ -119,9 +157,13 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	if (f.right.valid) {
 		const Quaternion relative = (f.head.Conjugate() * f.right.orientation).Normalized();
 		const NiMatrix33 relativeMatrix = ToMatrix(FromOpenXR(relative));
-		const NiMatrix33 absoluteMatrix = ToMatrix(FromOpenXR(f.right.orientation));
+		const auto pointing=PointerOrientation(f.right);
+  const NiMatrix33 aimMatrix=ToMatrix(FromOpenXR(f.head.Conjugate()*pointing));
+  const NiMatrix33 absoluteMatrix = ToMatrix(FromOpenXR(pointing));
+  r.weaponTransform=PointerTransform(f.right);
+  r.aimDirection=PositionFromOpenXR(Rotate(f.head.Conjugate(),PointerDirection(f.right)));
 		Heading heading{};
-		if (HeadingOf(relativeMatrix, heading)) {
+		if (HeadingOf(aimMatrix, heading)) {
 			r.aimValid = true;
 			r.aimYawTurn = math::Atan2(heading.sine, heading.cosine);
 			r.aimSinPitch = SinPitchOf(absoluteMatrix);
@@ -129,14 +171,15 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 		if (f.firstPerson) {
 			r.rightHandValid = true;
 			r.rightHandRotation = relativeMatrix;
-			r.rightHandOffsetUnits = rightRelative * f.unitsPerMetre;
+			r.rightHandOffsetUnits = OffsetFromPose(f.head,HandWristPosition(f.right),f.headPosition,f.unitsPerMetre);
 		}
 		if (f.firstPerson && !f.menuMode) {
 			r.armsValid = true;
 			if (s.armsFollowPitch) {
 				r.armsRotation = relativeMatrix;
 			} else {
-				r.armsRotation = RotationFromHeading(heading);
+				Heading boneHeading{};HeadingOf(relativeMatrix,boneHeading);
+				r.armsRotation = RotationFromHeading(boneHeading);
 			}
 			if (s.armsFollowPosition) {
 				const NiPoint3 rest{s.restHandRight, s.restHandForward, s.restHandUp};
@@ -149,24 +192,25 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 		const Quaternion relative = (f.head.Conjugate() * f.left.orientation).Normalized();
 		r.leftHandValid = true;
 		r.leftHandRotation = ToMatrix(FromOpenXR(relative));
-		r.leftHandOffsetUnits = leftRelative * f.unitsPerMetre;
+		r.leftHandOffsetUnits = OffsetFromPose(f.head,HandWristPosition(f.left),f.headPosition,f.unitsPerMetre);
 	}
 
 	// Gestures.
-	r.blocking = f.left.valid && !f.menuMode && IsBlockGesture(leftRelative, s.gestures);
-	r.reachBack = f.right.valid && IsReachBackGesture(rightRelative, s.gestures);
+	r.blocking = f.left.valid && gameplay && IsBlockGesture(leftRelative, s.gestures);
+	r.reachBack = f.right.valid && gameplay && IsReachBackGesture(rightRelative, s.gestures);
 
-	// The swing, from the right hand's speed across the head-relative frame
-	// (so walking does not swing the sword).
+	// Swing speed is measured in tracking space, not head-relative space.
+	// Looking/leaning must not move a stationary controller in this detector.
+	// Virtual locomotion does not change the raw tracking-space positions.
 	//
 	// With a swung weapon in hand and strikes by motion on, the swing presses
 	// nothing: the blade itself strikes what it passes through (MeleeHits),
 	// heavy when the swing has been fast enough by then. Otherwise a swing
 	// taps or holds the attack control and the engine's animation decides.
-	r.strikeByMotion = s.motionHits && f.meleeInHand;
-	if (f.right.valid && !f.menuMode) {
+	r.strikeByMotion = gameplay && f.right.valid && s.motionHits && f.meleeInHand;
+	if (f.right.valid && gameplay && f.dtSeconds > 0) {
 		if (m_haveLastRight) {
-			const float speed = HandSpeed(m_lastRightRelative, rightRelative, f.dtSeconds);
+			const float speed = HandSpeed(m_lastRightTracking, f.right.position, f.dtSeconds);
 			const bool wasSwinging = m_swing.swinging;
 			r.swing = StepSwing(m_swing, speed, s.gestures);
 			if (m_swing.swinging && !wasSwinging) {
@@ -180,11 +224,10 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 				}
 			}
 		}
-		m_lastRightRelative = rightRelative;
+		m_lastRightTracking = f.right.position;
 		m_haveLastRight = true;
 	} else {
-		m_haveLastRight = false;
-		m_swing = SwingDetector{};
+		CancelCombat();
 	}
 	r.swingActive = m_swing.swinging;
 	r.swingHeavy = m_swing.swinging && m_swing.peakSpeed >= s.gestures.swingHeavy;
@@ -221,9 +264,11 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 		m_leftMenu, f.left.valid && ButtonBDown(f.left.buttonsPressed));
 	in.rightStickClick = sticks.rightClick;
 	in.leftStickClick = sticks.leftClick;
-	in.leftThumbX = f.left.thumbX;
-	in.leftThumbY = f.left.thumbY;
+	const auto move=HeadRelativeStick(f.left.thumbX,f.left.thumbY,f.movementSine,f.movementCosine);
+ in.leftThumbX=f.menuMode?f.left.thumbX:move.x;
+ in.leftThumbY=f.menuMode?f.left.thumbY:move.y;
 	in.rightThumbX = f.right.thumbX;
+	in.rightThumbY = f.right.thumbY;
 	in.blockGesture = r.blocking;
 	in.swingAttackHeld = swingHeld;
 	// The reach-back gate: armed by the gesture, spent when the trigger comes
@@ -232,20 +277,23 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 		m_reachArmed = true;
 	}
 	if (!in.rightTrigger) {
+		if (m_reachSpent) m_reachArmed = false;
 		m_reachSpent = false;
 	} else if (m_reachArmed) {
 		m_reachSpent = true;
 	}
 	in.drawBlocked = s.gestures.bowNeedsReachBack && !m_reachArmed;
 	in.meleeByMotion = r.strikeByMotion;
-	if (!in.rightTrigger && m_reachSpent) {
-		m_reachArmed = false;
-	}
 	in.menuMode = f.menuMode;
 	if (f.menuMode) {
+		const HandPose& wrist=s.menuOnRight?f.right:f.left;
+		const bool fixedPointer=s.wristMenu && !f.worldMenu && wrist.valid && f.inWorld;
 		const bool wasRight = m_pointRight;
-		StepPointerHand(f, in.rightTrigger, in.leftTrigger);
-		if (m_pointRight != wasRight) {
+		if(fixedPointer) m_pointRight=!s.menuOnRight;
+		else StepPointerHand(f, in.rightTrigger, in.leftTrigger);
+		// Wrist rendering already points with the opposite hand. Its first
+		// trigger is a click, not a transfer from an invisible right-hand ray.
+		if (!fixedPointer && m_pointRight != wasRight) {
 			m_clickBlocked = true;
 		}
 	} else {
@@ -255,6 +303,12 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	}
 	in.pointRight = m_pointRight;
 	r.controls = PlanHandControls(in, s.stickDeadZone);
+ if(gameplay && m_readyCombat.Step((f.right.valid && StickClickDown(f.right.buttonsPressed)) || sticks.rightClick,
+                                  in.rightTrigger || in.leftTrigger || in.blockGesture)) {
+  r.controls.attack=r.controls.block=r.controls.cast=false;
+  r.swingActive=false;CancelCombat();
+ }
+	if (!gameplay && !f.menuMode) r.controls = HandControlsWanted{};
 	// The pull that moved the pointer over is not a click: the cursor is
 	// still where the other hand left it. The trigger has to come up first.
 	if (m_clickBlocked) {
@@ -265,13 +319,23 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	}
 	r.controlsActive = f.right.valid || f.left.valid;
 	r.grabWanted = r.controls.grab;
-	if (f.right.valid) {
-		r.grabDistanceMetres = math::Sqrt(rightRelative.LengthSquared());
-	}
+ const int grabHand=GrabHand(f.right.valid,in.rightGrip,f.left.valid,in.leftGrip);
+ if(r.grabWanted && grabHand>=0) {
+  const auto& hand=grabHand?f.right:f.left;
+  const auto relative=grabHand?rightRelative:leftRelative;
+  r.grabDistanceMetres=math::Sqrt(relative.LengthSquared());
+  Heading heading{};
+  r.grabAimValid=HeadingOf(ToMatrix(FromOpenXR(f.head.Conjugate()*PointerOrientation(hand))),heading);
+  if(r.grabAimValid) {
+   r.grabYawTurn=math::Atan2(heading.sine,heading.cosine);
+   r.grabSinPitch=SinPitchOf(ToMatrix(FromOpenXR(PointerOrientation(hand))));
+  }
+ }
 
 	// The wrists, and the hands on the menu.
-	if (s.wristHud && f.right.valid && !f.menuMode) {
-		r.hudOnRightWrist = true;
+	if (s.wristHud && f.inWorld && f.firstPerson && (s.hudOnRight?f.right.valid:f.left.valid) && !f.menuMode) {
+		r.hudOnWrist = true;
+  r.hudWristRight=s.hudOnRight;
 		r.hudTransform = WristOverlayTransform(s.wristUp, s.wristBack, s.wristTiltDegrees);
 	}
 	PointAtMenu(f, s, r);
@@ -322,8 +386,8 @@ void HandMode::SteerSettingsMenu(const HandModeFrame& f, const HandSettings& s,
 	if (f.settingsQuad.valid && pointHand->valid && f.settingsPixelsWidth > 0.0f &&
 	    f.settingsPixelsHeight > 0.0f) {
 		const NiPoint3 pointing =
-			TrackingRotate(pointHand->orientation, NiPoint3{0.0f, 0.0f, -1.0f});
-		const LaserHit hit = LaserOnQuad(pointHand->position, pointing, f.settingsQuad.centre,
+			PointerDirection(*pointHand);
+		const LaserHit hit = LaserOnQuad(PointerOrigin(*pointHand), pointing, f.settingsQuad.centre,
 		                                 f.settingsQuad.right, f.settingsQuad.up,
 		                                 f.settingsQuad.width, f.settingsQuad.height,
 		                                 f.settingsPixelsWidth, f.settingsPixelsHeight);
@@ -347,7 +411,7 @@ void HandMode::SteerSettingsMenu(const HandModeFrame& f, const HandSettings& s,
 			const NiPoint3 normal = Cross(f.settingsQuad.right, f.settingsQuad.up);
 			const float along = Dot(pointing, normal);
 			if (along < -0.0001f || along > 0.0001f) {
-				const float t = Dot(f.settingsQuad.centre - pointHand->position, normal) / along;
+				const float t = Dot(f.settingsQuad.centre - PointerOrigin(*pointHand), normal) / along;
 				if (t > 0.0f) {
 					r.laserLengthMetres = t;
 				}
@@ -383,12 +447,13 @@ void HandMode::SteerSettingsMenu(const HandModeFrame& f, const HandSettings& s,
 	if (pointHand->valid) {
 		r.laserVisible = true;
 		r.laserRight = pointRight;
+		r.laserTransform=PointerTransform(*pointHand);
 		if (!r.settingsPointerValid) {
 			r.laserLengthMetres = 1.0f;
 		}
 	}
 	r.controlsActive = f.right.valid || f.left.valid;
-	m_poke = PokeState{};
+	m_poke = PokeState{}; m_touch={};
 	// The scroll bands keep their repeat state only while the beam rests on
 	// the panel; off it, a fresh notch waits for the next visit.
 	if (!r.settingsPointerValid) {
@@ -398,6 +463,11 @@ void HandMode::SteerSettingsMenu(const HandModeFrame& f, const HandSettings& s,
 }
 
 void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandModeResult& r) {
+	if(f.menuMode) {
+		const auto right=StepStickNav(m_gameNavRight,f.right.thumbX,f.right.thumbY,s.stickDeadZone);
+		const auto left=StepStickNav(m_gameNavLeft,f.left.thumbX,f.left.thumbY,s.stickDeadZone);
+		r.gameMenuNav={right.up||left.up,right.down||left.down,right.left||left.left,right.right||left.right};
+	}
 	// Where the menu is: on the menu wrist while a game is loaded and the
 	// setting says so, otherwise on its big quad. The pointing hand is the
 	// other one for a wrist, and for the big quad the right hand, or the
@@ -406,7 +476,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	MenuQuad quad;
 	const HandPose* pointHand = nullptr;
 	bool pointRight = false;
-	if (s.enabled && s.wristMenu && menuHand.valid && f.menuMode && f.inWorld) {
+	if (s.enabled && s.wristMenu && !f.worldMenu && menuHand.valid && f.menuMode && f.inWorld) {
 		r.menuOnWrist = true;
 		r.menuWristRight = s.menuOnRight;
 		r.menuTransform = WristOverlayTransform(s.wristUp, s.wristBack, s.wristTiltDegrees);
@@ -433,17 +503,21 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	}
 
 	if (!f.menuMode) {
-		m_poke = PokeState{};
+		m_poke = PokeState{}; m_touch={};
 		m_scrollUp = RepeatState{};
 		m_scrollDown = RepeatState{};
 		return;
 	}
 
+ if(s.menuTouch && f.inWorld && (!quad.valid || !pointHand || !pointHand->valid || !f.cursorValid)) {
+  m_poke={};m_touch={};r.controls.menuClick=false;return;
+ }
 	// The beam from the pointing hand, as long as the way to the quad, or a
 	// default length when the hand points past it.
 	if (pointHand != nullptr && pointHand->valid) {
 		r.laserVisible = true;
 		r.laserRight = pointRight;
+		r.laserTransform=PointerTransform(*pointHand);
 		r.laserLengthMetres = 1.5f;
 	}
 
@@ -454,11 +528,22 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	if (quad.valid && pointHand != nullptr && pointHand->valid && f.cursorValid &&
 	    f.layerPixelsWidth > 0.0f && f.layerPixelsHeight > 0.0f) {
 		const NiPoint3 pointing =
-			TrackingRotate(pointHand->orientation, NiPoint3{0.0f, 0.0f, -1.0f});
+			PointerDirection(*pointHand);
 		const NiPoint3 tip = pointHand->position + pointing * s.pokeTipForward;
 		const PokeSample sample = PokeOnQuad(tip, quad.centre, quad.right, quad.up, quad.width,
 		                                     quad.height, f.layerPixelsWidth, f.layerPixelsHeight);
 		const PokeVerdict poke = StepPoke(m_poke, sample, s.poke);
+  if(s.menuTouch && f.inWorld) {
+   const auto touch=StepTouch(m_touch,sample.inside && sample.depth>=-s.poke.through,poke.held,sample.pixelX,sample.pixelY);
+   r.laserVisible=false;r.controls.menuClick=touch.click;r.pokeHover=poke.hover||touch.click;
+   r.pokePress=touch.click;r.menuScroll=touch.scroll;
+   if(r.pokeHover || touch.scroll) {
+    r.cursorDx=CursorStep(f.cursorX,sample.pixelX,1,4096);
+    r.cursorDy=CursorStep(f.cursorY,sample.pixelY,1,4096);
+   }
+   m_gameMenuKeyboard=false;return;
+  }
+  m_touch={};
 		if (poke.hover) {
 			r.pokeHover = true;
 			r.pokePress = poke.press;
@@ -470,7 +555,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 			r.laserLengthMetres = s.pokeTipForward;
 		} else {
 			const LaserHit hit =
-				LaserOnQuad(pointHand->position, pointing, quad.centre, quad.right, quad.up,
+				LaserOnQuad(PointerOrigin(*pointHand), pointing, quad.centre, quad.right, quad.up,
 				            quad.width, quad.height, f.layerPixelsWidth, f.layerPixelsHeight);
 			if (hit.hit) {
 				r.laserHit = true;
@@ -483,7 +568,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 				const NiPoint3 normal = Cross(quad.right, quad.up);
 				const float along = Dot(pointing, normal);
 				if (along < -0.0001f || along > 0.0001f) {
-					const float t = Dot(quad.centre - pointHand->position, normal) / along;
+					const float t = Dot(quad.centre - PointerOrigin(*pointHand), normal) / along;
 					if (t > 0.0f) {
 						r.laserLengthMetres = t;
 					}
@@ -495,10 +580,10 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 		// No quad: the frame is a flat one and the picture hangs at infinity.
 		// The laser alone, no finger - there is nothing at arm's length to
 		// press. The pixel is the one the head sees the beam's end against.
-		m_poke = PokeState{};
+		m_poke = PokeState{}; m_touch={};
 		const NiPoint3 pointing =
-			TrackingRotate(pointHand->orientation, NiPoint3{0.0f, 0.0f, -1.0f});
-		const FlatLaserHit hit = LaserOnFlatPicture(pointHand->position, pointing, f.headPosition,
+			PointerDirection(*pointHand);
+		const FlatLaserHit hit = LaserOnFlatPicture(PointerOrigin(*pointHand), pointing, f.headPosition,
 		                                            f.flat, kFlatLaserPlaneMetres);
 		if (hit.hit) {
 			r.laserHit = true;
@@ -509,23 +594,33 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 			r.laserLengthMetres = hit.lengthMetres;
 		}
 	} else {
-		m_poke = PokeState{};
+		m_poke = PokeState{}; m_touch={};
 	}
 
-	// The left stick as the mouse wheel: a notch on the flick, then repeats
-	// while it is held.
-	const bool up = f.left.valid && f.left.thumbY >= s.stickDeadZone;
-	const bool down = f.left.valid && f.left.thumbY <= -s.stickDeadZone;
-	if (StepRepeat(m_scrollUp, up, f.dtSeconds, s.scrollFirstDelaySeconds, s.scrollIntervalSeconds)) {
-		r.menuScroll = 1;
+ if(f.inWorld && r.laserHit && pointHand) {
+  const float y=pointHand->thumbY;
+  if(StepRepeat(m_scrollUp,y>s.stickDeadZone,f.dtSeconds,s.scrollFirstDelaySeconds,s.scrollIntervalSeconds)) ++r.menuScroll;
+  if(StepRepeat(m_scrollDown,y<-s.stickDeadZone,f.dtSeconds,s.scrollFirstDelaySeconds,s.scrollIntervalSeconds)) --r.menuScroll;
+  const HandPose& other=pointRight?f.left:f.right;
+  r.gameMenuNav.up=r.gameMenuNav.up && other.thumbY>s.stickDeadZone;
+  r.gameMenuNav.down=r.gameMenuNav.down && other.thumbY<-s.stickDeadZone;
+  if(y>s.stickDeadZone || y<-s.stickDeadZone) m_gameMenuKeyboard=false;
+ } else {m_scrollUp={};m_scrollDown={};}
+	const auto& nav=r.gameMenuNav;
+	if(nav.up || nav.down || nav.left || nav.right) {
+		m_gameMenuKeyboard=true; m_keyboardLaserX=r.laserPixelX; m_keyboardLaserY=r.laserPixelY;
+	} else if(r.laserHit && ((r.laserPixelX-m_keyboardLaserX)*(r.laserPixelX-m_keyboardLaserX)>900 || (r.laserPixelY-m_keyboardLaserY)*(r.laserPixelY-m_keyboardLaserY)>900)) {
+		m_gameMenuKeyboard=false;
 	}
-	if (StepRepeat(m_scrollDown, down, f.dtSeconds, s.scrollFirstDelaySeconds,
-	               s.scrollIntervalSeconds)) {
-		r.menuScroll = -1;
+	if(m_gameMenuKeyboard) {
+		r.cursorDx=0; r.cursorDy=0;
+		r.gameMenuAccept=r.controls.menuClick; r.controls.menuClick=false;
 	}
+	// The non-pointing stick keeps entry navigation; the pointing stick scrolls the hit list.
+
 }
 
-HandModeResult HandMode::UpdateMenusOnly(const HandModeFrame& f, const HandSettings& s) {
+HandModeResult HandMode::UpdateMenusOnly(const HandModeFrame& f, const HandSettings& s, bool fullVRThirdPerson) {
 	// The mode off: no aim, no arms, no gestures, nothing pressed in the
 	// world. The controllers reach only the menus - OBVR's own through the
 	// sticks and buttons, the game's through the laser and the trigger.
@@ -551,6 +646,7 @@ HandModeResult HandMode::UpdateMenusOnly(const HandModeFrame& f, const HandSetti
 		in.leftMenuButton = StepRisingEdge(
 			m_leftMenu,
 			f.left.valid && ButtonBDown(f.left.buttonsPressed));
+		in.leftStickClick = sticks.leftClick;
 		in.menuMode = true;
 		const bool wasRight = m_pointRight;
 		StepPointerHand(f, in.rightTrigger, in.leftTrigger);
@@ -559,6 +655,7 @@ HandModeResult HandMode::UpdateMenusOnly(const HandModeFrame& f, const HandSetti
 		}
 		in.pointRight = m_pointRight;
 		r.controls = PlanHandControls(in, s.stickDeadZone);
+
 		if (m_clickBlocked) {
 			if (!(m_pointRight ? in.rightTrigger : in.leftTrigger)) {
 				m_clickBlocked = false;
@@ -579,7 +676,7 @@ HandModeResult HandMode::UpdateMenusOnly(const HandModeFrame& f, const HandSetti
 
 		// In the world, as a gamepad: the head aims, the controllers are the
 		// pad. Nothing of the hand-tracked mode - no gestures, no arms.
-		if (s.gamepadLayout) {
+		if (s.gamepadLayout && f.inWorld) {
 			GamepadInput in;
 			in.rightValid = f.right.valid;
 			in.leftValid = f.left.valid;
@@ -600,7 +697,9 @@ HandModeResult HandMode::UpdateMenusOnly(const HandModeFrame& f, const HandSetti
 			in.leftThumbX = f.left.thumbX;
 			in.leftThumbY = f.left.thumbY;
 			in.rightThumbX = f.right.thumbX;
-			r.controls = PlanGamepadControls(in, s.stickDeadZone);
+			in.rightThumbY = f.right.thumbY;
+			r.controls = fullVRThirdPerson ? PlanFullVRThirdPersonControls(in, s.stickDeadZone)
+			                               : PlanGamepadControls(in, s.stickDeadZone);
 			r.controlsActive = f.right.valid || f.left.valid;
 		}
 	}

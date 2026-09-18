@@ -216,19 +216,31 @@ armed an inert term and walked the cursor off screen (`4582c12`).
 
 ## OBVR's own menus
 
-`CONFIRMED` (settings menu in a headset), `EXPERIMENTAL` (walkthrough)
+`USER-CONFIRMED` (native menu operation); latest hover clipping correction awaits visual confirmation.
 
-- Drawn by OBVR: an own bitmap font (`ui/MenuFont`), a canvas (`ui/MenuCanvas`), a painter
-  and a model; no engine UI involved, so they work at the main menu and during films.
-- The settings menu (`Insert`, `[SettingsMenu]`) rebuilds its rows from the live config
-  every time, applies a change to the config and reports the setting; the caller writes
-  it to the INI through the Windows INI API (`SaveChangedSetting` in `CameraHook.cpp`),
-  which the hot reload then picks up like any edit.
-- The first-start walkthrough (`ui/Onboarding`) is pages of the same rows: the choice
-  between seated and standing (standing shown, refused), the comfort basics, "do not show
-  again" writes `[Onboarding] ShowAtStart=0`.
-- Keyboard arrows drive both; with `ControllerMenus` the sticks and buttons do.
-- Shown on their own overlay layer (`ui/SettingsMenuLayer`), anchored like the HUD.
+- The default onboarding and Insert settings menu are MenuQue GenericMenus, driven
+  by `game/NativeMenuPrototype.cpp` on xOBSE's main-loop task API. MenuQue v16b is
+  required for this presentation and is installed separately. Unsupported/missing
+  dependencies retain the original bitmap overlay; `[Onboarding] NativePrototype=0`
+  explicitly selects that fallback on restart.
+- The two-choice onboarding accepts Classic VR (both perspectives), while Motion
+  Controls only explains its unfinished status. ShowAtStart controls future starts.
+- The native settings menu exposes all 59 existing definitions on nine pages. Labels
+  select help; minus/plus change values; Previous/Next or Page Up/Page Down paginate.
+  Save succeeds before a value is applied. Close/Insert returns to the game.
+- XML assets ship under Data/Menus/Generic and Data/Menus/Prefabs/OBVR. They use the
+  game's textures/fonts. Text colors stay fixed; hover changes only the background.
+- Image dimensions crop textures unless zoom is adjusted. The shared hover prefab
+  scales the native 64px highlight to 42px (65.625% zoom) and scales the end cap by
+  the same factor. With y=3, both pieces fit even the 45px buttons. The cap copies
+  the parent's y because both positions use the nearest locus ancestor (the button).
+  Evidence: [Construction Set property reference](https://cs.uesp.net/wiki/Property_Element),
+  [Oblivion XML traits](https://en.uesp.net/wiki/Oblivion_Mod:Oblivion_XML/Traits),
+  and the installed DarNified UI button_floating.xml using 64px images and cap y-copy.
+- The old MenuFont/Canvas/Painter/SettingsMenuLayer implementation remains the legacy
+  fallback, with arrow-key navigation. It is not the default native menu renderer.
+
+See [native menu integration, ABI evidence and test limits](../native-menus.md).
 
 ## Screen-space assumptions that break in VR, listed
 
@@ -251,3 +263,26 @@ armed an inert term and walked the cursor off screen (`4582c12`).
   the same key recenters the world camera without changing how high the wearer looks, and
   one key should not mean two things depending on whether a menu is open. The cost: a
   picture above the line of sight when the key is pressed looking down.
+
+## Controller follow-up, 2026-09-11
+
+Native menu input now forwards Tab as well as Escape/accept. The pointing stick
+scrolls a hit world-menu list; the other stick navigates. Startup menus retain stick
+navigation. Ray and beam share SteamVR `/pose/tip`. `[Hands] TouchMenus=1` is an
+experimental controller-tip contact proxy, with release-to-click and drag-to-scroll;
+visible character-finger alignment remains unfinished. See
+[controller details](../hand-tracked-mode.md).
+
+## Input correction, 2026-09-11
+
+Native input preserves queued B/navigation edges. Tab/Escape use poll-consumed
+xOBSE TapKey; Return keeps buffered menu input. Full VR reticle/activation direction
+now uses the Index tip pose, including first-person picking. Schema 8 checks both
+menu open/close roundtrips and weapon sheath/draw in the real engine.
+
+## Perspective routing, 2026-09-11
+
+Full VR no longer forces first person. Left B switches gameplay perspectives; in
+menus it still closes/backtracks. Third person uses classic gamepad/gaze behavior,
+including head reticle and floating menus; first person retains motion behavior.
+The selected Hands.Enabled flag is distinct from effective MotionPerspective.

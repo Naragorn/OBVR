@@ -24,7 +24,7 @@ const SettingDefinition kSettings[] = {
 	},
 	// ---- Comfort -----------------------------------------------------------
 	{
-		"Comfort", "Head movement", "How far leaning in the room moves the camera",
+		"Comfort", "Head movement", "Keyboard/Gamepad + VR scale; Full VR always uses 1:1",
 		ItemKind::Number, 0.5f, 6.0f, 0.25f, 2, false,
 		"Head", "HeadMovementScale",
 		+[](const Config& c) { return c.tracker.movementScale; },
@@ -52,7 +52,7 @@ const SettingDefinition kSettings[] = {
 		+[](Config& c, float v) { c.look.turnSpeed = v; },
 	},
 	{
-		"Comfort", "Room tracking", "Leaning in the room moves the camera",
+		"Comfort", "Room tracking", "Keyboard/Gamepad + VR option; always active in Full VR",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Head", "PositionalTracking",
 		+[](const Config& c) { return c.tracker.positionalTracking ? 1.0f : 0.0f; },
@@ -313,26 +313,33 @@ const SettingDefinition kSettings[] = {
 		+[](Config& c, float v) { c.tracker.renderHeight = static_cast<UInt32>(v); },
 	},
 	{
-		"Hands", "Hand tracking", "Under construction, not working as intended yet",
+		"Hands", "Full VR", "Motion controls. First person selected after loading. Left B opens inventory.",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Hands", "Enabled",
 		+[](const Config& c) { return c.handTracking ? 1.0f : 0.0f; },
 		+[](Config& c, float v) { c.handTracking = v != 0.0f; c.hands.enabled = v != 0.0f; },
 	},
 	{
-		"Hands", "HUD on the wrist", "The HUD hangs on the right wrist",
+		"Hands", "HUD: wrist / classic", "On: selected wrist. Off: same HUD placement as Keyboard/Gamepad + VR.",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Hands", "WristHud",
 		+[](const Config& c) { return c.hands.wristHud ? 1.0f : 0.0f; },
 		+[](Config& c, float v) { c.hands.wristHud = v != 0.0f; },
 	},
 	{
-		"Hands", "Menus on the wrist", "The Tab menus hang on a wrist",
+		"Hands", "Menus: wrist / classic", "On: inventory on wrist. Off: classic world menus. Dialogue and pause always float.",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Hands", "WristMenu",
 		+[](const Config& c) { return c.hands.wristMenu ? 1.0f : 0.0f; },
 		+[](Config& c, float v) { c.hands.wristMenu = v != 0.0f; },
 	},
+	{
+  "Hands", "Index pointer pitch", "Degrees added to Index aim. More negative lowers the ray. Adjust while pointing.",
+  ItemKind::Number, -90.0f, 90.0f, 5.0f, 0, false,
+  "Hands", "IndexPointerPitch",
+  +[](const Config& c) { return c.hands.indexPointerPitch; },
+  +[](Config& c, float v) { c.hands.indexPointerPitch=v; },
+ },
 	{
 		"Hands", "Hide the arms", "The animated arms go; hands and weapon stay",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
@@ -376,19 +383,19 @@ const SettingDefinition kSettings[] = {
 		+[](Config& c, float v) { c.hands.leftHandYaw = v; },
 	},
 	{
-		"Hands", "Force first person", "Back to first person whenever the mode finds third",
-		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
-		"Hands", "ForceFirstPerson",
-		+[](const Config& c) { return c.hands.forceFirstPerson ? 1.0f : 0.0f; },
-		+[](Config& c, float v) { c.hands.forceFirstPerson = v != 0.0f; },
-	},
-	{
 		"Hands", "Menus on the right hand", "On: right wrist, the left hand presses. Off: the other way",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Hands", "MenuOnRight",
 		+[](const Config& c) { return c.hands.menuOnRight ? 1.0f : 0.0f; },
 		+[](Config& c, float v) { c.hands.menuOnRight = v != 0.0f; },
 	},
+ {
+  "Hands", "HUD on right hand", "On: right wrist. Off: left wrist. Independent of menu hand.",
+  ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+  "Hands", "HudOnRight",
+  +[](const Config& c) { return c.hands.hudOnRight ? 1.0f : 0.0f; },
+  +[](Config& c, float v) { c.hands.hudOnRight = v != 0.0f; },
+ },
 	{
 		"Hands", "HUD size on the wrist", "Width of the wrist HUD in metres",
 		ItemKind::Number, 0.10f, 1.00f, 0.05f, 2, false,

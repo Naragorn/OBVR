@@ -1,8 +1,10 @@
 #include "camera/CameraHook.h"
 #include "core/Config.h"
+#include "test/VRTestRuntime.h"
 #include "core/Log.h"
 #include "game/GameAddresses.h"
 #include "game/PlayerBody.h"
+#include "game/NativeMenuPrototype.h"
 #include "obse/PluginInterface.h"
 #include "platform/PluginPath.h"
 #include "platform/Win32Min.h"
@@ -88,6 +90,8 @@ __declspec(dllexport) bool OBSEPlugin_Load(const obvr::obse::Interface* obse) {
 	}
 
 	OBVR_LOG("OBVR ready");
+	obvr::game::InstallNativeMenuPrototype(obse);
+	obvr::test::InstallVRTest(obse);
 	return true;
 }
 

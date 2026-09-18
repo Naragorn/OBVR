@@ -1,9 +1,11 @@
+#include "vr/HandSession.h"
 #include "camera/CameraHook.h"
 
 #include "camera/CameraTrampoline.h"
 #include "camera/CastTrampoline.h"
 #include "camera/LookControl.h"
 #include "core/Config.h"
+#include "test/VRTestRuntime.h"
 
 #include "core/Log.h"
 #include "core/Memory.h"
@@ -11,6 +13,7 @@
 #include "game/CrosshairTarget.h"
 #include "game/DialogZoom.h"
 #include "game/FirstPersonArms.h"
+#include "game/NativeMenuPrototype.h"
 #include "game/FirstPersonHide.h"
 #include "game/BonePin.h"
 #include "game/HandBones.h"
@@ -37,6 +40,7 @@
 #include "render/GameDevice.h"
 #include "render/GameProjection.h"
 #include "render/HeadsetRenderer.h"
+#include "render/WaterReprojection.h"
 #include "render/CrosshairLayer.h"
 #include "render/HudLayer.h"
 #include "render/LaserLayer.h"
@@ -318,6 +322,8 @@ bool g_weaponTurnWanted = false;
 vr::HandMode g_handMode;
 vr::HandModeResult g_hand;
 bool g_handArmsWanted = false;
+game::RenderPoseSlot<game::MotionStrike> g_renderedStrike;
+game::RenderPoseSlot<game::MotionStrike> g_previousStrike;
 bool g_handControlsHeld = false;
 long long g_handClockLast = 0;
 
@@ -335,7 +341,6 @@ bool g_handBlocking = false;
 bool g_handReachBack = false;
 UInt32 g_handSwingLinesLeft = 20;
 UInt32 g_handPokeLinesLeft = 20;
-UInt32 g_handPovLinesLeft = 20;
 
 bool ReadIsThirdPerson();
 
@@ -343,6 +348,12 @@ bool ReadIsThirdPerson();
 // frame's delivery, so a wrist placement is in place for the overlay submit
 // and the controls are pressed before the engine's next input read.
 void UpdateHandMode(const Config& config, bool menuIsUp) {
+	// A previous grab request must not survive an early return after mode/headset loss.
+	game::SetGrabAtHand(false, 0.0f, {});
+	game::MotionStrike previousStrike;
+	const bool havePreviousStrike = g_previousStrike.Take(true, previousStrike);
+	game::MotionStrike renderedStrike;
+	const bool haveRenderedStrike = g_renderedStrike.Take(true, renderedStrike);
 	static const long long ticksPerSecond = ReadPerformanceFrequency();
 	const long long now = ReadPerformanceCounter();
 	float dt = 0.0f;
@@ -360,9 +371,17 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	// player and the walkthrough on the very first start can be steered from
 	// the controllers before the mode is ever switched on.
 	const bool headset = g_headTracker.IsHeadsetConnected();
-	const bool active = config.handTracking && headset;
-	const bool menusOnly = !active && headset && config.hands.controllerMenus;
+	const auto session = vr::PlanHandSession(headset, config.handTracking,
+		config.hands.controllerMenus, game::PlayerInWorld(),
+		menuIsUp || g_settingsMenu.IsOpen() || g_onboarding.IsOpen(),
+		ReadIsThirdPerson());
+	const bool active = session.mode == vr::HandSessionMode::Motion;
+	const bool menusOnly = session.mode == vr::HandSessionMode::ControllerInput;
+	game::ProbeFirstPersonTree(active && config.firstPersonTreeProbe);
 	if (!active && !menusOnly) {
+  game::SetLaserCursorHidden(false);
+		game::InvalidateObsoleteAimSource(vr::MotionPerspective(config.handTracking,ReadIsThirdPerson()), false);
+		game::SetWorldPickDirection({},false,vr::MotionPerspective(config.handTracking,ReadIsThirdPerson()));
 		if (g_handControlsHeld) {
 			game::ReleaseHandControls(config.handKeys);
 			g_handControlsHeld = false;
@@ -376,28 +395,9 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	}
 
 	if (active) {
-		// The hands are only drawn in first person, so the mode keeps the
-		// player there through the game's own switch - the one the dialogue
-		// shim uses. Not while a menu is up: the game flips to third person
-		// for the race menu and the like on purpose, and would be fought
-		// every frame.
-		if (config.hands.forceFirstPerson && !menuIsUp && ReadIsThirdPerson()) {
-			auto* const player = *reinterpret_cast<UInt8* const*>(addr::kPlayerPointer);
-			if (mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(player))) {
-				using ToggleCameraFn = void(__fastcall*)(UInt8* self, void* edx, UInt8 firstPerson);
-				reinterpret_cast<ToggleCameraFn>(addr::kToggleCamera)(player, nullptr, 1);
-				if (g_handPovLinesLeft > 0) {
-					--g_handPovLinesLeft;
-					OBVR_LOG("Hands: the player was in third person - put back into first");
-				}
-			}
-		}
 
-		if (config.firstPersonTreeProbe) {
-			game::ProbeFirstPersonTree();
-		}
-		game::HideFirstPersonNodes(config.hands.hideArms && !ReadIsThirdPerson(),
-		                           config.hands.hideNodes);
+		game::HideFirstPersonNodes(!ReadIsThirdPerson(),
+		                           config.hands.hideArms ? config.hands.hideNodes : "", true);
 	} else {
 		game::HideFirstPersonNodes(false, "");
 		game::ForgetStrikes();
@@ -406,7 +406,13 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	vr::OpenVRBackend& backend = g_headTracker.GetBackendForFrame();
 	vr::HandModeFrame frame;
 	frame.dtSeconds = dt;
+ Heading movementHeading{};
+ if(HeadingOf(g_headTracker.GetCameraRotation(),movementHeading)) {
+  const float remaining=AimYawRemaining(math::Atan2(movementHeading.sine,movementHeading.cosine),g_aimBodyOffset);
+  frame.movementSine=math::Sin(remaining);frame.movementCosine=math::Cos(remaining);
+ }
 	frame.menuMode = menuIsUp;
+ frame.worldMenu = menuIsUp && !game::MenuAllowsWrist(game::TopVisibleMenuId());
 	frame.settingsMenuOpen = g_settingsMenu.IsOpen() || g_onboarding.IsOpen();
 	frame.firstPerson = !ReadIsThirdPerson();
 	frame.meleeInHand = active && config.hands.motionHits && game::MeleeInHand(nullptr);
@@ -414,8 +420,11 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	frame.inWorld = game::PlayerInWorld();
 	frame.headValid = backend.GetRenderPose(frame.head, frame.headPosition) ||
 	                  backend.ReadHeadPose(frame.head, frame.headPosition);
-	backend.ReadHand(true, frame.right);
-	backend.ReadHand(false, frame.left);
+	// A capped camera no longer shares the physical hand's translation. Suspend
+	// motion gameplay until the head is back in range or the user recenters.
+	frame.motionSpaceValid = !active || !g_headTracker.IsTranslationLimited();
+	backend.ReadHand(true, frame.right, config.hands.indexPointerPitch);
+	backend.ReadHand(false, frame.left, config.hands.indexPointerPitch);
 	frame.unitsPerMetre = config.tracker.unitsPerMetre;
 	g_hudLayer.ShownPixels(frame.layerPixelsWidth, frame.layerPixelsHeight);
 	frame.cursorValid = game::InterfaceCursorPosition(frame.cursorX, frame.cursorY);
@@ -493,7 +502,18 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		         frame.left.valid ? "tracked" : "not tracked");
 	}
 
+	test::PrepareMenuRay(frame);
 	g_hand = g_handMode.Update(frame, config.hands);
+ // Hide on the opening input as well: the last world pair can become the
+ // frozen menu background before the menu's first camera update.
+ const bool hideMenuWeapon=vr::MenuWeaponHidden(active,frame.inWorld,frame.firstPerson,
+  frame.menuMode || frame.settingsMenuOpen,g_hand.controls.menu || g_hand.controls.escape || g_hand.settingsMenuToggle);
+ game::HideFirstPersonNodes(active && frame.firstPerson,config.hands.hideArms?config.hands.hideNodes:"",active,hideMenuWeapon);
+ if(active && (!g_hand.aimValid || !vr::MotionGameplayAllowed(frame.inWorld,frame.firstPerson,frame.menuMode,frame.settingsMenuOpen,frame.motionSpaceValid)))
+  game::SetWorldPickDirection({},false,true);
+	game::InvalidateObsoleteAimSource(vr::MotionPerspective(config.handTracking,ReadIsThirdPerson()),
+		active && g_hand.aimValid && vr::MotionGameplayAllowed(frame.inWorld,
+			frame.firstPerson, frame.menuMode, frame.settingsMenuOpen, frame.motionSpaceValid));
 
 	// The grab follows the hand: direction through the aim pose the camera
 	// pass hands over, distance from here. A hand at the eyes would put the
@@ -502,7 +522,13 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	if (grabUnits < 0.25f * config.tracker.unitsPerMetre) {
 		grabUnits = 0.25f * config.tracker.unitsPerMetre;
 	}
-	game::SetGrabAtHand(active && g_hand.grabWanted, grabUnits);
+	game::AimSourcePose grabPose;
+ Heading grabHead{};
+ grabPose.wanted=active && g_hand.grabWanted && g_hand.grabAimValid && HeadingOf(g_headTracker.GetCameraRotation(),grabHead);
+ grabPose.handControlled=true;
+ grabPose.headYaw=AimYawRemaining(math::Atan2(grabHead.sine,grabHead.cosine)+g_hand.grabYawTurn,g_aimBodyOffset);
+ grabPose.pitch=PlayerPitchForGaze(g_hand.grabSinPitch);
+ game::SetGrabAtHand(grabPose.wanted,grabUnits,grabPose);
 
 	if (g_hand.blocking != g_handBlocking) {
 		g_handBlocking = g_hand.blocking;
@@ -518,21 +544,13 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		OBVR_LOG("Hands: a %s swing", g_hand.swing == vr::SwingVerdict::Heavy ? "heavy" : "light");
 	}
 
-	// The strike by motion: while the right hand is swinging a drawn melee
-	// weapon, the blade is tested against the bodies near the player and each
-	// one it passes through is handed to the engine's hit function - once per
-	// swing, heavy when the swing has been fast enough. Not in a menu, not in
-	// third person (no hand pose there), and only while the hand is tracked.
-	if (active && g_hand.strikeByMotion && g_hand.swingActive && g_hand.rightHandValid &&
-	    !menuIsUp) {
-		game::MotionStrike strike;
-		strike.swingSerial = g_hand.swingSerial;
-		strike.heavy = g_hand.swingHeavy;
-		strike.handRotation = g_hand.rightHandRotation;
-		strike.handOffsetUnits = g_hand.rightHandOffsetUnits;
-		strike.boundFactor = config.hands.hitBoundFactor;
-		strike.padUnits = config.hands.hitPadUnits;
-		game::StrikeByMotion(strike);
+	// Consume geometry from the hand that was actually placed for rendering.
+	// The current frame's safety checks still veto a pose on menu/tracking changes.
+	if (haveRenderedStrike && active && config.hands.pinHands && g_hand.strikeByMotion &&
+	    g_hand.rightHandValid && vr::MotionGameplayAllowed(frame.inWorld, frame.firstPerson,
+	                                                    frame.menuMode, frame.settingsMenuOpen, frame.motionSpaceValid)) {
+		game::StrikeByMotion(renderedStrike, havePreviousStrike ? &previousStrike : nullptr, dt);
+		g_previousStrike.Publish(renderedStrike);
 	}
 
 	// What the laser asked of the cursor on a flat frame, a few times, and
@@ -562,8 +580,14 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		}
 	}
 
-	if (g_hand.controlsActive) {
-		game::ApplyHandControls(g_hand.controls, config.handKeys, config.hands.turnSpeed);
+	if(frame.menuMode && frame.cursorValid) test::ObserveMenuCursor(g_hand.laserHit,frame.cursorX,frame.cursorY,g_hand.laserPixelX,g_hand.laserPixelY);
+	const bool nativeInput=game::QueueNativeMenuInput(g_hand,frame.menuMode && !frame.settingsMenuOpen);
+	if(nativeInput) {
+		if(g_handControlsHeld) {game::ReleaseHandControls(config.handKeys);g_handControlsHeld=false;}
+	} else if (g_hand.controlsActive) {
+		auto heldControls=g_hand.controls;
+		game::QueueNativeControlTaps(heldControls);
+		game::ApplyHandControls(heldControls, config.handKeys, config.hands.turnSpeed);
 		g_handControlsHeld = true;
 		if ((g_hand.laserHit || g_hand.pokeHover) &&
 		    (g_hand.cursorDx != 0 || g_hand.cursorDy != 0)) {
@@ -585,8 +609,8 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	if (g_hand.menuOnWrist) {
 		g_hudLayer.SetWristPlacement(backend.HandDeviceIndex(g_hand.menuWristRight),
 		                             g_hand.menuTransform, config.hands.wristMenuWidth);
-	} else if (g_hand.hudOnRightWrist) {
-		g_hudLayer.SetWristPlacement(backend.HandDeviceIndex(true), g_hand.hudTransform,
+	} else if (g_hand.hudOnWrist) {
+		g_hudLayer.SetWristPlacement(backend.HandDeviceIndex(g_hand.hudWristRight), g_hand.hudTransform,
 		                             config.hands.wristHudWidth);
 	} else {
 		g_hudLayer.ClearWristPlacement();
@@ -614,6 +638,10 @@ bool g_thirdPersonHeadVisualWanted = false;
 bool g_bodyWanted = false;
 NiAVObject* g_bodyCameraNode = nullptr;
 NiPoint3 g_bodyFirstEyeStep{0.0f, 0.0f, 0.0f};
+NiPoint3 g_cyclopeanCameraWorld{0.0f, 0.0f, 0.0f};
+NiTransform g_cyclopeanCameraLocalTransform{};
+NiTransform g_cyclopeanCameraWorldTransform{};
+bool g_cyclopeanCameraWorldValid = false;
 
 // The body's share as the ARMS' BASE has it, which is one frame behind the
 // heading itself.
@@ -1033,6 +1061,11 @@ void OnPresent() {
 	const bool menuIsUp = config.tracker.showMenus && game::IsMenuMode();
 	UpdateHandMode(config, game::IsMenuMode());
 	OnFrameEnd();
+	test::FinishFrame(game::PlayerInWorld() && !game::IsMenuMode(), !ReadIsThirdPerson(),
+		g_hand.controls.attack || g_hand.controls.cast || g_hand.grabWanted || g_hand.swingActive,
+		g_hand.controls.readyWeapon, g_hand.menuOnWrist,
+		config.vrTestSuite ? g_hudLayer.RuntimeTransformType(g_headTracker.GetBackendForFrame()) : -1,
+        config.vrTestSuite ? g_hudLayer.RuntimeWidth(g_headTracker.GetBackendForFrame()) : -1);
 	if (config.tracker.mirrorMenusToMonitor && menuIsUp && layerCaptured) {
 		g_headsetRenderer.MirrorLayerToMonitor(render::GetGameDevice(),
 		                                       g_hudLayer.CaptureTexture());
@@ -1743,7 +1776,7 @@ void PrepareMenuFrameIfNeeded(bool menuIsUp) {
 	if (!g_headsetRenderer.BeginFrame(g_headTracker.GetBackendForFrame())) {
 		return;
 	}
-	g_headTracker.Update(g_state.frameCount);
+	g_headTracker.Update(g_state.frameCount, vr::MotionPerspective(GetConfig().handTracking,ReadIsThirdPerson()));
 
 	g_pendingRequest = render::HeadsetRenderer::FrameRequest{};
 	g_pendingRequest.gameDevice = render::GetGameDevice();
@@ -1794,6 +1827,24 @@ void PrepareMenuFrameIfNeeded(bool menuIsUp) {
 //
 // The angle was decided in the camera pass, where the head is known.
 void BeforeFirstScenePass() {
+	test::BeginRenderObservation();
+	game::ReleaseHandBones();
+	g_renderedStrike.Clear();
+	g_cyclopeanCameraWorldValid =
+		mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(g_bodyCameraNode));
+	if (g_cyclopeanCameraWorldValid) {
+		g_cyclopeanCameraWorld = game::CyclopeanCamera(
+			g_bodyCameraNode->worldTransform.pos, g_bodyFirstEyeStep);
+		g_cyclopeanCameraWorldTransform = g_bodyCameraNode->worldTransform;
+		g_cyclopeanCameraWorldTransform.pos = g_cyclopeanCameraWorld;
+		NiTransform parentWorld{};
+		parentWorld.rot = NiMatrix33::Identity();
+		parentWorld.scale = 1.0f;
+		if (g_bodyCameraNode->parent != nullptr)
+			parentWorld = g_bodyCameraNode->parent->worldTransform;
+		g_cyclopeanCameraLocalTransform = game::CyclopeanCameraLocalTransform(
+			g_bodyCameraNode->localTransform, parentWorld, g_cyclopeanCameraWorld);
+	}
 	// The other end of the same frame, and the one measurement left worth
 	// taking. The camera pass logs what the two halves SHOULD be; this logs
 	// what they are at the moment the picture is built - in particular whether
@@ -1836,24 +1887,44 @@ void BeforeFirstScenePass() {
 		}
 	}
 
-	if (g_handArmsWanted) {
-		game::PlaceFirstPersonArms(g_hand.armsRotation, g_hand.armsOffsetUnits);
+ const auto& menuConfig=GetConfig();
+ const bool hideMenuWeapon=vr::MenuWeaponHidden(menuConfig.handTracking,game::PlayerInWorld(),!ReadIsThirdPerson(),
+  game::IsMenuMode() || g_settingsMenu.IsOpen() || g_onboarding.IsOpen(),
+  g_hand.controls.menu || g_hand.controls.escape || g_hand.settingsMenuToggle);
+ game::HideFirstPersonNodes(menuConfig.handTracking && !ReadIsThirdPerson(),
+  menuConfig.hands.hideArms?menuConfig.hands.hideNodes:"",menuConfig.handTracking,hideMenuWeapon);
+	if (g_handArmsWanted && mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(g_bodyCameraNode)) && !g_headTracker.IsTranslationLimited() && !game::IsMenuMode() && !g_settingsMenu.IsOpen() &&
+	    !g_onboarding.IsOpen() && !ReadIsThirdPerson() && game::PlayerInWorld()) {
+		const game::BonePose headWorld{g_bodyCameraNode->worldTransform.rot,
+			game::CyclopeanCamera(g_bodyCameraNode->worldTransform.pos, g_bodyFirstEyeStep)};
+		const bool armsPlaced = game::PlaceFirstPersonArms(g_hand.armsRotation, g_hand.armsOffsetUnits);
 		// After the arms, so the bones' parents carry this frame's placement:
 		// the hand bones go where the controllers are, animation or not.
 		const vr::HandSettings& hands = GetConfig().hands;
-		if (hands.pinHands) {
+  game::HideFirstPersonNodes(true, hands.hideArms ? hands.hideNodes : "", true,hideMenuWeapon);
+		if (hands.pinHands && armsPlaced) {
 			if (g_hand.rightHandValid) {
-				game::PinHandBone(true, hands.rightHandBone, g_hand.rightHandRotation,
+				game::BonePose placedHand;
+				const bool pinned = game::PinHandBone(true, hands.rightHandBone, headWorld, g_hand.rightHandRotation,
 				                  g_hand.rightHandOffsetUnits,
 				                  game::HandCalibration(hands.rightHandRoll, hands.rightHandPitch,
-				                                        hands.rightHandYaw));
+				                                        hands.rightHandYaw), &placedHand);
+				if (pinned && g_hand.swingActive && g_hand.strikeByMotion) {
+					game::MotionStrike strike;
+					strike.swingSerial = g_hand.swingSerial;
+					strike.heavy = g_hand.swingHeavy;
+					strike.boundFactor = hands.hitBoundFactor;
+					strike.padUnits = hands.hitPadUnits;
+					if (game::CaptureMotionStrike(placedHand, strike)) g_renderedStrike.Publish(strike);
+				}
 			}
 			if (g_hand.leftHandValid) {
-				game::PinHandBone(false, hands.leftHandBone, g_hand.leftHandRotation,
+				game::PinHandBone(false, hands.leftHandBone, headWorld, g_hand.leftHandRotation,
 				                  g_hand.leftHandOffsetUnits,
 				                  game::HandCalibration(hands.leftHandRoll, hands.leftHandPitch,
 				                                        hands.leftHandYaw));
 			}
+			game::RefreshFirstPersonGeometry();
 		}
 	} else if (g_weaponTurnWanted) {
 		game::TurnFirstPersonArms(g_weaponTurnRadians);
@@ -2232,6 +2303,7 @@ void PointAtPanel(Menu& menu, Config& config, const ui::MenuItem* items,
 // own layer. While it is open the settings menu leaves the arrows alone.
 // Answers whether it consumed the keys.
 bool PollOnboarding(const Config& config) {
+	if (game::NativeMenuSuppressesLegacy()) return false;
 	if (!g_onboardingOffered && config.onboardingShowAtStart &&
 	    g_headTracker.IsHeadsetConnected()) {
 		g_onboardingOffered = true;
@@ -2301,6 +2373,15 @@ void PollSettingsMenu() {
 		// kept for the moment the walkthrough closes.
 		g_menuToggleEdge.Reset();
 		g_hand.settingsMenuToggle = false;
+		return;
+	}
+
+	if (game::NativeSettingsAvailable()) {
+		if (g_hand.settingsMenuToggle) {
+			g_hand.settingsMenuToggle = false;
+			game::RequestNativeSettingsToggle();
+		}
+		if (game::TakeNativeRecenterRequest()) DoRecenter("native settings menu");
 		return;
 	}
 
@@ -2393,8 +2474,8 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	// every conversation.
 	CrosshairVisibility visibility;
 	visibility.enabled = config.tracker.crosshair;
-	visibility.worldFrame = worldFrame;
-	visibility.menuIsUp = config.tracker.showMenus && game::IsMenuMode();
+	visibility.worldFrame = worldFrame && game::PlayerInWorld();
+	visibility.menuIsUp = game::IsMenuMode() || game::TopVisibleMenuId()==game::kMenuIdMain;
 	visibility.onlyWhenNeeded = config.tracker.crosshairOnlyWhenNeeded;
 	visibility.onlyWhenNeededThirdPerson = config.tracker.crosshairOnlyWhenNeededThirdPerson;
 	visibility.thirdPerson = ReadIsThirdPerson();
@@ -2435,7 +2516,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	bool crosshairLifted = false;
 	if (CrosshairCentreCaptureWanted(config.tracker.crosshair,
 	                                g_crosshairHasTarget, tooltipsEnabled,
-	                                worldFrame, visibility.menuIsUp) &&
+	                                visibility.worldFrame, visibility.menuIsUp) &&
 	    config.tracker.hudOverlay &&
 	    g_hudLayer.HasCapture()) {
 		UInt32 believedWidth = 0;
@@ -2518,10 +2599,10 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		PlaceCrosshair(crosshairDepth, config.tracker.crosshairSizeAtOneMetre);
 	// In the hand-tracked mode the aim is the right hand's, so the crosshair
 	// and the tooltip it carries hang ahead of that controller.
-	g_crosshairLayer.SetHandPlacement(config.handTracking && g_hand.aimValid,
-	                                  g_headTracker.GetBackendForFrame().HandDeviceIndex(true));
+	g_crosshairLayer.SetHandPlacement(vr::MotionPerspective(config.handTracking,ReadIsThirdPerson()) && g_hand.aimValid,
+	                                  g_headTracker.GetBackendForFrame().HandDeviceIndex(true),g_hand.weaponTransform);
 	g_crosshairLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
-	                        crosshairLifted && content != CrosshairContent::Hidden,
+	                        crosshairLifted && content != CrosshairContent::Hidden && vr::MotionReticleAllowed(vr::MotionPerspective(config.handTracking,ReadIsThirdPerson()),g_hand.aimValid),
 	                        crosshair.distanceMetres, crosshair.widthMetres);
 
 	// The laser beam from the hand that points at a menu, as long as the way
@@ -2529,14 +2610,21 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	g_laserLayer.Submit(g_headTracker.GetBackendForFrame(),
 	                    g_hand.laserVisible && config.hands.laserBeam,
 	                    g_headTracker.GetBackendForFrame().HandDeviceIndex(g_hand.laserRight),
-	                    g_hand.laserLengthMetres);
+	                    g_hand.laserLengthMetres,g_hand.laserTransform);
 
 	if (!config.tracker.hudOverlay || !render::IsInterfaceRenderHooked()) {
 		return;
 	}
+	const bool nativeSettings = game::NativeSettingsOpen();
+	static bool previousNativeSettings = false;
+	if (nativeSettings != previousNativeSettings) {
+		g_hudLayer.ResetAnchor();
+		previousNativeSettings = nativeSettings;
+	}
 	g_hudLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
-	                  worldFrame, config.tracker.hudDistanceMetres,
-	                  config.tracker.hudWidthMetres, config.tracker.hudAnchorWorld,
+	                  worldFrame && (game::PlayerInWorld() || nativeSettings), nativeSettings ? config.settingsMenuDistanceMetres : config.tracker.hudDistanceMetres,
+	                  nativeSettings ? config.settingsMenuWidthMetres : config.tracker.hudWidthMetres,
+	                  nativeSettings ? config.settingsMenuInWorld : config.tracker.hudAnchorWorld,
 	                  config.hudProbe);
 }
 
@@ -2548,7 +2636,19 @@ void MaybeSubmitOverlays(bool worldFrame) {
 // ends, and a stereo frame armed from inside the scene render has no camera
 // hook to have done so. See the single poll at the top of OnFrameEnd.
 void DoRecenter(const char* where) {
+	game::SetAimSourcePose(game::AimSourcePose{});
+	game::SetGrabAtHand(false, 0.0f, {});
 	g_headTracker.Recenter();
+	g_renderedStrike.Clear();
+	g_previousStrike.Clear();
+	// A tracking-origin change is not a physical weapon swing.
+	g_handMode.Reset();
+	g_hand = vr::HandModeResult{};
+	game::ForgetStrikes();
+	if (g_handControlsHeld) {
+		game::ReleaseHandControls(GetConfig().handKeys);
+		g_handControlsHeld = false;
+	}
 
 	// A HUD hanging in the room is brought back in front of the wearer by the
 	// same key, because "put things where I am looking now" is the one thing
@@ -3065,7 +3165,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		}
 	}
 
-	g_headTracker.Update(g_state.frameCount);
+	g_headTracker.Update(g_state.frameCount, vr::MotionPerspective(GetConfig().handTracking,ReadIsThirdPerson()));
 
 	// After Update, so that the recenter reference is this frame's
 	// orientation rather than the previous one. The new zero therefore takes
@@ -3354,8 +3454,9 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	// the last complete value through WorldPickHook; its origin deliberately
 	// remains at Oblivion's player-safe position rather than back here at the
 	// chase camera.
-	game::SetWorldPickDirection(ForwardOf(finalRotation),
-	                            g_headTracker.IsHeadsetConnected());
+	const bool motionPick=vr::MotionPerspective(config.handTracking,isThirdPerson);
+ game::SetWorldPickDirection(motionPick?finalRotation*g_hand.aimDirection:ForwardOf(finalRotation),
+  g_headTracker.IsHeadsetConnected() && (!motionPick || (g_hand.aimValid && !g_headTracker.IsTranslationLimited())),motionPick);
 
 	// The player's own pitch, pointed where the view is pointed.
 	//
@@ -3461,16 +3562,21 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 				? math::Atan2(sourceTurn.sine, sourceTurn.cosine)
 				: 0.0f;
 		game::AimSourcePose pose;
-		pose.wanted = readPlayer &&
-		              AimAtSourceWanted(GetConfig().aimFollowsGaze, GetConfig().aimAtSource,
-		                                g_headTracker.IsHeadsetConnected(), game::IsMenuMode(),
-		                                viewAimed);
+		const SourceAimInput sourceInput{vr::MotionPerspective(config.handTracking,isThirdPerson),
+			g_hand.aimValid && !g_headTracker.IsTranslationLimited(),
+			config.aimFollowsGaze, config.aimAtSource, g_headTracker.IsHeadsetConnected(),
+			readPlayer && game::PlayerInWorld(),
+			game::IsMenuMode() || g_settingsMenu.IsOpen() || g_onboarding.IsOpen(),
+			!isThirdPerson, config.aimInThirdPerson};
+		const SourceAimKind sourceKind = PlanSourceAim(sourceInput);
+		pose.wanted = sourceKind != SourceAimKind::None;
+		pose.handControlled = sourceKind == SourceAimKind::Hand;
 		pose.headYaw = AimYawRemaining(sourceHeadYaw, g_aimBodyOffset);
 		pose.pitch = gazePitch;
 		// The hand-tracked mode: the shot goes along the right hand instead
 		// of the gaze - its heading as the head's plus the hand's turn from
 		// it, its pitch its own. Same hand-over, same engine sites.
-		if (GetConfig().handTracking && g_hand.aimValid) {
+		if (sourceKind == SourceAimKind::Hand) {
 			pose.headYaw = AimYawRemaining(sourceHeadYaw + g_hand.aimYawTurn, g_aimBodyOffset);
 			pose.pitch = PlayerPitchForGaze(g_hand.aimSinPitch);
 		}
@@ -3517,6 +3623,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	                                       game::IsMenuMode());
 	g_bodyCameraNode = cameraNode;
 	g_bodyFirstEyeStep = NiPoint3{0.0f, 0.0f, 0.0f};
+	g_cyclopeanCameraWorldValid = false;
 
 	CastWindowInput castInput;
 	castInput.enabled = readPlayer && GetConfig().aimCastFollowsGaze &&
@@ -3538,7 +3645,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	//
 	// It is the number the wearer feels: for as long as the window stands, the
 	// character walks the way the spell went rather than the way the stick is
-	// pushed. "während des castens laufe ich in die richtung vom cast." So it
+	// pushed. "wÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¤hrend des castens laufe ich in die richtung vom cast." So it
 	// is measured and printed rather than left to be estimated from the code.
 	//
 	// Not with the aim set at the source: the window then turns nothing, and
@@ -3989,6 +4096,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	// docs/hand-tracked-mode.md. Reported on change of tracking so a run
 	// says when the controller was seen and when it was lost.
 	g_handArmsWanted = readPlayer && !isThirdPerson && config.handTracking &&
+	                   !g_headTracker.IsTranslationLimited() &&
 	                   g_headTracker.IsHeadsetConnected() && !game::IsMenuMode() &&
 	                   g_hand.armsValid;
 	if (!g_handArmsWanted && readPlayer && !isThirdPerson && config.aimFollowsGaze &&
@@ -4403,6 +4511,40 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 vr::HeadTracker& GetHeadTracker() { return g_headTracker; }
 
 const State& GetState() { return g_state; }
+
+
+bool GetCyclopeanCameraTransforms(NiTransform& local, NiTransform& world) {
+	if (!g_cyclopeanCameraWorldValid) return false;
+	local = g_cyclopeanCameraLocalTransform;
+	world = g_cyclopeanCameraWorldTransform;
+	return true;
+}
+
+bool GetHeadIndependentWaterCameraTransforms(NiTransform& local,NiTransform& world) {
+ if(!g_cyclopeanCameraWorldValid) return false;
+ NiTransform parentWorld{}; parentWorld.rot=NiMatrix33::Identity(); parentWorld.scale=1.0f;
+ if(g_bodyCameraNode!=nullptr && g_bodyCameraNode->parent!=nullptr)
+  parentWorld=g_bodyCameraNode->parent->worldTransform;
+ render::BuildHeadIndependentWaterCamera(
+  g_cyclopeanCameraLocalTransform,g_cyclopeanCameraWorldTransform,
+  parentWorld,g_menuBaseRot,g_menuBasePos,local,world);
+ return true;
+}
+
+bool GetCurrentCameraWorldTransform(NiTransform& transform) {
+	if (!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(g_bodyCameraNode)))
+		return false;
+	transform = g_bodyCameraNode->worldTransform;
+	return true;
+}
+
+bool GetCyclopeanCameraWorldPosition(NiPoint3& position) {
+	if (!g_cyclopeanCameraWorldValid) {
+		return false;
+	}
+	position = g_cyclopeanCameraWorld;
+	return true;
+}
 
 bool Install() {
 	const Config& config = GetConfig();

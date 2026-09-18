@@ -82,5 +82,7 @@ CrosshairTarget ReadCrosshairTarget();
 // is the controller X prompt). HUDReticle is not required to have a Menu
 // back-pointer; the root TileMenu's visible trait is what owns the draw.
 bool SetHudReticleEnabled(bool enabled);
+// -2 absent, -1 unreadable, 0 culled, 1 potentially visible; source render node.
+int HudReticleSourceVisibility();
 
 }  // namespace obvr::game

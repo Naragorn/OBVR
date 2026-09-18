@@ -1,4 +1,5 @@
 #include "render/HudLayer.h"
+#include "render/OverlayPlacement.h"
 
 #include <cmath>
 
@@ -295,12 +296,14 @@ constexpr float kAnchorReachMetres = 2.0f;
 // head-relative transform it was created with. A HUD riding the head is a
 // far better wrong answer than one nailed to wherever the runtime guessed
 // the origin was.
+float HudLayer::RuntimeWidth(const vr::OpenVRBackend& backend) const {return backend.OverlayWidthInMetres(m_overlay);}
+int HudLayer::RuntimeTransformType(const vr::OpenVRBackend& backend) const {
+ return backend.OverlayTransformType(m_overlay);
+}
+
 void HudLayer::SetWristPlacement(UInt32 deviceIndex,
                                  const vr::openvr::HmdMatrix34& deviceToOverlay,
                                  float widthMetres) {
-	if (m_wristSet && m_wristWidth != widthMetres) {
-		m_wristApplied = false;  // a new width to apply
-	}
 	m_wristSet = true;
 	m_wristDevice = deviceIndex;
 	m_wristTransform = deviceToOverlay;
@@ -412,6 +415,14 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 		return;
 	}
 
+ const auto placement=PlanOverlayPlacement(m_wristSet,m_wristApplied,anchorWorld,m_anchorValid);
+ // HUD and menu can use the same wrist with different widths. Updating only
+ // on attachment changes left the rendered panel smaller than its laser quad.
+ backend.SetOverlayWidthInMetres(m_overlay,OverlayWidth(m_wristSet,m_wristWidth,widthMetres));
+ if(placement.resetRoom) {
+  m_anchorValid=false;
+  OBVR_LOG("Hud: leaving wrist; rebuilding %s transform",anchorWorld?"world":"classic HUD");
+ }
 	if (m_wristSet) {
 		// On the wrist: the transform every frame, because the device index
 		// can change when a controller is swapped, and the width once per
@@ -420,19 +431,17 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 		backend.SetOverlayTransformDeviceRelative(m_overlay, m_wristDevice, m_wristTransform);
 		if (!m_wristApplied) {
 			m_wristApplied = true;
-			backend.SetOverlayWidthInMetres(m_overlay, m_wristWidth);
 		}
 		m_anchorValid = true;
 	} else if (m_wristApplied) {
 		m_wristApplied = false;
-		backend.SetOverlayWidthInMetres(m_overlay, widthMetres);
 	}
 
 	if (m_wristSet) {
 		// placed above
 	} else if (anchorWorld) {
 		PlaceInRoom(backend, distanceMetres);
-	} else if (m_anchorValid) {
+	} else if (placement.head) {
 		// Switched back to the head while the game runs. The overlay is
 		// still carrying an absolute transform, so it has to be given the
 		// head-relative one again or it stays hanging in the room.

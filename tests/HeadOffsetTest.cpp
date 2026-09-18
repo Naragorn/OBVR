@@ -142,11 +142,54 @@ void TestClamp() {
 	           "a limit of 0 means no limit");
 }
 
+void TestModeTranslation() {
+ using namespace obvr; using namespace obvr::vr;
+ for(unsigned bits=0;bits<8;++bits) {
+  const bool full=bits&1,enabled=bits&2;const float scale=(bits&4)?1.25f:0.5f;
+  const auto p=PlanHeadTranslation(full,enabled,70,scale,120);
+  Check(p.enabled==(full||enabled) && Near(p.unitsPerMetre,full?70:70*scale) && p.maxUnits==120,
+        "mode selects head translation without changing configured limit");
+ }
+ TranslationProfileState state;
+ Check(!state.RebaseDue(false,true),"classic startup keeps existing reference");
+ Check(state.RebaseDue(true,true) && !state.RebaseDue(true,true),"enter Full VR rebases translation once");
+ Check(!state.RebaseDue(false,false) && !state.RebaseDue(false,false),"mode change waits for valid position");
+ Check(state.RebaseDue(false,true) && !state.RebaseDue(false,true),"recovery applies pending rebase once");
+ Check(!state.RebaseDue(true,false) && !state.RebaseDue(false,false) && state.RebaseDue(false,true),
+       "multiple mode boundaries during tracking loss still rebase on recovery");
+ Check(!HeadTranslationLimited(120,120) && HeadTranslationLimited(120.1f,120),"clamp boundary is explicit");
+ Check(!HeadTranslationLimited(1000,0) && !HeadTranslationLimited(1000,-1),"disabled clamp has no boundary");
+ // Composition of head camera and head-relative hand must cancel physical head motion.
+ const NiPoint3 origin{200,300,400},refPos{0,1.5f,0},controller{0.3f,1.3f,-0.5f};
+ const auto base=ToMatrix(FromOpenXR(FromAxisAngle(0,1,0,37)));
+ const auto reference=FromAxisAngle(0,1,0,-28);
+ for(int sample=0;sample<9;++sample) {
+  const NiPoint3 head{0.05f*sample,1.5f+0.01f*sample,-0.03f*sample};
+  const auto headRot=(FromAxisAngle(0,1,0,13.0f*sample)*FromAxisAngle(1,0,0,7.0f*sample)).Normalized();
+  const auto plan=PlanHeadTranslation(true,false,70,1.25f,120);
+  const auto camera=origin+base*OffsetFromPose(reference,head,refPos,plan.unitsPerMetre);
+  const auto rotation=base*ToMatrix(FromOpenXR(reference.Conjugate()*headRot));
+  const auto hand=camera+rotation*OffsetFromPose(headRot,controller,head,70);
+  const auto expected=origin+base*OffsetFromPose(reference,controller,refPos,70);
+  CheckPoint(hand,expected.x,expected.y,expected.z,"stationary hand stays in world while head translates and turns");
+ }
+ // Concrete old mismatch: a 20 cm head lean at 1.25x adds 3.5 spurious hand units.
+ const Quaternion identity=Quaternion::Identity();
+ const NiPoint3 head{0.2f,0,0},handPosition{0.5f,0,0},zero{0,0,0};
+ const auto oldHead=OffsetFromPose(identity,head,zero,87.5f);
+ const auto relative=OffsetFromPose(identity,handPosition,head,70);
+ Check(Near((oldHead+relative).x-35,3.5f),"amplified head translation reproduces hand drift");
+ const auto full=PlanHeadTranslation(true,false,70,1.25f,120);
+ CheckPoint(OffsetFromPose(identity,head,zero,full.unitsPerMetre)+relative,35,0,0,
+            "Full VR profile removes that scale mismatch");
+}
+
 }  // namespace
 
 int main() {
 	std::printf("OBVR head offset test\n\n");
 
+	TestModeTranslation();
 	TestOffsetAxes();
 	std::printf("\n");
 	TestReferencePosition();

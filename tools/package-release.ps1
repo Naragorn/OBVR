@@ -7,12 +7,15 @@
 # Organizer 2 mod alike:
 #
 #   OBSE/Plugins/OBVR.dll
+#   Menus/Generic/OBVR_Onboarding.xml
+#   Menus/Generic/OBVR_Settings.xml
+#   Menus/Prefabs/OBVR/button_highlight.xml
 #   OBSE/Plugins/OBVR.ini
 #   OBSE/Plugins/OBVR-LICENSE.txt   (the GPL-3.0, which travels with every copy)
 #
 # The linker map is copied beside the archive as OBVR-<version>.map, for
 # reading an OBVR.dll+offset from a report back to a function. Nothing else
-# goes in: openvr_api.dll is SteamVR's and the README says where it is.
+# goes in: openvr_api.dll and MenuQue are separate requirements; see README.
 #
 # Refuses to package a DLL that is older than any source file, so a stale
 # build cannot become a release by accident. Build first:
@@ -53,6 +56,8 @@ if ($newer) {
 }
 
 $stage = Join-Path $root (Join-Path $OutDir "OBVR-$version")
+$stage = [IO.Path]::GetFullPath($stage)
+if (!$stage.StartsWith(([IO.Path]::GetFullPath($root).TrimEnd('\')+'\'), [StringComparison]::OrdinalIgnoreCase)) { throw 'Package staging path must remain inside the workspace' }
 $plugins = Join-Path $stage "OBSE\Plugins"
 if (Test-Path $stage) {
 	Remove-Item -Recurse -Force $stage
@@ -60,13 +65,16 @@ if (Test-Path $stage) {
 New-Item -ItemType Directory -Force $plugins | Out-Null
 Copy-Item $dll (Join-Path $plugins "OBVR.dll")
 Copy-Item $ini (Join-Path $plugins "OBVR.ini")
+Copy-Item -LiteralPath (Join-Path $root "assets\input") -Destination (Join-Path $plugins "OBVR_Input") -Recurse
 Copy-Item (Join-Path $root "LICENSE") (Join-Path $plugins "OBVR-LICENSE.txt")
+
+Copy-Item -LiteralPath (Join-Path $root "assets\menus") -Destination (Join-Path $stage "Menus") -Recurse
 
 $zip = Join-Path $root (Join-Path $OutDir "OBVR-$version.zip")
 if (Test-Path $zip) {
 	Remove-Item -Force $zip
 }
-Compress-Archive -Path (Join-Path $stage "OBSE") -DestinationPath $zip
+Compress-Archive -Path @((Join-Path $stage "OBSE"),(Join-Path $stage "Menus")) -DestinationPath $zip
 if (Test-Path $map) {
 	Copy-Item $map (Join-Path $root (Join-Path $OutDir "OBVR-$version.map"))
 }
@@ -74,7 +82,7 @@ Remove-Item -Recurse -Force $stage
 
 $size = [math]::Round((Get-Item $zip).Length / 1KB)
 Write-Output "OBVR $version packaged: $zip ($size KB)"
-Write-Output "  contains OBSE/Plugins/OBVR.dll (built $($dllTime.ToLocalTime())), OBSE/Plugins/OBVR.ini and OBSE/Plugins/OBVR-LICENSE.txt"
+Write-Output "  contains OBSE/Plugins/OBVR.dll (built $($dllTime.ToLocalTime())), OBSE/Plugins/OBVR.ini and OBSE/Plugins/OBVR-LICENSE.txt, plus native Menus XML"
 if (Test-Path $map) {
 	Write-Output "  linker map beside it: OBVR-$version.map"
 }

@@ -1,4 +1,5 @@
 #include "render/CrosshairLayer.h"
+#include "vr/HandInput.h"
 
 #include "core/Log.h"
 #include "camera/FrameLogic.h"
@@ -387,7 +388,8 @@ bool CrosshairLayer::EnsureOverlay(vr::OpenVRBackend& backend) {
 	return backend.CreateOverlay("obvr.crosshair", "Oblivion Crosshair", m_overlay);
 }
 
-void CrosshairLayer::SetHandPlacement(bool onHand, UInt32 deviceIndex) {
+void CrosshairLayer::SetHandPlacement(bool onHand, UInt32 deviceIndex, const vr::openvr::HmdMatrix34& aim) {
+ m_handAim=aim;
 	m_onHand = onHand;
 	m_handDevice = deviceIndex;
 }
@@ -396,7 +398,7 @@ void CrosshairLayer::Place(vr::OpenVRBackend& backend, float distanceMetres,
                            float widthMetres) {
 	// Nothing moved, so nothing is said. Worth the comparison because this
 	// runs every frame and both calls cross into the compositor.
-	if (m_placed && m_placedDistance == distanceMetres && m_placedWidth == widthMetres &&
+	if (!m_onHand && m_placed && m_placedDistance == distanceMetres && m_placedWidth == widthMetres &&
 	    m_placedOnHand == m_onHand && m_placedHandDevice == m_handDevice) {
 		return;
 	}
@@ -417,7 +419,7 @@ void CrosshairLayer::Place(vr::OpenVRBackend& backend, float distanceMetres,
 	toOverlay.m[2][2] = 1.0f;
 	toOverlay.m[2][3] = -distanceMetres;
 	if (m_onHand) {
-		backend.SetOverlayTransformDeviceRelative(m_overlay, m_handDevice, toOverlay);
+		backend.SetOverlayTransformDeviceRelative(m_overlay, m_handDevice, vr::ComposeTrackingTransform(m_handAim,toOverlay));
 	} else {
 		backend.SetOverlayTransformHmdRelative(m_overlay, toOverlay);
 	}

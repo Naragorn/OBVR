@@ -3,6 +3,7 @@
 #include "core/MathFns.h"
 #include "core/Types.h"
 #include "game/NiMath.h"
+#include "game/BonePin.h"
 
 namespace obvr::game {
 
@@ -10,7 +11,7 @@ namespace obvr::game {
 //
 // In the hand-tracked mode the swing of the controller is the attack: no
 // animation decides when the weapon lands or on whom. The blade is a segment
-// in the world - from the hand along the controller's pointing axis for the
+// in the world - from the calibrated, placed hand along bone X for the
 // weapon's reach - and each actor is the sphere the engine keeps around its
 // model. The blade strikes when it passes close enough to the sphere's
 // centre; how close is a fraction of the sphere's radius plus a pad, because
@@ -22,6 +23,49 @@ namespace obvr::game {
 struct Blade {
 	NiPoint3 base{0.0f, 0.0f, 0.0f};
 	NiPoint3 tip{0.0f, 0.0f, 0.0f};
+};
+
+// Reach-based collision proxy from the actual calibrated hand-bone pose.
+// Bone X is the axis already used by HandCalibration, not raw controller Y.
+inline bool BladeFromPlacedHand(const BonePose& pose, float reach, Blade& out) {
+ out = Blade{};
+ if (!(reach > 0 && reach < 4096)) return false;
+ const NiPoint3 axis = pose.rot * NiPoint3{1, 0, 0};
+ const float length = axis.LengthSquared();
+ if (!(length > 0.99f && length < 1.01f)) return false;
+ const auto valid = [](float n) { return n > -10000000 && n < 10000000; };
+ if (!valid(pose.pos.x) || !valid(pose.pos.y) || !valid(pose.pos.z)) return false;
+ out.base = pose.pos;
+ out.tip = pose.pos + axis * reach;
+ return true;
+}
+
+struct MotionPoseSource {
+ const void* player = nullptr;
+ const void* weapon = nullptr; // null is valid for fists
+ const void* root = nullptr;
+ const void* cell = nullptr;
+};
+inline bool SameMotionSource(const MotionPoseSource& a, const MotionPoseSource& b) {
+ return a.player && a.root && a.cell && a.player == b.player && a.weapon == b.weapon &&
+        a.root == b.root && a.cell == b.cell;
+}
+
+// A publication is consumed at most once; invalid eligibility also discards it.
+// Clearing before every placement prevents a failed pass reusing an older pose.
+template<class T> class RenderPoseSlot {
+public:
+ void Clear() { m_ready = false; }
+ void Publish(const T& value) { m_value = value; m_ready = true; }
+ bool Take(bool eligible, T& out) {
+  const bool accepted = m_ready && eligible;
+  m_ready = false;
+  out = accepted ? m_value : T{};
+  return accepted;
+ }
+private:
+ T m_value{};
+ bool m_ready = false;
 };
 
 // The blade in the world: the hand's offset from the eyes carried through

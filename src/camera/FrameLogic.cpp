@@ -312,9 +312,9 @@ bool CrosshairTargetNeedsImmediateDepth(UInt32 previousTarget, UInt32 currentTar
 }
 
 WorldPickOverride WorldPickOverrideWanted(bool thirdPerson, bool gazeValid,
-	                                      bool hookInstalled) {
+	                                      bool hookInstalled, bool motionMode) {
 	WorldPickOverride result;
-	result.replaceDirection = thirdPerson && gazeValid && hookInstalled;
+	result.replaceDirection = (thirdPerson || motionMode) && gazeValid && hookInstalled;
 	// Keep Oblivion's activation origin at the player. The third-person camera
 	// is behind the body; starting there makes the ray cross the player before
 	// it reaches the object and leaves Activate with no usable hit.
@@ -830,6 +830,15 @@ bool AimTurnOwnsAction(bool aimAtSource, SInt32 action) {
 		return false;
 	}
 	return action == 2 || action == 4 || action == 5;
+}
+
+SourceAimKind PlanSourceAim(const SourceAimInput& input) {
+ if (!input.sourceEnabled || !input.headset || !input.inWorld || input.anyMenu)
+  return SourceAimKind::None;
+ if (input.motionMode)
+  return input.handValid && input.firstPerson ? SourceAimKind::Hand : SourceAimKind::None;
+ return input.gazeEnabled && (input.firstPerson || input.thirdPersonGaze)
+  ? SourceAimKind::Gaze : SourceAimKind::None;
 }
 
 bool AimAtSourceWanted(bool enabled, bool aimAtSource, bool headsetConnected, bool menuIsUp,

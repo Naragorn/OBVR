@@ -61,7 +61,7 @@ public:
 	// head - the hand-tracked mode, where the aim is the hand's and the
 	// crosshair, with the tooltip it carries, belongs where the hand points.
 	// Set before Submit; off puts it back on the head.
-	void SetHandPlacement(bool onHand, UInt32 deviceIndex);
+	void SetHandPlacement(bool onHand, UInt32 deviceIndex, const vr::openvr::HmdMatrix34& aim);
 
 	// Takes Oblivion's own crosshair out of the captured 2D layer and into
 	// this one - copies the middle of the layer here, then clears it there.
@@ -165,6 +165,7 @@ private:
 	bool m_placed = false;
 	bool m_onHand = false;
 	UInt32 m_handDevice = 0;
+	vr::openvr::HmdMatrix34 m_handAim{};
 	bool m_placedOnHand = false;
 	UInt32 m_placedHandDevice = 0;
 

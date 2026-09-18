@@ -53,9 +53,7 @@ UInt32 OnboardingPageCount();
 bool ChoiceIsCurrent(OnboardingAction choice, const Config& config);
 
 // True while the standing experience (the hand-tracked mode) is under
-// construction: the welcome page still shows the choice so people know it
-// is coming, but pressing it does nothing - the mode stays off, the page
-// stays. OBVR.ini and the settings menu can still switch it on.
+// construction. Informational only: both onboarding choices are enabled.
 bool StandingUnderConstruction();
 
 class OnboardingMenu {

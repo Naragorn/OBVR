@@ -371,6 +371,18 @@ void ReadRuntimeValues(Config& config, const char* path) {
 		ReadBool("Render", "HudOverlay", config.tracker.hudOverlay, path);
 	config.tracker.hudBetweenPasses =
 		ReadBool("Render", "HudBetweenPasses", config.tracker.hudBetweenPasses, path);
+	config.stableLeafBillboards = ReadBool("Render", "StableLeafBillboards", config.stableLeafBillboards, path);
+	config.stableWaterReflections =
+		ReadBool("Render", "StableWaterReflections", config.stableWaterReflections, path);
+	const UInt32 waterMode = ReadUInt(
+		"Render", "WaterReflectionMode",
+		static_cast<UInt32>(config.waterReflectionMode), path);
+	if (waterMode <= static_cast<UInt32>(render::WaterReflectionMode::Reprojected)) {
+		config.waterReflectionMode = static_cast<render::WaterReflectionMode>(waterMode);
+	}
+	if (!config.stableWaterReflections) {
+		config.waterReflectionMode = render::WaterReflectionMode::Vanilla;
+	}
 	config.tracker.hudAnchorWorld =
 		ReadAnchorIsWorld("Render", "HudAnchor", config.tracker.hudAnchorWorld, path);
 	config.tracker.menuShade =
@@ -531,9 +543,14 @@ void ReadRuntimeValues(Config& config, const char* path) {
 		ReadBool("Debug", "FirstPersonTreeProbe", config.firstPersonTreeProbe, path);
 	config.menuWorldProbe = ReadBool("Debug", "MenuWorldProbe", config.menuWorldProbe, path);
 	config.d3d9ExProbe = ReadBool("Debug", "D3D9ExProbe", config.d3d9ExProbe, path);
+	config.vrTestSuite = ReadBool("Debug", "VRTestSuite", config.vrTestSuite, path);
+	config.vrTestWaterOnly = ReadBool("Debug", "VRTestWaterOnly", config.vrTestWaterOnly, path);
+	config.vrTestWaterCoverageDiagnostic = ReadBool("Debug", "VRTestWaterCoverageDiagnostic", config.vrTestWaterCoverageDiagnostic, path);
 	config.handTracking = ReadBool("Hands", "Enabled", config.handTracking, path);
 	config.onboardingShowAtStart =
 		ReadBool("Onboarding", "ShowAtStart", config.onboardingShowAtStart, path);
+	config.nativeOnboardingPrototype =
+		ReadBool("Onboarding", "NativePrototype", config.nativeOnboardingPrototype, path);
 	{
 		Config::BodySettings& b = config.body;
 		b.visible = ReadBool("Body", "Visible", b.visible, path);
@@ -577,8 +594,11 @@ void ReadRuntimeValues(Config& config, const char* path) {
 		h.wristTiltDegrees = ReadFloat("Hands", "WristTiltDegrees", h.wristTiltDegrees, path);
 		h.wristHudWidth = ReadFloat("Hands", "WristHudWidth", h.wristHudWidth, path);
 		h.wristMenuWidth = ReadFloat("Hands", "WristMenuWidth", h.wristMenuWidth, path);
+		h.indexPointerPitch = ReadFloat("Hands", "IndexPointerPitch", h.indexPointerPitch, path);
 		h.wristHud = ReadBool("Hands", "WristHud", h.wristHud, path);
+        h.hudOnRight = ReadBool("Hands", "HudOnRight", h.hudOnRight, path);
 		h.wristMenu = ReadBool("Hands", "WristMenu", h.wristMenu, path);
+		h.menuTouch = ReadBool("Hands", "TouchMenus", h.menuTouch, path);
 		h.pinHands = ReadBool("Hands", "PinHands", h.pinHands, path);
 		ReadText("Hands", "RightHandBone", h.rightHandBone, sizeof(h.rightHandBone), path);
 		ReadText("Hands", "LeftHandBone", h.leftHandBone, sizeof(h.leftHandBone), path);
@@ -594,7 +614,6 @@ void ReadRuntimeValues(Config& config, const char* path) {
 		h.poke.press = ReadFloat("Hands", "PokePress", h.poke.press, path);
 		h.poke.release = ReadFloat("Hands", "PokeRelease", h.poke.release, path);
 		h.poke.through = ReadFloat("Hands", "PokeThrough", h.poke.through, path);
-		h.forceFirstPerson = ReadBool("Hands", "ForceFirstPerson", h.forceFirstPerson, path);
 		h.hideArms = ReadBool("Hands", "HideArms", h.hideArms, path);
 		ReadText("Hands", "HideFirstPersonNodes", h.hideNodes, sizeof(h.hideNodes), path);
 		h.laserGain = ReadFloat("Hands", "LaserGain", h.laserGain, path);

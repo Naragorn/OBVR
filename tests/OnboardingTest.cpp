@@ -95,9 +95,9 @@ void TestChoice() {
 	      "then the seated choice, with its picture");
 	Check(items[3].kind == ItemKind::Action && items[3].icon != nullptr,
 	      "and the standing one, with its picture");
-	Check(items[4].kind == ItemKind::Text && std::strstr(items[4].label, "under construction") != nullptr,
+	Check(items[4].kind == ItemKind::Text && std::strstr(items[4].label, "experimental") != nullptr,
 	      "and a line saying standing is under construction");
-	Check(std::strstr(items[3].help, "nder construction") != nullptr,
+	Check(std::strstr(items[3].help, "Experimental") != nullptr,
 	      "the standing choice's help says so too");
 	Check(items[2].chosen && !items[3].chosen, "seated is marked as current while hands are off");
 	Check(menu.State().selected == 2, "the highlight starts on the seated choice");
@@ -115,19 +115,12 @@ void TestChoice() {
 	menu.Apply(MenuAction::Up, config);
 	Check(menu.State().selected == 3, "Up wraps the other way");
 
-	// Right on standing is refused while the mode is under construction:
-	// nothing is written, the page stays, the picture is not repainted.
-	Check(StandingUnderConstruction(), "the standing experience is under construction");
+	Check(StandingUnderConstruction(), "Full VR is still labelled experimental");
 	const UInt32 before = menu.Revision();
 	const SettingDefinition* changed = menu.Apply(MenuAction::Increase, config);
-	Check(changed == nullptr, "Right on standing answers nothing to write back");
-	Check(!config.handTracking && !config.hands.enabled, "and hand tracking stays off");
-	Check(menu.Page() == 0 && menu.State().selected == 3, "and the page and the highlight stay");
-	Check(menu.Revision() == before, "and nothing is repainted");
-	changed = menu.Apply(MenuAction::Decrease, config);
-	Check(changed == nullptr && !config.handTracking && menu.Page() == 0,
-	      "Left on standing is refused the same way");
-
+	Check(changed && config.handTracking && config.hands.enabled, "Full VR can be chosen and persisted");
+	Check(menu.Page()==1 && menu.Revision()>before, "Full VR continues onboarding");
+	menu.Open();menu.Apply(MenuAction::Down,config);
 	// A configuration that switched the mode on elsewhere (the INI, the
 	// settings menu) is still shown as such: standing is the marked one.
 	config.handTracking = true;

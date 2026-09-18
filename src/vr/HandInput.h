@@ -14,6 +14,13 @@ namespace obvr::vr {
 // so the decisions below can be checked without a headset.
 struct HandPose {
 	bool valid = false;
+ bool indexController=false;
+ bool wristValid=false;
+ NiPoint3 wristPosition{0,0,0};
+ bool aimValid=false;
+ Quaternion aimOrientation=Quaternion::Identity();
+ NiPoint3 aimPosition{0,0,0};
+ openvr::HmdMatrix34 aimRelative{};
 	Quaternion orientation = Quaternion::Identity();
 	NiPoint3 position{0.0f, 0.0f, 0.0f};
 	UInt64 buttonsPressed = 0;
@@ -23,6 +30,25 @@ struct HandPose {
 	bool thumbFromJoystickAxis = false;  // the stick came from rAxis[3], for the log
 	float gripForce = 0.0f;              // rAxis[2].x on an Index, 0 elsewhere
 };
+
+inline NiPoint3 HandWristPosition(const HandPose& hand) {return hand.wristValid?hand.wristPosition:hand.position;}
+inline Quaternion PointerOrientation(const HandPose& hand) { return hand.aimValid?hand.aimOrientation:hand.orientation; }
+inline NiPoint3 PointerOrigin(const HandPose& hand) { return hand.aimValid ? hand.aimPosition : hand.position; }
+inline NiPoint3 PointerDirection(const HandPose& hand) {
+ return Rotate(hand.aimValid ? hand.aimOrientation : hand.orientation,NiPoint3{0,0,-1});
+}
+inline openvr::HmdMatrix34 PointerTransform(const HandPose& hand) {
+ if(hand.aimValid) return hand.aimRelative;
+ openvr::HmdMatrix34 result{};for(int i=0;i<3;++i) result.m[i][i]=1;return result;
+}
+inline openvr::HmdMatrix34 ComposeTrackingTransform(const openvr::HmdMatrix34& a,const openvr::HmdMatrix34& b) {
+ openvr::HmdMatrix34 out{};
+ for(int r=0;r<3;++r) {
+  for(int c=0;c<3;++c) for(int k=0;k<3;++k) out.m[r][c]+=a.m[r][k]*b.m[k][c];
+  out.m[r][3]=a.m[r][3];for(int k=0;k<3;++k) out.m[r][3]+=a.m[r][k]*b.m[k][3];
+ }
+ return out;
+}
 
 // Whether a button bit is down in a pressed mask. Bit positions are
 // openvr's EVRButtonId values.
@@ -40,8 +66,9 @@ inline bool ButtonADown(UInt64 mask) {
 inline bool ButtonBDown(UInt64 mask) { return ButtonDown(mask, openvr::kButtonIndexB); }
 inline bool GripDown(UInt64 mask) { return ButtonDown(mask, openvr::kButtonIndexGrip); }
 inline bool StickClickDown(UInt64 mask) {
-	return ButtonDown(mask, openvr::kButtonIndexJoystick) ||
-	       ButtonDown(mask, openvr::kButtonIndexTrackpad);
+	// SteamVR Index legacy bindings also synthesize Axis0 presses from stick
+	// deflection (0.8/0.7 thresholds). Only the dedicated joystick bit is a click.
+	return ButtonDown(mask, openvr::kButtonIndexJoystick);
 }
 inline bool TrackpadClickDown(UInt64 mask) {
 	return ButtonDown(mask, openvr::kButtonIndexTrackpad);
@@ -197,6 +224,9 @@ struct StickDirections {
 	bool right = false;
 };
 
+inline NiPoint3 HeadRelativeStick(float x,float y,float sine,float cosine) {
+ return {x*cosine-y*sine,x*sine+y*cosine,0};
+}
 inline StickDirections StickToDirections(float x, float y, float deadZone) {
 	StickDirections d;
 	d.forward = y >= deadZone;
@@ -263,6 +293,7 @@ struct GamepadInput {
 	float leftThumbX = 0.0f;
 	float leftThumbY = 0.0f;
 	float rightThumbX = 0.0f;
+	float rightThumbY = 0.0f;
 };
 
 inline HandControlsWanted PlanGamepadControls(const GamepadInput& in, float stickDeadZone) {
@@ -288,7 +319,26 @@ inline HandControlsWanted PlanGamepadControls(const GamepadInput& in, float stic
 	return out;
 }
 
+// Full VR keeps everyday controls stable across perspectives. Third person
+// retains button combat (left trigger block, right grip cast) and gaze aiming.
+// Classic Keyboard/Gamepad + VR still uses PlanGamepadControls unchanged.
+inline HandControlsWanted PlanFullVRThirdPersonControls(const GamepadInput& in, float deadZone) {
+ auto out = PlanGamepadControls(in, deadZone);
+ out.activate = (in.rightValid && in.rightA) || (in.leftValid && in.leftA);
+ out.jump = in.rightValid && in.rightThumbY > deadZone;
+ out.sneak = in.rightValid && in.rightThumbY < -deadZone;
+ out.readyWeapon = in.rightValid && in.rightStickClick;
+ out.quickMenu = in.leftValid && in.leftStickClick;
+ out.togglePov = false;
+ out.menu = in.leftValid && in.leftB;
+ return out;
+}
+
 // The pieces of hand state the planner needs, already stepped this frame.
+// One vanilla grabbed object; right wins while both grips are held.
+inline int GrabHand(bool rightValid,bool rightGrip,bool leftValid,bool leftGrip) {
+ return rightValid && rightGrip ? 1 : leftValid && leftGrip ? 0 : -1;
+}
 struct HandFrameInput {
 	bool rightValid = false;
 	bool leftValid = false;
@@ -305,6 +355,7 @@ struct HandFrameInput {
 	float leftThumbX = 0.0f;
 	float leftThumbY = 0.0f;
 	float rightThumbX = 0.0f;
+	float rightThumbY = 0.0f;
 	bool blockGesture = false;
 	bool swingAttackHeld = false;  // a swing's attack still being held
 	bool drawBlocked = false;      // the bow wants a reach-back first and has not had one
@@ -318,29 +369,31 @@ struct HandFrameInput {
 // menu, the right one is escape. In the world: right trigger attacks (the
 // bow draws while it is held and looses when it is released, a spell hand
 // casts on the left trigger), swings attack by themselves, the raised left
-// hand blocks, grips grab and activate, A jumps and sneaks, the sticks move
+// hand blocks, both grips grab and both A buttons activate. Right stick Y jumps/sneaks; sticks move
 // and turn, stick clicks ready the weapon and open the quick menu.
 inline HandControlsWanted PlanHandControls(const HandFrameInput& in, float stickDeadZone) {
 	HandControlsWanted out;
 	if (in.menuMode) {
 		out.menuClick = in.pointRight ? (in.rightValid && in.rightTrigger)
 		                              : (in.leftValid && in.leftTrigger);
-		out.menu = in.leftMenuButton;
+		out.menu = in.leftMenuButton || (in.leftValid && in.leftStickClick);
 		out.escape = in.rightMenuButton;
 		return out;
 	}
 	if (in.rightValid) {
 		out.attack = (in.rightTrigger && !in.drawBlocked && !in.meleeByMotion) || in.swingAttackHeld;
 		out.grab = in.rightGrip;
-		out.jump = in.rightA;
+		out.jump = in.rightThumbY > stickDeadZone;
+		out.sneak = in.rightThumbY < -stickDeadZone;
+		out.activate = in.rightA;
 		out.escape = in.rightMenuButton;
 		out.readyWeapon = in.rightStickClick;
 		out.turn = in.rightThumbX;
 	}
 	if (in.leftValid) {
 		out.cast = in.leftTrigger;
-		out.activate = in.leftGrip;
-		out.sneak = in.leftA;
+		out.grab = out.grab || in.leftGrip;
+		out.activate = out.activate || in.leftA;
 		out.menu = in.leftMenuButton;
 		out.quickMenu = in.leftStickClick;
 		out.move = StickToDirections(in.leftThumbX, in.leftThumbY, stickDeadZone);
@@ -647,6 +700,25 @@ inline PokeVerdict StepPoke(PokeState& state, const PokeSample& sample,
 	state.pressed = false;
 	v.hover = sample.depth <= t.hover;
 	return v;
+}
+
+// Contact releases click; a drag consumes the click and emits wheel notches.
+struct TouchGesture {bool contact=false,dragged=false;float x=0,y=0,lastY=0,remainder=0;};
+struct TouchResult {bool click=false;int scroll=0;};
+inline TouchResult StepTouch(TouchGesture& s,bool valid,bool held,float x,float y) {
+ TouchResult out;
+ if(!valid) {s={};return out;}
+ if(!held) {out.click=s.contact&&!s.dragged;s={};return out;}
+ if(!s.contact) {s={true,false,x,y,y,0};return out;}
+ const float dx=x-s.x,dy=y-s.y;
+ if(dx*dx+dy*dy>144) s.dragged=true;
+ if(s.dragged) {
+  s.remainder+=y-s.lastY;
+  while(s.remainder>=24 && out.scroll<4) {++out.scroll;s.remainder-=24;}
+  while(s.remainder<=-24 && out.scroll>-4) {--out.scroll;s.remainder+=24;}
+ }
+ if(s.remainder>96) s.remainder=96;if(s.remainder<-96) s.remainder=-96;
+ s.lastY=y;return out;
 }
 
 // ------------------------------------------------------------ Stick chord

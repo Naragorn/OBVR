@@ -3,6 +3,7 @@
 #include "camera/LookControl.h"
 #include "core/Types.h"
 #include "game/HandControls.h"
+#include "render/WaterReprojection.h"
 #include "vr/HandMode.h"
 #include "vr/HeadTracker.h"
 
@@ -11,6 +12,12 @@ namespace obvr {
 // Settings from OBVR.ini next to Oblivion.exe.
 struct Config {
 	bool cameraHookEnabled = true;
+	bool stableLeafBillboards = true;
+	// Uses one current-HMD cyclopean reflection capture for both eyes.
+	// Static colour and experimental matrix reprojection remain explicit modes.
+	bool stableWaterReflections = true;
+	render::WaterReflectionMode waterReflectionMode =
+		render::WaterReflectionMode::CyclopeanCapture;
 
 	vr::TrackerSettings tracker;
 
@@ -107,12 +114,17 @@ struct Config {
 	// Under construction: none of it has been seen working in a headset,
 	// the walkthrough refuses it, and the INI and settings menu say so.
 	bool handTracking = false;
+	bool vrTestSuite = false; // startup-only diagnostic replay; never enable during normal play
+	bool vrTestWaterOnly = false; // limits the diagnostic replay to the water sweep
+	bool vrTestWaterCoverageDiagnostic = false; // replaces water only during an explicit coverage capture
 
 	// [Onboarding] ShowAtStart: whether the first-start walkthrough opens in
 	// the headset when the game starts. On by default and switched off by
 	// its own last page ("do not show again"), from the settings menu, or
 	// here.
 	bool onboardingShowAtStart = true;
+	// Startup-only native MenuQue menus; false selects the legacy fallback.
+	bool nativeOnboardingPrototype = true;
 
 	// The rest of [Hands]: gestures, arms, wrists, laser, sticks (HandMode.h)
 	// and the keys the mode presses on the player's behalf (HandControls.h).
