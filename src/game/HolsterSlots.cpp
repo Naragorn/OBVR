@@ -47,6 +47,21 @@ vr::SlotItem SlotItemOfForm(const UInt8* form) {
 	return vr::SlotItem::Nothing;
 }
 
+const char* SlotModelPathOf(const UInt8* form) {
+	if (form == nullptr) {
+		return nullptr;
+	}
+	const UInt8 type = form[addr::kFormTypeOffset];
+	if (type != addr::kFormTypeWeapon && type != kFormTypeLight) {
+		return nullptr;
+	}
+	constexpr UInt32 kModelPathOffset = 0x30 + 0x04;
+	const UInt32 path = *reinterpret_cast<const UInt32*>(form + kModelPathOffset);
+	return mem::LooksLikeObjectAddress(path) && *reinterpret_cast<const char*>(path) != '\0'
+	           ? reinterpret_cast<const char*>(path)
+	           : nullptr;
+}
+
 bool HolsterSlotsLoaded() { return g_loaded; }
 
 void SetHolsterSlotsLoaded(bool loaded) { g_loaded = loaded; }

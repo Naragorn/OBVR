@@ -133,6 +133,16 @@ void NoteBodyRenderDone();
 // body is placed.
 void StepBodySheaths(bool side, bool back, bool quiver);
 
+// What the hips keep but the slot does not hold, on the body (free-weapons-
+// spec 5.12, stage 2): the model of `leftPath` / `rightPath` (a weapon's or a
+// torch's, as its form holds it; nullptr none) loaded through the game's
+// model loader (0x00439FF0), cloned, and hung under the pelvis where the
+// game's SideWeapon hangs - mirrored for the right hip. A clone whose shapes
+// lack their render state is not hung (the torch flame's crash of
+// 2026-10-26, game/FlameStateLogic.h) and said once per model. Called after
+// StepBodySheaths, with the body's IK running.
+void StepBodyHipItems(const char* leftPath, const char* rightPath);
+
 // For a frame the body is not shown: every bone written put back where it
 // still holds the write, under the body root the engine has now (none: only
 // forgotten), and the hidden nodes shown again.

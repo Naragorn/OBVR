@@ -53,6 +53,10 @@ struct BodyFrame {
 	// The sheathed weapons' nodes to hang mirrored (vr/SheathMirror.h; body
 	// IK's StepBodySheaths): the hip's, the back's, the quiver's.
 	bool mirrorSideSheath = false;
+	// The models a hip shows of what it keeps, not equipped (vr::HipShowsKept;
+	// free-weapons-spec 5.12, stage 2): [0] the left hip, [1] the right, model
+	// paths as the forms hold them, nullptr for none.
+	const char* hipModel[2] = {nullptr, nullptr};
 	bool mirrorBackSheath = false;
 	bool mirrorQuiver = false;
 };

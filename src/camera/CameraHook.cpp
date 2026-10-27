@@ -11354,6 +11354,19 @@ void BeforeFirstScenePass() {
 					                                                     game::FormIdOf(g_equippedWeaponForm))
 					                                 : vr::HolsterSlot::None);
 				frame.mirrorSideSheath = sheaths.side;
+				// What the hips keep and the slot does not hold, on the body
+				// (vr::HipShowsKept; free-weapons-spec 5.12, stage 2).
+				if (c.fullVrMode && c.hands.holster.enabled && c.hands.holster.showKeptAtHips) {
+					const UInt32 (&places)[vr::kHolsterSlotCount] = game::HolsterSlotIds();
+					const vr::HolsterSlot hips[2] = {vr::HolsterSlot::HipLeft, vr::HolsterSlot::HipRight};
+					for (UInt32 i = 0; i < 2; ++i) {
+						UInt8* const form = game::HolsterSlotForm(places[static_cast<UInt32>(hips[i])]);
+						const vr::SlotItem item = game::SlotItemOfForm(form);
+						const bool worn = form != nullptr && (item == vr::SlotItem::Torch ? game::PlayerWearsItem(form)
+						                                                                 : form == g_equippedWeaponForm);
+						frame.hipModel[i] = vr::HipShowsKept(hips[i], item, worn) ? game::SlotModelPathOf(form) : nullptr;
+					}
+				}
 				frame.mirrorBackSheath = sheaths.back;
 				frame.mirrorQuiver = sheaths.quiver;
 			}

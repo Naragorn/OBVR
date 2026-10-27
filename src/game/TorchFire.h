@@ -27,6 +27,7 @@
 
 #include "core/Types.h"
 #include "game/FlameStateLogic.h"
+#include "game/GameTypes.h"
 #include "game/NiMath.h"
 
 namespace obvr::game {
@@ -47,6 +48,10 @@ struct TorchFireReading {
 };
 
 bool ReadTorchFire(UInt32 ref, TorchFireReading& out);
+
+// The drawn shapes under any root and how many lack their property state
+// (FlameShapeStates) - for a model about to be hung into the scene.
+bool ReadNodeShapeStates(const NiAVObject* root, FlameShapeStates& out);
 
 // Puts the fire on a dropped torch: the fire-out flag cleared, the flames
 // put on (with `putFlamesOn`, when there are none), and the light made when

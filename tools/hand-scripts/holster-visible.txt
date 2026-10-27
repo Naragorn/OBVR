@@ -1,0 +1,48 @@
+# What a hip keeps and the slot does not hold, on the body ([Hands]
+# HolsterShowAtHips; free-weapons-spec 5.12, stage 2). The harness save's
+# Elven Long Sword is kept at the left hip; the Iron Longsword (00000C0C),
+# equipped by the console, goes to the free right hip. So the left hip keeps a
+# sword not in the slot: its model, loaded through the game's model loader and
+# cloned, hangs at the left hip under the pelvis where the game's SideWeapon
+# hangs. The weapon hand then takes the Elven Long Sword from the left hip:
+# now the right hip's Iron Longsword is the one not in the slot, and hangs at
+# the right hip, mirrored. Pictures with the head down at both marks.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/holster-visible.txt --run-timeout 200 --headless
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands GripByPull=1
+ini Hands WeaponHold=0
+ini Hands HolsterShowAtHips=1
+console player.setav strength 100
+console player.additem 00000C0C 1
+console player.equipitem 00000C0C
+
+expect HandScript: finished
+expect is kept at the right hip
+expect Body: the hip's kept item - hung at the left hip
+expect Holster: reach for the one-handed weapon - equipping the one kept there, then drawing
+expect Body: the hip's kept item - hung at the right hip
+reject HandScript: WARNING
+reject NOT hung
+reject did not load
+reject could not be cloned
+
+wait 20
+head pitch -70
+wait 2
+mark left_hip_shown
+head pitch 0
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right grip 0
+right pos 0.20 -0.40 -0.30
+wait 3
+head pitch -70
+wait 2
+mark right_hip_shown
+head pitch 0
+wait 5
+mark still_running

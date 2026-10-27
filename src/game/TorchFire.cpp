@@ -142,6 +142,8 @@ bool ReadFirstPersonTorchShapeStates(FlameShapeStates& out) {
 	return model != nullptr && ReadRootShapeStates(model, out);
 }
 
+bool ReadNodeShapeStates(const NiAVObject* root, FlameShapeStates& out) { return ReadRootShapeStates(root, out); }
+
 bool ReadTorchFire(UInt32 ref, TorchFireReading& out) {
 	out = TorchFireReading{};
 	if (!LooksLikeObject(ref)) {

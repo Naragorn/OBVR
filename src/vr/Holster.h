@@ -157,6 +157,9 @@ struct HolsterSettings {
 	// what the place keeps, or a hint after a reach that did nothing (Nadi,
 	// 2026-10-27: "Mit kleiner Anzeigetafel wie in B&S").
 	bool labels = true;
+	// [Hands] HolsterShowAtHips: what a hip keeps and the slot does not hold
+	// hangs there on the body (vr::HipShowsKept; stage 2).
+	bool showKeptAtHips = true;
 };
 
 // The hand relative to the eyes along the head's heading only, in the game's
@@ -382,6 +385,15 @@ inline HolsterSlot PlaceForUnkept(SlotItem item, HolsterSlot home, const SlotIte
 		}
 	}
 	return home;
+}
+
+// Whether a hip shows what it keeps on the body (free-weapons-spec 5.12,
+// stage 2; Nadi: "das brauchen wir ja eig nur an der hüfte"): a one-hander or
+// a torch kept there and not equipped - the equipped weapon is the game's to
+// show (its SideWeapon node), and a shield's model is the armour's biped one,
+// not built.
+inline bool HipShowsKept(HolsterSlot slot, SlotItem item, bool worn) {
+	return SlotIsHip(slot) && !worn && (item == SlotItem::OneHand || item == SlotItem::Torch);
 }
 
 // The side a place is on, for the body's sheath nodes (vr/SheathMirror.h).

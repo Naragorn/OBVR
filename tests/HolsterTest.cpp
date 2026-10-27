@@ -544,6 +544,21 @@ void TestSign() {
 	Check(back.y > 0.0f && back.x > 0.0f, "a shoulder's sign in front of the shoulder, on its side");
 }
 
+void TestHipShows() {
+	std::printf("What a hip shows on the body\n");
+	Check(HipShowsKept(HolsterSlot::HipRight, SlotItem::OneHand, false) &&
+	          HipShowsKept(HolsterSlot::HipLeft, SlotItem::Torch, false),
+	      "a sword or a torch kept at a hip, not equipped: shown");
+	Check(!HipShowsKept(HolsterSlot::HipRight, SlotItem::OneHand, true), "the equipped one: the game shows it");
+	Check(!HipShowsKept(HolsterSlot::HipLeft, SlotItem::Shield, false), "a shield: not (its model is the armour's)");
+	Check(!HipShowsKept(HolsterSlot::BackRight, SlotItem::TwoHand, false) &&
+	          !HipShowsKept(HolsterSlot::BackLeft, SlotItem::Shield, false),
+	      "the back: not shown (not seen in first person)");
+	Check(!HipShowsKept(HolsterSlot::HipLeft, SlotItem::Nothing, false) &&
+	          !HipShowsKept(HolsterSlot::None, SlotItem::OneHand, false),
+	      "nothing kept, or no place: nothing");
+}
+
 void TestWords() {
 	std::printf("The words for the log and the panel\n");
 	Check(SlotWords(HolsterSlot::HipRight)[0] != '\0' && SlotWords(HolsterSlot::None)[0] != '\0', "every place has words");
@@ -653,6 +668,7 @@ int main() {
 	TestWatches();
 	TestGates();
 	TestSign();
+	TestHipShows();
 	TestWords();
 	TestSheathMirror();
 	if (g_failures != 0) {

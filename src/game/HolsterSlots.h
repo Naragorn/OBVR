@@ -25,6 +25,10 @@ UInt32 FormIdOf(const UInt8* form);
 // a place), a light as a torch; Nothing for anything else or nullptr.
 vr::SlotItem SlotItemOfForm(const UInt8* form);
 
+// The model path of a weapon's or a light's base form (TESModel at +0x30,
+// its path BSStringT at +4 - xOBSE GameForms.h), nullptr for anything else.
+const char* SlotModelPathOf(const UInt8* form);
+
 // Whether the last load found the places in the co-save, for the log.
 bool HolsterSlotsLoaded();
 void SetHolsterSlotsLoaded(bool loaded);

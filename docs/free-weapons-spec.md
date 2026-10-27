@@ -691,8 +691,28 @@ carry" box over the world when a claymore is added (the scenarios set Strength 1
 reach scenarios opened the weapon hand after a draw, which WeaponHold (5.4, 2026-10-24) turns
 into a drop - they run with WeaponHold=0 now.
 
-**Not built (stage 2, Nadi's go needed):** an item kept but not equipped seen on the body.
-Only the equipped weapon shows, at its vanilla node (the hip one moved to its side). The
-cost is the model of an unequipped item hung on the body - large: the render state of a 3D
-put into the scene (the torch flame's crash, 5.7) and its place in the save; at the hips only,
-as Nadi asked, it saves two of the four mounts, not the core.
+**Stage 2, the hips (Nadi, 2026-10-27: "mach weiter bei OBVR-wt-holster"; built, harness
+pending).** `[Hands] HolsterShowAtHips=1`: a one-hander or a torch kept at a hip and not in the
+slot hangs there on the body (`vr::HipShowsKept`; the equipped weapon stays the game's own,
+SideWeapon; a shield's model is the armour's biped one - not shown; the back is not seen in first
+person - not shown). The engine side (game/BodyIk.cpp `StepBodyHipItems`, read in Oblivion.exe
+2026-10-27 with objdump):
+- the model path from the base form, TESModel at +0x30 with its path at +4 (xOBSE GameForms.h;
+  weapons and lights);
+- the game's model loader 0x00439FF0, thiscall on the loader at 0x00B33A1C with that path: looks
+  the model up, loads it if missing, returns the Model with a reference taken, its NiNode at
+  +0x08 (xOBSE GameTasks.h Model) - the biped's own call at 0x00475EBE;
+- a clone (NiObject::Clone 0x00700900, as the bow's arrow, game/BowVisual.cpp) hung under the
+  body's pelvis with SideWeapon's local transform (the left hip), mirrored across the pelvis's
+  local z for the right (as the sheath mirror);
+- the render-state guard: a clone with a drawn shape lacking its property state (NiGeometry
+  +0xAC) is not hung but said - the torch flame's crash of 2026-10-26 (5.7) came from shapes hung
+  into the scene without it; whether the loader's models carry it is what the first run tells.
+**First runs, 2026-10-27 [M]:** holster-visible.txt three times, no crash, nothing hung: the
+loader at 0x00439FF0 hands back a Model (path, 0, **ninode 0**, refcount 1, 0x00A35A34) for both
+"Weapons\\Elven\\LongSword.NIF" and "Meshes\\Weapons\\Elven\\LongSword.NIF" - the model object is
+made, its 3D is not loaded. The biped's own caller (0x00475EC5) tests the same +0x08 for null and
+skips, so the call may only queue or look up; the load itself (QueuedModel 0x004377D0, run
+0x00439940: 0x00434710 builds the file path, 0x0042E8E0 opens it) is not understood yet. Next:
+read 0x00439940's way to the node, or take the 3D from a reference the engine loads itself.
+Open: the shield (its biped model), the back.

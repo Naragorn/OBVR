@@ -1,9 +1,13 @@
 #include "game/BodyIk.h"
 
 #include <cstdio>
+#include <cstring>
+#include <intrin.h>
 
 #include "core/AddressSpace.h"
 #include "core/Log.h"
+#include "core/Memory.h"
+#include "game/GameAddresses.h"
 #include "core/MathFns.h"
 #include "core/Rotation.h"
 #include "game/BodyPlacement.h"
@@ -13,6 +17,7 @@
 #include "game/FirstPersonHide.h"
 #include "game/GameCamera.h"
 #include "game/GameTypes.h"
+#include "game/TorchFire.h"
 
 namespace obvr::game {
 namespace {
@@ -1283,6 +1288,170 @@ float SheathRightOf(const NiAVObject* parent, const NiPoint3& localPos, const Ni
 	}
 	const NiPoint3 d = parent->worldTransform.rot * (localPos * parent->worldTransform.scale);
 	return (d.x * across.x + d.y * across.y + d.z * across.z) / length;
+}
+
+// ------------------------------------------------------------ The hips' kept items
+
+// The game's model loader (xOBSE GameTasks.h: Model {path, unk04, ninode
+// +0x08}); 0x00439FF0, thiscall on the loader (the global at 0x00B33A1C) with
+// the path as the forms hold it: looks the model up, loads it if missing, and
+// hands it back with a reference taken (+0x0C, the biped's own use at
+// 0x00475EBE). Checked by its first bytes before a call.
+constexpr UInt32 kModelLoaderGlobal = 0x00B33A1C;
+constexpr UInt32 kModelLoaderLoad = 0x00439FF0;
+constexpr UInt8 kModelLoaderLoadBytes[] = {0x6A, 0xFF, 0x68, 0x38, 0xC9, 0x9A, 0x00, 0x64, 0xA1};
+constexpr UInt32 kModelNodeOffset = 0x08;
+
+struct HipItem {
+	NiAVObject* node = nullptr;    // OBVR's clone, with a reference of its own
+	NiAVObject* parent = nullptr;  // the pelvis it hangs under
+	const char* path = nullptr;    // the model it was made of
+	const char* refused = nullptr; // a model not to try again
+};
+HipItem g_hip[2];
+UInt32 g_hipLines = 24;
+
+void HipNote(const char* text, const char* path) {
+	if (g_hipLines > 0) {
+		--g_hipLines;
+		OBVR_LOG("Body: the hip's kept item - %s (%s)", text, path != nullptr ? path : "-");
+	}
+}
+
+void ReleaseNode(NiAVObject* object) {
+	if (_InterlockedDecrement(reinterpret_cast<volatile long*>(&object->refCount)) == 0) {
+		using DestroyFn = void(__thiscall*)(NiAVObject* self, bool freeThis);
+		(*reinterpret_cast<DestroyFn*>(object->vtable))(object, true);
+	}
+}
+
+// Off its pelvis when it still hangs there (a pelvis since rebuilt is not
+// written to), OBVR's reference given back.
+void DropHipItem(HipItem& h, const NiAVObject* pelvisNow) {
+	if (h.node == nullptr) {
+		return;
+	}
+	if (h.parent != nullptr && h.parent == pelvisNow && h.node->parent == h.parent) {
+		using RemoveFn = NiAVObject**(__thiscall*)(NiAVObject* self, NiAVObject** out, NiAVObject* child);
+		const auto remove = *reinterpret_cast<RemoveFn*>(reinterpret_cast<UInt8*>(h.parent->vtable) +
+		                                                 addr::kNiNodeRemoveObjectSlot);
+		NiAVObject* removed = nullptr;
+		remove(h.parent, &removed, h.node);
+		if (removed != nullptr) {
+			ReleaseNode(removed);
+		}
+	}
+	ReleaseNode(h.node);
+	h.node = nullptr;
+	h.parent = nullptr;
+	h.path = nullptr;
+}
+
+// The model's clone, or nullptr (said why).
+NiAVObject* CloneOfModel(const char* path) {
+	static int s_verified = -1;
+	if (s_verified < 0) {
+		s_verified = mem::Verify(kModelLoaderLoad, kModelLoaderLoadBytes, sizeof(kModelLoaderLoadBytes)) ? 1 : 0;
+		if (s_verified == 0) {
+			HipNote("the game's model loader is not the one read - nothing shown", nullptr);
+		}
+	}
+	const UInt32 loader = *reinterpret_cast<const UInt32*>(kModelLoaderGlobal);
+	if (s_verified == 0 || !LooksLikeObject(reinterpret_cast<const void*>(loader))) {
+		return nullptr;
+	}
+	// The loader takes the path from the game's folder: "Meshes\\" and the
+	// form's own (the first run, 2026-10-27: "Weapons\\Elven\\LongSword.NIF"
+	// alone did not load).
+	char full[300];
+	std::snprintf(full, sizeof(full), "Meshes\\%s", path);
+	using LoadFn = UInt32(__thiscall*)(UInt32 self, const char* path);
+	UInt32 model = reinterpret_cast<LoadFn>(kModelLoaderLoad)(loader, path);
+	if (!LooksLikeObject(reinterpret_cast<const void*>(model)) ||
+	    !LooksLikeObject(reinterpret_cast<const void*>(*reinterpret_cast<const UInt32*>(model + kModelNodeOffset)))) {
+		model = reinterpret_cast<LoadFn>(kModelLoaderLoad)(loader, full);
+	}
+	const UInt32 root = LooksLikeObject(reinterpret_cast<const void*>(model))
+	                        ? *reinterpret_cast<const UInt32*>(model + kModelNodeOffset)
+	                        : 0;
+	if (!LooksLikeObject(reinterpret_cast<const void*>(root))) {
+		// What came back, for the next reading of the loader.
+		char text[200];
+		if (LooksLikeObject(reinterpret_cast<const void*>(model))) {
+			const UInt32* const m = reinterpret_cast<const UInt32*>(model);
+			std::snprintf(text, sizeof(text),
+			              "its model did not load - the loader gave %08X: %08X %08X %08X %08X %08X (asked \"%s\")",
+			              model, m[0], m[1], m[2], m[3], m[4], full);
+		} else {
+			std::snprintf(text, sizeof(text), "its model did not load - the loader gave %08X (asked \"%s\")", model,
+			              full);
+		}
+		HipNote(text, path);
+		return nullptr;
+	}
+	// The loader's reference is kept: the model stays cached for the next one.
+	using CloneFn = NiAVObject*(__thiscall*)(const NiAVObject* self);
+	NiAVObject* const clone = reinterpret_cast<CloneFn>(addr::kNiObjectClone)(reinterpret_cast<NiAVObject*>(root));
+	if (!LooksLikeObject(clone)) {
+		HipNote("its model could not be cloned", path);
+		return nullptr;
+	}
+	_InterlockedIncrement(reinterpret_cast<volatile long*>(&clone->refCount));
+	return clone;
+}
+
+void StepBodyHipItems(const char* leftPath, const char* rightPath) {
+	NiAVObject* const pelvis = g_frame.valid ? g_frame.bone[kPelvis] : nullptr;
+	const char* const want[2] = {leftPath, rightPath};
+	// Where the game's SideWeapon hangs before any write this frame: the left
+	// hip's place, mirrored for the right.
+	const BoneWrite& side = g_sheath[kSheathSide];
+	const bool haveSide = side.node != nullptr && side.node->parent == pelvis;
+	for (UInt32 i = 0; i < 2; ++i) {
+		HipItem& h = g_hip[i];
+		const bool same = h.node != nullptr && h.parent == pelvis && want[i] != nullptr && h.path != nullptr &&
+		                  std::strcmp(h.path, want[i]) == 0;
+		if (h.node != nullptr && !same) {
+			DropHipItem(h, pelvis);
+		}
+		if (want[i] == nullptr || pelvis == nullptr || !haveSide) {
+			continue;
+		}
+		if (h.node == nullptr) {
+			if (h.refused != nullptr && std::strcmp(h.refused, want[i]) == 0) {
+				continue;
+			}
+			NiAVObject* const clone = CloneOfModel(want[i]);
+			if (clone == nullptr) {
+				h.refused = want[i];
+				continue;
+			}
+			FlameShapeStates states;
+			ReadNodeShapeStates(clone, states);
+			if (states.withoutState > 0) {
+				// Hung into the scene without its render state the renderer
+				// faults (the torch flame, 2026-10-26): not hung.
+				char text[160];
+				std::snprintf(text, sizeof(text), "NOT hung - %u of %u shapes without their render state (first \"%s\")",
+				              states.withoutState, states.shapes, states.firstWithout);
+				HipNote(text, want[i]);
+				ReleaseNode(clone);
+				h.refused = want[i];
+				continue;
+			}
+			using AddFn = void(__thiscall*)(NiAVObject* self, NiAVObject* child, UInt32 firstFree);
+			(*reinterpret_cast<AddFn*>(reinterpret_cast<UInt8*>(pelvis->vtable) + addr::kNiNodeAddObjectSlot))(
+				pelvis, clone, 1);
+			h.node = clone;
+			h.parent = pelvis;
+			h.path = want[i];
+			char text[96];
+			std::snprintf(text, sizeof(text), "hung at the %s hip (%u shapes, all with their render state)",
+			              i == 0 ? "left" : "right", states.shapes);
+			HipNote(text, want[i]);
+		}
+		h.node->localTransform = i == 0 ? side.base : MirroredAcrossLocalZ(side.base);
+	}
 }
 
 void StepBodySheaths(bool side, bool back, bool quiver) {

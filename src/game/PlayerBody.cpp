@@ -353,6 +353,7 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 	// The sheaths on a left-hander's side, booked with the IK's writes.
 	if (ik) {
 		StepBodySheaths(frame.mirrorSideSheath, frame.mirrorBackSheath, frame.mirrorQuiver);
+		StepBodyHipItems(frame.hipModel[0], frame.hipModel[1]);
 	}
 
 	// The skeleton read for sense before anything is written to it: one that
