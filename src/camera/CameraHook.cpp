@@ -1020,6 +1020,10 @@ void UpdateTeleport(const Config& config, vr::OpenVRBackend& backend, bool activ
 // sheaths (vr/SheathMirror.h): the back's node follows the kind equipped.
 vr::EquippedKind g_equippedForBody = vr::EquippedKind::Nothing;
 
+// How far below the eyes a creature's blow is taken to come at, for the
+// block's "in their way" (game/BlockAngleLogic.h): the chest, about 0.35 m
+// (derived from a standing adult's eyes at 1.6 m and chest at 1.25 m).
+constexpr float kBlockChestBelowEyesMetres = 0.35f;
 UInt32 g_holsterLinesLeft = 30;
 
 // What the four places keep is game::HolsterSlotIds() (in the co-save); the
@@ -5654,6 +5658,10 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 			}
 		}
 		frame.equippedSlot = game::SlotKeeping(places, weaponId);
+		// A torch may join a drawn two-handed blade or blunt (TorchKeep), not a
+		// staff - so the holster gives one back with the claymore out.
+		frame.torchBesideTwoHander = config.hands.torchWithTwoHander && game::TorchKeepInstalled() &&
+		                             frame.equipped == vr::EquippedKind::TwoHand && !vr::IsStaffWeaponType(weaponType);
 		// The drawn weapon's weight, for its lag (vr/WeaponWeight.h): a swung
 		// weapon's own - not the fists', which have no form, not a staff's,
 		// which is not swung by its weight, not a bow's, which is aimed.
@@ -14831,6 +14839,15 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 			angle.bladeDegrees = GetConfig().hands.blockBladeDegrees;
 			angle.shieldDegrees = GetConfig().hands.blockShieldDegrees;
 			angle.reachUnits = GetConfig().hands.blockReachUnits;
+			angle.bodyDegrees = GetConfig().hands.blockBodyDegrees;
+			angle.interposeUnits = GetConfig().hands.blockInterposeUnits;
+			// The chest a blow without a blade comes at: a little below the
+			// eyes (derived; the body's own chest bone is not read here).
+			if (g_cyclopeanCameraWorldValid) {
+				guard.bodyValid = true;
+				guard.body = g_cyclopeanCameraWorldTransform.pos +
+				             NiPoint3{0.0f, 0.0f, -kBlockChestBelowEyesMetres * GetConfig().tracker.unitsPerMetre};
+			}
 			game::SetBlockGuard(guard, angle);
 		}
 		pose.pitch = gazePitch;

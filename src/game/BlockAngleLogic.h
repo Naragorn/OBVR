@@ -49,6 +49,14 @@ struct BlockAngleSettings {
 	float bladeDegrees = 30.0f;   // [Hands] BlockBladeDegrees: the blades within this of a right angle
 	float shieldDegrees = 70.0f;  // [Hands] BlockShieldDegrees: the shield's face within this of the blow
 	float reachUnits = 40.0f;     // [Hands] BlockReachUnits: the blow within this of the guard; 0 asks no distance
+	// Against something without a blade, with the player's chest read: the
+	// blade in its way - within `interposeUnits` of the line from it to the
+	// chest - and not along that line, within `bodyDegrees` of a right angle
+	// (Nadi, Windows 2026-10-27: "kreature/zombies blocken geht jz iwie
+	// kaum" - his guards stood 28 to 57 degrees off their line, which the
+	// blade rule's 60 refused).
+	float bodyDegrees = 70.0f;     // [Hands] BlockBodyDegrees
+	float interposeUnits = 25.0f;  // [Hands] BlockInterposeUnits
 };
 
 // The player's guard this frame, in the world (vr::HandMode names the pose;
@@ -63,6 +71,9 @@ struct BlockGuard {
 	NiPoint3 shieldNormal{0.0f, 0.0f, 1.0f};
 	float shieldRadius = 0.0f;     // the disc's, as the shield's shape reads it (game/ShieldShape)
 	float shieldHalfThick = 0.0f;  // half the disc's thickness
+	// The player's chest, for a blow without a blade: where it comes at.
+	bool bodyValid = false;
+	NiPoint3 body{0.0f, 0.0f, 0.0f};
 };
 
 // The blow: the attacker's blade in the world when they hold one, and where
@@ -88,6 +99,7 @@ struct BlockAngleVerdict {
 	float units = 0.0f;    // the distance measured: between the blades, their blade to the disc, or their body to the guard
 	bool across = false;   // the angle's part: the guard stands right to the blow
 	bool met = false;      // the distance's part: the blow comes within the reach, or no reach is asked
+	float interposeUnits = -1.0f;  // a blow without a blade: the blade off its line to the chest; -1 not asked
 	const char* why = "";
 };
 
@@ -159,6 +171,21 @@ inline BlockAngleVerdict BlockAngleFor(const BlockAngleSettings& s, const BlockG
 			v.degrees = LineAngleDegrees(ours, theirBlade);
 			v.units = SegmentSegmentDistance(g.bladeA, g.bladeB, b.bladeA, b.bladeB);
 			v.why = "the blades";
+		} else if (b.centreValid && g.bodyValid && (b.centre - g.body).LengthSquared() > 0.0f) {
+			// In their way: their line to the chest, the blade on it and not
+			// along it.
+			v.degrees = LineAngleDegrees(ours, g.body - b.centre);
+			v.why = "the blade in their way";
+			v.units = BallSegmentGap(b.centre, b.centreRadius, g.bladeA, g.bladeB);
+			v.interposeUnits = SegmentSegmentDistance(g.bladeA, g.bladeB, b.centre, g.body);
+			const float bodySlack = BlockSlackDegrees(s.bodyDegrees, BlockAngleSettings{}.bodyDegrees);
+			const float interpose = s.interposeUnits == s.interposeUnits && s.interposeUnits >= 0.0f
+			                            ? s.interposeUnits
+			                            : BlockAngleSettings{}.interposeUnits;
+			v.across = v.degrees >= 90.0f - bodySlack && v.interposeUnits <= interpose;
+			v.met = reach <= 0.0f || v.units <= reach;
+			v.verdict = v.across && v.met ? BlockAngle::Blocked : BlockAngle::Through;
+			return v;
 		} else if (b.centreValid) {
 			const NiPoint3 way = b.centre - (g.bladeA + g.bladeB) * 0.5f;
 			v.degrees = LineAngleDegrees(ours, way);
