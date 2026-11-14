@@ -2,12 +2,15 @@
 
 #include "core/Types.h"
 #include "game/GameTypes.h"
+#include "game/NodeTreeIndex.h"
 
 namespace obvr::game {
 
 // The first node under the first-person root with this name, down to the
-// bones at the end of the arms, or null. Case does not matter. A fresh walk
-// each call; callers that need it every frame keep the answer.
+// bones at the end of the arms, or null. Case does not matter. A walk of the
+// tree each call - inside one of OBVR's callbacks a read of the tree's index
+// instead (game/NodeTreeIndex.h), as for FindNodesNamed and
+// CollectNodesContaining below.
 NiAVObject* FindFirstPersonNode(const char* name);
 
 // The nodes under under (itself excluded) whose names contain part,
@@ -86,6 +89,12 @@ UInt32 KeepFirstPersonNodesInView(const char* list, const NiPoint3& centre, floa
 // a node that keeps children.
 const char* NiClassNameOf(const void* object);
 bool NiClassIsNode(const char* className);
+
+// A scene object's name and its length, "" and 0 for one whose name does not
+// read as one (printable, under 64 characters); and whether the object is a
+// node. The object itself is the caller's to have checked.
+const char* NiNameOf(const void* object, UInt32& length);
+bool NiObjectIsNode(const void* object);
 
 // The children of a scene node - a class that keeps children - and their
 // count; null and 0 for geometry, or anything that does not read as a node.

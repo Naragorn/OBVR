@@ -52,6 +52,21 @@ inline bool NameInList(const char* name, const char* list) {
 	return false;
 }
 
+// Whether `text` holds `part` somewhere, case aside - a hand's finger bones,
+// whatever the skeleton calls each one. An empty text holds nothing.
+inline bool NameHoldsPart(const char* text, const char* part) {
+	for (; *text != '\0'; ++text) {
+		unsigned at = 0;
+		while (part[at] != '\0' && text[at] != '\0' && LowerAscii(text[at]) == LowerAscii(part[at])) {
+			++at;
+		}
+		if (part[at] == '\0') {
+			return true;
+		}
+	}
+	return false;
+}
+
 // A name looked for in a walk of a tree, measured once before the walk: where
 // its entry begins and how long it is. NameIsEntry then answers NameInList
 // for it from the node name's length in all but the names of that length -

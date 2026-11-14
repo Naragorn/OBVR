@@ -466,30 +466,6 @@ void HideFirstPersonNodes(bool enabled, const char* list, const char* cuirassKee
 
 namespace {
 
-bool ContainsIgnoringCase(const char* text, const char* part) {
-	for (; *text != '\0'; ++text) {
-		UInt32 at = 0;
-		while (part[at] != '\0' && text[at] != '\0') {
-			char a = text[at];
-			char b = part[at];
-			if (a >= 'A' && a <= 'Z') {
-				a = static_cast<char>(a - 'A' + 'a');
-			}
-			if (b >= 'A' && b <= 'Z') {
-				b = static_cast<char>(b - 'A' + 'a');
-			}
-			if (a != b) {
-				break;
-			}
-			++at;
-		}
-		if (part[at] == '\0') {
-			return true;
-		}
-	}
-	return false;
-}
-
 void CollectContaining(UInt8* node, const char* part, NiAVObject** out, UInt32 capacity,
                        UInt32& found, UInt32 depth) {
 	if (depth >= kMaxFindDepth || found >= capacity || !ObjectIsNode(node)) {
@@ -502,7 +478,7 @@ void CollectContaining(UInt8* node, const char* part, NiAVObject** out, UInt32 c
 		if (!LooksLikeObject(child)) {
 			continue;
 		}
-		if (ContainsIgnoringCase(NameOf(child), part)) {
+		if (NameHoldsPart(NameOf(child), part)) {
 			out[found++] = reinterpret_cast<NiAVObject*>(child);
 		}
 		CollectContaining(child, part, out, capacity, found, depth + 1);
@@ -517,6 +493,9 @@ UInt32 CollectNodesContaining(NiAVObject* under, const char* part, NiAVObject** 
 		return 0;
 	}
 	UInt32 found = 0;
+	if (tree_index::Collect(under, part, out, capacity, found)) {
+		return found;
+	}
 	CollectContaining(reinterpret_cast<UInt8*>(under), part, out, capacity, found, 0);
 	return found;
 }
@@ -542,7 +521,12 @@ NiAVObject* FindFirstPersonNode(const char* name) {
 	if (root == nullptr) {
 		return nullptr;
 	}
-	return reinterpret_cast<NiAVObject*>(FindNamed(reinterpret_cast<UInt8*>(root), MeasureEntry(name), 0));
+	const ListEntry wanted = MeasureEntry(name);
+	NiAVObject* found = nullptr;
+	if (tree_index::FindNamed(root, wanted, found)) {
+		return found;
+	}
+	return reinterpret_cast<NiAVObject*>(FindNamed(reinterpret_cast<UInt8*>(root), wanted, 0));
 }
 
 namespace {
@@ -690,6 +674,9 @@ UInt32 FindNodesNamed(NiAVObject* under, const char* const* names, UInt32 count,
 		wanted.measured[i] = MeasureEntry(names[i]);
 	}
 	UInt32 found = 0;
+	if (count <= kMeasuredNames && tree_index::FindEach(under, wanted.measured, count, out, found)) {
+		return found;
+	}
 	FindNamedInto(reinterpret_cast<UInt8*>(under), wanted, out, found, 0);
 	return found;
 }
@@ -740,5 +727,11 @@ const char* NiClassNameOf(const void* object) {
 }
 
 bool NiClassIsNode(const char* className) { return ClassIsNode(className); }
+
+const char* NiNameOf(const void* object, UInt32& length) {
+	return NameOf(reinterpret_cast<const UInt8*>(object), length);
+}
+
+bool NiObjectIsNode(const void* object) { return ObjectIsNode(reinterpret_cast<const UInt8*>(object)); }
 
 }  // namespace obvr::game

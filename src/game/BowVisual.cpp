@@ -55,6 +55,7 @@ void AddChild(NiAVObject* parent, NiAVObject* child) {
 	using AddFn = void(__thiscall*)(NiAVObject* self, NiAVObject* child, UInt32 firstFree);
 	const auto add = *reinterpret_cast<AddFn*>(reinterpret_cast<UInt8*>(parent->vtable) + addr::kNiNodeAddObjectSlot);
 	add(parent, child, 1);
+	ForgetTreeIndexes();  // the tree is another now
 }
 
 void Release(NiAVObject* object) {
@@ -71,6 +72,7 @@ void RemoveChild(NiAVObject* parent, NiAVObject* child) {
 		*reinterpret_cast<RemoveFn*>(reinterpret_cast<UInt8*>(parent->vtable) + addr::kNiNodeRemoveObjectSlot);
 	NiAVObject* removed = nullptr;
 	remove(parent, &removed, child);
+	ForgetTreeIndexes();  // the tree is another now
 	if (removed != nullptr) {
 		Release(removed);
 	}

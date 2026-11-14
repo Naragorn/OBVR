@@ -827,6 +827,7 @@ bool BeginBodyIk(NiAVObject* root) {
 		return false;
 	}
 	g_frame.root = root;
+	IndexTreeForScope(root);  // the bones, the sheaths and the soft push look this tree up
 	const UInt32 found = FindNodesNamed(root, kBodyNames, kBodyBones, g_frame.bone);
 	if (!g_bonesReported) {
 		g_bonesReported = true;

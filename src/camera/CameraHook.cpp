@@ -12322,7 +12322,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	g_pendingRequest = request;
 
 	if (!render::IsPresentHooked() && !g_presentHookRefused) {
-		if (!render::InstallPresentHook(request.gameDevice, &OnPresent)) {
+		if (!render::InstallPresentHook(request.gameDevice, &game::InTreeIndexScope<&OnPresent>)) {
 			// Said once. Without the hook the end of the frame never arrives,
 			// so falling back to submitting here is better than a headset that
 			// quietly stops being fed.
@@ -12459,7 +12459,7 @@ bool Install() {
 	// seeing only the loading screen, and only because by then the hook had
 	// gone in. A named hand script wants it too (render/PresentHookLogic.h).
 	if (render::PresentHookWanted(GetConfig().tracker.renderToHeadset, GetConfig().tracker.submitAtFrameEnd, GetConfig().handScript[0] != '\0')) {
-		render::InstallPresentHookWhenReady(&OnPresent);
+		render::InstallPresentHookWhenReady(&game::InTreeIndexScope<&OnPresent>);
 	}
 
 	// Dual pass: the world drawn twice per frame, once per eye. The detour
@@ -12475,7 +12475,7 @@ bool Install() {
 			         "single-pass");
 		} else {
 			render::ScenePassCallbacks callbacks;
-			callbacks.beforeFirstPass = &BeforeFirstScenePass;
+			callbacks.beforeFirstPass = &game::InTreeIndexScope<&BeforeFirstScenePass>;
 			callbacks.wantsSecondPass = &ScenePassWanted;
 			callbacks.betweenPasses = &BetweenScenePasses;
 			callbacks.afterSecondPass = &AfterSecondScenePass;

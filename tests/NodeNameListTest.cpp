@@ -128,6 +128,16 @@ int main() {
 	Check(!ShapeHiddenByList(nullptr, "Hand  (00000907)", arms) && !ShapeHiddenByList("Hand", "Hand  (1)", nullptr),
 	      "no name or no list: nothing hidden");
 
+	using obvr::game::NameHoldsPart;
+	std::printf("A name holding a part\n");
+	Check(NameHoldsPart("Bip01 R Finger12", "Finger"), "the part in the middle of the name");
+	Check(NameHoldsPart("Bip01 R Finger12", "finger1") && NameHoldsPart("ARMS", "Arms"), "case does not matter");
+	Check(NameHoldsPart("Arms", "Arms") && NameHoldsPart("Arms", "s"), "the whole name, and its last character");
+	Check(!NameHoldsPart("Arm", "Arms") && !NameHoldsPart("Bip01 R Hand", "Finger"), "a part not there, or longer than what is left");
+	Check(NameHoldsPart("aab", "ab"), "a start that fails does not hide the one after it");
+	Check(!NameHoldsPart("", "Arms") && !NameHoldsPart("", ""), "an empty name holds nothing");
+	Check(NameHoldsPart("Arms", ""), "nothing is held by any name there is");
+
 	using obvr::game::ListEntry;
 	using obvr::game::MeasureEntry;
 	using obvr::game::NameIsEntry;
