@@ -1266,3 +1266,25 @@ CameraHook's `PinAdjustableHand`), and its Cancel ends the adjusting. native_set
 Not seen in the game; the line breaks are to be checked in the layer's dump. Open: the default
 fit on Oculus Touch sits low, in the wrist (the defaults come from Index controllers) - to be
 measured from a Quest, not guessed (docs/controls-spec.md, "Beta 9 reports", B).
+
+## 2026-11-20: Vanilla VR ends on the last page too; the guide-again line names VR Guide
+
+Two gaps found in the code and the log of a run (guide-stage on the live DLL 329d5906, 20261120-151506):
+
+- *Vanilla VR never saw its last page.* `FirstStartReadyMessage(false)` (2026-11-16: Insert for the settings,
+  Delete for the recenter) was only reachable after the comfort page, which is Full VR's; Keep seated ended the
+  chain at once ("kept seated: Full VR off and saved, the guide ends", no "You're ready"). Nadi, 2026-11-20:
+  build it. Now `ui::FirstStartAfterSeated` - the same answer as `FirstStartAfterComfort` - gives the Tutorial
+  page in front of the main menu and nothing in the world (a hand script's chain, first-start-seated.txt,
+  unchanged). The host keeps the chain on that page instead of ending it; its words follow `fullVrMode`, off
+  by then, so Vanilla VR's. Log: "kept seated: Full VR off and saved, its last page next", then "You're ready -
+  Vanilla VR's words" (the last page now names whose words it shows).
+- *The guide-again line was stale.* Both last pages said "VR in the main menu runs this guide again."; since
+  2026-11-16 (`ui/OptionsVrButtons.h`) the button is VR Guide under the main menu's Options (the pause menu's
+  Options has VR Options alone). Now: "Want this guide again? Main menu, Options, VR Guide."
+
+native_settings_test (red first: `FirstStartAfterSeated` undeclared, then the old line found; green after).
+Harness: guide-stage.txt and guide-stage-default.txt click Main menu on the new page; newgame-after-guide.txt
+expects Full VR's words. Not covered: how a Vanilla VR player clicks it. The page is the same OBVR window as
+the guide's others; with Full VR off the hands' laser is gone unless Controllers in menus is on (default off),
+so the mouse clicks it, or Esc ends the guide there as on every page.

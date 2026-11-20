@@ -6,9 +6,10 @@
 # silent; after GuideMusicDelay the soft track starts and fades in. The
 # track is named as "own file" here (the game's own atmosphere_04, which is
 # on every install) so its stretch is exercised: 10 s to 14 s, round again.
-# Then Vanilla VR on the first page and on the next ends the guide: the dome
-# fades out, the main menu shows, the title music has its volume back, the
-# track is closed.
+# Then Vanilla VR on the first page and on the next: the guide's last page in
+# Vanilla VR's words (Insert, Delete; 2026-11-20), and its Main menu ends the
+# guide: the dome fades out, the main menu shows, the title music has its
+# volume back, the track is closed.
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/guide-stage.txt --save continue --run-timeout 240 --headless
 
 start main-menu
@@ -33,6 +34,9 @@ expect its stretch looped
 expect Guide stage: the soft track to 10.0 s
 expect - its set volume
 expect Native menus: first start - Vanilla VR
+expect Native menus: first start - kept seated: Full VR off and saved, its last page next
+expect Native menus: first start - You're ready - Vanilla VR's words
+expect Native menus: first start - the guide is over, the main menu next
 expect Guide stage: the dome faded out - the guide is over
 expect Guide stage: the main menu shown again
 expect Guide stage: the title music given back its volume
@@ -41,6 +45,8 @@ reject Guide stage: the soft track could not start
 reject not loaded, nothing to do
 reject not found - no music player
 reject HandScript: WARNING
+reject kept seated: Full VR off and saved, the guide ends
+reject You're ready - Full VR's words
 
 wait 6
 mark guide_up
@@ -53,6 +59,9 @@ mark choice
 action menu-secondary
 wait 1.5
 mark seated_page
+action menu-primary
+wait 2
+mark ready_page
 action menu-primary
 wait 2
 mark guide_over

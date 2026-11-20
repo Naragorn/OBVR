@@ -500,6 +500,10 @@ void TestFirstStart() {
   Check(FirstStartNext(FirstStartPage::Welcome)==FirstStartPage::Mode,"the welcome goes on to the choice");
   Check(FirstStartAfterComfort(false)==FirstStartPage::Tutorial && FirstStartAfterComfort(true)==FirstStartPage::Done,
         "the comfort page closed: the tutorial's page in front of the main menu, nothing more in the world");
+  // Vanilla VR kept (Nadi, 2026-11-20): in front of the main menu the same last page, its words Vanilla VR's
+  // (Insert for the settings, Delete for the recenter); in the world, as before, nothing more.
+  Check(FirstStartAfterSeated(false)==FirstStartPage::Tutorial && FirstStartAfterSeated(true)==FirstStartPage::Done,
+        "Vanilla VR kept: the tutorial's page in front of the main menu, nothing more in the world");
   Check(FirstStartNext(FirstStartPage::Tutorial)==FirstStartPage::Done,"the tutorial's page ends the guide");
   Check(ChooseFirstStart(FirstStartPage::Welcome,kAdjustHandsPrimary)==FirstStartChoice::Next &&
         ChooseFirstStart(FirstStartPage::Welcome,kAdjustHandsSecondary)==FirstStartChoice::None &&
@@ -532,11 +536,15 @@ void TestFirstStart() {
         std::strstr(readyVanilla.message,"Delete recenters your view.")!=nullptr &&
         std::strstr(readyVanilla.message,"stick")==nullptr,
         "Vanilla VR: Insert for the settings and Delete for the recenter, no sticks");
-  Check(std::strstr(readyFull.message,"VR in the main menu runs this guide again.")!=nullptr &&
-        std::strstr(readyVanilla.message,"VR in the main menu runs this guide again.")!=nullptr &&
+  // The guide again: the main menu's VR button moved under Options as VR Guide (2026-11-16, ui/OptionsVrButtons.h);
+  // the pause menu's Options has VR Options alone, so the main menu is named.
+  Check(std::strstr(readyFull.message,"Want this guide again? Main menu, Options, VR Guide.")!=nullptr &&
+        std::strstr(readyVanilla.message,"Want this guide again? Main menu, Options, VR Guide.")!=nullptr &&
+        std::strstr(readyFull.message,"VR in the main menu")==nullptr &&
+        std::strstr(readyVanilla.message,"VR in the main menu")==nullptr &&
         std::strstr(readyFull.message,"That's it, you're good to go.")==readyFull.message &&
         std::strstr(readyVanilla.message,"That's it, you're good to go.")==readyVanilla.message,
-        "both begin the same and say how the guide comes again");
+        "both begin the same and say how the guide comes again: VR Guide under the main menu's Options");
   Check(std::strstr(readyFull.message,"Hit New")==nullptr && std::strstr(readyVanilla.message,"Hit New")==nullptr,
         "neither tells the player to hit New (taken out, Nadi 2026-11-16)");
   Check(std::strcmp(tutorial.message,readyFull.message)==0,"without a word on the mode: Full VR's page");

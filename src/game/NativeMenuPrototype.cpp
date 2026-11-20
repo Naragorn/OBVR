@@ -402,8 +402,9 @@ bool FillFirstStart(ui::FirstStartPage page) {
  ok=Number("parchment\\secondary\\target",ui::kXmlBool[t.logo ? 0 : 1]) && ok;  // its second button, under the first then, takes no click
  ok=Number("parchment\\message\\alpha",t.picture ? 0 : 255) && ok;
  ok=Number("parchment\\messagenarrow\\alpha",t.picture ? 255 : 0) && ok;
- // A page without a title (the welcome: the mark alone) is named in the log by its page.
- OBVR_LOG("Native menus: first start - %s%s",t.title[0]!=' ' ? t.title : "Welcome (the mark alone)",ok ? "" : " (a UI update command failed)");
+ // A page without a title (the welcome: the mark alone) is named in the log by its page, the last page with its mode's words.
+ OBVR_LOG("Native menus: first start - %s%s%s",t.title[0]!=' ' ? t.title : "Welcome (the mark alone)",
+          page!=ui::FirstStartPage::Tutorial ? "" : GetConfig().fullVrMode ? " - Full VR's words" : " - Vanilla VR's words",ok ? "" : " (a UI update command failed)");
  // A placing page: its circles or its ring come up with it.
  LeaveWeaponPlaces(page,vr::HolsterPlaceCommand::Start);
  return ok;
@@ -757,18 +758,17 @@ void Tick() {
      FillFirstStart(g_chain.page);
      return;
     }
-    // Kept seated: Full VR off - the gamepad, mouse and keyboard with the
-    // head looking - as the walkthrough's Keyboard/Gamepad + VR tile does,
-    // and the guide ends (it is Full VR's).
+    // Kept seated: Full VR off - the gamepad, mouse and keyboard with the head looking - as the walkthrough's
+    // Keyboard/Gamepad + VR tile does; in front of the main menu the guide's last page next (ui::FirstStartAfterSeated).
     if (choice==ui::FirstStartChoice::KeepSeated) {
      const bool saved=SaveSetting("Hands","Enabled","0");
      if (saved) { GetConfig().fullVrMode=false; GetConfig().hands.enabled=false; }
      game::SetBodyMeasureWanted(false);
-     Run("ClickMenuButton \"parchment\\close\" 1011");
-     g_chain=FirstStartChain{};
-     g_ourRoot=nullptr;
-     OBVR_LOG("Native menus: first start - kept seated: Full VR %s, the guide ends",
-              saved ? "off and saved" : "could not be saved, it stays on");
+     Run("ClickMenuButton \"parchment\\close\" 1011"); g_ourRoot=nullptr;
+     const ui::FirstStartPage next=ui::FirstStartAfterSeated(g_comfortInWorld);
+     if (ui::FirstStartEnds(next)) g_chain=FirstStartChain{}; else { g_chain.windowUp=false; g_chain.measured=false; g_chain.page=next; }
+     OBVR_LOG("Native menus: first start - kept seated: Full VR %s, %s",saved ? "off and saved" : "could not be saved, it stays on",
+              ui::FirstStartEnds(next) ? "the guide ends" : "its last page next");
      return;
     }
     if (choice==ui::FirstStartChoice::Right || choice==ui::FirstStartChoice::Left) {

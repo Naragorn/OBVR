@@ -62,7 +62,9 @@ inline constexpr const char* kStowWindowMessage =
 // so since 2026-10-28, "I'm seated" before; the measure page's Next is
 // "Full VR"); it says what that play is, Play like Vanilla but in VR turns Full VR off
 // and ends the guide, Full VR (Back before)
-// returns to the measure page with Full VR as it was.
+// returns to the measure page with Full VR as it was. In front of the main
+// menu the guide ends on the Tutorial page with Vanilla VR's words (Nadi,
+// 2026-11-20: Insert and Delete were never shown to a Vanilla VR player).
 // RunBy (2026-10-28, Nadi: running by swung arms "default off und es kommt
 // ins onboarding user können dort entscheiden"): after Which hand, Swing arms
 // or Left stick, saved as [Hands] ArmSwingRun. No page has a Skip (Nadi,
@@ -90,9 +92,12 @@ inline constexpr const char* kStowWindowMessage =
 // (the scenarios' "action first-start") has neither: it begins with the choice and ends with the comfort page.
 enum class FirstStartPage { Welcome, Mode, Measure, Places, Stow, Seated, WhichHand, RunBy, Controls, Comfort, Tutorial, Done };
 
-// The chain's first page, and the page after its comfort page is closed.
+// The chain's first page, the page after its comfort page is closed, and the
+// page after Vanilla VR is kept on the seated page: both ways end on the same
+// last page.
 inline FirstStartPage FirstStartFirstPage(bool inWorld) { return inWorld ? FirstStartPage::Mode : FirstStartPage::Welcome; }
 inline FirstStartPage FirstStartAfterComfort(bool inWorld) { return inWorld ? FirstStartPage::Done : FirstStartPage::Tutorial; }
+inline FirstStartPage FirstStartAfterSeated(bool inWorld) { return FirstStartAfterComfort(inWorld); }
 // Whether the chain is over: nothing more to show.
 inline bool FirstStartEnds(FirstStartPage page) { return page == FirstStartPage::Done; }
 
@@ -124,7 +129,7 @@ inline FirstStartPage FirstStartNext(FirstStartPage page) {
 	case FirstStartPage::Stow:
 		return FirstStartPage::WhichHand;
 	case FirstStartPage::Seated:
-		return FirstStartPage::Done;  // kept seated: Full VR is off, the guide ends
+		return FirstStartPage::Done;  // kept seated: Full VR is off; the host takes FirstStartAfterSeated
 	case FirstStartPage::WhichHand:
 		return FirstStartPage::RunBy;
 	case FirstStartPage::RunBy:
@@ -218,7 +223,7 @@ inline const char* FirstStartMessage(FirstStartPage page) {
 		       "Want to change something later?\n"
 		       "Click both sticks at once to open the OBVR settings.\n"
 		       "\n"
-		       "VR in the main menu runs this guide again.";
+		       "Want this guide again? Main menu, Options, VR Guide.";
 	default:
 		return " ";
 	}
@@ -228,6 +233,8 @@ inline const char* FirstStartMessage(FirstStartPage page) {
 // werden wenn vanilla vr an ist, wenn full vr dann soll both stick press erwähnt werden"): in Full VR the
 // settings open with both sticks; in Vanilla VR - gamepad or mouse and keyboard - with Insert, and Delete is
 // named for what it does, the recenter. No key's function is changed by this.
+// The guide again: VR Guide under the main menu's Options (2026-11-16,
+// ui/OptionsVrButtons.h; the pause menu's Options has VR Options alone).
 inline const char* FirstStartReadyMessage(bool fullVr) {
 	if (fullVr) {
 		return FirstStartMessage(FirstStartPage::Tutorial);
@@ -238,7 +245,7 @@ inline const char* FirstStartReadyMessage(bool fullVr) {
 	       "Press Insert to open the OBVR settings.\n"
 	       "Delete recenters your view.\n"
 	       "\n"
-	       "VR in the main menu runs this guide again.";
+	       "Want this guide again? Main menu, Options, VR Guide.";
 }
 
 // The words of the pages on the adjust-hands window. The measure page says
