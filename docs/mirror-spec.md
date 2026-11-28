@@ -1,4 +1,4 @@
-# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16)
+# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16; the head turned with the headset and the glass steadied in the room, section 17)
 
 The wish (Nadi, 2026-11-28): "neues feature: im inv egal wie eingestellt, gibts oben am ende ein
 neuen tab: spiegel, das gibt mir ein echtes spiegel erlebnis und ich kann mich selber ansehen und
@@ -1401,3 +1401,202 @@ an unmirrored water frustum: **written, not run**.
 - The dome's radius: the trace's bound radius.
 - Estimated values: none. The one new constant, the refusal guard 1e-5, is the existing
   `BuildWaterCameraLocalFromParent`'s.
+
+## 17. The head does not turn in the mirror; the picture wobbles while running (2026-11-28, branch mirror-7-1128)
+
+Nadi's headset run of 2026-11-28 about 21:30-22:05 (the DLL from 1e6554d, sections 1-16): the water's
+reflections and the sky in the mirror are right now. Two faults:
+
+- A: "wenn ich meinen kopf bewege mit dem headset tut der char im spiegel das nicht" - turning or tilting
+  his head, the character's head in the mirror does not move with it.
+- B: "beim rennen mit offenem spiegel wackelt dieser im tablet frame hin und her mit schwarzen balken" -
+  running with the mirror open, its picture wobbles to and fro inside the tablet's frame, with black bars.
+
+Both fixes below are built and unit-tested, not run in the game.
+
+### 17.1 What the log shows [M]
+
+`OBVR.log` of the run (Windows, Pimax), 70 cost lines:
+
+| What | Value |
+| --- | --- |
+| "a corner past the picture in N" of 176-180 eye draws a line | 0 in 59 lines; 5 to 145 in 11 lines (log lines 4358, 4373, 5102, 5111, 5120, 5141, 5647, 5653, 5664, 6676, 6682) |
+| Movement logged in the window since the line before | 8 of the 11 (4373, 5111, 5120, 5141, 5647, 5653, 5664, 6676): "Grass: build N at ..." at new places (the player moved 65-199 units), "Tablet: walked 244 / 114 units with it open", or "the player's controls run - the sticks walk under menu". The other 3 (12, 6 and 24 draws) have none logged in their own window but sit next to such windows (4358 after 248 units of grass builds, 5102 before 5111, 6682 after 6676); these lines are sparse (a grass build every ~50 units, "walked" only when the tablet closes), so a short walk can pass unlogged |
+| The 30 lines 5569-5637, no movement logged | 0 corners past the picture in every one |
+| "the glass turned ... from the steadied" | 0.25 to 0.72 degrees mean, 0.70 to 3.44 most in the 11 lines; 0.14 to 0.69 mean in the 59 others: the turn is not what sends the corners out |
+| The run's speed | 341.3 units a second (log 2751, 4341: "AnalogWalk: ... walk 111.9 run 341.3 a second") |
+| The frame | 90 Hz (log 5123: "poses 10.97 ms before its vsync") - 3.79 units of run a frame [D] |
+| Arm-swing running | at log 2418 and 15138-15168, away from every mirror window: the runs with the mirror up were by the stick |
+
+### 17.2 B: the glass steadied in the world, while the run carries it through the world
+
+**Read.** The steadying (section 13.3, vr/MirrorSteadyLogic.h `StepMirrorSteady`, render/MirrorGlassPass.cpp
+`SteadyTheGlass`) filtered the held glass's centre and turn in the game's world. The picture is rendered
+after the frame's eye captures and laid on the glass at the next frame's draws through the camera it was
+rendered with, also a world camera (vr/MirrorGlassMap.h `MapGlassCorners`, render/TabletQuad.cpp `LayGlass`).
+The hands, and with them the tablet, are drawn through the cyclopean camera, which the run and the stick's
+turn carry through the world (camera/CameraHook.cpp HandWorldControllersToRenderer: hand = camera times the
+hand relative to the head).
+
+**Derived.** Running, the glass moves 3.79 units a frame through the world with the eye. Two things then
+missed the picture's margin (7.6 % of each side at the default, 1.6 units of a 21.4-unit glass):
+
+1. The picture of frame N is laid at frame N+1 through frame N's camera, which stood where the run has since
+   carried the glass from: the glass's corners project 3.79 units off where they were, across the glass for a
+   run across it, and grown or shrunk by the run's part along the normal.
+2. The filter lags any move by its delay: at a constant speed by at most 1/(2 pi 0.3) = 0.53 units, but the
+   speed's own 1 Hz low-pass keeps the cut-off low for a fraction of a second after every start, stop or
+   change of speed, and the lag grows by units then. That lag changing with the speed is the to and fro.
+
+The direct cause is the frame the steadying works in. Locomotion is not something to smooth away: in the room
+(the tracking space the controllers are measured in) the run and the stick's turn do not move the glass at all;
+only the hand does, and the hand's tremor is what the filter is for. A bigger margin would only hide it at one
+speed.
+
+**Proof [unit, mirror_room_test].** The pass's flow modelled with the real functions (`StepMirrorSteady`,
+`SteadyGlassCorners`, `MirrorCameraFor`, `PictureViewOf`, `MapGlassCorners`), the glass of section 12.9's
+trace (21.4 x 22.9 units, the eye 41.8 in front), MirrorSteady 60, 90 Hz, standing 10 frames then running at
+the measured 341.3 units a second:
+
+| Run | Steadied in the world (before): draws with a corner past the picture, worst | In the room (now) |
+| --- | --- | --- |
+| Across the glass | 89 of 89 moving frames, 19.8 % of the picture past its edge | 0, 0 % |
+| Ahead (along the glass's normal) | 89 of 89, 8.1 % | 0, 0 % |
+| Slant, 45 degrees | 89 of 89, 19.1 % | 0, 0 % |
+| The stick's turn, 90 degrees a second | 1 (the turn's first frame), 0.2 % | 0 |
+| A snap turn of 45 degrees, a teleport | - | 0 |
+
+A still hand's 0.3-degree, 10 Hz tremor while running, steadied in the room: 0.045 degrees left of 0.295
+(a sixth), as standing in section 13.3. The model runs without a break in the run; the owner's 5 to 145 of
+180 draws fit runs over part of each 90-frame window [D].
+
+**The fix, where it is decided.** The pass works in the room (vr/MirrorRoomLogic.h, pure):
+
+- The room in the world for a frame is the cyclopean camera over the head's pose in the room: rot =
+  camera x head^T, pos = camera's place - rot x head's place (`MirrorRoomOf`). The head is the one the
+  frame's hands were measured from (HandModeFrame's head, noted in camera/hands/Holster.cpp
+  `ReadFrameHeadAndHands` through `NoteHandsHead`, after the hand script's), turned into the game's axes
+  and units with HandMode's own conversions (`HeadInRoomOf`). mirror_room_test proves with HandMode's
+  formulas that the drawn hand then stands in the room on its tracked pose, whatever the camera carries (the
+  player's place and turn, a lean's carry, the eyes' arcs - all the room's).
+- camera/hands/WorldHands.cpp `PlaceWorldHands` fills the eye's WorldView with the hands (the eight lines
+  moved out of CameraHook.cpp unchanged) and the room (`roomValid`, `roomRot`, `roomPos`,
+  render/ControllerModels.h). The tablet keeps the room with the hand pose it drew the glass on
+  (`MirrorPageState::room`).
+- render/MirrorGlassPass.cpp `ReadMirrorFrame`: the held glass's corners and the eyes taken into the room;
+  the steadying, the cameras (cyclopean and each eye's) and the decision in the room; `RenderMirror` carries
+  the camera into the world only to render (`MirrorCameraInWorld`: a rigid move keeps the frustum and near
+  plane - the test compares it with a camera made in the world); the picture's view is noted in the room
+  (`MirrorPictureView::inRoom`).
+- render/TabletQuad.cpp `LayGlass`: a view made in the room is placed through the room as it stands at the
+  draw (`PictureViewForDraw`); one made with no room as it is; one made in the room with no room now is not
+  laid (the glass plain dark, counted "not mapped").
+- No room (no head pose): the world as before; the room found or lost starts the filter over
+  (`MirrorSteadyStartsOver`).
+
+What changes for the eye: the reflected world is the previous frame's picture carried by the room's step,
+so a near thing in the reflection stands up to one frame's run (3.8 units) off while running, the far ones
+exactly where they belong; before, the glass-plane depth was right and the far world slid by the step [D].
+The jumps of section 13.3 (20 units, 30 degrees a frame) now catch a tracking glitch or a glass that went
+and came back, no longer a teleport or a snap turn.
+
+Cost [D, not measured]: per frame with the page up, four corners and two eyes into the room and one carry
+(a few dozen multiplies); per pass, one camera into the world (a 3x3 product); per eye's glass draw, one
+view placed (four products); per eye capture, the room (one 3x3 product). No allocation, no file I/O; the
+mirror's cost line grows a second line at its own cadence (every 90 frames with the page up).
+
+### 17.3 A: nothing turns Bip01 Head by the headset
+
+**Read.**
+- The body IK holds the trunk, NonAccum up to Bip01 Head, at the standing idle's locals, written every frame
+  (game/BodyIk.cpp `StepTrunk`, lines 938-940), and turns the body's root about the vertical only, with the
+  head's yaw plus the torso's lag (`StepBodyTorso`, 968-978). The lean turns Bip01 Spine towards the head
+  (`StepBodyLean`, 1089-1104).
+- The engine's head tracking is stopped for the player while the body is shown: its object's +0x1DA makes
+  every reader answer zero or the identity (game/PlayerHeadTrack.h; OBNG knowledge/actor-head-tracking.md).
+- The placement stands the skeleton so that the head bone plus the headset's turn times (eyeForward, eyeUp)
+  lands on the cyclopean camera - "the head bone the neck's pivot" (game/PlayerBody.cpp ShowPlayerBody's
+  placement, game/BodyPlacement.h `BodyRootLocalPos`). It reads the head bone's place only, never its turn.
+- In the eyes' renders the head is collapsed (PlayerBody.cpp `HideHeadForThisDraw`); the mirror shows it for
+  its own renders (game/MirrorHead.cpp, section 13.1).
+
+So the head in the mirror had the held idle's turn on a body turned only by yaw, with a lag: the headset's
+pitch, roll and the yaw within the torso's free turn never reached it [R].
+
+**The fix.** For the mirror's renders only, with the head's showing (game/MirrorHeadTurnLogic.h pure,
+game/MirrorHead.cpp):
+
+- Right before the lean, PlayerBody.cpp notes the skeleton's root, Bip01 Head's world turn and the headset's
+  world turn the body was stood under (`NoteMirrorHeadRest`, one line; the frame's `headRot`, the cyclopean
+  camera's). Before the lean because its tilt carries the head and the headset's own turn already holds it.
+- The plan: the headset's turn from the body's level facing (the root's heading, HeadingOf's sense - the
+  facing StepBodyTorso gives the root) laid on the noted head, about the head bone's own place:
+  world = headset x facing^T x head. With the headset level and facing the body's way it is the held head
+  exactly; a turn, a nod, a tilt of the headset turn it by as much (mirror_head_turn_test).
+- At each mirror pass, `ShowPlayerHeadForMirror` writes the head's local as the inverse of its parent as it
+  stands then (the lean, the arms done) times the plan - the true inverse, as every world target in OBVR is
+  laid (a race's height is in the matrices; the test has an Altmer's); `HidePlayerHeadAfterMirror` puts the
+  local back before the collapse. The eyes' renders, the booking of the IK's writes and the placement see the
+  held local as before.
+- Only Bip01 Head, not split onto the neck: the placement takes the head bone as the neck's pivot with the
+  eyes at bone + headset x (eyeForward, eyeUp); turning the bone by the headset puts the head's own eyes
+  exactly there (the test, for any headset); a share on the neck would move the bone off the place the body
+  was stood from, and the face in the mirror off the cameras. Derived from the code, not chosen by look.
+- Refusals, in order, each logged when it changes ("Mirror head: not turned with the headset - <why>"; the
+  head is then shown as held): no pose noted this frame, no headset, a rotation of no number, a root with no
+  heading, at the pass another skeleton or its root turned since the note (`BodyMoved`), the head's parent
+  turned over (the left-handed mirror, game/BonePin.h). The note is forgotten after each frame's passes.
+
+Cost [D, not measured]: per pass two 3x3 products, a heading, an inverse, four arc tangents, a walk of at most
+eight parents, two writes of the local; nothing while the mirror does not render.
+
+### 17.4 Tests
+
+Written first and run red against stub headers, then green (Windows, MSVC):
+
+| Test | Red | Green |
+| --- | --- | --- |
+| `mirror_room_test` (new, vr/MirrorRoomLogic.h, with HandMode's conversions): the room from camera and head, round trips, no room as the world, no number; the drawn hands on their tracked pose in the room, the camera moved and turned, an eye beside it; the camera made in the room equal to one made in the world; the view placed for the draw, kept, refused; the run across, ahead, slant, the stick's turn, a snap turn and a teleport, before and now; the tremor while running; the filter started over; the cost's carry | 19 of 42 checks failing | 42 |
+| `mirror_head_turn_test` (new, game/MirrorHeadTurnLogic.h): level forward unchanged; a turn, a nod, a tilt, a lagging body; the eyes on the placement's cameras; the local under a leaned and a race-scaled parent; every refusal and its order; the cost | 34 of 38 failing | 38 |
+
+The whole suite: 358 of 360 pass; the two that fail are the known ones (`water_visual_harness`,
+`grass_flicker_map`: no numpy here). `function_sizes_test` green; CameraHook.cpp's row lowered to 12375 (the
+hands moved out), no row raised. The DLL builds with no new warning. Scenario
+`tools/hand-scripts/tablet-mirror-world.txt`: marks `mirror-head-turn`, `mirror-head-nod`, `mirror-head-tilt`
+(the head turned 25 left, 15 down, 10 towards the right ear) and `mirror-run` (four seconds of the stick),
+expecting the new lines and rejecting a refused turn and a frame not steadied in the room: **written, not
+run**.
+
+### 17.5 What the next log must show
+
+- Every 90 frames up, under the cost line: "Mirror: steadied in the room in N frames, in the world (no room)
+  in 0; the room carried the glass X units a frame mean, Y most; the head turned with the headset in P of P
+  passes, D degrees from the body's facing mean, E most". While running X about 3.8 (the run's step), and
+  the cost line above it "a corner past the picture in 0" or near it - against 5 to 145 before. Frames in the
+  world while the headset is on: the room was not found (the head pose missing), which the fix needs.
+- "Mirror head: turned with the headset - D degrees from the body's facing (L left, U up, R towards the right
+  ear)" for the first three passes; L, U and R as the head was held then.
+- No "Mirror head: not turned with the headset - ..."; "body turned since" would mean something turns the
+  skeleton's root between the body's pose and the mirror's pass (the body's give, game/BodyGive).
+- The trace's "steadied in the room".
+- The headset: the face turning, nodding and tilting with the head; the picture whole in the frame while
+  running, the reflection carried along with the tablet.
+
+### 17.6 Not verified
+
+- Nothing of section 17 ran in the game.
+- That the noted head is the head the frame's hands were measured from in every frame kind (menus, the menu
+  stand-in, hand scripts): read for the camera pass's UpdateHandMode path; the cost line's "in the world"
+  count and a corner count near 0 while running settle it.
+- How the neck reads at a large turn: if the body's neck is skinned to both the neck and the head bones [G:
+  the run of 14.1 found 2 skins on the head's bones, which ones not logged], a head turned far from the body
+  stretches it; the torso follows the head past its free turn. Headset.
+- The face stays still in the mirror (no blinks, no expressions): the engine's head-tracking stop freezes the
+  face with it (OBNG knowledge/actor-head-tracking.md). Not changed here.
+- That the head's own eyes stand at (eyeForward, eyeUp) from the bone in the held pose is the placement's
+  calibration, not re-measured; if they do not, the face in the mirror sits off the cameras by the
+  calibration's error, as it did before the turn.
+- The left-handed mirror: the head is not turned (refused, logged).
+- Estimated values: none. The new code introduces no tuned constant; the log budgets (three "turned" lines,
+  24 lines in all) follow `NoteRefusal`'s 24. The test's inputs - 341.3 units a second, 90 Hz, the glass of
+  12.9 - are the logs' measurements.

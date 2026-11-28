@@ -15,7 +15,8 @@
 # of those marks, for the glasses' disparity.
 #
 # WRITTEN, NOT RUN (2026-11-28; the head and shaking marks added the same day
-# for stage 3 and the steady picture, the depth marks for stage 4): the tablet's pose for "towards the face" is the
+# for stage 3 and the steady picture, the depth marks for stage 4, the head's
+# turn and the run for section 17): the tablet's pose for "towards the face" is the
 # one tablet-mirror-tab.txt presses its tabs in (the page standing about 0.4 m
 # in front of the eyes); "turned away" turns the holding hand half a turn about
 # its up, "edge-on" a quarter. Whether those poses put the glass where the
@@ -105,6 +106,11 @@ expect the skin stamp counted up for this pass
 # the glass the water line says "handed the frustum with top and bottom
 # mirrored" (not expected here, as above).
 expect Mirror sky: in the mirror's render the Sky root stood
+# Section 17: the glass steadied in the room, the head turned with the headset.
+expect Mirror: steadied in the room in
+expect Mirror head: turned with the headset
+reject steadied in the room in 0 frames
+reject Mirror head: not turned with the headset
 reject Mirror sky: not placed
 reject the camera node MOVED
 reject handed the frustum as it is (NOT mirrored)
@@ -301,6 +307,35 @@ wait 0.05
 left rot 0 0 0
 wait 0.5
 mark mirror-shake-off
+
+# Section 17: the head in the glass turns with the headset - its face turned
+# 25 degrees left, nodded 15 down, tilted 10 towards the right ear, in the
+# glass's eye dumps at each mark; the eyes' own dumps unchanged (no head from
+# inside). "Mirror head: turned with the headset - N degrees from the body's
+# facing (L left, U up, R towards the right ear)" on the first passes.
+head yaw 25
+wait 2
+mark mirror-head-turn
+head yaw 0
+head pitch -15
+wait 2
+mark mirror-head-nod
+head pitch 0
+head roll 10
+wait 2
+mark mirror-head-tilt
+head roll 0
+wait 1
+# The run with the glass up (section 17): the stick pushed ahead for four
+# seconds. The cost lines over it: "the room carried the glass N units a frame"
+# about the run's step (3.8 at 341 units a second and 90 Hz), and the corners
+# past the picture as many as standing (none) - a film (--record) shows the
+# reflection whole in the frame while running.
+left stick 0 1
+wait 4
+mark mirror-run
+left stick 0 0
+wait 1
 
 # Its back to the eyes: the pass stops, the glass dark.
 left rot 0 180 0

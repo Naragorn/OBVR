@@ -8,6 +8,7 @@
 
 #include "camera/RoomFollowFrame.h"
 #include "camera/hands/OverlayPose.h"
+#include "camera/hands/WorldHands.h"
 #include "core/Log.h"
 #include "game/BodyIkLogic.h"
 #include "game/HandAdjust.h"
@@ -483,6 +484,7 @@ void ReadFrameHeadAndHands(vr::HandModeFrame& frame, vr::OpenVRBackend& backend,
 	backend.ReadHand(true, frame.right);
 	backend.ReadHand(false, frame.left);
 	test::ScriptOrRecordHands(dt, scriptLive, frame.headValid, frame.head, frame.headPosition, frame.right, frame.left);
+	NoteHandsHead(frame.headValid, frame.head, frame.headPosition, config.tracker.unitsPerMetre);  // the hands' room
 	static vr::BodyFrameState s_bodyFrame;
 	frame.body = vr::StepBodyFrame(s_bodyFrame, frame.headValid, frame.head, frame.headPosition, dt,
 	                               game::TorsoYawFrom(config.body.torsoFollowDegrees, config.body.torsoFollowSeconds),

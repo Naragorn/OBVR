@@ -15,6 +15,7 @@
 #include "game/GameCamera.h"
 #include "game/GameTypes.h"
 #include "game/HeadCull.h"
+#include "game/MirrorHead.h"
 #include "test/HandScriptRuntime.h"
 
 namespace obvr::game {
@@ -524,7 +525,7 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 			}
 		}
 	}
-
+	NoteMirrorHeadRest(skeleton, head, frame.headRotValid, frame.headRot);  // the mirror's head turn, before the lean
 	// The knees, for a body let down below its legs' own height.
 	if (ik) {
 		// The hips held where they stand under a lean, the trunk bent to the

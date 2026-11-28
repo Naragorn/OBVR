@@ -11,13 +11,16 @@
 // camera it was rendered with (vr/MirrorGlassMap.h). The reflected world
 // stands still while the glass's frame shakes in the hand.
 //
-// The filter works in the game's world, on the glass's own centre and turn:
-// not relative to the head, because the head's own moves are real and the
-// reflection has to follow them (its parallax); and not on the controller's
-// origin, because a turn of the wrist moves the glass's centre too. The room
-// would serve as well as the world while standing; it is not handed to the
-// renderer, and walking and turning are fast moves the filter follows within
-// its raised cut-off, a turn or a teleport a jump taken at once.
+// The filter works in the room - the tracking space the hands are measured in
+// (vr/MirrorRoomLogic.h, docs/mirror-spec.md 17) - on the glass's own centre
+// and turn: not relative to the head, because the head's own moves are real
+// and the reflection has to follow them (its parallax); not on the
+// controller's origin, because a turn of the wrist moves the glass's centre
+// too; and not in the game's world, as section 13 built it, because the run
+// and the stick's turn carry the glass through the world faster than a hand
+// moves it - the filter lagged them and the picture's corners went past its
+// margin while running. In the room only the hand moves the glass. The jumps
+// below are then a tracking glitch or a glass that went and came back.
 //
 // Pure; covered by mirror_steady_test. The engine side is
 // render/MirrorGlassPass.cpp.

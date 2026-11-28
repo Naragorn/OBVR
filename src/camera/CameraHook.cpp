@@ -28,6 +28,7 @@
 #include "camera/hands/Locomotion.h"
 #include "camera/hands/OverlayPose.h"
 #include "camera/hands/ReachRing.h"
+#include "camera/hands/WorldHands.h"
 #include "camera/hands/Rings.h"
 #include "camera/hands/ScriptPicture.h"
 #include "camera/hands/ShieldBashApproach.h"
@@ -7839,18 +7840,8 @@ void HandWorldControllersToRenderer(bool rightEye) {
 		view.eyeRectY = rect.y;
 		view.eyeRectWidth = rect.width;
 		view.eyeRectHeight = rect.height;
-		const NiMatrix33& camRot = g_cyclopeanCameraWorldTransform.rot;
-		const NiPoint3& camPos = g_cyclopeanCameraWorldTransform.pos;
-		// Role right is the physical right controller unless left-handed
-		// swapped the roles.
-		view.hands[0].valid = g_hand.rightHandValid;
-		view.hands[0].rightModel = !g_handRolesSwapped;
-		view.hands[0].rot = camRot * g_hand.rightHandRotation;
-		view.hands[0].pos = camPos + camRot * g_hand.rightHandOffsetUnits;
-		view.hands[1].valid = g_hand.leftHandValid;
-		view.hands[1].rightModel = g_handRolesSwapped;
-		view.hands[1].rot = camRot * g_hand.leftHandRotation;
-		view.hands[1].pos = camPos + camRot * g_hand.leftHandOffsetUnits;
+		// The controllers, and the room they stand in (the mirror steadies its glass there).
+		hands::PlaceWorldHands(view, g_cyclopeanCameraWorldTransform, g_hand, g_handRolesSwapped);
 	}
 	view.unitsPerMetre = GetConfig().tracker.unitsPerMetre;
 	view.tanHalfWidth = g_state.cameraTanHalfWidth;
