@@ -1258,3 +1258,29 @@ DLL built from test3-1128-win 1e6554d. His words, and what `OBVR.log` of that ru
   alternating with "let down 0.6". Both body points in work on body-2-1128.
 - **Asked new**: a row in the settings' help that puts the view back into first person when
   a mod leaves it in third (in work on pov-1128).
+
+## Headset verdicts: Nadi's Windows run of 2026-11-28 late (after 22:44) - noted only, to fix next
+
+DLL built from test3-1128-win 9ef7f22. His words; the log of that run is NOT read yet (he
+asked for notes only: "das fixen wir alles morgen").
+
+Signed off:
+
+- The mirror while running: no wobble, no black bars.
+- The body after a chair, and after a knockdown or a mod's third person: under him.
+- Standing: the head between the feet.
+- "Back to first person" in Start & help: works.
+
+Open, nothing analysed, nothing built:
+
+- **Mirror head looks at the hand, not the mirror.** The head in the mirror turns with the
+  headset now, but the player's head looks at the hand that holds the tablet, not at the
+  mirror ("nur dass der player kopf die tablet haltende hand anschaut und nicht den spiegel").
+- **A mod stands him up and the view stays in third person.** LoversDeathDenied let his
+  character get up, and the view stayed in third person (the row put him back by hand).
+  To look at: why OBVR's own switch back after a knockdown did not take it.
+- **The body flickered a lot** in this run - "vll auch tracking verloren", he is not sure.
+  New with this DLL (body-2-1128, mirror-7-1128 or pov-1128), or tracking: not known.
+- **The legs flicker frame by frame when he jumps on the spot.**
+- **Looking down at himself to the left, the body is suddenly one step further left** - "ein
+  IPD sprung weiter links", the same to the right.
