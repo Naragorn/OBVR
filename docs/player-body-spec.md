@@ -1272,6 +1272,116 @@ body-lean-keep1 as before) has not run, and the DLL was not built in that sessio
 straight down after a load, standing and walking; the forward lean as before; a
 lean aside now moves the hips under the head over a couple of seconds.
 
+### Changed 2026-11-28 night (unit tests; no run yet): the head over the left leg, the body behind after third person (Nadi)
+
+Nadi in the headset, 21:30-22:05, DLL from 1e6554d (log `OBVR.log` of that run,
+29934 lines; line numbers below are that log's). R = read, D = derived, G = guessed.
+
+- C: "der kommt mir noch komisch vor als wäre mein kopf immer eher über dem linken
+  bein als mittig".
+- E: "beim letzten run kams vor dass mods oder auf stuhl setzen in die 3rd person
+  ansicht kamen; als ich dann wieder 1st war, war mein körper weit hinter mir in vr
+  1st view. richten wir den etwa nicht laufend aus?"
+
+**Is the body aligned all the time?** Yes, its place is. Every first-person frame
+the body is shown, Bip01 is written so the head bone lands under the headset
+(BodyPlacement.h `BodyRootWorldWanted`, PlayerBody.cpp `ShowPlayerBody`), from
+scratch, nothing eased [R]. What is kept from frame to frame is the shape under
+it: the trunk's held pose (per skeleton), the torso's turn off the head, the
+lean's hip anchor and its standing let-down, and the legs' memory (each foot's
+stance, the knees' poles, the planted feet). `ReleaseBodyIk` runs on every frame
+the body is not shown (third person, a menu that takes the body, a conversation)
+and forgot the torso's turn and the arms' memory, but not the lean's anchor nor
+the legs' memory [R]. Those came back from a third-person spell as they were.
+
+**E, the cause** [R code, D effect]: back in first person the lean carried its
+old anchor over the whole gap in one step - a sit had moved the player onto the
+chair, a knockdown had pushed it away - and kept the standing let-down from
+before. Seated, the body is let down about 22 units (line 25680: "let down 22.5
+units now - the camera 89.2 units above the body's root", right after the
+engine's switch back to first person at 25673). The lean reads that as a head
+22 below standing, so the trunk reaches 36 units and nothing draws the anchor
+back forward or back: the hips stayed where the carried anchor stood, up to half
+a metre behind the head, as long as the player sat [D]. The log has no line that
+gives the anchor's distance in that episode (the lean's one line is at 7842,
+before it), so how far behind it was in Nadi's run is not read [unverified].
+The other returns of the evening (16 switches, five of them "put into first
+person" after a knockdown: 13410, 16313, 25142, 27216, 28366) read standing on
+their first let-down line (19642 -1.4, 25150 -2.7, 26077 1.9, 27224 -0.9, 28374
+-1.3) or printed none, the let-down within 10 units of the last line [R]; there
+the old anchor was pulled to within 3 units on the first upright frame [D], so
+the seated return is the one that fits "weit hinter mir". (16319's 105.9 is a
+frame without the camera pass, below.)
+
+**E, the fix**: `ReleaseBodyIk` now marks the lean to start over and forgets the
+legs' memory (game/BodyIk.cpp). The first frame back, `ForgetLeanAfterGap`
+(BodyLeanLogic.h) says what the old anchor would have held and forgets it; the
+anchor starts at the hips and the standing let-down is learnt again from that
+frame. Seated after a chair, the hips are under the head from the first frame.
+New line, once per return, 24 a session: "Body IK: the lean starts over - the
+body was away ...; its anchor: carried over the gap it would have held the hips
+N units from under the head; the standing let-down S, this frame let down L".
+An N of 10 or more on a seated return is the fault this removes; N near 0 on
+every return would say the lean was not it, and the cause is still open.
+
+**C, the cause** [R code, D size]: after the trunk is held, `StepBodyTorso` took
+the chest's own twist out every frame - a turn about the vertical over the
+three spine bones - on top of the pose the upright step had straightened. The
+held trunk bows forward (the head 6.9 units ahead of the root, line 2024), and a
+turn about the vertical swings what lies ahead of a joint to the side. A
+positive turn swings it to the left (TurnAbout is right-handed; the first
+frame's turn was +19.9 degrees, line 1732). So the head stood a little left of
+the root every frame, and the placement, which hangs the root from the head,
+stood the feet a little to the right: the head over the left leg. On a made-up
+chain bowed 7 units forward, 19.9 degrees moves the head 1.8 units left
+(body_upright_test) [D]. The twist on Nadi's held pose after the take is not in
+the log (only the first frame's, before the take) [unverified]. A second thing
+may add to the feel and is not changed: the harness idle's feet stand staggered,
+the right one 7.3 back and the left 0.5 ahead of the root (round 5, measured on
+Linux), with the head 6.9 ahead of the root - so the left foot is the one nearly
+under the head [D from harness numbers; Nadi's stance not read].
+
+**C, the fix**: with the trunk held the twist is the same every frame (the trunk
+and the clavicles are held, so the shoulder line turns with the root). So it is
+taken out once, as the pose is taken and before it is stood upright, and not
+again each frame (`ChestTwistEachFrame`, BodyUprightLogic.h; the bones in
+game/BodyUpright.cpp `TakeOutChestTwist`, moved out of `StepBodyTorso`). Before
+the take, or with no take, it runs each frame as before. One per-frame pass of
+three bone updates less while the trunk is held. New line, once per take: "Body
+IK: the trunk as held - the chest's own twist of T degrees taken out before it
+was stood upright; from the root, right and ahead: the head ..., the pelvis ...,
+the right foot ..., the left ... - the head X right and Y ahead of the feet's
+middle". X near 0 with the feeling still there points at the stance (the
+stagger, Y); X clearly off 0 means something else still pushes the head aside.
+
+**Tests**: body_lean_test - the forget after a gap (the anchor carried and said,
+the standing let-down said, no anchor yet, a jump past the carry, hips that are
+not numbers) and the chair's frames (as before the hips held 15 behind; now
+under the head from the first frame, the standing let-down learnt again, and
+followed down on standing up). body_upright_test - a bowed trunk twisted after
+the upright leans left again; twisted first then stood upright, nothing aside;
+the twist each frame only without a held trunk; the reading for the log (the
+feet's middle, turned and scaled, no feet, a scale of no use). Written first
+against stubs that kept the old behaviour: 8 and 7 checks failed; green after
+(72 and 42 checks pass). The suite: 356 of 358 pass, the two Python tests that
+need numpy fail as always.
+
+**Found, not changed**: on frames without the camera pass the body is still
+stood under the camera node as it is, not posed for the headset that frame.
+After the knockdown of 15711 that node stood 9.2 units above the body's root on
+every such frame: the first frames back (16319, the menu trace "cinema, camera pass=0"
+from 16323) and each container's first frame (16423, 16514, 16605, 16696, 16788,
+each with "held, camera pass=0") - the body let down 105.9 there [R]. Those frames
+reach the headset as the held pair or the flat picture, and the lean puts its
+anchor within 3 units again on the next upright frame [D], so it is not what
+Nadi saw; why the node stays that low after a knockdown is not known.
+
+**Open**: no run. `tools/hand-scripts/body-after-chair.txt` (written, not run)
+sits on the Weye chair and stands up with the body shown, for the two new lines
+and the body's bounds seated and standing. Headset: seated after a chair the
+body under the head; back from a knockdown and from a mod's third person, the
+same; standing, the head between the feet - read the take's line.
+
 ## 2026-11-19: the stump's stand-in bones crashed the engine - fixed
 
 The forearm stump and the glove elbows (game/ArmStump.cpp) put static nodes of OBVR's into the

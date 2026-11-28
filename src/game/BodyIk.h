@@ -60,8 +60,10 @@ void StandDownBodyIk();
 // - held at the standing idle's pose, taken once the player has stood idle
 // for half a second (BodyIkLogic.h, "The trunk"), so no animation moves the
 // body under the headset; then the chest's own twist taken out over the
-// three spine bones. The feet are noted where the animation put them,
-// before the trunk is held, for the legs - standing, held to the stance's
+// three spine bones - each frame until the trunk is held, then once as the
+// pose is taken (BodyUprightLogic.h, ChestTwistEachFrame). The feet are
+// noted where the animation put them, before the trunk is held, for the
+// legs - standing, held to the stance's
 // speed (BodyIkLogic.h, "The stance"). Answers the body's world yaw,
 // HeadingOf's sense - the root's own when the torso part is off or the head
 // unread.
@@ -179,7 +181,9 @@ void StepBodySheaths(const vr::SheathMirror& sheaths, float dtSeconds);
 
 // For a frame the body is not shown: every bone written put back where it
 // still holds the write, under the body root the engine has now (none: only
-// forgotten), and the hidden nodes shown again.
+// forgotten), and the hidden nodes shown again. The torso's turn, the arms'
+// and the legs' memory are forgotten, and the lean starts over when the body
+// is back (BodyLeanLogic.h, ForgetLeanAfterGap).
 void ReleaseBodyIk(NiAVObject* rootNow);
 
 // The soft push (SoftPushLogic.h): each palm near the body's BBB breast

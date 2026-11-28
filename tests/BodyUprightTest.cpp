@@ -155,9 +155,85 @@ void TestHips() {
 	Check(Near(up.hipsAsideUnits, 3.0f), "facing another way: across is the body's right, not the world's x");
 }
 
+// The chest's twist as the bones take it (game/BodyUpright.cpp
+// TakeOutChestTwist): each of the three spine joints (1 to 3) turned about the
+// vertical through itself by a third, every joint above it carried.
+void Twist(NiPoint3* joints, UInt32 count, float radians) {
+	const obvr::NiMatrix33 r = ik::TurnAbout(NiPoint3{0.0f, 0.0f, 1.0f}, radians / 3.0f);
+	for (UInt32 k = 1; k <= 3; ++k) {
+		for (UInt32 j = k + 1; j < count; ++j) {
+			joints[j] = joints[k] + r * (joints[j] - joints[k]);
+		}
+	}
+}
+
+// Upright across, bowed forward: the head 7 ahead of the pelvis.
+const NiPoint3 kBowed[7] = {
+	{0.0f, 0.0f, 67.0f},  {0.0f, 0.5f, 74.0f},  {0.0f, 1.5f, 82.0f},  {0.0f, 3.0f, 90.0f},
+	{0.0f, 5.0f, 100.0f}, {0.0f, 6.0f, 104.0f}, {0.0f, 7.0f, 112.0f},
+};
+
+void TestTwistAfterUpright() {
+	std::printf("The chest's twist taken out after the upright\n");
+	NiPoint3 joints[7];
+	Place(kBowed, joints, 7, 0.0f, NiPoint3{0.0f, 0.0f, 0.0f});
+	Twist(joints, 7, 19.9f * kDeg);  // the first frame's twist of that evening, line 1732
+	const float aside = joints[6].x - joints[0].x;
+	std::printf("        the head %.2f units across from the pelvis\n", static_cast<double>(aside));
+	Check(aside < -1.0f, "a bowed trunk turned about the vertical: the head off to the left again");
+	const TrunkUpright up = UprightTrunk(joints, 7, NiPoint3{0.0f, 0.0f, 0.0f}, 0.0f);
+	Check(up.valid && up.leanRadians < -0.5f * kDeg, "and the upright would read it as a lean to the left");
+}
+
+void TestTwistThenUpright() {
+	std::printf("The chest's twist taken out first, then stood upright\n");
+	NiPoint3 joints[7];
+	Place(kBowed, joints, 7, 0.0f, NiPoint3{0.0f, 0.0f, 0.0f});
+	Twist(joints, 7, 19.9f * kDeg);
+	const TrunkUpright up = UprightTrunk(joints, 7, NiPoint3{0.0f, 0.0f, 0.0f}, 0.0f);
+	Apply(joints, 7, up, 0.0f);
+	Check(Near(joints[6].x - joints[0].x, 0.0f, 0.001f), "the head straight over the pelvis");
+}
+
+void TestChestEachFrame() {
+	std::printf("The chest's twist each frame\n");
+	Check(ChestTwistEachFrame(false), "the trunk not held (before the take, no take): each frame, as before");
+	Check(!ChestTwistEachFrame(true), "the trunk held: taken out once with the pose, not again each frame");
+}
+
+void TestStandingReading() {
+	std::printf("The held pose read for the log\n");
+	const NiPoint3 root{100.0f, 50.0f, 10.0f};
+	// Facing the world's y: right +x. The feet as the harness's idle has them
+	// (7.2 -7.3 and -7.8 0.5), the head 6.9 ahead of the root.
+	StandingReading r = StandingFromRoot(root, root + NiPoint3{0.0f, 0.5f, 67.0f}, root + NiPoint3{0.0f, 6.9f, 108.8f},
+	                                     root + NiPoint3{7.2f, -7.3f, 0.0f}, root + NiPoint3{-7.8f, 0.5f, 0.0f}, true,
+	                                     0.0f, 1.0f);
+	Check(r.feet && Near(r.feetMiddle.x, -0.3f) && Near(r.feetMiddle.y, -3.4f), "the feet's middle 0.3 left, 3.4 back");
+	Check(Near(r.headAcross, 0.3f) && Near(r.headAhead, 10.3f), "the head 0.3 right and 10.3 ahead of it");
+	Check(Near(r.head.z, 108.8f) && Near(r.pelvis.y, 0.5f) && Near(r.left.x, -7.8f), "each part from the root");
+	// The same body facing another way, at scale 1.1: the same numbers.
+	const float yaw = 2.0f;
+	const NiPoint3 right = UprightRight(yaw);
+	const NiPoint3 ahead = UprightForward(yaw);
+	const NiPoint3 up{0.0f, 0.0f, 1.0f};
+	auto at = [&](float x, float y, float z) { return root + (right * x + ahead * y + up * z) * 1.1f; };
+	r = StandingFromRoot(root, at(0.0f, 0.5f, 67.0f), at(0.0f, 6.9f, 108.8f), at(7.2f, -7.3f, 0.0f),
+	                     at(-7.8f, 0.5f, 0.0f), true, yaw, 1.1f);
+	Check(Near(r.headAcross, 0.3f) && Near(r.headAhead, 10.3f), "turned and scaled: the same reading");
+	r = StandingFromRoot(root, root, root + NiPoint3{-2.0f, 6.9f, 108.8f}, root, root, false, 0.0f, 1.0f);
+	Check(!r.feet && Near(r.headAcross, -2.0f) && Near(r.headAhead, 6.9f), "no feet: the head from the root");
+	r = StandingFromRoot(root, root, root + NiPoint3{-2.0f, 6.9f, 108.8f}, root, root, true, 0.0f, 0.0f);
+	Check(Near(r.headAcross, -2.0f), "a scale of no use: taken as one");
+}
+
 }  // namespace
 
 int main() {
+	TestTwistAfterUpright();
+	TestTwistThenUpright();
+	TestChestEachFrame();
+	TestStandingReading();
 	TestStraight();
 	TestSwayed(0.0f, "the world's y");
 	TestSwayed(2.3f, "another way");

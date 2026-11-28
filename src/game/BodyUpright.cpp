@@ -1,5 +1,6 @@
 #include "game/BodyUpright.h"
 
+#include "core/AddressSpace.h"
 #include "core/Log.h"
 #include "game/BodyIkLogic.h"
 #include "game/GameCamera.h"
@@ -10,6 +11,8 @@ namespace obvr::game {
 namespace {
 // The first eight takes are said: a take is once a skeleton, a load or so.
 constexpr UInt32 kTakesSaidMost = 8;
+
+bool LooksLikeBone(const void* pointer) { return mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(pointer)); }
 }  // namespace
 
 TrunkUpright StandTrunkUpright(NiAVObject* const* chain, BoneWrite* writes, UInt32 count, NiAVObject* skeleton,
@@ -63,6 +66,57 @@ TrunkUpright StandTrunkUpright(NiAVObject* const* chain, BoneWrite* writes, UInt
 		         static_cast<double>(up.hipsAsideUnits), up.moveHips ? ", moved back over it" : ", left there");
 	}
 	return up;
+}
+
+float TakeOutChestTwist(NiAVObject* const* spines, BoneWrite* writes, const NiAVObject* leftShoulder,
+                        const NiAVObject* rightShoulder, float torsoYaw) {
+	constexpr UInt32 kSpines = 3;
+	float chestYaw = 0.0f;
+	if (spines == nullptr || writes == nullptr || leftShoulder == nullptr || rightShoulder == nullptr ||
+	    !ChestYaw(leftShoulder->worldTransform.pos, rightShoulder->worldTransform.pos, chestYaw)) {
+		return 0.0f;
+	}
+	const float correction = ChestCorrection(torsoYaw, chestYaw);
+	UInt32 present = 0;
+	for (UInt32 b = 0; b < kSpines; ++b) {
+		present += spines[b] != nullptr && LooksLikeBone(spines[b]->parent) ? 1u : 0u;
+	}
+	if (present == 0 || correction == 0.0f) {
+		return correction;
+	}
+	const float share = correction / static_cast<float>(present);
+	const NiPoint3 up{0.0f, 0.0f, 1.0f};
+	for (UInt32 b = 0; b < kSpines; ++b) {
+		NiAVObject* const bone = spines[b];
+		if (bone == nullptr || !LooksLikeBone(bone->parent)) {
+			continue;
+		}
+		NiTransform spine = bone->localTransform;
+		spine.rot = InverseMatrix(bone->parent->worldTransform.rot) * (ik::TurnAbout(up, share) * bone->worldTransform.rot);
+		WriteLocal(writes[b], spine);
+		UpdateNodeTransforms(bone);
+	}
+	return correction;
+}
+
+void SayTrunkAsHeld(const NiAVObject* skeleton, const NiAVObject* pelvis, const NiAVObject* head, const NiPoint3* feet,
+                    bool feetValid, float bodyYaw, float chestTwist) {
+	static UInt32 s_said = 0;
+	if (s_said >= kTakesSaidMost || skeleton == nullptr || pelvis == nullptr || head == nullptr || feet == nullptr) {
+		return;
+	}
+	++s_said;
+	const StandingReading r =
+		StandingFromRoot(skeleton->worldTransform.pos, pelvis->worldTransform.pos, head->worldTransform.pos, feet[0],
+		                 feet[1], feetValid, bodyYaw, skeleton->worldTransform.scale);
+	OBVR_LOG("Body IK: the trunk as held - the chest's own twist of %.1f degrees taken out before it was stood "
+	         "upright; from the root, right and ahead: the head %.1f %.1f, the pelvis %.1f %.1f, the right foot %.1f "
+	         "%.1f, the left %.1f %.1f%s - the head %.1f right and %.1f ahead of the feet's middle (BodyUprightLogic.h)",
+	         static_cast<double>(chestTwist * math::kRadiansToDegrees), static_cast<double>(r.head.x),
+	         static_cast<double>(r.head.y), static_cast<double>(r.pelvis.x), static_cast<double>(r.pelvis.y),
+	         static_cast<double>(r.right.x), static_cast<double>(r.right.y), static_cast<double>(r.left.x),
+	         static_cast<double>(r.left.y), r.feet ? "" : " (the feet not read: from the root)",
+	         static_cast<double>(r.headAcross), static_cast<double>(r.headAhead));
 }
 
 }  // namespace obvr::game

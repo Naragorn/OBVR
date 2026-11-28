@@ -1,0 +1,56 @@
+# The body after a chair's third person (Nadi, 2026-11-28: back in first person
+# "war mein körper weit hinter mir"; docs/player-body-spec.md, "the head over the
+# left leg, the body behind after third person"). Written, not run.
+# The chair of chair-sit.txt (Aelwin Merowald's house in Weye), with the body
+# shown. Standing first, so the trunk's pose is taken: "Body IK: the trunk as
+# held" gives the head against the feet's middle (expected: across near 0).
+# Then A sits: the engine goes to third person for the sit-down; each return
+# to first person says "Body IK: the lean starts over" with how far the old
+# anchor would have held the hips (the fault: 10 units or more when seated).
+# "Body bounds:" at "seated" and "stood" should read a lean near 0 - the pelvis
+# under the camera, not behind it.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/body-after-chair.txt --run-timeout 300 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+ini Body Visible=1
+ini Body IK=1
+ini Body KeepInView=1
+console-at ready coc Weye
+console-at house player.moveto 00095BC3 -70 -40 0
+console-at house player.setangle z 60
+
+expect HandScript: finished
+expect Body IK: the trunk as held
+expect Camera: switched to third person (frame
+expect Camera: switched to first person (frame
+expect Body IK: the lean starts over
+expect Body bounds: at "standing" - Bip01
+expect Body bounds: at "stood" - Bip01
+reject HandScript: WARNING
+
+wait 12
+mark ready
+wait 15
+mark house
+wait 4
+mark standing
+dump
+head yaw 0
+head pitch -35
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 6
+head pitch 0
+wait 1
+mark seated
+dump
+right a 1
+wait 0.3
+right a 0
+wait 5
+mark stood
+dump

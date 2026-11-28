@@ -122,4 +122,24 @@ void WalkBodyBounds(const NiAVObject* root, const NiPoint3& camera, const char* 
 	BoundsWalk(root, camera, mark, 0, lines);
 }
 
+void SayLeanAfterGap(const LeanGapNote& note, float loweredUnits) {
+	static UInt32 s_linesLeft = 24;
+	if (s_linesLeft == 0) {
+		return;
+	}
+	--s_linesLeft;
+	char held[96] = "it would no longer have stood (none yet, or carried past a jump)";
+	if (note.held) {
+		std::snprintf(held, sizeof(held), "carried over the gap it would have held the hips %.1f units from under the head",
+		              static_cast<double>(note.heldUnits));
+	}
+	char standing[64] = "none learnt";
+	if (note.haveStanding) {
+		std::snprintf(standing, sizeof(standing), "%.1f", static_cast<double>(note.standingLowered));
+	}
+	OBVR_LOG("Body IK: the lean starts over - the body was away (third person, a menu, a conversation); its anchor: "
+	         "%s; the standing let-down %s, this frame let down %.1f - both learnt again from here (BodyLeanLogic.h)",
+	         held, standing, static_cast<double>(loweredUnits));
+}
+
 }  // namespace obvr::game
