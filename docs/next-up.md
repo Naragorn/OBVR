@@ -1232,3 +1232,29 @@ and what `OBVR.log` of that run says [R = read in the log].
   the rows do (in work on hud-view-1128); the tablet's place set again and made the default
   (inventory-tablet-spec 32.1.1); the guide's option rows without the section in front
   (onboarding-spec).
+
+## Headset verdicts: Nadi's Windows run of 2026-11-28, about 21:30-22:05
+
+DLL built from test3-1128-win 1e6554d. His words, and what `OBVR.log` of that run says
+[R = read in the log].
+
+- **Mirror, water and sky** (mirror-spec 16): "geht nun wie erwartet". [R] four "Mirror sky:
+  ... the Sky root stood 0.00 units from the mirror's camera ... (both placed) ... the camera
+  node not moved ... put back in 0.003 ms"; four "handed the frustum with top and bottom
+  mirrored", the water camera's frustum read back mirrored (e.g. -0.667 -0.050 0.701 0.042).
+- **Mirror, new 1**: the character's head in the mirror does not move when he moves his head.
+- **Mirror, new 2**: running with the mirror open, the picture wobbles in the tablet's frame
+  with black bars. [R] "a corner past the picture in 12 / 102 / 121 / 145" of 180 eye draws in
+  several cost lines (0 in the runs standing still). Both in work on mirror-7-1128.
+- **Texts follow the view** (hud-on-hands-spec 3): "passt". [R] eight "starts to glide after
+  the view (a nod, pitch followed)" lines, each at 20.2-20.7 degrees apart.
+- **Option rows without the section in front** (onboarding-spec): "passt".
+- **Body straight under the headset**: not yet - "als wäre mein kopf immer eher über dem
+  linken bein als mittig". [R] "the trunk's pose stood upright - it leaned 4.2 degrees aside,
+  the hips 0.8 units across"; "the head 4.1 6.9 108.8 from the root".
+- **New**: after mods or a chair put the view into third person, back in first person the
+  body stood far behind him. [R] 16 third-person episodes, 5 "put into first person"; from
+  line 16319 "Body: let down 105.9 units now - the camera 9.2 units above the body's root"
+  alternating with "let down 0.6". Both body points in work on body-2-1128.
+- **Asked new**: a row in the settings' help that puts the view back into first person when
+  a mod leaves it in third (in work on pov-1128).
