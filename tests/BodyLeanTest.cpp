@@ -287,9 +287,93 @@ void TestRotation() {
 	Check(Near(r.data[0][0], 1.0f), "not a number: the identity");
 }
 
+// A quarter turn about up: x onto y.
+NiMatrix33 QuarterTurn() {
+	NiMatrix33 q{};
+	q.data[0][1] = -1.0f;
+	q.data[1][0] = 1.0f;
+	q.data[2][2] = 1.0f;
+	return q;
+}
+
+void TestForgetAfterGap() {
+	std::printf("The lean after the body was away\n");
+	const NiMatrix33 still = NiMatrix33::Identity();
+	LeanAnchor a;
+	a.valid = true;
+	a.x = 0.0f;
+	a.y = -15.0f;
+	a.haveStanding = true;
+	a.standingLowered = 0.5f;
+	// The player put onto a chair over the gap: 40 and 20 on, turned a quarter.
+	// Carried, the anchor 15 behind the player would stand at 55 20; the hips
+	// under the head are at the player's 40 20.
+	LeanGapNote n = ForgetLeanAfterGap(a, NiPoint3{0.0f, 0.0f, 0.0f}, still, NiPoint3{40.0f, 20.0f, 0.0f}, QuarterTurn(),
+	                                   40.0f, 20.0f);
+	Check(n.held && Near(n.heldUnits, 15.0f), "carried over the gap the anchor would have held the hips 15 off: said");
+	Check(n.haveStanding && Near(n.standingLowered, 0.5f), "the standing let-down that is forgotten: said");
+	Check(!a.valid && !a.haveStanding, "the anchor and the standing let-down forgotten");
+
+	LeanAnchor never;
+	n = ForgetLeanAfterGap(never, NiPoint3{0.0f, 0.0f, 0.0f}, still, NiPoint3{5.0f, 0.0f, 0.0f}, still, 5.0f, 0.0f);
+	Check(!n.held && !n.haveStanding && !never.valid, "no anchor yet: nothing held, nothing to forget");
+
+	LeanAnchor far;
+	far.valid = true;
+	n = ForgetLeanAfterGap(far, NiPoint3{0.0f, 0.0f, 0.0f}, still, NiPoint3{500.0f, 0.0f, 0.0f}, still, 500.0f, 0.0f);
+	Check(!n.held && !far.valid, "a jump no walk makes (a door, a load): the carry had forgotten it too");
+
+	LeanAnchor odd;
+	odd.valid = true;
+	n = ForgetLeanAfterGap(odd, NiPoint3{0.0f, 0.0f, 0.0f}, still, NiPoint3{0.0f, 0.0f, 0.0f}, still, kNaN, 0.0f);
+	Check(!n.held && !odd.valid, "hips that are not numbers: nothing said held, the anchor forgotten");
+}
+
+// The fault's frames (Nadi, 2026-11-28): standing, the view to third person
+// for a chair, back in first person seated - the body let down 22.5.
+void TestChairAfterGap() {
+	std::printf("Seated after a chair's third person\n");
+	const NiMatrix33 still = NiMatrix33::Identity();
+	const float kFacingY = 0.0f;                    // the right +x, ahead +y
+	const float kFacingMinusX = 0.5f * 3.14159265f;  // after the quarter turn: the right +y, ahead -x
+	LeanAnchor a;
+	for (int i = 0; i < 90; ++i) {  // a second standing, the hips 15 behind the player node
+		const float drop = StepLeanDrop(a, 0.5f, 0.011f);
+		StepLeanAnchor(a, 0.0f, -15.0f, drop, 38.0f, 0.011f, kFacingY);
+	}
+	Check(a.valid && Near(a.y, -15.0f) && Near(a.standingLowered, 0.5f), "standing: the anchor at the hips");
+
+	// As it was: the anchor carried over the gap in one step, the standing let-down kept.
+	LeanAnchor before = a;
+	CarryLeanAnchorWithPlayer(before, NiPoint3{0.0f, 0.0f, 0.0f}, still, NiPoint3{40.0f, 20.0f, 0.0f}, QuarterTurn());
+	float drop = StepLeanDrop(before, 22.5f, 0.011f);
+	NiPoint3 lean = StepLeanAnchor(before, 40.0f, 20.0f, drop, 38.0f, 0.011f, kFacingMinusX);
+	Check(Near(lean.x, -15.0f) && Near(lean.y, 0.0f), "as before: seated, the hips held 15 behind the head");
+
+	// Now: forgotten, the lean starts over at the hips.
+	ForgetLeanAfterGap(a, NiPoint3{0.0f, 0.0f, 0.0f}, still, NiPoint3{40.0f, 20.0f, 0.0f}, QuarterTurn(), 40.0f, 20.0f);
+	float most = 0.0f;
+	for (int i = 0; i < 180; ++i) {  // two seconds seated, the head still
+		drop = StepLeanDrop(a, 22.5f, 0.011f);
+		lean = StepLeanAnchor(a, 40.0f, 20.0f, drop, 38.0f, 0.011f, kFacingMinusX);
+		const float units = obvr::math::Sqrt(lean.x * lean.x + lean.y * lean.y);
+		most = units > most ? units : most;
+	}
+	Check(Near(most, 0.0f), "now: seated, the hips under the head from the first frame on");
+	Check(Near(a.standingLowered, 22.5f), "the standing let-down learnt again from the first frame back");
+	// Standing up again: the head 22 higher, the standing let-down follows it down.
+	for (int i = 0; i < 90; ++i) {
+		drop = StepLeanDrop(a, 0.5f, 0.011f);
+		lean = StepLeanAnchor(a, 40.0f, 20.0f, drop, 38.0f, 0.011f, kFacingMinusX);
+	}
+	Check(a.standingLowered < 1.0f && Near(lean.x, 0.0f), "stood up: the standing let-down follows down in a second, no lean");
+}
+
 }  // namespace
 
 int main() {
+	TestForgetAfterGap();
+	TestChairAfterGap();
 	TestAllowed();
 	TestAnchor();
 	TestDrop();

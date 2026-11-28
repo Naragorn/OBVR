@@ -129,6 +129,46 @@ inline void CarryLeanAnchorWithPlayer(LeanAnchor& a, const NiPoint3& wasAt, cons
 	CarryLeanAnchor(a, now.x - was.x, now.y - was.y);
 }
 
+// The body away and back: third person, a menu that takes the body, a
+// conversation (Nadi, 2026-11-28: after a chair or a mod put the view into
+// third person, back in first person "war mein körper weit hinter mir").
+// game/BodyIk.cpp ReleaseBodyIk forgets the torso's turn and the arms' memory
+// on every frame the body is not shown; until 2026-11-28 it left the lean's
+// anchor and its standing let-down alone. They came back from the gap as they
+// were, the anchor carried in one step by the whole of the player's move over
+// it (a sit puts the player onto the chair, a knockdown pushes it away), the
+// standing let-down still what it was before. Seated, the body is let down
+// some 22 units (the log: "let down 22.5 units now - the camera 89.2 units
+// above the body's root", line 25680 of that evening), which the lean reads as
+// a head 22 below standing: the trunk then reaches 36 units, nothing draws the
+// anchor back forward or back, and the hips stayed wherever the carried anchor
+// stood - up to half a metre behind (or ahead of) the head, for as long as the
+// player sat. So the first frame the body is shown again starts the lean over:
+// the anchor at the hips, the standing let-down learnt again. What the anchor
+// would have held is answered, for the log.
+struct LeanGapNote {
+	bool held = false;         // the anchor, carried over the gap, would still have stood
+	float heldUnits = 0.0f;    // that far from the hips under the head, level
+	bool haveStanding = false;  // the standing let-down that was forgotten, if there was one
+	float standingLowered = 0.0f;
+};
+
+inline LeanGapNote ForgetLeanAfterGap(LeanAnchor& a, const NiPoint3& wasAt, const NiMatrix33& wasRot,
+                                      const NiPoint3& at, const NiMatrix33& rot, float hipsX, float hipsY) {
+	LeanGapNote note;
+	note.haveStanding = a.haveStanding;
+	note.standingLowered = a.standingLowered;
+	LeanAnchor carried = a;
+	CarryLeanAnchorWithPlayer(carried, wasAt, wasRot, at, rot);
+	const float dx = hipsX - carried.x;
+	const float dy = hipsY - carried.y;
+	const float units = math::Sqrt(dx * dx + dy * dy);
+	note.held = carried.valid && lean_detail::Finite(units);
+	note.heldUnits = note.held ? units : 0.0f;
+	a = LeanAnchor{};
+	return note;
+}
+
 // A head higher than standing is the new standing over this time, not at
 // once: one frame's spike (a tracking glitch) took it for good until
 // 2026-11-28, and every frame after read as let down by the spike.

@@ -893,8 +893,15 @@ void TakeClavicles() {
 	}
 }
 
+// The chest's own twist taken out over the spine (game/BodyUpright.h) for a torso facing `torsoYaw`.
+float ChestTwistOut(float torsoYaw) {
+	return TakeOutChestTwist(&g_frame.bone[kSpine], &g_body[kSpine], g_frame.bone[kArmLeft + kUpper],
+	                         g_frame.bone[kArmRight + kUpper], torsoYaw);
+}
+
 // The trunk's pose taken, if the player stands idle and the chain reads as
-// a standing one; held at it once taken.
+// a standing one; held at it once taken - the chest's twist out first, then
+// stood upright, so the held pose is the one shown (BodyUprightLogic.h).
 void StepTrunk(bool standsIdle, float dtSeconds) {
 	NiAVObject* const skeleton = g_frame.bone[kRoot];
 	NiAVObject* const head = g_frame.bone[kHead];
@@ -922,11 +929,14 @@ void StepTrunk(bool standsIdle, float dtSeconds) {
 		}
 		g_trunk.valid = true;
 		g_trunk.root = g_frame.root;
+		const float twist = ChestTwistOut(g_frame.bodyYaw);
 		StandTrunkUpright(&g_frame.bone[kTrunkFirst], &g_body[kTrunkFirst], kTrunkBones, skeleton, g_frame.bodyYaw);
 		for (UInt32 i = 0; i < kTrunkBones; ++i) {
 			g_trunk.local[i] = g_frame.bone[kTrunkFirst + i]->localTransform;
 		}
 		TakeClavicles();
+		SayTrunkAsHeld(skeleton, g_frame.bone[kPelvis], head, g_frame.footAnimated,
+		               g_frame.footValid[0] && g_frame.footValid[1], g_frame.bodyYaw, twist);
 		if (!g_trunkReported) {
 			g_trunkReported = true;
 			OBVR_LOG("Body IK: the trunk's pose taken from the standing idle after %.1f s - the head %.1f %.1f %.1f "
@@ -981,33 +991,10 @@ float StepBodyTorso(const BodyIkSettings& s, const BodyTorsoFrame& t) {
 	// The feet as the animation put them, then the trunk held steady.
 	NoteAnimatedFeet(s, t);
 	StepTrunk(t.standsIdle, t.dtSeconds);
-	// The chest's own twist out, a third on each spine bone.
-	NiAVObject* const leftShoulder = g_frame.bone[kArmLeft + kUpper];
-	NiAVObject* const rightShoulder = g_frame.bone[kArmRight + kUpper];
-	float chestYaw = 0.0f;
-	if (leftShoulder != nullptr && rightShoulder != nullptr &&
-	    ChestYaw(leftShoulder->worldTransform.pos, rightShoulder->worldTransform.pos, chestYaw)) {
-		const float correction = ChestCorrection(wanted, chestYaw);
-		const UInt32 spines[3] = {kSpine, kSpine1, kSpine2};
-		UInt32 present = 0;
-		for (UInt32 b : spines) {
-			present += g_frame.bone[b] != nullptr && LooksLikeObject(g_frame.bone[b]->parent) ? 1u : 0u;
-		}
-		if (present > 0 && correction != 0.0f) {
-			const float share = correction / static_cast<float>(present);
-			for (UInt32 b : spines) {
-				NiAVObject* const bone = g_frame.bone[b];
-				if (bone == nullptr || !LooksLikeObject(bone->parent)) {
-					continue;
-				}
-				NiTransform spine = bone->localTransform;
-				spine.rot =
-					InverseMatrix(bone->parent->worldTransform.rot) * (ik::TurnAbout(kUp, share) * bone->worldTransform.rot);
-				WriteLocal(g_body[b], spine);
-				UpdateNodeTransforms(bone);
-			}
-		}
-		g_frame.chestCorrection = correction;
+	// The chest's own twist out, a third on each spine bone - each frame only while the trunk is not held: the
+	// held pose had it taken out before it was stood upright (BodyUprightLogic.h, ChestTwistEachFrame).
+	if (ChestTwistEachFrame(g_frame.trunkHeld)) {
+		g_frame.chestCorrection = ChestTwistOut(wanted);
 	}
 	if (!g_torsoReported) {
 		g_torsoReported = true;
@@ -1068,6 +1055,9 @@ float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds)
 	const NiMatrix33 playerRot = root->parent->worldTransform.rot;
 	if (g_leanPlayerValid) {
 		CarryLeanAnchorWithPlayer(g_leanAnchor, g_leanPlayerAt, g_leanPlayerRot, playerAt, playerRot);
+	} else if (g_leanAnchor.valid || g_leanAnchor.haveStanding) {  // back after the body was away: it starts over
+		SayLeanAfterGap(ForgetLeanAfterGap(g_leanAnchor, g_leanPlayerAt, g_leanPlayerRot, playerAt, playerRot, hips.x,
+		                                   hips.y), loweredUnits);
 	}
 	g_leanPlayerAt = playerAt;
 	g_leanPlayerRot = playerRot;
@@ -1556,6 +1546,8 @@ void ReleaseBodyIk(NiAVObject* rootNow) {
 	g_frame = Frame{};
 	g_torso = TorsoYawState{};
 	g_standingSeconds = 0.0f;
+	g_leanPlayerValid = false;  // the lean starts over when the body is back (ForgetLeanAfterGap)
+	g_legs.root = nullptr;      // and the legs' memory: the stance, the knees' poles, the planted feet
 	g_armMemory[0] = ArmMemory{};
 	g_armMemory[1] = ArmMemory{};
 	g_startTrace = StartTrace{};

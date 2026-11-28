@@ -1,8 +1,10 @@
 #pragma once
 
 // The body IK's diagnostics that read the drawn tree (game/BodyIk.cpp):
-// Debug.BodyTrace's drawn arms and the hand script's bounds walk.
+// Debug.BodyTrace's drawn arms and the hand script's bounds walk; and the
+// lean's restart after the body was away.
 
+#include "game/BodyLeanLogic.h"
 #include "game/GameTypes.h"
 
 namespace obvr::game {
@@ -25,5 +27,11 @@ void ReportKept(const char* what, UInt32 kept, UInt32 renewed, const bool* resto
 // Every leaf shape under `root` (and the root) with its bound against the
 // camera, 48 lines at most ("Body bounds").
 void WalkBodyBounds(const NiAVObject* root, const NiPoint3& camera, const char* mark);
+
+// The first frame the body is shown after it was away (game/BodyLeanLogic.h,
+// ForgetLeanAfterGap): what the lean's anchor would have held, the standing
+// let-down forgotten and this frame's let-down - one line each time, 24 a
+// session at most.
+void SayLeanAfterGap(const LeanGapNote& note, float loweredUnits);
 
 }  // namespace obvr::game

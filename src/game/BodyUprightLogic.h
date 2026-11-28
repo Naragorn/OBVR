@@ -115,4 +115,63 @@ inline TrunkUpright UprightTrunk(const NiPoint3* joints, UInt32 count, const NiP
 	return out;
 }
 
+// The chest's own twist and the upright (Nadi, 2026-11-28, after the upright
+// above: "als wäre mein kopf immer eher über dem linken bein als mittig").
+// Every frame after the trunk was held, game/BodyIk.cpp StepBodyTorso took the
+// chest's own twist out over the three spine bones - a turn about the
+// vertical, a third at each bone - on top of the pose this header had stood
+// upright. The trunk is bowed forward (the head 6.9 units ahead of the root in
+// that evening's take, line 2024 of the log), and a turn about the vertical
+// swings what lies ahead of a joint to the side: forward by f, turned by t,
+// lies f sin t across. A positive turn (the first frame's "19.9 degrees taken
+// out", line 1732) swings it to the left. So the upright's "nothing across"
+// was undone each frame by a constant turn, the head off to one side of the
+// root by about the bow times the turn's sine, and the placement hangs the root
+// from the head with that offset: the feet stood to the other side. With the
+// trunk held the twist is the same every frame (the trunk and the clavicles
+// are held, so the shoulder line turns with the root), so it is taken out once,
+// as the pose is taken, before the pose is stood upright, and not again each
+// frame. Before the take, or with no take, it is taken out each frame as
+// before.
+inline bool ChestTwistEachFrame(bool trunkHeld) { return !trunkHeld; }
+
+// The held pose read for the log, in the body's frame (x right, y forward, z
+// up) at scale one: the head, the pelvis and the feet from the root, the
+// feet's middle, and the head across and ahead of that middle - where the eyes
+// stand over the feet. Without both feet the head's place is from the root.
+struct StandingReading {
+	bool feet = false;
+	NiPoint3 head{0.0f, 0.0f, 0.0f};
+	NiPoint3 pelvis{0.0f, 0.0f, 0.0f};
+	NiPoint3 right{0.0f, 0.0f, 0.0f};
+	NiPoint3 left{0.0f, 0.0f, 0.0f};
+	NiPoint3 feetMiddle{0.0f, 0.0f, 0.0f};
+	float headAcross = 0.0f;  // the head right (+) or left (-) of the feet's middle
+	float headAhead = 0.0f;   // ahead (+) or behind (-) it
+};
+
+inline StandingReading StandingFromRoot(const NiPoint3& root, const NiPoint3& pelvis, const NiPoint3& head,
+                                        const NiPoint3& rightFoot, const NiPoint3& leftFoot, bool feetValid,
+                                        float bodyYaw, float scale) {
+	const float s = upright_detail::Finite(scale) && scale > 0.0f ? scale : 1.0f;
+	const NiPoint3 right = UprightRight(bodyYaw);
+	const NiPoint3 ahead = UprightForward(bodyYaw);
+	auto inBody = [&](const NiPoint3& world) {
+		const NiPoint3 d = world - root;
+		return NiPoint3{(d.x * right.x + d.y * right.y) / s, (d.x * ahead.x + d.y * ahead.y) / s, d.z / s};
+	};
+	StandingReading r;
+	r.head = inBody(head);
+	r.pelvis = inBody(pelvis);
+	r.feet = feetValid;
+	if (feetValid) {
+		r.right = inBody(rightFoot);
+		r.left = inBody(leftFoot);
+		r.feetMiddle = (r.right + r.left) * 0.5f;
+	}
+	r.headAcross = r.head.x - r.feetMiddle.x;
+	r.headAhead = r.head.y - r.feetMiddle.y;
+	return r;
+}
+
 }  // namespace obvr::game
