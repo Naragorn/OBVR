@@ -4799,6 +4799,26 @@ harness scenarios use) is patched out of the installed ESP: `GetGodMode == 1` an
 after it read `== 2` in the compiled script and the source, four bytes, the original in
 `D:\Modding\_mod-backup-2026-10-29-obce`.
 
+**2026-11-28 - settings row "Back to first person" (Start & help, Full VR's menu only; Nadi: for
+when a mod or the game leaves him in third person):** an action row (`SettingAction::BackToFirstPerson`),
+help "Stuck looking at yourself from outside? This puts you back behind your own eyes". Decision in
+camera/hands/ViewBack.h `DecideViewBack` (unit flows in tests/ViewBackTest.cpp, 24 checks, red first -
+the header absent, the build failed - then green): no world -> "Start or load a game first."; dead
+-> refused, the death view stays until a load; already first person -> "You're already looking through
+your own eyes."; the engine's own third person (`EngineOwnsThirdPerson`: sit/mount animation bytes,
+sit/sleep state, knock state 1 to 6) -> refused, "Try again once you're up" - the engine switches
+back from those by itself (measured 2026-10-20) and a forced switch mid-animation would fight its
+state; everything else, riding after the mount's animation included, switches through the same
+`ToggleCamera(1)` as the after-load and after-knockdown switches (ViewAfterLoad.cpp). A refusal shows
+in the help line and the menu stays open; an allowed press closes the menu and the switch runs on the
+first frame without a menu (not run under a menu, as the after-load switch is not), decided again
+there with the state as it then stands. Logged: "Native settings: Back to first person pressed - ..." and
+"Hands: Back to first person - put into first person / not switched, <reason>" with the three state
+bytes. Not in VR View's menu: the hand step that runs the switch is Full VR's, and third person is the
+game's own choice there. **Untested:** the game, a headset or a harness run - no run was made; the
+ToggleCamera call under a riding player; a mod that holds third person every frame (it would switch
+back); the chargen byte is no input (it reads 1 on a character past the chargen).
+
 ## Beta report of 2026-10-22 (artemis, beta 6; read 2026-10-23)
 
 Discord, 21:39: seven points, two clips (the torch, the horse) and three pictures (the Body

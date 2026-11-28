@@ -239,6 +239,8 @@ struct NativeSettingWriter {
  virtual void SavePoseRecording() {}
  // The "Show the hints again" row: OBVR_Hints.ini cleared, every hint new.
  virtual void ShowHintsAgain() {}
+ // The "Back to first person" row: the view put into first person, or the reason it cannot be.
+ virtual void BackToFirstPerson() {}
 };
 enum class NativeEditResult { None, Saved, Action, SaveFailed, Refused };
 NativeEditResult CommitNativeEdit(const NativeSettingEdit&, Config&, NativeSettingWriter&);

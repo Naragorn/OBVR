@@ -31,6 +31,8 @@ struct Writer:NativeSettingWriter {
  void ShowControls() override { ++shows; }
  void SavePoseRecording() override { ++recordings; }
  void ShowHintsAgain() override { ++hintResets; }
+ void BackToFirstPerson() override { ++firstPersons; }
+ int firstPersons=0;
  int hintResets=0;
  int adjusts=0;
  int fits=0;
@@ -202,7 +204,7 @@ void TestResetSelected() {
  }
 
  Check(visited==SettingDefinitionCount(),"reset test visits every definition across pages");
- Check(editable+7==visited,"reset test includes the seven action rows' refusal paths");
+ Check(editable+8==visited,"reset test includes the eight action rows' refusal paths");
  Check(refusedAtDefault==editable,"every editable definition refuses reset at default");
 }
 
@@ -1028,6 +1030,23 @@ void TestControlsCard() {
   NativeSettingEdit edit; edit.definition=again; edit.action=true;
   Check(CommitNativeEdit(edit,config,hintWriter)==NativeEditResult::Action && hintWriter.hintResets==1 &&
         hintWriter.saves==0 && hintWriter.shows==0,"it forgets the hints, saves nothing");
+ }
+ // "Back to first person" (camera/hands/ViewBack.h): an action in Start & help,
+ // Full VR's menu only (VR View never runs the hand step that does the switch);
+ // it asks for the switch and saves nothing.
+ Writer viewWriter;
+ const SettingDefinition* back=nullptr;
+ for(UInt32 i=0;i<SettingDefinitionCount();++i) {
+  if(SettingDefinitions()[i].action==SettingAction::BackToFirstPerson) back=&SettingDefinitions()[i];
+ }
+ Check(back && back->kind==ItemKind::Action && std::strcmp(back->category,"Start & help")==0 &&
+       SettingRelevantIn(SettingsMode::FullVr,*back) && !SettingRelevantIn(SettingsMode::VrView,*back),
+       "the Back to first person row, an action in Start & help, Full VR's menu only");
+ if(back) {
+  NativeSettingEdit edit; edit.definition=back; edit.action=true;
+  Check(CommitNativeEdit(edit,config,viewWriter)==NativeEditResult::Action && viewWriter.firstPersons==1 &&
+        viewWriter.saves==0 && viewWriter.hintResets==0 && viewWriter.recenters==0,
+        "it asks for the switch once, saves nothing, does nothing else");
  }
 }
 

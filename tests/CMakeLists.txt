@@ -3522,3 +3522,10 @@ if(NOT MSVC)
 endif()
 
 add_test(NAME main_menu_dome COMMAND main_menu_dome_test)
+
+add_executable(view_back_test ViewBackTest.cpp)
+target_include_directories(view_back_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(view_back_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME view_back COMMAND view_back_test)

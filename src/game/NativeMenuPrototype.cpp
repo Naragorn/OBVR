@@ -1,5 +1,6 @@
 #include "game/NativeMenuPrototype.h"
 #include "camera/hands/Hints.h"
+#include "camera/hands/ViewAfterLoad.h"
 #include <cstring>
 #include "game/MenuQueSignature.h"
 #include "game/SelfCheck.h"
@@ -170,18 +171,15 @@ class SettingWriter final: public ui::NativeSettingWriter {
  void Recenter() override { g_recenterRequested.Set(true); }
  void AdjustHands() override { game::RequestHandAdjustGuide(); g_closeForAdjust=true; }
  void FitHolsters() override {
-  game::RequestHolsterPlaceWindow();
-  g_closeForAdjust=true;
+  game::RequestHolsterPlaceWindow(); g_closeForAdjust=true;
   OBVR_LOG("Native settings: Weapon places - the menu closes and the circles come up");
  }
  void PlaceStowSpot() override {
-  game::RequestStowPlaceWindow();
-  g_closeForAdjust=true;
+  game::RequestStowPlaceWindow(); g_closeForAdjust=true;
   OBVR_LOG("Native settings: Place the stow spot - the menu closes and its window opens");
  }
  void ShowControls() override {
-  game::RequestControlsCard();
-  g_closeForAdjust=true;
+  game::RequestControlsCard(); g_closeForAdjust=true;
   OBVR_LOG("Native settings: Show the controls - the menu closes and the card opens");
  }
  void SavePoseRecording() override { SaveLastMinute("Native settings"); }
@@ -189,6 +187,8 @@ class SettingWriter final: public ui::NativeSettingWriter {
   obvr::camera::hands::RequestHintsReset();
   OBVR_LOG("Native settings: Show the hints again - every hint new at the next frame");
  }
+ // Allowed: the menu closes and the view changes on the first frame without it. Refused: the help line says why.
+ void BackToFirstPerson() override { g_closeForAdjust=obvr::camera::hands::RequestFirstPersonView(); }
 };
 
 // Only changed text is sent through the script compiler. INI reloads appear
@@ -625,10 +625,10 @@ void Tick() {
   if (result!=ui::NativeEditResult::None) {
    g_saveFailed=result==ui::NativeEditResult::SaveFailed;
    g_refusal=result==ui::NativeEditResult::Refused
-    ? ui::SettingEditRefusal(*edit.definition,GetConfig(),edit.value) : nullptr;
+    ? ui::SettingEditRefusal(*edit.definition,GetConfig(),edit.value) : obvr::camera::hands::TakeViewBackNotice();
   }
   if (g_closeForAdjust) { g_closeForAdjust=false; CloseSettings(); return; }
-  if (edit.repaint || ++g_refreshTicks>=30) {
+  if (edit.repaint || (edit.action && g_refusal) || ++g_refreshTicks>=30) {
    g_refreshTicks=0;
    if (!RefreshSettings()) OBVR_LOG("Native settings: a UI update command failed");
   }

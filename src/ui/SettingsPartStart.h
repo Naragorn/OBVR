@@ -70,6 +70,14 @@ inline constexpr SettingDefinition kStartRows[] = {
 		"", "", SettingAction::ShowControls,
 	},
 	{
+		"Start & help", "Back to first person", "Stuck looking at yourself from outside? This puts you back behind your own eyes",
+		ItemKind::Action, 0.0f, 0.0f, 0.0f, 0, false,
+		"", "",
+		+[](const Config&) { return 0.0f; },
+		+[](Config&, float) {},
+		"", "", SettingAction::BackToFirstPerson,
+	},
+	{
 		"Start & help", "Save a bug replay", "Found a bug? Saves your last minute of moves next to OBVR.dll for your report",
 		ItemKind::Action, 0.0f, 0.0f, 0.0f, 0, false,
 		"", "",
