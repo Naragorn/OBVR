@@ -1284,3 +1284,28 @@ Open, nothing analysed, nothing built:
 - **The legs flicker frame by frame when he jumps on the spot.**
 - **Looking down at himself to the left, the body is suddenly one step further left** - "ein
   IPD sprung weiter links", the same to the right.
+
+## Tester report: an invisible 60-unit "blade" on bare fists (noted 2026-11-28, nothing checked, nothing built)
+
+A tester's report, passed on by Nadi on 2026-11-28 for the next day. OBVR 0.3.0 beta 9,
+Quest 2, Full VR. Their words, shortened; nothing of it is verified against the code or a
+log of ours yet.
+
+- **What they see**: with an empty hand, things are knocked all over the place - items on a
+  table cleared from a few feet away; wiggling the wrist knocks cups and plates off a table
+  from 1-2 ft.
+- **Their reading of their log**: with `Fists=1`, `BodyCollision=1` and `PushWorld=1`, when
+  the fists come up with an empty weapon slot ("Fist: the slot is empty - fists up") there
+  is no weapon shape ("Contact: the weapon 00000000's shape not read yet ... 0 shapes"), so
+  the weapon body falls back to the default capsule: "capsule 1.5 units round, 60.0 long,
+  from 0.0 0.0 0.0 to 0.0 60.0 0.0" - about 86 cm of invisible physics past the grip.
+- **How it comes up in normal play**: the fists also come up without meaning to, from a firm
+  grip (all four fingers curled past `FistCloseCurl` for `FistHoldSeconds`), e.g. while
+  reaching to grab something.
+- **Expected**: bare fists use a hand-sized body (or just the hand bodies), not the 60-unit
+  default weapon capsule.
+- **Their counts**: one session on 28 Nov - fists up 7 times, the 60-unit default body built
+  17 times, "shape not read yet" 9 times. They offer to send their OBVR.log.
+
+To do: read where the weapon body's default capsule is built and why bare fists get it; check
+Nadi's own logs for the same three lines; ask for the tester's log only if ours do not show it.
