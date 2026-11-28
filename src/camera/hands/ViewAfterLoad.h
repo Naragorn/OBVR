@@ -36,4 +36,14 @@ struct ViewAfterLoadLinks {
 
 void StepViewAfterLoad(ViewAfterLoadState& state, const HandStep& step, const ViewAfterLoadLinks& links);
 
+// The settings' "Back to first person" row (ViewBack.h). Called from the
+// menu: decides on the state as it stands. When the switch is allowed it
+// leaves a request that StepViewAfterLoad carries out on the first frame
+// without a menu (like the after-load switch, it is not run under a menu: the
+// game's own switch has not been tested there) and returns true. When
+// refused it returns false and TakeViewBackNotice hands over, once, what the
+// player is told. A queued request is decided again when it runs.
+bool RequestFirstPersonView();
+const char* TakeViewBackNotice();
+
 }  // namespace obvr::camera::hands

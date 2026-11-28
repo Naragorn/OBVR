@@ -5,6 +5,7 @@ Start & help|Left-handed|Enable as a left-handed player|Hands|LeftHanded|||0|0|1
 Start & help|Controllers in menus|In Vanilla VR, point at menus with a laser and use the sticks here|Hands|ControllerMenus|||0|0|1|1|0|0|1|0|0|0|0|RW
 Start & help|Controllers as a gamepad|In Vanilla VR, your controllers work like a gamepad and you aim with your head|Hands|GamepadLayout|||0|0|1|1|0|0|1|1|1|0|0|RW
 Start & help|Show the controls|See what every button does|||||3|0|0|0|0|0|1|0|0|5|0|RW
+Start & help|Back to first person|Stuck looking at yourself from outside? This puts you back behind your own eyes|||||3|0|0|0|0|0|1|0|0|8|0|RW
 Start & help|Save a bug replay|Found a bug? Saves your last minute of moves next to OBVR.dll for your report|||||3|0|0|0|0|0|1|0|0|6|0|RW
 Start & help|Start guide|Show this guide again next time|Onboarding|StartGuide|||0|0|1|1|0|0|1|1|1|0|0|RW
 Start & help|Hints in play|Small tips over your hand the first few times something new comes up|Onboarding|Hints|||0|0|1|1|0|0|1|1|1|0|0|RW

@@ -1,6 +1,8 @@
 #include "camera/hands/ViewAfterLoad.h"
 
+#include "camera/hands/ViewBack.h"
 #include "core/AddressSpace.h"
+#include "core/AtomicFlag.h"
 #include "core/Log.h"
 #include "game/GameAddresses.h"
 #include "game/MeleeHits.h"
@@ -10,6 +12,87 @@
 #include "game/PlayerTeleport.h"
 
 namespace obvr::camera::hands {
+
+namespace {
+
+// The request of the settings' row, owned here until the first frame without
+// a menu; and the notice of the last refusal, until it is taken.
+AtomicFlag& ViewBackRequested() {
+	static AtomicFlag requested;
+	return requested;
+}
+
+const char*& ViewBackPendingNotice() {
+	static const char* notice = nullptr;
+	return notice;
+}
+
+ViewBackInput ReadViewBackInput(bool thirdPerson) {
+	ViewBackInput in;
+	in.inWorld = game::PlayerInWorld();
+	in.thirdPerson = thirdPerson;
+	in.dead = game::PlayerIsDead();
+	in.sitMountBytes = game::PlayerSitMountBytes();
+	in.sitSleepState = game::PlayerSitSleepState();
+	in.knockState = game::PlayerKnockState();
+	return in;
+}
+
+bool PlayerThirdPersonByte() {
+	const auto* const player = *reinterpret_cast<UInt8* const*>(addr::kPlayerPointer);
+	return mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(player)) &&
+	       player[addr::kPlayerIsThirdPersonOffset] != 0;
+}
+
+// The request of the settings' row, run on the first frame without a menu:
+// the same ToggleCamera(1) as the after-load and after-knockdown switches.
+void StepFirstPersonRequest(bool menuIsUp, const ViewAfterLoadLinks& links) {
+	if (menuIsUp || !ViewBackRequested().Take()) {
+		return;
+	}
+	const ViewBackInput in = ReadViewBackInput(links.thirdPerson());
+	const ViewBackVerdict verdict = DecideViewBack(in);
+	if (verdict != ViewBackVerdict::Switch) {
+		OBVR_LOG("Hands: Back to first person - not switched, %s (third person %d, sit/mount bytes %04X, "
+		         "sit/sleep state %u, knock state %d, dead %d, in world %d; frame %u)",
+		         ViewBackName(verdict), in.thirdPerson ? 1 : 0, in.sitMountBytes, in.sitSleepState, in.knockState,
+		         in.dead ? 1 : 0, in.inWorld ? 1 : 0, links.frameCount);
+		return;
+	}
+	auto* const player = *reinterpret_cast<UInt8* const*>(addr::kPlayerPointer);
+	if (!mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(player))) {
+		return;
+	}
+	using ToggleCameraFn = void(__fastcall*)(UInt8* self, void* edx, UInt8 firstPerson);
+	reinterpret_cast<ToggleCameraFn>(addr::kToggleCamera)(player, nullptr, 1);
+	OBVR_LOG("Hands: Back to first person - put into first person (sit/mount bytes %04X, sit/sleep state %u, "
+	         "knock state %d, riding %d; the view now %s, frame %u)",
+	         in.sitMountBytes, in.sitSleepState, in.knockState, game::PlayerRiding() ? 1 : 0,
+	         links.thirdPerson() ? "third person" : "first person", links.frameCount);
+}
+
+}  // namespace
+
+bool RequestFirstPersonView() {
+	const ViewBackInput in = ReadViewBackInput(PlayerThirdPersonByte());
+	const ViewBackVerdict verdict = DecideViewBack(in);
+	OBVR_LOG("Native settings: Back to first person pressed - %s (third person %d, sit/mount bytes %04X, "
+	         "sit/sleep state %u, knock state %d, dead %d, in world %d)",
+	         verdict == ViewBackVerdict::Switch ? "queued for the first frame without a menu" : ViewBackName(verdict),
+	         in.thirdPerson ? 1 : 0, in.sitMountBytes, in.sitSleepState, in.knockState, in.dead ? 1 : 0,
+	         in.inWorld ? 1 : 0);
+	ViewBackPendingNotice() = ViewBackNotice(verdict);
+	if (verdict == ViewBackVerdict::Switch) {
+		ViewBackRequested().Set(true);
+	}
+	return verdict == ViewBackVerdict::Switch;
+}
+
+const char* TakeViewBackNotice() {
+	const char* const notice = ViewBackPendingNotice();
+	ViewBackPendingNotice() = nullptr;
+	return notice;
+}
 
 void StepViewAfterLoad(ViewAfterLoadState& state, const HandStep& step, const ViewAfterLoadLinks& links) {
 	const Config& config = step.config;
@@ -100,6 +183,7 @@ void StepViewAfterLoad(ViewAfterLoadState& state, const HandStep& step, const Vi
 				}
 			}
 		}
+		StepFirstPersonRequest(menuIsUp, links);
 }
 
 }  // namespace obvr::camera::hands
