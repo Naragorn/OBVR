@@ -19,6 +19,7 @@
 #include "render/D3D9Types.h"
 #include "vr/MirrorGlassLogic.h"
 #include "vr/MirrorGlassMap.h"
+#include "vr/MirrorRoomLogic.h"
 
 namespace obvr::render {
 
@@ -79,6 +80,9 @@ struct MirrorPageState {
 	NiPoint3 handPos{0.0f, 0.0f, 0.0f};
 	NiMatrix33 handRot = NiMatrix33::Identity();
 	float unitsPerMetre = 0.0f;
+	// The room the hand stood in at that draw (vr/MirrorRoomLogic.h): what the
+	// mirror steadies its glass in.
+	vr::MirrorRoom room;
 	// This frame's draws of the glass with a picture laid through its camera
 	// (vr/MirrorGlassMap.h), an eye each: how many, with a corner past the
 	// picture (dark there), and not mapped (drawn plain dark).
@@ -123,6 +127,7 @@ public:
 			state.handPos = m_glassHandPos;
 			state.handRot = m_glassHandRot;
 			state.unitsPerMetre = m_glassUnitsPerMetre;
+			state.room = m_glassRoom;
 			state.glassDraws = m_glassLaid[0];
 			state.glassOutside = m_glassLaid[1];
 			state.glassUnmapped = m_glassLaid[2];
@@ -193,6 +198,7 @@ private:
 	NiPoint3 m_glassHandPos{0.0f, 0.0f, 0.0f};
 	NiMatrix33 m_glassHandRot = NiMatrix33::Identity();
 	float m_glassUnitsPerMetre = 0.0f;
+	vr::MirrorRoom m_glassRoom;
 	// This frame's glass draws laid through the picture's camera: all, with a
 	// corner past the picture, not mapped (MirrorPageState).
 	UInt32 m_glassLaid[3] = {0, 0, 0};

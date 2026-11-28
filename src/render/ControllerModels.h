@@ -57,6 +57,11 @@ public:
 		bool eyeValid = false;
 		NiMatrix33 eyeRot = NiMatrix33::Identity();
 		NiPoint3 eyePos{0.0f, 0.0f, 0.0f};
+		// The room the hands stand in, placed in the world: a point p of it at
+		// roomPos + roomRot p (vr/MirrorRoomLogic.h; camera/hands/WorldHands.cpp).
+		bool roomValid = false;
+		NiMatrix33 roomRot = NiMatrix33::Identity();
+		NiPoint3 roomPos{0.0f, 0.0f, 0.0f};
 		// Single-pass stereo: the eye's half of the frame to draw into
 		// (render/ObngStereoLogic.h EyeRectFor); otherwise the device's viewport.
 		bool hasEyeRect = false;

@@ -3059,6 +3059,27 @@ if(NOT MSVC)
 endif()
 add_test(NAME mirror_glass_map COMMAND mirror_glass_map_test)
 
+# The mirror steadied in the room, not the world (vr/MirrorRoomLogic.h, docs/mirror-spec.md 17):
+# the room from the head, the hands landing on their tracked pose in it, the camera and the
+# picture's view carried between room and world, and the run that sent the glass's corners
+# past the picture before. Pure but for the pose conversions HandMode uses.
+add_executable(mirror_room_test MirrorRoomTest.cpp ../src/vr/HeadOffset.cpp ../src/vr/Quaternion.cpp)
+target_include_directories(mirror_room_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_room_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_room COMMAND mirror_room_test)
+
+# The head in the mirror turned with the headset (game/MirrorHeadTurnLogic.h, docs/mirror-spec.md
+# 17): the headset's turn from the body's facing on the held head, the local under the parent
+# at the pass, every refusal. Pure but for HeadingOf.
+add_executable(mirror_head_turn_test MirrorHeadTurnTest.cpp ../src/core/Rotation.cpp)
+target_include_directories(mirror_head_turn_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_head_turn_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_head_turn COMMAND mirror_head_turn_test)
+
 # The mirror's depth, stage 4 (vr/MirrorDepthLogic.h, docs/mirror-spec.md 14): each eye's
 # reflected camera, the mode a frame runs in from the setting and the budget with its
 # hysteresis, which eyes render, the pictures each eye's glass shows, the cost line. Pure.

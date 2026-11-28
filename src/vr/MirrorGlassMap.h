@@ -42,6 +42,11 @@ struct MirrorPictureView {
 	float top = 0.0f;
 	float bottom = 0.0f;
 	float rect[4] = {0.0f, 0.0f, 1.0f, 1.0f};  // left, top, right, bottom in 0..1 of the texture
+	// The camera is in the room (the tracking space, vr/MirrorRoomLogic.h), not
+	// the world: the glass's draw places it through the room as it stands then
+	// (PictureViewForDraw), so the run and the stick's turn carry the picture
+	// with the glass (docs/mirror-spec.md 17).
+	bool inRoom = false;
 };
 
 // The view of a rendered camera (MirrorCamera's columns: forward, up, right).

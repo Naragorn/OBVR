@@ -90,6 +90,7 @@ add_library(OBVR SHARED
 	src/camera/hands/WalkersDisguise.cpp
 	src/camera/hands/WeaponFrame.cpp
 	src/camera/hands/WeaponRelease.cpp
+	src/camera/hands/WorldHands.cpp
 	src/camera/hands/WorldPush.cpp
 	src/camera/CameraTrampoline.cpp
 	src/camera/CastTrampoline.cpp

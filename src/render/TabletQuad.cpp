@@ -209,10 +209,23 @@ vr::GlassOnScreen GlassSeenIn(const TabletVertex (&corners)[4], const d3d9::View
 	return s;
 }
 
+// The room the view's hands stand in (vr/MirrorRoomLogic.h).
+vr::MirrorRoom RoomOf(const ControllerModels::WorldView& view) {
+	vr::MirrorRoom room;
+	room.valid = view.roomValid;
+	if (room.valid) {
+		room.rot = view.roomRot;
+		room.pos = view.roomPos;
+	}
+	return room;
+}
+
 // The glass piece with the reflection. Without a picture's camera (MirrorSteady
 // 0) the picture is stuck to its corners, flipped as a mirror shows it
 // (vr::GlassTexCoords). With one, each corner as the glass stands now is
-// projected through that camera (vr::MapGlassCorners) and the piece drawn
+// projected through that camera - a camera in the room placed through the
+// room as it stands now (vr::PictureViewForDraw), so the run carries the
+// picture with the glass - (vr::MapGlassCorners) and the piece drawn
 // projectively; a glass that cannot be mapped is drawn plain dark instead,
 // never with a picture wrapped round. `laid` counts the draws with a camera:
 // all, with a corner past the picture, not mapped.
@@ -236,7 +249,7 @@ void LayGlass(const TabletQuadPiece& piece, const MirrorGlassUv& uv, const Contr
 	float s[4];
 	float t[4];
 	float q[4];
-	const vr::GlassMap map = vr::MapGlassCorners(uv.view, world, s, t, q);
+	const vr::GlassMap map = vr::MapGlassCorners(vr::PictureViewForDraw(uv.view, RoomOf(view)), world, s, t, q);
 	++laid[0];
 	if (map != vr::GlassMap::Inside && map != vr::GlassMap::Outside) {
 		++laid[2];
@@ -446,6 +459,7 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 		m_glassHandPos = view.hands[1].pos;
 		m_glassHandRot = view.hands[1].rot;
 		m_glassUnitsPerMetre = view.unitsPerMetre;
+		m_glassRoom = RoomOf(view);
 	}
 	if (!m_reported) {
 		m_reported = true;

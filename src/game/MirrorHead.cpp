@@ -130,6 +130,58 @@ double MsSince(long long start) {
 	                          : 0.0;
 }
 
+// The body's pose for the head's turn, this frame's (NoteMirrorHeadRest).
+MirrorHeadRest& Rest() {
+	static MirrorHeadRest s;
+	return s;
+}
+
+// The head's turn with the headset for this pass (game/MirrorHeadTurnLogic.h):
+// planned from the noted pose, its local under the parent as it stands now,
+// written for the render; HidePlayerHeadAfterMirror puts the local back. The
+// skeleton noted must be the head's (an ancestor of it) and unturned since.
+void TurnHeadWithHeadset(MirrorHeadSwitch& s, NiAVObject* head) {
+	const MirrorHeadRest& rest = Rest();
+	s.turn = PlanMirrorHeadTurn(rest);
+	const NiAVObject* const noted = static_cast<const NiAVObject*>(rest.root);
+	const bool under = noted != nullptr && Readable(noted) && OnHead(head, noted);
+	const NiAVObject* const parent = head->parent;
+	NiMatrix33 local = NiMatrix33::Identity();
+	s.turnRefusal = !Readable(parent) ? MirrorHeadTurnRefusal::BodyMoved
+	                                  : MirrorHeadLocalFor(s.turn, rest, under ? noted : nullptr,
+	                                                       under ? noted->worldTransform.rot : NiMatrix33::Identity(),
+	                                                       parent->worldTransform.rot, local);
+	if (s.turnRefusal != MirrorHeadTurnRefusal::None) {
+		return;
+	}
+	s.savedLocal = head->localTransform.rot;
+	head->localTransform.rot = local;
+	s.turned = true;
+}
+
+// The turn's first passes of a session, and each change of its refusal: a line.
+void NoteTurn(const MirrorHeadSwitch& s) {
+	static MirrorHeadTurnRefusal s_said = MirrorHeadTurnRefusal::Count;
+	static UInt32 s_turnsSaid = 0;
+	static UInt32 s_linesLeft = 24;
+	const bool first = s.turnRefusal == MirrorHeadTurnRefusal::None && s_turnsSaid < 3;
+	if (s_linesLeft == 0 || (s.turnRefusal == s_said && !first)) {
+		return;
+	}
+	s_said = s.turnRefusal;
+	--s_linesLeft;
+	if (s.turnRefusal != MirrorHeadTurnRefusal::None) {
+		OBVR_LOG("Mirror head: not turned with the headset - %s; shown as the body holds it",
+		         MirrorHeadTurnRefusalName(s.turnRefusal));
+		return;
+	}
+	++s_turnsSaid;
+	OBVR_LOG("Mirror head: turned with the headset - %.1f degrees from the body's facing (%.1f left, %.1f up, %.1f "
+	         "towards the right ear), Bip01 Head turned about its own place for the mirror's render only",
+	         static_cast<double>(s.turn.degrees), static_cast<double>(s.turn.yawDegrees),
+	         static_cast<double>(s.turn.pitchDegrees), static_cast<double>(s.turn.rollDegrees));
+}
+
 void NoteRefusal(const MirrorHeadSwitch& s, const Walk& w) {
 	static MirrorHeadRefusal s_said = MirrorHeadRefusal::Count;
 	static UInt32 s_linesLeft = 24;
@@ -146,6 +198,23 @@ void NoteRefusal(const MirrorHeadSwitch& s, const Walk& w) {
 }
 
 }  // namespace
+
+void NoteMirrorHeadRest(const NiAVObject* skeleton, const NiAVObject* head, bool headsetValid,
+                        const NiMatrix33& headset) {
+	MirrorHeadRest& rest = Rest();
+	rest = MirrorHeadRest{};
+	if (!Readable(skeleton) || !Readable(head)) {
+		return;
+	}
+	rest.noted = true;
+	rest.root = skeleton;
+	rest.rootRot = skeleton->worldTransform.rot;
+	rest.headRot = head->worldTransform.rot;
+	rest.headsetValid = headsetValid;
+	rest.headset = headset;
+}
+
+void ForgetMirrorHeadRest() { Rest() = MirrorHeadRest{}; }
 
 void ShowPlayerHeadForMirror(MirrorHeadSwitch& s) {
 	const long long start = ReadPerformanceCounter();
@@ -174,6 +243,8 @@ void ShowPlayerHeadForMirror(MirrorHeadSwitch& s) {
 	NoteRefusal(s, w);
 	if (s.plan.refusal == MirrorHeadRefusal::None) {
 		s.head = head;
+		TurnHeadWithHeadset(s, head);       // (0) its local turn; back there before the collapse (2)
+		NoteTurn(s);
 		UpdateNodeTransforms(head);         // (1) the true transform; back in HidePlayerHeadAfterMirror (2)
 		LiftPlayerHeadCull(s.plan.liftCull);  // (2) back there (3)
 		StaleStamps(s.skins);               // (3) back there (1)
@@ -187,6 +258,10 @@ void HidePlayerHeadAfterMirror(MirrorHeadSwitch& s) {
 	}
 	const long long start = ReadPerformanceCounter();
 	StaleStamps(s.skins);                  // (1) the rows now carry the shown head: built again at the next draw
+	if (s.turned) {
+		s.head->localTransform.rot = s.savedLocal;  // the held turn, as the eyes drew it
+		s.turned = false;
+	}
 	CollapseAgain(s.head);                 // (2) the collapse the eyes drew with
 	PutBackPlayerHeadCull(s.plan.liftCull);  // (3) the bits on, until ReleasePlayerHeadCull
 	s.head = nullptr;
