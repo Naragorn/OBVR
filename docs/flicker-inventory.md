@@ -64,7 +64,7 @@ logs where they show the transition, else what the code implies.
 | TAB-1 | A page switch (F1-F4) with no page read that frame: the tablet gone from both eyes for a frame, a second such frame the pages on the room panel. | P4 | R: `game/TabletMenu.cpp` ReadShownPage; `vr/MenuPlace.h:225` places only with a page | Not seen: 11 opens, every "put down" is followed by its "closed" (log:3412/3418 ... 12729/12734), none mid-session, across 54 Inventory and 19 Magic page reads | S3 | Hold the last page a few frames while the F1-F4 entry is in the stack. Small, low risk. | Open |
 | TAB-2 | After any frame without the tablet, the page unrolls again from nothing over 0.35 s. | P5 | R: `camera/hands/ControlsOut.cpp:377` resets `tabletSeconds` on every such frame | Only after a gap (TAB-1, TAB-13, TAB-14); none seen | S3 | Reset the clock only on a real close (TabletClose's end, menu mode off). Small. | Open |
 | TAB-3 | A close in a frame with the off hand untracked: one close machine says closing, the other not - the fading menus on the room panel with shade. | P3 | R: `camera/hands/LaserTargets.cpp:36` and `ControlsOut.cpp:436` step `StepTabletClose` on different inputs | Left controller never untracked in the log (0 lines; the right 92) | S3 | Step it once a frame, hand the result to both. Small. | Open |
-| TAB-4 | A frame the raw top menu reads none with the pages up: the walk stops that frame, and a fade starting next frame pauses the world. | P8 | R: `game/MenuPause.cpp:135` raw `TopVisibleMenuId`, world sites `:86-88` the stable top | Not seen: the controls' 18 run/gated lines all name F1-F4 (0x001), none "none" | S3 | The stable top at the controls site too (one gate with CON-3). Small. | Open |
+| TAB-4 | A frame the raw top menu reads none with the pages up: the walk stops that frame, and a fade starting next frame pauses the world. | P8 | R: `game/MenuPause.cpp:135` raw `TopVisibleMenuId`, world sites `:86-88` the stable top | Not seen: the controls' 18 run/gated lines all name F1-F4 (0x001), none "none" | S3 | The stable top at the controls site too (one gate with CON-3). Small. | **Fixed** (flicker-1129, see below) |
 | TAB-5 | The tablet gone from an eye for the frames one of its corners is nearer than the eye's near plane (4 units, 5.7 cm; the tablet held close and turned, an edge beside the face): from both eyes at once when the eyes look in parallel, from one when they are turned (canted); the overlay stand-in (no depth, no paper, another pose) a frame or two later, doubled over the in-eye tablet for a frame as it comes back (NEW-1). The once-a-session line names the left eye because it is captured first. | eyes, P4 | R: `render/TabletQuad.cpp:59-76` (at 3fca204) refused a piece with any corner nearer than the near plane, `:444-451` the eye then drew nothing; pre-transformed vertices are not clipped by the device | **Seen:** log:3393, stand-in episodes log:3394-3403 (3) and log:5862 (1), the first after a mirror tab was chosen (log:3223) - a hand mirror is held close | **S1** | Clip each piece at the near plane instead of refusing, as the device clips the game's own geometry. Medium, render code; the unclipped case stays bit-identical. | **Fixed** (flicker-1129, see below); the stand-in path itself is NEW-1 |
 | TAB-6 | A message, quantity box or book shown a frame at the game's place (screen middle, over the page's right half) before it joins the face. | P1 | R: `game/TabletMenu.cpp` JoinFaceMenus moves after the frame's read | G: order of 2D pass vs move | S2 | Layer dump of the box's first two frames; if late, hide its popup the first frame. Small. | Open, unverified |
 | TAB-7 | A book read alone: its first frame on the room panel ahead of the head. | P2 | R: ReadBookAlone returns no tablet until the book's pictures read | G; 5 Book menus in the log (log "a menu just changed - Book") | S2 | Hide the room panel while the Book menu is in the stack and no page read. Small. | Open, unverified |
@@ -83,7 +83,7 @@ logs where they show the transition, else what the code implies.
 |---|---|---|---|---|---|---|---|
 | CON-1 | A hand passing a chest opens and at once closes it (panel for a few frames, the open hitch). | P7 | R: `vr/ReachOpen.h` Idle opens on the first frame in range | 0 reach opens in the log | S3 | A speed gate or 2-3 frames in range. Decision (the tester asked for no dwell). | Decision |
 | CON-2 | Switching chests: first panel fades, nothing, then the second opens. | P4 | R: engine has one container menu | 0 in log | S3 | Keep the first panel's last picture until the second's first frame. Medium. | Decision |
-| CON-3 | Walked away: the world runs on through the close's fade but the player stands still (about 22 frames). | P8 | R: `game/MenuPause.cpp:135` raw top; `game/MenuPausePolicy.h:101-107` needs Container on top | 0 in log | S3 | Same gate as TAB-4. Small. | Open |
+| CON-3 | Walked away: the world runs on through the close's fade but the player stands still (about 22 frames). | P8 | R: `game/MenuPause.cpp:135` raw top; `game/MenuPausePolicy.h:101-107` needs Container on top | 0 in log | S3 | Same gate as TAB-4. Small. | **Fixed** with TAB-4 |
 | CON-4 | The panel's first frame where menus open, then a jump onto the chest. | P1 | R: anchor only with camera and head known that frame | G | S2 | Hide the panel while its placement is pending. Small. | Open, unverified |
 | CON-5 | Lock picked with the hand there: the minigame fades, then the chest opens. | P4 | R: engine | rare | S3 | Engine's one-menu design. | Decision |
 | CON-6 | The reaching hand vanishes under the panel. | - | body code | - | - | Handled on body-3-1129 (the body under menus). | Out of scope |
@@ -325,3 +325,30 @@ a headset.
   include of vr/VrKeyboard.h now through the new header).
 - **What a run shows.** The text edit menu with Done: that line and no "Keyboard: SteamVR's
   keyboard opened" line until a click. Not run; no scenario reaches the text edit menu today.
+
+### TAB-4 and CON-3: the player's controls read the same top menu as the world
+
+- **The wrong frames (derived; not seen in the 2026-11-28 log).** The world's update sites
+  answer by the last menu seen on top (`StablePauseMenuId`, made 2026-09-04 because the top
+  "can briefly return none while the F1-F4 stack remains open"); the player's controls site
+  asked the raw top. On a frame that read none, the controls stood the player still under a
+  reached container or the tablet while the world ran, cleared the tablet's run so a fade
+  starting next frame paused the world, and through a reached container's close fade the player
+  stood while the world ran on (about 22 frames at 90 Hz, inventory spec 26.3).
+- **Cause (R).** `game/MenuPause.cpp:135` (at 3fca204): `TopVisibleMenuId()` raw, against
+  `:86-88` the remembered top.
+- **The gate.** `game::ControlsSiteTop` (game/MenuPausePolicy.h): the controls site takes and
+  keeps the same remembered top as the world's sites; one top for every site in a frame.
+  `TabletRunsWorld` is then asked with the same inputs by both, and its step is idempotent for
+  equal inputs (R: `vr/TabletClose.h:64-68`).
+- **Test.** menu_pause_policy_test, new "The world's sites and the player's controls, frame by
+  frame": a reached container with a transient none and its close fade. Red on the raw top: 1 of
+  123 checks failed, 4 frames with the world running and the player standing (frames 2, 4, 5, 6).
+  Green after: 123 of 123.
+- **Log line.** "Menu pause: the top menu read none for N frame(s) under <menu> - the player's
+  controls kept it, as the world's sites do" as each such stretch ends, 8 lines a session.
+- **What a run shows.** reach-walk.txt (red on main since 2026-11-11 for the chest's placement)
+  or a tablet close while walking: that line, and no "controls are gated again as vanilla under
+  menu none" line. Not run.
+- **Changed for the player:** the left stick keeps walking through a reached container's close
+  fade, as it already does through the tablet's.

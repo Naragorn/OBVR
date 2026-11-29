@@ -237,6 +237,33 @@ void TestStableMenuId() {
 	      "leaving menu mode clears the episode");
 }
 
+// A reached container walked from, frame by frame: the stack reads none for a
+// frame while it is open (the transient reading StablePauseMenuId exists
+// for), then none through the close's fade until menu mode ends. The world's
+// sites and the player's controls ask in the same frame; the walk has to run
+// on every frame the world does (docs/flicker-inventory.md TAB-4, CON-3).
+void TestControlsSiteFrameByFrame() {
+	std::printf("The world's sites and the player's controls, frame by frame\n");
+	const UInt32 raw[8] = {kMenuIdContainer, kMenuIdContainer, kMenuIdNone, kMenuIdContainer,
+	                       kMenuIdNone,      kMenuIdNone,      kMenuIdNone, kMenuIdNone};
+	const bool menuMode[8] = {true, true, true, true, true, true, true, false};
+	UInt32 remembered = kMenuIdNone;
+	int framesApart = 0;
+	for (int f = 0; f < 8; ++f) {
+		const UInt32 worldTop = StablePauseMenuId(menuMode[f], raw[f], remembered);
+		remembered = worldTop;
+		const bool worldRuns = !WorldPausesForMenu(menuMode[f], false, worldTop, true);
+		const UInt32 controlsTop = ControlsSiteTop(menuMode[f], raw[f], remembered);
+		const bool walks = PlayerControlsRunUnderMenu(menuMode[f], true, controlsTop);
+		if (controlsTop != worldTop || (menuMode[f] && worldRuns != walks)) {
+			++framesApart;
+			std::printf("    frame %d: the world's top 0x%03X (%s), the controls' 0x%03X (%s)\n", f, worldTop,
+			            worldRuns ? "runs" : "paused", controlsTop, walks ? "walks" : "stands");
+		}
+	}
+	Check(framesApart == 0, "no frame where the world runs and the player stands, or the two read other menus");
+}
+
 }  // namespace
 
 int main() {
@@ -250,6 +277,7 @@ int main() {
 	TestPlayerSkeletonUnderMenu();
 	TestForeignHookThunk();
 	TestStableMenuId();
+	TestControlsSiteFrameByFrame();
 
 	if (g_failures != 0) {
 		std::printf("%d check(s) FAILED\n", g_failures);

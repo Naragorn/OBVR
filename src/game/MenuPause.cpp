@@ -126,13 +126,29 @@ struct UnderMenu {
 	UInt32 animLines = 2;
 	bool skeletonTried = false;  // the anim data's play (addr::kPlayerSkeletonMenuModeSites)
 	UInt32 skeletonSites = 0;
+	UInt32 bridgedLines = 8;     // a "none" top read and bridged (ControlsSiteTop), said as it ends, the first several times
+	UInt32 bridgedFrames = 0;
+	UInt32 bridgedTop = kMenuIdNone;
 };
 UnderMenu g_underMenu;
 
 int __cdecl PlayerControlsPauseForMenu() {
 	UnderMenu& u = g_underMenu;
 	const bool menuMode = IsMenuMode();
-	const UInt32 top = menuMode ? TopVisibleMenuId() : kMenuIdNone;
+	// The world's sites' remembered top, not the raw one (ControlsSiteTop):
+	// a transient "none" no longer stops the walk or the tablet's run.
+	const UInt32 observed = menuMode ? TopVisibleMenuId() : kMenuIdNone;
+	const UInt32 top = ControlsSiteTop(menuMode, observed, g_answer.rememberedTop);
+	const bool bridged = menuMode && observed == kMenuIdNone && top != kMenuIdNone;
+	u.bridgedFrames = bridged ? u.bridgedFrames + 1 : u.bridgedFrames;
+	if (!bridged && u.bridgedFrames > 0 && u.bridgedLines > 0) {
+		--u.bridgedLines;
+		OBVR_LOG("Menu pause: the top menu read none for %u frame(s) under %s (0x%03X) - the player's controls kept "
+		         "it, as the world's sites do",
+		         u.bridgedFrames, MenuIdName(u.bridgedTop), u.bridgedTop);
+	}
+	u.bridgedFrames = bridged ? u.bridgedFrames : 0;
+	u.bridgedTop = bridged ? top : u.bridgedTop;
 	const bool tablet = menuMode && u.tablet && u.guarded && TabletRunsWorld(menuMode, top);
 	const bool run =
 		PlayerControlsRunUnderMenu(menuMode, u.walks, top, menuMode && BarterMenuUp(), tablet);
