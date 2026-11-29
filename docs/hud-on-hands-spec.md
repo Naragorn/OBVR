@@ -941,6 +941,7 @@ Nadi, 2026-11-29 21:03, the DLL of beta 10 (2e305c38): "crash beim aufnehmen ein
   callers, among them the crosshair quad's remembered row anchor. A refusal says "Bound: ... is
   no live reference any more", twelve times a session at most.
 - Tests: held_name_test (the take frame by frame; 4 red on the old rule), ref_fingerprint_test
-  (the crash's bytes; 5 red on the old rule). Cost: one ReadProcessMemory more per bound read.
-  Not run in the game.
+  (the crash's bytes; 5 red on the old rule). Cost: one ReadProcessMemory more per bound read,
+  not measured.
+- **Headset, 2026-11-29 evening (DLL dafed7ec):** Nadi - "der crash fix ging! hab getestet."
 

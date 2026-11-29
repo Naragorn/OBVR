@@ -1338,3 +1338,15 @@ closes, 2 of them "fists up", 1 "fists down" (whether meant, the log cannot say)
 | D. Fists up only by a fist raised to guard height | medium: new rule, tests, onboarding text | a different gesture to learn |
 
 A first: free, and the fix above already removes the harm when the fists do come up.
+
+## Blue patches behind the prison's bars (noted 2026-11-29, to fix later)
+
+Nadi, 2026-11-29 evening, the beta 10 build (OBVR.dll dafed7ec, OBNG.dll 9168b201 with his own
+OBNG.ini): "im prison gabs allerdings wieder ein paar wenige blue cullings hinter dem gitter.
+später fixen." A few blue patches behind the grating in the prison - "wieder": seen before.
+Nothing looked into. Where to start: blue is what is left where something was culled that
+should have been drawn, so OBNG's occlusion culler first (on in his OBNG.ini, and that INI
+ships in beta 10) - the bars are thin geometry in front of the cell. One run in the prison
+with the culler off (OBNG.ini) tells OBNG's culling from OBVR's; `OBVR.log` and `OBNG.log` of
+his run were not read. Also from that run, signed off: the crash at a held weapon's take
+(hud-on-hands-spec 14.x) no longer happens.

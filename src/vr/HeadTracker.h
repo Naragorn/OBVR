@@ -296,8 +296,9 @@ struct TrackerSettings {
 	bool submitPastVsync = true;
 	// [Render] LatePoseWait (vr/PosePrediction.h): the frame's wait for its
 	// poses at the render's entry instead of the camera hook, the update run
-	// on poses predicted to the frame's photons. Off until measured.
-	bool latePoseWait = false;
+	// on poses predicted to the frame's photons. On since beta 10 (Nadi,
+	// 2026-11-29: he played with it through the 90 Hz runs of 2026-11-28).
+	bool latePoseWait = true;
 	// [Hands] PredictHands (vr/HandPoseSource.h): the controllers taken from
 	// this frame's WaitGetPoses - predicted, as the head is, to when the frame
 	// is lit - instead of where they were at the moment of asking, which the
