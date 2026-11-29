@@ -27,6 +27,19 @@
 // walks the legs itself) and not for a kicking leg; anything else forgets the
 // plant, and the foot is the animation's.
 //
+// In a jump the feet go with the body (Nadi in the headset, 2026-11-28: "die
+// beine flackern frameweise wenn ich auf der stelle springe"). A jump on the
+// spot asks no step of the legs, so the plant held: the player rose under its
+// feet, and each time the animation's foot had risen more than
+// kFootLiftOffUnits over the plant the foot was put down again there, in the
+// air - a jump of 10 units and more every few frames up and down again, and a
+// landing up to 10 units over the floor. While the character controller is off
+// the ground (jumping or in the air, KickLogic.h) each planted foot is carried
+// with the body's root as it moves, so the legs keep the shape they had at
+// the take-off; no step begins, the lift-off is no reason to put a foot down
+// again. Back on the ground the plant goes on from where the body set it
+// down, and steps after the animation's place as on any other frame.
+//
 // Pure, covered by body_step_test.
 
 #include "core/MathFns.h"
@@ -55,10 +68,16 @@ struct FootPlant {
 struct FeetPlantState {
 	FootPlant foot[2];
 	int lastStepped = -1;
+	bool rootValid = false;
+	NiPoint3 root{0.0f, 0.0f, 0.0f};  // the body's root in the world, last frame
+	bool airborne = false;            // last frame off the ground: the landing frame's move is carried too
 };
 
 struct FeetPlantInput {
 	bool standing = false;  // the feet stand (FeetStand) and the steps are on
+	bool airborne = false;  // the character controller jumping or in the air (KickAirborne)
+	bool rootValid = false;
+	NiPoint3 root{0.0f, 0.0f, 0.0f};  // the body's root in the world as placed this frame
 	bool valid[2] = {false, false};
 	bool kicking[2] = {false, false};
 	NiPoint3 wanted[2] = {};  // where the animation, carried with the body, has each foot
@@ -98,12 +117,16 @@ inline float FootStepDue(const FootPlant& f, const NiPoint3& wanted, float bodyY
 
 // The frame's input from the legs' reading: each foot where the animation
 // has it, carried with the body across the ground; the kick's leg
-// (`rightLeg` when `kicking`) left to the kick.
+// (`rightLeg` when `kicking`) left to the kick; the body's root as placed
+// (`root`, none when null) and whether the player is off the ground.
 inline FeetPlantInput FeetPlantFrom(bool feetStand, float bodyYaw, float dt, const bool valid[2],
                                     const NiPoint3 animated[2], const NiPoint3& rootAnimated, const NiPoint3& carried,
-                                    bool kicking, bool rightLeg) {
+                                    bool kicking, bool rightLeg, const NiPoint3* root = nullptr, bool airborne = false) {
 	FeetPlantInput in;
 	in.standing = feetStand;
+	in.airborne = airborne;
+	in.rootValid = root != nullptr && FootPlantFinite(*root);
+	in.root = in.rootValid ? *root : NiPoint3{0.0f, 0.0f, 0.0f};
 	in.bodyYaw = bodyYaw;
 	in.dt = dt;
 	for (int side = 0; side < 2; ++side) {
@@ -127,9 +150,22 @@ inline void GlideWithStance(FootPlant& f, const NiPoint3& stance, float bodyYaw)
 	f.stance = stance;
 }
 
+// The body's root's move since last frame, in the world - none when either
+// frame's root was not read - and this frame's root noted for the next.
+inline NiPoint3 StepPlantRoot(FeetPlantState& s, const FeetPlantInput& in) {
+	const bool both = s.rootValid && in.rootValid;
+	const NiPoint3 moved = both ? in.root - s.root : NiPoint3{0.0f, 0.0f, 0.0f};
+	s.rootValid = in.rootValid;
+	s.root = in.root;
+	return both && FootPlantFinite(moved) ? moved : NiPoint3{0.0f, 0.0f, 0.0f};
+}
+
 inline FeetPlantVerdict StepFeetPlant(FeetPlantState& s, const FeetPlantInput& in) {
 	FeetPlantVerdict v;
 	const float dt = in.dt == in.dt && in.dt > 0.0f && in.dt < 1.0f ? in.dt : 0.0f;
+	const NiPoint3 bodyMoved = StepPlantRoot(s, in);
+	const bool carried = in.airborne || s.airborne;  // in the air, or the landing's frame
+	s.airborne = in.airborne;
 	bool anyStepping = false;
 	for (int side = 0; side < 2; ++side) {
 		FootPlant& f = s.foot[side];
@@ -138,7 +174,11 @@ inline FeetPlantVerdict StepFeetPlant(FeetPlantState& s, const FeetPlantInput& i
 			f = FootPlant{};
 			continue;
 		}
-		const float rise = in.wanted[side].z - f.at.z;
+		if (carried && f.valid) {  // off the ground: carried with the body, not put down in the air
+			f.at = f.at + bodyMoved;
+			f.from = f.from + bodyMoved;
+		}
+		const float rise = in.airborne ? 0.0f : in.wanted[side].z - f.at.z;
 		if (!f.valid || FootPlantAcross(f.at, in.wanted[side]) > kFootSnapUnits || rise > kFootLiftOffUnits ||
 		    rise < -kFootLiftOffUnits) {
 			f = FootPlant{};
@@ -150,9 +190,9 @@ inline FeetPlantVerdict StepFeetPlant(FeetPlantState& s, const FeetPlantInput& i
 		GlideWithStance(f, in.stance[side], in.bodyYaw);
 		anyStepping = anyStepping || f.stepping;
 	}
-	// A step begins for the foot furthest due, while no foot steps; even, the
-	// one that did not step last.
-	if (!anyStepping) {
+	// A step begins for the foot furthest due, while no foot steps and the feet
+	// are on the ground; even, the one that did not step last.
+	if (!anyStepping && !in.airborne) {
 		int pick = -1;
 		float most = 0.0f;
 		for (int side = 0; side < 2; ++side) {

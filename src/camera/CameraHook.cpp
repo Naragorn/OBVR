@@ -5241,9 +5241,10 @@ void NotePlayerStance(game::BodyFrame& frame) {
 	const UInt16 movementFlags = game::ReadPlayerMovementFlags();
 	frame.standsIdle = game::PlayerStandsIdle(game::IsPlayerSneaking(), game::ReadPlayerAction(), movementFlags,
 	                                          addr::kActionNone);
-	// On a horse or swimming the feet are the animation's: nothing to stand on (game/BodyStepLogic.h).
-	frame.feetStand = game::FeetStand(movementFlags) && !game::PlayerRiding() &&
-	                  !game::KickSwimming(game::PlayerCharacterState());
+	// On a horse or swimming the feet are the animation's: nothing to stand on; in a jump they go with the body.
+	const SInt32 controller = game::PlayerCharacterState();  // game/BodyStepLogic.h
+	frame.feetStand = game::FeetStand(movementFlags) && !game::PlayerRiding() && !game::KickSwimming(controller);
+	frame.airborne = game::KickAirborne(controller);
 }
 
 using hands::PalmOf;
@@ -10180,7 +10181,6 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	g_frameOpen = GetConfig().tracker.latePoseWait ? g_headsetRenderer.BeginFrameEarly(g_headTracker.GetBackendForFrame())
 	                                              : g_headsetRenderer.BeginFrame(g_headTracker.GetBackendForFrame());
 	TraceStep("poses are in");
-
 
 	// Watch Oblivion's own render frustum, a handful of times.
 	//

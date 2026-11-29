@@ -95,6 +95,7 @@ add_library(OBVR SHARED
 	src/camera/hands/WeaponRelease.cpp
 	src/camera/hands/WorldHands.cpp
 	src/camera/hands/WorldPush.cpp
+	src/camera/hands/HandDropout.cpp
 	src/camera/CameraTrampoline.cpp
 	src/camera/CastTrampoline.cpp
 	src/camera/FrameLogic.cpp
@@ -265,6 +266,7 @@ add_library(OBVR SHARED
 	src/game/ArmStump.cpp
 	src/game/BodyIk.cpp
 	src/game/BodyStep.cpp
+	src/game/BodyRoom.cpp
 	src/game/BodyUpright.cpp
 	src/game/BoneMirrorRead.cpp
 	src/game/TakeItem.cpp

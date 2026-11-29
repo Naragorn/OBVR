@@ -51,6 +51,9 @@ struct BodyFrame {
 	bool feetStand = false;
 	bool moving = false;
 	bool riding = false;
+	// The character controller jumping or in the air (KickAirborne): the
+	// planted feet go with the body (BodyStepLogic.h).
+	bool airborne = false;
 	float dtSeconds = 0.0f;
 	// The camera's near plane the frame is drawn with, in units: how far the
 	// body steps back under a bowed head follows it (BodyPlacement.h,
