@@ -50,7 +50,7 @@ The top rows, by what a player meets most:
    (log:1689 hidden at 1.00, log:1899 back at 0.48; log:9650 at 0.81, log:9757 at 0.48). Not
    fixed: medium, several overlays.
 4. **MM-1 - a held trigger clicks into the next menu.** Seen in harness runs (controls-spec
-   2026-10-21, hand-script-harness load-menu-click row).
+   2026-10-21, hand-script-harness load-menu-click row). Fixed on this branch.
 
 ## The table
 
@@ -112,7 +112,7 @@ logs where they show the transition, else what the code implies.
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
-| MM-1 | A trigger pulled on the main menu (a button menu) and still held as Options or Load opens: the touch press arms on the held trigger and the release clicks into the new menu. | P7 | R: `vr/HandMode.cpp:1193` resets the touch press to Idle, `vr/HandInput.h:1520-1534` Idle arms on `triggerDown && hit` | Seen in every main-menu click run (controls-spec 2026-10-21; load-menu-click) | S2 | A reset that remembers a held trigger: arm only on a fresh pull. Small. | Taken on this branch |
+| MM-1 | A trigger pulled on the main menu (a button menu) and still held as Options or Load opens: the touch press arms on the held trigger and the release clicks into the new menu. | P7 | R: `vr/HandMode.cpp:1193` resets the touch press to Idle, `vr/HandInput.h:1520-1534` Idle arms on `triggerDown && hit` | Seen in every main-menu click run (controls-spec 2026-10-21; load-menu-click) | S2 | A reset that remembers a held trigger: arm only on a fresh pull. Small. | **Fixed** (flicker-1129, see below) |
 | MM-2 | The main menu's flat picture and quad jump to the new anchor in one frame after a 30 degree turn. | P5, VR | R: `vr/FlatFollow.h:35-53` | Each turn away on the main menu | S2 | Glide as `StepViewAnchor` does. Small-medium; touches the main menu Nadi signed off - decision. | Decision |
 | MM-3 | The game's cursor sprite pops back at the last cursor place when the beam leaves a menu. | P6 | R: `camera/hands/ControlsOut.cpp:682-687` | Menus on the controllers only | S3 | Keep it hidden while the menu is up once a laser was on it. Small. | Open |
 
@@ -183,7 +183,7 @@ These stay listed; nothing was changed in their code.
 | ID | What | At 3fca204 | Sev | Status |
 |---|---|---|---|---|
 | NEW-1 | The tablet's overlay stand-in is eaten by the room panel's return prime: when the eyes miss the tablet (TAB-5), the next frame's `TabletOnOverlay` asks the overlay to stand in, but `StepOverlayReturn` sees "no longer held" and primes it - handed, hidden (`camera/hands/ControlsOut.cpp:459-465`, `vr/TabletOverlayGate.h:70-73`; each is a "Hud: back after the tablet" line, log:3395, 3402, 3403, 5863). So a one-frame miss never gets its stand-in, a longer one gets it a frame late, and the frame both eyes have the tablet again the overlay still shows over it (`TakeDrawnBoth` is last frame's, `render/TabletQuad.h:172`). R; D the frames. | S2 | Open: with TAB-5's near-plane cause gone the stand-in is needed only for frames with no eye capture; a same-frame decision needs the overlay fed while hidden. Medium. |
-| NEW-2 | The reverse of MM-1: a trigger still held as a touch menu gives way to a button menu (a list closing into the main menu, a message box) counts as a pull on the button menu's first frame, because the button press is reset with `triggerWas` false (`vr/HandMode.cpp:1205-1208`). R; D. | S2 | Taken on this branch, with MM-1 |
+| NEW-2 | The reverse of MM-1: a trigger still held as a touch menu gives way to a button menu (a list closing into the main menu, a message box) counts as a pull on the button menu's first frame, because the button press is reset with `triggerWas` false (`vr/HandMode.cpp:1205-1208`). R; D. | S2 | **Fixed** with MM-1; a trigger held in the world as a menu opens too |
 | NEW-3 | The tablet's refusal line is said once a session and cannot tell its two reasons apart ("no viewport, or a corner behind the eye", `render/TabletQuad.cpp:445-450`), so a run cannot say which happened. R. | S0 | **Fixed** with TAB-5: each refusal is said with its reason and frame (12 lines), the near-plane cut as it begins and ends per eye (24 lines) |
 | NEW-4 | SteamVR's interleaved reprojection: 54 "Compositor: SteamVR shows every frame twice" lines in the session. A doubled-frame judder, not a state change; performance, not this list. R. | - | Not a state change |
 
@@ -265,3 +265,41 @@ a headset.
 - **Changed for the player:** the guide's window stays up from welcome to the running page and
   only its words change; the generic menu's close and open fade at each page are gone. Seated,
   Back, the controls card and the comfort page are untouched.
+
+### MM-1 and NEW-2: a trigger held from before a menu never presses in it
+
+- **The wrong frames.** The laser's two presses take turns by the menu on top: a button menu
+  (main menu, message box: the click on the pull) and a touch menu (lists: the click on the
+  release). The one not stepped was reset to nothing each frame, so a trigger still down from
+  before counted as new: pulled on the main menu and held as Options or Load opened, the touch
+  press armed on the held trigger and its release clicked into the new menu (the harness's "click
+  sent to the none menu ..." lines); held on a list, or in the world mid-swing, as a message box
+  came up, the box's button went down on its first frame.
+- **Cause (R).** `vr/HandMode.cpp` (at 3fca204 :1190-1209) reset `m_press` and `m_buttonPress`
+  to their defaults on every frame they were not stepped and outside menus (`:1019`);
+  `vr/HandInput.h:1520-1534` arms the touch press on `triggerDown && hit` in Idle, and
+  `StepButtonPress` takes `triggerDown && !triggerWas` as a pull.
+- **The gate.** `vr/MenuPress.h` (new; the three-way dispatch moved out of `PointAtMenu`
+  unchanged otherwise): `StepMenuPresses` keeps which press stepped last frame and the trigger's
+  level; when another press (or none) takes over with the trigger already down the frame before,
+  that trigger reads up to the new press until it has come up (`CarriedTrigger`). A pull made on
+  the menu's first frame, up the frame before, is a pull as always. Outside menus the pointing
+  hand's trigger (`TriggerEdge`, the same hysteresis the menus' click uses) is fed as "no press",
+  so a trigger held in the world presses nothing in the menu that opens. `PointAtMenu` shrank
+  224 -> 219 lines, the file 1317 -> 1311 (table lowered); `vr/HandMode.h` keeps its size (the two
+  press members are one `MenuPresses`, and it reaches `vr/HandInput.h` through `vr/MenuPress.h`).
+- **Test.** `tests/MenuPressCarryTest.cpp` (menu_press_carry_test), frame by frame through
+  `StepMenuPresses`: main menu -> Options with the trigger held then let go; a list -> a message
+  box with the trigger held, let go, pulled again; world -> message box held; plain clicks on both
+  kinds; the held-back flag for the log. Red on the old dispatch (written first, resets to
+  nothing): 5 of 12 checks failed - the release clicked into Options (frame 10), the box's button
+  down from frame 4, the box pressed from the world from frame 3. Green after: 12 of 12. Not
+  covered by it: the world frames' wiring in `PointAtMenu` (the trigger read from `TriggerEdge`
+  there) - read, not run.
+- **Log line** (camera/hands/DragLog.cpp, 12 lines a session): "Hands: the trigger still down
+  from before the <menu> menu - no press in it until it comes up" and "Hands: the trigger held
+  over came up after N frame(s) - the <menu> menu takes presses again".
+- **What a run shows.** main-menu-click.txt / load-menu-click: after the main menu's pull, the
+  held-back pair of lines and no "click sent to the none menu" line. Not run.
+- **Changed for the player:** a click needs a pull made on the menu that takes it. Holding the
+  trigger through a menu change, then letting go, does nothing.

@@ -23,7 +23,7 @@
 #include "game/ShoveLogic.h"
 #include "game/ShieldBashLogic.h"
 #include "game/PommelLogic.h"
-#include "vr/HandInput.h"
+#include "vr/MenuPress.h"  // and vr/HandInput.h through it
 #include "vr/OpenVRTypes.h"
 #include "vr/Quaternion.h"
 #include "vr/HandHud.h"
@@ -1078,6 +1078,7 @@ struct HandModeResult : MenuPlaceResult {  // the wrists and the tablet: TabletL
 	// search is armed with this ring step, in cursor pixels.
 	bool menuPressRunning = false;
 	float knobProbeStep = 0.0f;
+	bool menuPressHeldOver = false;  // a trigger down from before the menu held back (vr/MenuPress.h)
 
 	// The drawn beam: from which hand, and how long - to the quad, or a default length past it.
 	bool laserVisible = false;
@@ -1312,8 +1313,7 @@ private:
 	ButtonEdge m_dropEdge;
 	DropPressState m_drop;
 	bool m_dropClickNow = false;  // this frame carries the drop's click
-	LaserPressState m_press;
-	ButtonPressState m_buttonPress;
+	MenuPresses m_presses;  // the laser's presses on a menu (vr/MenuPress.h)
 	CursorHoldState m_cursorHold;
 	StickyCursorState m_sticky;
 	RepeatState m_scrollUp;

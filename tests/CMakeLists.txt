@@ -3587,3 +3587,12 @@ if(NOT MSVC)
 	target_compile_options(first_start_turn_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME first_start_turn COMMAND first_start_turn_test)
+
+# A trigger held from before a menu never clicks in it (vr/MenuPress.h
+# StepMenuPresses; docs/flicker-inventory.md MM-1): pure.
+add_executable(menu_press_carry_test MenuPressCarryTest.cpp)
+target_include_directories(menu_press_carry_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(menu_press_carry_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME menu_press_carry COMMAND menu_press_carry_test)

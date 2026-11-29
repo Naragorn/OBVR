@@ -40,6 +40,20 @@ void LogMenuDrags(DragLogState& state, const HandShared& shared, const vr::HandM
 		}
 	}
 	state.dragWas = hand.menuDragging;
+	// A trigger held over from before the menu: no press in it until it comes up.
+	state.heldOverFrames = hand.menuPressHeldOver ? state.heldOverFrames + 1 : state.heldOverFrames;
+	if (hand.menuPressHeldOver != state.heldOverWas && state.heldOverLines > 0) {
+		--state.heldOverLines;
+		if (hand.menuPressHeldOver) {
+			OBVR_LOG("Hands: the trigger still down from before the %s menu - no press in it until it comes up",
+			         game::MenuIdName(game::ActiveMenuId()));
+		} else {
+			OBVR_LOG("Hands: the trigger held over came up after %u frame(s) - the %s menu takes presses again",
+			         state.heldOverFrames, game::MenuIdName(game::ActiveMenuId()));
+		}
+	}
+	state.heldOverFrames = hand.menuPressHeldOver ? state.heldOverFrames : 0;
+	state.heldOverWas = hand.menuPressHeldOver;
 }
 
 }  // namespace obvr::camera::hands
