@@ -123,6 +123,9 @@ struct HandHudSettings {
 	// after it up and down too); off: level, at the heading only, as before
 	// 2026-11-28 (Nadi: the notices could not be read looking down).
 	bool viewFollowsPitch = true;
+	// The name of what a hand holds, the game's own info under the held thing
+	// (Nadi, 2026-11-29; game/HeldNameLogic.h). Full VR only.
+	bool heldName = true;
 	// When a hand's HUD shows: always (on the back of the hand, as a watch),
 	// or only while you look at the hand with its palm turned to your face
 	// (the tester, 2026-09-29: "man muss die hand mit vr anschauen und die

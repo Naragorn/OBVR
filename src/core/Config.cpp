@@ -3,6 +3,7 @@
 #include "core/ConfigRead.h"
 #include "core/ConfigDebug.h"
 #include "core/ConfigSpell.h"
+#include "core/ConfigHandHud.h"
 #include "core/ConfigTablet.h"
 #include "vr/HandSettingsOps.h"
 
@@ -343,24 +344,6 @@ void ReadButtonBindingsStep(Config& config, const char* path) {
 void ArrowWithGripStep(Config& config, const char* path) {
 	vr::HandSettings& h = config.hands;
 	h.archery.takeWithTrigger = !ReadBool("Hands", "ArrowWithGrip", !h.archery.takeWithTrigger, path);
-}
-
-void ReadHandHudElementsStep(Config& config, const char* path) {
-	vr::HandHudSettings& hh = config.hands.handHud;
-	for (UInt32 e = 0; e < vr::kHudElementCount; ++e) {
-		char key[40];
-		char word[16] = {};
-		std::snprintf(key, sizeof(key), "%sPlace", vr::kHudElementKeys[e]);
-		ReadText("HandHud", key, word, sizeof(word), path);
-		if (word[0] != 0 && !vr::ParseHudPlace(word, hh.element[e].place)) {
-			OBVR_LOG("Config: [HandHud] %s=%s is not view, left, right, sky or off - kept %s", key, word,
-			         vr::kHudPlaceNames[static_cast<UInt32>(hh.element[e].place)]);
-		}
-		std::snprintf(key, sizeof(key), "%sOpacity", vr::kHudElementKeys[e]);
-		hh.element[e].opacity = ReadFloat("HandHud", key, hh.element[e].opacity, path);
-		std::snprintf(key, sizeof(key), "%sSize", vr::kHudElementKeys[e]);
-		hh.element[e].size = ReadFloat("HandHud", key, hh.element[e].size, path);
-	}
 }
 
 void ReadWalkDirectionStep(Config& config, const char* path) {
@@ -1058,6 +1041,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "HandHud", "ViewFollowSeconds", hands.handHud.viewFollowSeconds),
 	OBVR_KEY(Bool, "HandHud", "ViewLockedToHead", hands.handHud.viewLockedToHead),
 	OBVR_KEY(Bool, "HandHud", "ViewFollowsPitch", hands.handHud.viewFollowsPitch),
+	OBVR_KEY(Bool, "HandHud", "HeldName", hands.handHud.heldName),
 	OBVR_KEY(Bool, "HandHud", "ShowOnLook", hands.handHud.showOnLook),
 	OBVR_KEY(Float, "HandHud", "LookGazeDegrees", hands.handHud.lookGazeDegrees),
 	OBVR_KEY(Float, "HandHud", "LookPalmDegrees", hands.handHud.lookPalmDegrees),
