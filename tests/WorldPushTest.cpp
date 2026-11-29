@@ -93,11 +93,12 @@ void TestPush() {
 
 void TestShapes() {
 	std::printf("The blade and the hand\n");
-	Check(Near(BladeLengthFromBound(40.0f), 76.0f), "the blade about the bound's diameter");
-	Check(BladeLengthFromBound(0.0f) == kPushFallbackBladeUnits &&
-	          BladeLengthFromBound(500.0f) == kPushFallbackBladeUnits &&
-	          BladeLengthFromBound(std::nan("")) == kPushFallbackBladeUnits,
-	      "no bound, or one that cannot be a weapon: a longsword's length");
+	float length = 0.0f;
+	Check(BladeLengthFromBound(40.0f, length) && Near(length, 76.0f), "the blade about the bound's diameter");
+	length = -1.0f;
+	Check(!BladeLengthFromBound(0.0f, length) && !BladeLengthFromBound(500.0f, length) &&
+	          !BladeLengthFromBound(std::nanf(""), length) && length == -1.0f,
+	      "no bound, or one that cannot be a weapon: no blade, nothing stands in");
 	const NiPoint3 grip{100.0f, 0.0f, 50.0f};
 	const NiPoint3 forward{0.0f, 1.0f, 0.0f};
 	const PushSegment blade = BladeSegment(grip, forward, 70.0f);

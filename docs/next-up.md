@@ -1285,7 +1285,7 @@ Open, nothing analysed, nothing built:
 - **Looking down at himself to the left, the body is suddenly one step further left** - "ein
   IPD sprung weiter links", the same to the right.
 
-## Tester report: an invisible 60-unit "blade" on bare fists (noted 2026-11-28, nothing checked, nothing built)
+## Tester report: an invisible 60-unit "blade" on bare fists (noted 2026-11-28; analysed and fixed 2026-11-29, branch fists-1129; the unintended fists open for Nadi)
 
 A tester's report, passed on by Nadi on 2026-11-28 for the next day. OBVR 0.3.0 beta 9,
 Quest 2, Full VR. Their words, shortened; nothing of it is verified against the code or a
@@ -1307,5 +1307,34 @@ log of ours yet.
 - **Their counts**: one session on 28 Nov - fists up 7 times, the 60-unit default body built
   17 times, "shape not read yet" 9 times. They offer to send their OBVR.log.
 
-To do: read where the weapon body's default capsule is built and why bare fists get it; check
-Nadi's own logs for the same three lines; ask for the tester's log only if ours do not show it.
+**Analysed 2026-11-29 - the tester read it right.** Nadi's log of 2026-11-28 23:07 shows it
+too: the 60-unit body built 8 times - after the load with the fists drawn (line 1674), at
+"fists up" (18550), and 6 times in the frames after a weapon's draw before its model was under
+the hand. The cause: the weapon hand took the blade's body whenever `game::MeleeInHand` said
+yes, and it says yes for the fists (an empty slot is weapon type None, which counts as swung);
+the empty weapon node has no bound, so the blade's length fell back to 60 units. **Fixed:**
+`game/WeaponHandBodyLogic.h` - the blade's body only for a weapon in the slot whose model is
+drawn; bare fists, a sheathed weapon and a weapon not drawn yet get the hand's body (from the
+hand's bones, 2.5 units round, 15.2 long in that log). No length stands in any more. Fist blows
+land by OBVR's own hit test as before, never by the body. Details, the table of the 8 builds
+and what is not verified: `docs/hand-weapon-collision-spec.md`, "Bare fists had a 60-unit blade
+body". Headset: at "fists up" the log should say "Hands: the weapon hand's body is the hand's -
+the fists up" and never "60.0 long".
+
+**The fists coming up unintentionally - not changed, Nadi's call.** The thresholds
+(`vr/Fist.h`): the four fingers past `FistCloseCurl` 0.90 for `FistHoldSeconds` 0.25 s, open
+again below `FistOpenCurl` 0.35. Beta 9 was packed on 2026-11-16, before 7aef018 (2026-11-25):
+on a Quest the middle, ring and little finger read the grip's value and the index the trigger,
+so a full grip with the trigger pressed for a quarter second raised the fists. Since 7aef018 a
+Quest's fist is the trigger alone and the grip plays no part, so "a firm grip while reaching"
+no longer raises them; holding the trigger past 0.90 for 0.25 s does. Nadi's log: 3 fist
+closes, 2 of them "fists up", 1 "fists down" (whether meant, the log cannot say). Options:
+
+| Option | Cost | What it changes |
+|---|---|---|
+| A. Keep it; ask the tester to retest on the next beta (has 7aef018) | none | nothing; the report may already be gone on a Quest |
+| B. A longer `FistHoldSeconds` default (e.g. 0.5 s) | cheap: one default, fist_test | a meant raise takes longer too |
+| C. No fist while the hand reaches for something grabbable (in the grab's range) | small-medium: a "busy" input to `StepFist`, tests | no fists near clutter, even in a fight there |
+| D. Fists up only by a fist raised to guard height | medium: new rule, tests, onboarding text | a different gesture to learn |
+
+A first: free, and the fix above already removes the harm when the fists do come up.

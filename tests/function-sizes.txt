@@ -36,7 +36,7 @@ src/camera/hands/TwoHands.cpp	StepTwoHands	281
 src/camera/hands/WalkersShake.cpp	StepWalkersShake	105
 src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	112
 src/camera/hands/WeaponRelease.cpp	StepRelease	533
-src/camera/hands/WorldPush.cpp	StepWorldPush	201
+src/camera/hands/WorldPush.cpp	StepWorldPush	196
 src/core/Config.cpp	(file lines)	1550
 src/core/Config.cpp	Config::Load	178
 src/core/Config.cpp	(file globals)	2
@@ -97,7 +97,6 @@ src/game/GrabPhysics.cpp	(file globals)	15
 src/game/GrappleLogic.h	StepGrapple	127
 src/game/GrassCone.cpp	(file globals)	4
 src/game/HandAdjust.cpp	(file globals)	12
-src/game/HandBodies.cpp	StepHandBodies	106
 src/game/HandBodies.cpp	(file globals)	7
 src/game/HandBones.cpp	(file globals)	7
 src/game/HandControls.cpp	(file globals)	3

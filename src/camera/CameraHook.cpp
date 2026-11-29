@@ -2784,7 +2784,7 @@ bool StepWeaponContact(const Config& config, bool inPlace, float dt) {
 	game::BladeSection section;
 	game::BladeSection headSection;
 	const UInt32 weaponForm = drawn ? game::EquippedWeaponFormId() : 0;
-	if (drawn && g_bladeOutValid) {
+	if (drawn && weaponForm != 0 && g_bladeOutValid) {  // bare fists have no blade to read (WeaponHandBodyLogic.h)
 		const NiAVObject* const node = game::FindFirstPersonNode("Weapon");
 		if (node != nullptr) {
 			const NiMatrix33 r = camRot * g_bladeOutRotation;

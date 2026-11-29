@@ -9,11 +9,44 @@
 #include "game/PlayerAim.h"
 #include "game/PlayerCapsule.h"
 #include "game/PlayerTeleport.h"
+#include "game/WeaponHandBodyLogic.h"
 #include "game/WorldPush.h"
 #include "test/HandScriptRuntime.h"
 #include "vr/Fist.h"
 
 namespace obvr::camera::hands {
+namespace {
+
+// The weapon hand's pusher: the blade's segment or the hand's, as
+// game::WeaponHandBodyFor decides (bare fists and a weapon whose model is not
+// drawn yet are the hand), with a line when that changes. The weapon node is
+// looked up only with a weapon drawn in the slot.
+game::WeaponHandBody WeaponHandPusher(WorldPushState& state, const NiPoint3& grip, const NiPoint3& forward,
+                                      game::PushSegment& segment) {
+	game::WeaponHandFacts facts;
+	facts.swungDrawn = game::MeleeInHand(nullptr) && game::ReadPlayerWeaponState() == game::WeaponState::Drawn;
+	facts.weaponForm = facts.swungDrawn ? game::EquippedWeaponFormId() : 0;
+	if (facts.weaponForm != 0) {
+		const NiAVObject* const node = game::FindFirstPersonNode("Weapon");
+		facts.nodeFound = node != nullptr;
+		facts.boundRadius = node != nullptr ? node->worldBound.radius : 0.0f;
+	}
+	const game::WeaponHandBody body = game::WeaponHandBodyFor(facts);
+	segment = body.kind == game::WeaponHandKind::Blade ? game::BladeSegment(grip, forward, body.bladeUnits)
+	                                                   : game::HandSegment(grip, forward);
+	if (body.why != state.weaponHandWhy && state.weaponHandLines > 0) {
+		--state.weaponHandLines;
+		OBVR_LOG("Hands: the weapon hand's body is %s (weapon %08X, %s, its bound %.1f units round; the blade %.1f "
+		         "units)",
+		         game::WeaponHandWhyName(body.why), facts.weaponForm,
+		         facts.nodeFound ? "its node found" : "no node looked up or found",
+		         static_cast<double>(facts.boundRadius), static_cast<double>(body.bladeUnits));
+	}
+	state.weaponHandWhy = body.why;
+	return body;
+}
+
+}  // namespace
 
 WorldPushOutput StepWorldPush(WorldPushState& state, const HandStep& step, const HandShared& shared,
                    const vr::HandModeFrame& frame, const WorldPushLinks& links) {
@@ -27,6 +60,7 @@ WorldPushOutput StepWorldPush(WorldPushState& state, const HandStep& step, const
 	const bool pushing = inPlace && config.hands.pushWorld;
 	game::PushFrame push;
 	push.dtSeconds = links.deltaSeconds;
+	UInt32 weaponForm = 0;  // the weapon whose blade the weapon hand is, 0 for none
 	if (inPlace && (config.hands.pushWorld || config.hands.bodyCollision)) {
 		const NiMatrix33& camRot = shared.cyclopeanCamera.rot;
 		const NiPoint3& camPos = shared.cyclopeanCamera.pos;
@@ -37,17 +71,10 @@ WorldPushOutput StepWorldPush(WorldPushState& state, const HandStep& step, const
 			// unless a weapon's weight holds it back.
 			const NiPoint3 grip = camPos + camRot * hand.weaponHandOffsetUnits;
 			const NiPoint3 forward = camRot * (hand.weaponHandRotation * NiPoint3{0.0f, 1.0f, 0.0f});
-			const bool blade = game::MeleeInHand(nullptr) &&
-			                   game::ReadPlayerWeaponState() == game::WeaponState::Drawn;
-			float length = game::kPushFallbackBladeUnits;
-			if (blade) {
-				const NiAVObject* const node = game::FindFirstPersonNode("Weapon");
-				length = game::BladeLengthFromBound(node != nullptr ? node->worldBound.radius : 0.0f);
-			}
+			const game::WeaponHandBody body = WeaponHandPusher(state, grip, forward, push.segment[weapon]);
 			push.valid[weapon] = true;
-			push.blade[weapon] = blade;
-			push.segment[weapon] = blade ? game::BladeSegment(grip, forward, length)
-			                             : game::HandSegment(grip, forward);
+			push.blade[weapon] = body.kind == game::WeaponHandKind::Blade;
+			weaponForm = body.weaponForm;
 		}
 		if (hand.leftHandValid) {
 			const NiPoint3 grip = camPos + camRot * hand.offHandOffsetUnits;  // drawn, as the weapon hand's
@@ -129,6 +156,7 @@ WorldPushOutput StepWorldPush(WorldPushState& state, const HandStep& step, const
 		config.hands.physicsRate,
 		config.hands.physicsRate < 0.0f ? backend.DisplayFrequencyHz() : 0.0f);
 	bodies.dtSeconds = links.deltaSeconds;
+	bodies.weaponForm = weaponForm;
 	bool bodyBlade = false;
 	if (bodies.enabled) {
 		const NiMatrix33& camRot = shared.cyclopeanCamera.rot;
