@@ -390,7 +390,28 @@ void TestOtherThingTaken() {
 
 }  // namespace
 
+// The crash of 2026-11-29: a held dagger (80536B6C) pulled to the hand, taken
+// and readied - the reference deleted in that frame, the row still given it.
+void TestGivenGone() {
+	using obvr::game::HeldNameGivenNow;
+	Check(HeldNameGivenNow(kSword, kSword, true) == kSword, "the held thing still there: the row may read it");
+	Check(HeldNameGivenNow(kSword, kSword, false) == 0, "the held thing taken and deleted: the row reads nothing");
+	Check(HeldNameGivenNow(kSword, kApple, true) == 0, "the fingerprint is another thing's: nothing");
+	Check(HeldNameGivenNow(kSword, 0, true) == 0, "no fingerprint taken: nothing");
+	Check(HeldNameGivenNow(0, kSword, true) == 0, "nothing given: nothing");
+	// Frame by frame: held, held, taken (gone from here on) - never the old
+	// reference once it is gone.
+	const bool there[] = {true, true, false, false, false};
+	bool never = true;
+	for (bool still : there) {
+		const UInt32 read = HeldNameGivenNow(kSword, kSword, still);
+		never = never && (still ? read == kSword : read == 0);
+	}
+	Check(never, "frame by frame through the take: read while there, never after");
+}
+
 int main() {
+	TestGivenGone();
 	TestVerdict();
 	TestInfoCall();
 	TestRowModes();

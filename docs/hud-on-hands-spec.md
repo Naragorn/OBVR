@@ -917,3 +917,30 @@ jumps, doubles or blinks out.
   held one now); whether Activate pressed during a hold makes the name blink,
   since 0x00671620 clears the element on Activate and the next pick gives it
   back.
+
+### 14.x Crash: a held weapon taken and readied (found and fixed 2026-11-29)
+
+Nadi, 2026-11-29 21:03, the DLL of beta 10 (2e305c38): "crash beim aufnehmen eines dolches".
+
+- [R, OBVR.log of that run, kept in D:\Modding\OBVR-run-logs\2026-11-29-crash] "Held name: the
+  game's info is given the held thing 80536B6C ("Steel Dagger", type 21)", "hangs under it";
+  then "Weapon grab: 80536B6C pulled to the hand and taken (taken) - equipping"; then "CRASH:
+  access violation reading 3F800020 at OBVR.dll+14BF4F", edx 3F800000.
+- [R, the build's map] OBVR.dll+14BF4F is game::RefWorldBound+0x2F, called from
+  camera::StepHeldNameRow+0x66 (MaybeSubmitOverlays). CrashLogger.log has the same three frames.
+- **Cause** [R code]: the row read the bound of game::HeldNameGiven(), the reference the info
+  call was last given. The grab took the dagger and readied it; a taken reference is deleted
+  and its memory reused. The row, later in that frame, read the old address: a float (1.0)
+  stood where the 3D node pointer had been. The same fault as 2026-10-10 (game/RefFingerprint.h).
+  The hook's own call was guarded by the fingerprint; what it handed out for later was not.
+- **Fixed**: game::HeldNameGiven() hands the reference out only while it is the one
+  fingerprinted and still there (game::HeldNameGivenNow, pure), and forgets it otherwise, with
+  a line "Held name: the thing given its name (...) is gone". And game::RefWorldBound, where
+  both crashes faulted, reads a node only through a live reference whose bytes are readable
+  (game::RefBoundMayBeRead: the game's vtable, neither deleted nor disabled) - for all twelve
+  callers, among them the crosshair quad's remembered row anchor. A refusal says "Bound: ... is
+  no live reference any more", twelve times a session at most.
+- Tests: held_name_test (the take frame by frame; 4 red on the old rule), ref_fingerprint_test
+  (the crash's bytes; 5 red on the old rule). Cost: one ReadProcessMemory more per bound read.
+  Not run in the game.
+

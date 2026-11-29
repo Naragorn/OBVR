@@ -151,6 +151,25 @@ bool InstallHeldNameHook() {
 	return true;
 }
 
-UInt32 HeldNameGiven() { return State().given; }
+// Read later in the frame than the call, and on frames the pick did not run:
+// only while the thing given is still the one fingerprinted and still there
+// (HeldNameGivenNow) - a held weapon taken and readied is deleted meanwhile.
+UInt32 HeldNameGiven() {
+	HookState& s = State();
+	if (s.given == 0) {
+		return 0;
+	}
+	const UInt32 now = HeldNameGivenNow(s.given, s.heldPrint.ref, RefStillThere(s.heldPrint));
+	if (now == 0) {
+		if (s.lines > 0) {
+			--s.lines;
+			OBVR_LOG("Held name: the thing given its name (%08X) is gone - taken or deleted since the info call; "
+			         "its row reads nothing of it",
+			         s.given);
+		}
+		s.given = 0;
+	}
+	return now;
+}
 
 }  // namespace obvr::game

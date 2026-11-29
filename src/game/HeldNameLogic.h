@@ -113,6 +113,17 @@ struct InfoCallArgs {
 	InfoCallSource source = InfoCallSource::Pick;
 };
 
+// What the row under a held thing may read of the reference the info call was
+// last given (game::HeldNameGiven): that reference only while it is still the
+// one fingerprinted and still there. A held weapon the grab takes and readies
+// is deleted in that frame; its memory is the next allocation's, and the row
+// read a bound through a float that stood where its 3D node had been (the
+// crash of 2026-11-29, RefWorldBound from StepHeldNameRow). Pure,
+// held_name_test.
+inline UInt32 HeldNameGivenNow(UInt32 given, UInt32 printRef, bool stillThere) {
+	return given != 0 && printRef == given && stillThere ? given : 0;
+}
+
 struct InfoCallState {
 	UInt32 lastHeld = 0;          // what the last hold showed
 	float letGoSeconds = 0.0f;    // since it was let go of

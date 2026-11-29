@@ -555,6 +555,19 @@ bool RefWorldBound(UInt32 ref, NiPoint3& centre, float& radius) {
 	if (!LooksLikeObject(ref)) {
 		return false;
 	}
+	// Only through a live reference (RefBoundMayBeRead): a remembered one that
+	// was taken is deleted, and a float stood where its node had been.
+	const bool readable = RefBytesReadable(ref, addr::kRefNiNodeOffset + 4);
+	if (!RefBoundMayBeRead(readable, readable ? Read(ref) : 0, readable ? Read(ref + kFormFlagsOffset) : 0)) {
+		static UInt32 lines = 12;
+		if (lines > 0) {
+			--lines;
+			OBVR_LOG("Bound: %08X is no live reference any more (readable %d, its first word %08X, flags %08X) - "
+			         "its bound is not read",
+			         ref, readable ? 1 : 0, readable ? Read(ref) : 0, readable ? Read(ref + kFormFlagsOffset) : 0);
+		}
+		return false;
+	}
 	const UInt32 nodeAddress = Read(ref + addr::kRefNiNodeOffset);
 	if (!LooksLikeObject(nodeAddress)) {
 		return false;

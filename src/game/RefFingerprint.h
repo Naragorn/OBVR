@@ -63,6 +63,15 @@ inline bool RefLooksLive(UInt32 vtableNow, UInt32 flagsNow) {
 	return LooksLikeGameVtable(vtableNow) && (flagsNow & kRefGoneFlags) == 0;
 }
 
+// Whether a reference's 3D node may be read for its bound: only through a
+// live reference whose bytes are there to read. A remembered reference that
+// was taken is deleted and its memory reused - the node pointer read through
+// it was a float twice (2026-10-10 and 2026-11-29, both in RefWorldBound).
+// Pure, ref_fingerprint_test.
+inline bool RefBoundMayBeRead(bool bytesReadable, UInt32 vtableNow, UInt32 flagsNow) {
+	return bytesReadable && RefLooksLive(vtableNow, flagsNow);
+}
+
 // Whether a fingerprint was taken in the world that is current now. Pure,
 // ref_fingerprint_test.
 inline bool RefFromWorld(const RefFingerprint& fp, UInt32 worldNow) {
