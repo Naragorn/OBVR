@@ -209,7 +209,14 @@ private:
 	UInt32 m_projectionSerial = 0;
 	d3d9::Matrix4 m_projection{};
 	bool m_reported = false;
-	bool m_refusedReported = false;
+	// The eye's refusals, said with their reason and frame (docs/flicker-inventory.md
+	// NEW-3), the first several; and per eye the frame the near plane began to
+	// cut the tablet (0: not cut), its start and end said the first several times.
+	UInt32 m_refusedLines = 12;
+	UInt32 m_cutFrom[2] = {0, 0};
+	UInt32 m_cutLines = 24;
+	void NoteNearCut(bool leftEye, UInt32 cutPieces, UInt32 behindPieces);
+	void NoteRefused(bool leftEye, const char* why);
 };
 
 }  // namespace obvr::render

@@ -226,4 +226,16 @@ inline UInt32 StablePauseMenuId(bool menuMode, UInt32 observed, UInt32 remembere
 	return observed != kMenuIdNone ? observed : remembered;
 }
 
+// The menu the player's controls site answers by (game/MenuPause.cpp,
+// PlayerControlsPauseForMenu): the same remembered top as the world's sites,
+// kept in `remembered` with them. Asked of the raw top, a transient "none"
+// stopped the walk under a reached container's or the tablet's menus for that
+// frame, cleared the tablet's run so the fade after its close froze the world,
+// and stood the player still through a reached container's close fade while
+// the world ran on (docs/flicker-inventory.md TAB-4, CON-3).
+inline UInt32 ControlsSiteTop(bool menuMode, UInt32 observed, UInt32& remembered) {
+	remembered = StablePauseMenuId(menuMode, observed, remembered);
+	return remembered;
+}
+
 }  // namespace obvr::game

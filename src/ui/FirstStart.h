@@ -447,4 +447,33 @@ inline const char* FirstStartWindow(FirstStartPage page) {
 	}
 }
 
+// How a page that is done hands over to the next (docs/flicker-inventory.md
+// OB-1; Nadi, 2026-11-29: "Kein Flackern"). Closing the window and opening the
+// next one on a later tick left frames with no window at all in the dome, the
+// generic menu's close and open, and the main menu on top in between (OBVR.log
+// of 2026-11-28: Generic -> Main -> Generic at every page). A next page on the
+// same window is written into the open one, as Seated and Back always were
+// (InPlace); another window closes this one and opens its own (Reopen); the
+// chain's end or its comfort page closes it (Close).
+enum class FirstStartTurn : UInt8 { InPlace, Reopen, Close };
+
+inline bool SameWindowFile(const char* a, const char* b) {
+	if (a == nullptr || b == nullptr) {
+		return false;
+	}
+	while (*a != '\0' && *a == *b) {
+		++a;
+		++b;
+	}
+	return *a == *b;
+}
+
+inline FirstStartTurn FirstStartTurnTo(FirstStartPage done, FirstStartPage next) {
+	if (FirstStartEnds(next) || FirstStartSwitchesOff(next)) {
+		return FirstStartTurn::Close;
+	}
+	return SameWindowFile(FirstStartWindow(done), FirstStartWindow(next)) ? FirstStartTurn::InPlace
+	                                                                       : FirstStartTurn::Reopen;
+}
+
 }  // namespace obvr::ui

@@ -3601,3 +3601,30 @@ if(NOT MSVC)
 	target_compile_options(hand_dropout_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME hand_dropout COMMAND hand_dropout_test)
+
+# The tablet's pieces cut at the eye's near plane (render/NearClip.h;
+# docs/flicker-inventory.md TAB-5): pure.
+add_executable(near_clip_test NearClipTest.cpp)
+target_include_directories(near_clip_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(near_clip_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME near_clip COMMAND near_clip_test)
+
+# The start guide's pages handed over in one window (ui/FirstStart.h
+# FirstStartTurnTo; docs/flicker-inventory.md OB-1): pure.
+add_executable(first_start_turn_test FirstStartTurnTest.cpp)
+target_include_directories(first_start_turn_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(first_start_turn_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME first_start_turn COMMAND first_start_turn_test)
+
+# A trigger held from before a menu never clicks in it (vr/MenuPress.h
+# StepMenuPresses; docs/flicker-inventory.md MM-1): pure.
+add_executable(menu_press_carry_test MenuPressCarryTest.cpp)
+target_include_directories(menu_press_carry_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(menu_press_carry_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME menu_press_carry COMMAND menu_press_carry_test)

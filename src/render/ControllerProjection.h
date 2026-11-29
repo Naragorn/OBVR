@@ -98,16 +98,35 @@ inline bool ProjectToEyePixel(const NiPoint3& eyeSpace, const EyeProjection& fru
 // exactly as the hands are. The point is in the camera node's frame as OBVR
 // uses it everywhere (x right, y forward, z up, game units); Direct3D's view
 // space is x right, y up, z forward, row vectors times the matrix.
-inline bool ProjectThroughD3D(const NiPoint3& cameraSpace, const float (&p)[4][4], float viewX,
-                              float viewY, float viewWidth, float viewHeight, float minZ,
-                              float maxZ, EyePixel& out) {
+// The point in Direct3D's clip space, before the divide (ProjectThroughD3D's
+// first half; render/NearClip.h cuts pieces there).
+struct ClipCoords {
+	float x = 0.0f;
+	float y = 0.0f;
+	float z = 0.0f;
+	float w = 0.0f;
+};
+
+inline ClipCoords ClipThroughD3D(const NiPoint3& cameraSpace, const float (&p)[4][4]) {
 	const float vx = cameraSpace.x;
 	const float vy = cameraSpace.z;
 	const float vz = cameraSpace.y;
-	const float cx = vx * p[0][0] + vy * p[1][0] + vz * p[2][0] + p[3][0];
-	const float cy = vx * p[0][1] + vy * p[1][1] + vz * p[2][1] + p[3][1];
-	const float cz = vx * p[0][2] + vy * p[1][2] + vz * p[2][2] + p[3][2];
-	const float cw = vx * p[0][3] + vy * p[1][3] + vz * p[2][3] + p[3][3];
+	ClipCoords c;
+	c.x = vx * p[0][0] + vy * p[1][0] + vz * p[2][0] + p[3][0];
+	c.y = vx * p[0][1] + vy * p[1][1] + vz * p[2][1] + p[3][1];
+	c.z = vx * p[0][2] + vy * p[1][2] + vz * p[2][2] + p[3][2];
+	c.w = vx * p[0][3] + vy * p[1][3] + vz * p[2][3] + p[3][3];
+	return c;
+}
+
+// A clip-space point onto the viewport (ProjectThroughD3D's second half).
+// False for a point nearer than the near plane.
+inline bool PixelOfClip(const ClipCoords& c, float viewX, float viewY, float viewWidth, float viewHeight, float minZ,
+                        float maxZ, EyePixel& out) {
+	const float cx = c.x;
+	const float cy = c.y;
+	const float cz = c.z;
+	const float cw = c.w;
 	if (!(cw > 1.0e-4f)) {
 		return false;
 	}
@@ -127,6 +146,12 @@ inline bool ProjectThroughD3D(const NiPoint3& cameraSpace, const float (&p)[4][4
 	out.depth = minZ + (nz > 1.0f ? 1.0f : nz) * (maxZ - minZ);
 	out.rhw = 1.0f / cw;
 	return true;
+}
+
+inline bool ProjectThroughD3D(const NiPoint3& cameraSpace, const float (&p)[4][4], float viewX,
+                              float viewY, float viewWidth, float viewHeight, float minZ,
+                              float maxZ, EyePixel& out) {
+	return PixelOfClip(ClipThroughD3D(cameraSpace, p), viewX, viewY, viewWidth, viewHeight, minZ, maxZ, out);
 }
 
 // Whether a matrix read off the device is the world camera's perspective

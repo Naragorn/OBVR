@@ -166,6 +166,8 @@ add_library(OBVR SHARED
 	src/game/VRMenuBridge.cpp
 	src/game/VRMenuIntentStub.cpp
 	src/game/NativeMenuPrototype.cpp
+	src/game/FirstStartSettings.cpp
+	src/camera/KeyboardShutLog.cpp
 	src/game/MenuPause.cpp
 	src/game/TabletMenu.cpp
 	src/game/BookMenuRead.cpp

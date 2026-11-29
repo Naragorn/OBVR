@@ -171,8 +171,7 @@ void HandMode::Reset() {
 	m_dropEdge = ButtonEdge{};
 	m_drop = DropPressState{};
 	m_dropClickNow = false;
-	m_press = LaserPressState{};
-	m_buttonPress = ButtonPressState{};
+	m_presses = MenuPresses{};
 	m_cursorHold = CursorHoldState{};
 	m_sticky = StickyCursorState{};
 	m_scrollUp = m_scrollDown = RepeatState{};
@@ -1016,7 +1015,8 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	if (!f.menuMode) {
 		m_poke = PokeState{};
 		m_touch = TabletTouchState{};
-		m_press = LaserPressState{};
+		// The trigger held in the world presses nothing in the menu that comes (vr/MenuPress.h).
+		StepMenuPresses(m_presses, MenuPressFrame{MenuPressKind::None, pointRight ? m_rightTrigger.down : m_leftTrigger.down});
 		m_scrollUp = RepeatState{};
 		m_scrollDown = RepeatState{};
 		// The laser in the world too ([Hands] LaserInWorld; a beta tester, 2026-10-05: "Laserpointer auch
@@ -1059,9 +1059,9 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	// the list it began on. While the hold drags nothing is written: the
 	// engine's own cursor leads the drag and the hover with it. The finger's
 	// tip is never eased or held.
-	const bool pressRunning = m_buttonPress.pressing || m_press.phase == LaserPressPhase::Pressed ||
-	                          m_press.phase == LaserPressPhase::Scrolling;
-	const bool dragging = m_press.phase == LaserPressPhase::Holding;
+	const bool pressRunning = m_presses.button.pressing || m_presses.touch.phase == LaserPressPhase::Pressed ||
+	                          m_presses.touch.phase == LaserPressPhase::Scrolling;
+	const bool dragging = m_presses.touch.phase == LaserPressPhase::Holding;
 	const auto placeCursor = [&](float px, float py, float layerHeight, bool finger) {
 		if (!finger) {
 			if (!pressRunning) {
@@ -1178,35 +1178,29 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	m_sticky = StickyCursorState{};
 	}
 
-	// The trigger on the laser as a finger on a touch screen - see
-	// StepLaserPress: a click on the release, a drag that scrolls, a sideways
-	// drag that holds. The trigger's own level (after the hand switch's
-	// block) is what it steps on; the finger and a frame with no target keep
-	// the plain held click. On a menu that is buttons and nothing else
-	// (game::MenuTakesTouchPress false: the main menu, a message box) the
-	// trigger is a button instead - StepButtonPress: the click on the pull,
-	// held a moment, no drag.
-	int dragWheel = 0;
-	if (laserPath && !f.menuTakesTouchPress) {
-		const bool pull = r.controls.menuClick && !m_dropClickNow;
-		r.controls.menuClick = StepButtonPress(m_buttonPress, pull, pressHit, f.dtSeconds) || m_dropClickNow;
-		m_press = LaserPressState{};
-	} else if (s.laserDragScroll && laserPath) {
-		// The drop's own click goes past the touch-screen press: stepped as a
-		// trigger it would come a frame later, as a click on the release.
-		const LaserPressVerdict press = StepLaserPress(m_press, r.controls.menuClick && !m_dropClickNow, pressHit,
-		                                               pressX, pressY, pressHeight, f.dtSeconds,
-		                                               f.cursorOnScrollKnob || f.menuIsDragSurface);
+	// The trigger on the laser's menu: a button's press or a touch screen's
+	// (vr/MenuPress.h), on the trigger's own level after the hand switch's
+	// block; the finger and a frame with no target keep the plain held click.
+	// The drop's own click goes past both: stepped as a trigger it would come
+	// a frame later, as a click on the release.
+	MenuPressFrame pf;
+	pf.kind = MenuPressKindOf(laserPath, f.menuTakesTouchPress, s.laserDragScroll);
+	pf.trigger = r.controls.menuClick && !m_dropClickNow;
+	pf.hit = pressHit;
+	pf.x = pressX;
+	pf.y = pressY;
+	pf.height = pressHeight;
+	pf.dtSeconds = f.dtSeconds;
+	pf.onKnob = f.cursorOnScrollKnob || f.menuIsDragSurface;
+	const MenuPressStep press = StepMenuPresses(m_presses, pf);
+	if (pf.kind != MenuPressKind::None) {
 		r.controls.menuClick = press.mouseDown || m_dropClickNow;
-		r.menuDragging = m_press.phase == LaserPressPhase::Holding;
-		r.menuPressRunning = m_press.phase != LaserPressPhase::Idle;
-		r.knobProbeStep = game::kKnobProbeShare * pressHeight;
-		dragWheel = press.wheel;
-		m_buttonPress = ButtonPressState{};
-	} else {
-		m_press = LaserPressState{};
-		m_buttonPress = ButtonPressState{};
 	}
+	r.menuDragging = press.dragging;
+	r.menuPressRunning = press.running;
+	r.menuPressHeldOver = press.heldOver;
+	r.knobProbeStep = pf.kind == MenuPressKind::Touch ? game::kKnobProbeShare * pressHeight : 0.0f;
+	const int dragWheel = press.wheel;
 
 	// Either stick as the mouse wheel: a notch on the flick, then repeats while held. Under a walked
 	// menu the left stick walks (PlanHandControls); the right keeps the wheel, and under the tablet

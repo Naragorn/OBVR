@@ -11,6 +11,7 @@
 #include "render/D3D9Types.h"
 #include "render/DdsImage.h"
 #include "render/InterfaceRenderHook.h"
+#include "render/NearClip.h"
 #include "vr/MirrorDust.h"
 #include "vr/MirrorPage.h"
 #include "vr/TabletPaper.h"
@@ -56,21 +57,43 @@ bool EyeViewport(void* device, const ControllerModels::WorldView& view, d3d9::Vi
 	return viewport.width != 0 && viewport.height != 0;
 }
 
-// A piece's four corners into the eye's pixels; false when one is behind the eye.
-bool ProjectCorners(const TabletQuadPiece& piece, UInt32 colour, const ControllerModels::WorldView& view,
-                    const d3d9::Matrix4& projection, const d3d9::Viewport& viewport, TabletVertex (&out)[4]) {
+// A piece in one eye: its corners (in the strip's order, or around for a fan
+// when the near plane cut it), how many, and whether it is drawn as a fan.
+struct EyePiece {
+	TabletVertex at[kNearClipMaxVertices];
+	UInt32 count = 0;
+	bool fan = false;
+};
+
+// A piece's corners into the eye's pixels, cut at the near plane
+// (render/NearClip.h, docs/flicker-inventory.md TAB-5). `corners` carries the
+// colour, u, v and q of each corner. Behind: nothing of it in front of this
+// eye - not drawn, and no refusal. False only for a corner that will not
+// project after the cut (no use of w left), which refuses the eye as before.
+bool ProjectPiece(const TabletQuadPiece& piece, const TabletVertex (&corners)[4], const ControllerModels::WorldView& view,
+                  const d3d9::Matrix4& projection, const d3d9::Viewport& viewport, EyePiece& out, PieceInEye& verdict) {
 	const ControllerModels::WorldController& hand = view.hands[1];
 	const NiMatrix33 toEye = InverseRotation(view.eyeRot);
+	ClipVertex quad[4];
 	for (int i = 0; i < 4; ++i) {
 		// ControllerVertexToGame's axes, the formula the mirror's camera shares.
 		const NiPoint3 world = vr::GlassCornerInWorld(hand.pos, hand.rot, view.unitsPerMetre, piece.corners[i]);
+		const ClipCoords c = ClipThroughD3D(toEye * (world - view.eyePos), projection.m);
+		quad[i] = ClipVertex{c.x, c.y, c.z, c.w, corners[i].u, corners[i].v, corners[i].q};
+	}
+	const NearClipResult cut = ClipQuadNear(quad);
+	verdict = cut.verdict;
+	out.count = cut.count;
+	out.fan = cut.verdict == PieceInEye::Cut;
+	for (UInt32 i = 0; i < cut.count; ++i) {
+		const ClipVertex& v = cut.out[i];
 		EyePixel pixel;
-		if (!ProjectThroughD3D(toEye * (world - view.eyePos), projection.m, static_cast<float>(viewport.x),
-		                       static_cast<float>(viewport.y), static_cast<float>(viewport.width),
-		                       static_cast<float>(viewport.height), viewport.minZ, viewport.maxZ, pixel)) {
+		if (!PixelOfClip(ClipCoords{v.x, v.y, v.z, v.w}, static_cast<float>(viewport.x), static_cast<float>(viewport.y),
+		                 static_cast<float>(viewport.width), static_cast<float>(viewport.height), viewport.minZ,
+		                 viewport.maxZ, pixel)) {
 			return false;
 		}
-		out[i] = TabletVertex{pixel.x, pixel.y, pixel.depth, pixel.rhw, colour, piece.u[i], piece.v[i], 1.0f};
+		out.at[i] = TabletVertex{pixel.x, pixel.y, pixel.depth, pixel.rhw, corners[0].colour, v.u, v.v, v.q};
 	}
 	return true;
 }
@@ -179,6 +202,17 @@ void* MakeDustTexture(void* device) {
 	return texture;
 }
 
+// The first eye the tablet went into, said once: its pieces and the first's corners.
+void SayFirstDrawn(bool leftEye, UInt32 count, const EyePiece& first, const d3d9::Viewport& viewport) {
+	const TabletVertex* const v = first.at;
+	OBVR_LOG("Tablet: drawn into the %s eye with the game's projection - %u piece(s), the first's corners at %.0f,%.0f %.0f,%.0f "
+	         "%.0f,%.0f %.0f,%.0f, viewport %ux%u",
+	         leftEye ? "left" : "right", count, static_cast<double>(v[0].x), static_cast<double>(v[0].y),
+	         static_cast<double>(v[1].x), static_cast<double>(v[1].y), static_cast<double>(v[2].x),
+	         static_cast<double>(v[2].y), static_cast<double>(v[3].x), static_cast<double>(v[3].y), viewport.width,
+	         viewport.height);
+}
+
 // What a piece is drawn with. GlassLaid: the reflection laid through its
 // picture's camera, with projective coordinates.
 enum class PieceKind : UInt8 { Plain, Layer, Paper, Dust, Glass, GlassLaid };
@@ -189,13 +223,13 @@ constexpr UInt32 kMirrorReflectionTint = 0xFFE6E6E6u;
 
 // Where a piece's projected corners lie in the eye's pixels, and the eye's
 // viewport and place: what the mirror's pass reads of this eye (MirrorPage).
-vr::GlassOnScreen GlassSeenIn(const TabletVertex (&corners)[4], const d3d9::Viewport& viewport,
-                              const NiPoint3& eye) {
+vr::GlassOnScreen GlassSeenIn(const EyePiece& piece, const d3d9::Viewport& viewport, const NiPoint3& eye) {
 	vr::GlassOnScreen s;
 	s.drawn = true;
-	s.minX = s.maxX = corners[0].x;
-	s.minY = s.maxY = corners[0].y;
-	for (const TabletVertex& c : corners) {
+	s.minX = s.maxX = piece.at[0].x;
+	s.minY = s.maxY = piece.at[0].y;
+	for (UInt32 i = 0; i < piece.count; ++i) {
+		const TabletVertex& c = piece.at[i];
 		s.minX = c.x < s.minX ? c.x : s.minX;
 		s.maxX = c.x > s.maxX ? c.x : s.maxX;
 		s.minY = c.y < s.minY ? c.y : s.minY;
@@ -274,8 +308,7 @@ void LayGlass(const TabletQuadPiece& piece, const MirrorGlassUv& uv, const Contr
 // paper's the paper's times its vertices', a plain one its vertices'; the
 // dust and the glass's reflection their own texture's, as the layer's does.
 // `textures[i]` is the texture of piece i (none for a plain one).
-bool DrawPieces(void* device, void* const* textures, const PieceKind* kinds, const TabletVertex (*vertices)[4],
-                UInt32 count) {
+bool DrawPieces(void* device, void* const* textures, const PieceKind* kinds, const EyePiece* pieces, UInt32 count) {
 	auto createBlock = d3d9::Method<d3d9::CreateStateBlockFn>(device, d3d9::kDeviceCreateStateBlock);
 	auto setState = d3d9::Method<d3d9::SetRenderStateFn>(device, d3d9::kDeviceSetRenderState);
 	auto setStage = d3d9::Method<d3d9::SetTextureStageStateFn>(device, d3d9::kDeviceSetTextureStageState);
@@ -352,7 +385,11 @@ bool DrawPieces(void* device, void* const* textures, const PieceKind* kinds, con
 		setStage(device, 0, d3d9::kTssAlphaOp, glass ? d3d9::kTopSelectArg2 : op);
 		setStage(device, 0, d3d9::kTssColorArg1, argument);
 		setStage(device, 0, d3d9::kTssAlphaArg1, argument);
-		drawn = !d3d11::Failed(draw(device, d3d9::kPrimitiveTriangleStrip, 2, vertices[i], sizeof(TabletVertex))) &&
+		// Whole: the two triangles of the strip, as always; cut at the near
+		// plane: a fan around its 3 to 5 corners.
+		const EyePiece& piece = pieces[i];
+		drawn = !d3d11::Failed(draw(device, piece.fan ? d3d9::kPrimitiveTriangleFan : d3d9::kPrimitiveTriangleStrip,
+		                            piece.fan ? piece.count - 2 : 2, piece.at, sizeof(TabletVertex))) &&
 		        drawn;
 	}
 	if (openedScene) {
@@ -398,7 +435,7 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 	// refused); a single pass draws both eyes through the one projection.
 	d3d9::Matrix4 projection{};
 	d3d9::Viewport viewport{};
-	TabletVertex vertices[kTabletPieces][4];
+	EyePiece pieces[kTabletPieces];
 	PieceKind kinds[kTabletPieces] = {};
 	void* textures[kTabletPieces] = {};
 	void* const paper = Paper(device);
@@ -413,8 +450,12 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 	} else if (m_projectionSerial == m_serial) {
 		projection = m_projection;
 	}
-	bool projected = (fresh || m_projectionSerial == m_serial) && EyeViewport(device, view, viewport);
+	const bool haveProjection = fresh || m_projectionSerial == m_serial;
+	const bool haveViewport = haveProjection && EyeViewport(device, view, viewport);
+	bool projected = haveViewport;
 	vr::GlassOnScreen glassSeen;
+	UInt32 cutPieces = 0;
+	UInt32 behindPieces = 0;
 	for (UInt32 i = 0; projected && i < kTabletPieces; ++i) {
 		const TabletQuadPiece& piece = m_frame.pieces[i];
 		if (!piece.valid) {
@@ -432,25 +473,36 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 		                                                : PieceKind::Plain;
 		textures[count] = piece.dust ? dust : reflects ? glass : onPaper ? paper : m_frame.texture;
 		const UInt32 colour = reflects ? kMirrorReflectionTint : onPaper ? piece.tint : piece.colour;
-		projected = ProjectCorners(piece, colour, view, projection, viewport, vertices[count]);
-		if (projected && piece.glass) {
-			glassSeen = GlassSeenIn(vertices[count], viewport, view.eyePos);
+		// Each corner's colour, u, v and q first (the laid glass's from its
+		// world corners), then the corners projected and cut at the near plane.
+		TabletVertex corners[4];
+		for (int c = 0; c < 4; ++c) {
+			corners[c] = TabletVertex{0.0f, 0.0f, 0.0f, 0.0f, colour, piece.u[c], piece.v[c], 1.0f};
 		}
-		if (projected && reflects) {
-			LayGlass(piece, m_glassUv[picture], view, vertices[count], kinds[count], textures[count], m_glassLaid);
+		if (reflects) {
+			LayGlass(piece, m_glassUv[picture], view, corners, kinds[count], textures[count], m_glassLaid);
+		}
+		PieceInEye verdict = PieceInEye::Behind;
+		projected = ProjectPiece(piece, corners, view, projection, viewport, pieces[count], verdict);
+		if (!projected || verdict == PieceInEye::Behind) {
+			behindPieces += projected ? 1u : 0u;
+			continue;  // nothing of it in front of this eye: not drawn here, and no refusal
+		}
+		cutPieces += verdict == PieceInEye::Cut ? 1u : 0u;
+		if (piece.glass) {
+			glassSeen = GlassSeenIn(pieces[count], viewport, view.eyePos);
 		}
 		++count;
 	}
-	if (!projected || count == 0) {
-		if (!m_refusedReported) {
-			m_refusedReported = true;
-			OBVR_LOG("Tablet: not drawn into the %s eye (%s) - the overlay shows it", leftEye ? "left" : "right",
-			         !fresh && m_projectionSerial != m_serial ? "no world projection on the device this frame"
-			                                                  : "no viewport, or a corner behind the eye");
-		}
+	if (!projected || (count == 0 && behindPieces == 0)) {
+		NoteRefused(leftEye, !haveProjection ? "no world projection on the device this frame"
+		                     : !haveViewport ? "no viewport"
+		                     : !projected    ? "a corner past the near plane would not project"
+		                                     : "no piece to draw");
 		return false;
 	}
-	if (!DrawPieces(device, textures, kinds, vertices, count)) {
+	NoteNearCut(leftEye, cutPieces, behindPieces);
+	if (count > 0 && !DrawPieces(device, textures, kinds, pieces, count)) {
 		return false;
 	}
 	m_eyes |= leftEye ? 1u : 2u;
@@ -461,17 +513,47 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 		m_glassUnitsPerMetre = view.unitsPerMetre;
 		m_glassRoom = RoomOf(view);
 	}
-	if (!m_reported) {
+	if (!m_reported && count > 0 && pieces[0].count >= 4) {
 		m_reported = true;
-		OBVR_LOG("Tablet: drawn into the %s eye with the game's projection - %u piece(s), the first's corners at %.0f,%.0f %.0f,%.0f "
-		         "%.0f,%.0f %.0f,%.0f, viewport %ux%u",
-		         leftEye ? "left" : "right", count, static_cast<double>(vertices[0][0].x),
-		         static_cast<double>(vertices[0][0].y), static_cast<double>(vertices[0][1].x),
-		         static_cast<double>(vertices[0][1].y), static_cast<double>(vertices[0][2].x),
-		         static_cast<double>(vertices[0][2].y), static_cast<double>(vertices[0][3].x),
-		         static_cast<double>(vertices[0][3].y), viewport.width, viewport.height);
+		SayFirstDrawn(leftEye, count, pieces[0], viewport);
 	}
 	return true;
+}
+
+// An eye that got nothing of the tablet this frame, and why: the overlay
+// stands in (vr::TabletOnOverlay). Said with the tablet's frame, the first
+// several times - one line a session could not tell the reasons apart.
+void TabletQuad::NoteRefused(bool leftEye, const char* why) {
+	if (m_refusedLines == 0) {
+		return;
+	}
+	--m_refusedLines;
+	OBVR_LOG("Tablet: not drawn into the %s eye at the tablet's frame %u (%s) - the overlay shows it",
+	         leftEye ? "left" : "right", m_serial, why);
+}
+
+// The near plane cutting the tablet in an eye (render/NearClip.h): said as it
+// begins and as it ends, with the tablet's frame and how long, the first
+// several times - what a headset run reads to see that the eye kept the
+// tablet where it once went without it (docs/flicker-inventory.md TAB-5).
+void TabletQuad::NoteNearCut(bool leftEye, UInt32 cutPieces, UInt32 behindPieces) {
+	UInt32& from = m_cutFrom[leftEye ? 0 : 1];
+	const bool cut = cutPieces > 0 || behindPieces > 0;
+	if (cut == (from != 0)) {
+		return;
+	}
+	if (m_cutLines > 0) {
+		--m_cutLines;
+		if (cut) {
+			OBVR_LOG("Tablet: the %s eye's near plane cuts it from the tablet's frame %u - %u piece(s) cut, %u wholly "
+			         "nearer, the rest drawn as it stands",
+			         leftEye ? "left" : "right", m_serial, cutPieces, behindPieces);
+		} else {
+			OBVR_LOG("Tablet: the %s eye's near plane no longer cuts it at the tablet's frame %u (cut for %u frame(s))",
+			         leftEye ? "left" : "right", m_serial, m_serial - from);
+		}
+	}
+	from = cut ? m_serial : 0;
 }
 
 }  // namespace obvr::render

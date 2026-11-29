@@ -22,6 +22,11 @@ struct DragLogState {
 	bool dragOnMap = false;
 	float panFromX = 0.0f;
 	float panFromY = 0.0f;
+	// A trigger still down from before a menu took the press (vr::FreshLaserPress;
+	// docs/flicker-inventory.md MM-1): said as it is held back and as it comes up.
+	bool heldOverWas = false;
+	UInt32 heldOverLines = 12;
+	UInt32 heldOverFrames = 0;
 };
 
 void LogMenuDrags(DragLogState& state, const HandShared& shared, const vr::HandModeFrame& frame);

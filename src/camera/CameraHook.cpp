@@ -223,7 +223,7 @@
 #include "vr/ControllerActions.h"
 #include "vr/GripTrace.h"
 #include "vr/MenuHaptics.h"
-#include "vr/VrKeyboard.h"
+#include "camera/KeyboardShutLog.h"  // and vr/VrKeyboard.h through it
 #include "vr/Yield.h"
 #include "game/MeleeHit.h"
 #include "game/QuickKeys.h"
@@ -1736,8 +1736,7 @@ void StepVrKeyboard(const Config& config) {
 	const bool menuMode = game::IsMenuMode();
 	const UInt32 top = menuMode ? game::TopVisibleMenu() : game::kMenuIdNone;
 	const UInt32 openedFor = g_keyboard.menuId;
-	// Every frame now, not only while the keyboard is open: SteamVR's quit
-	// comes the same way (vr/VrEvents.h).
+	// Every frame, not only while the keyboard is open: SteamVR's quit comes the same way (vr/VrEvents.h).
 	vr::FrameEvents events;
 	backend.PollEvents(g_keyboard.open, events);
 	// A hand script stands in for SteamVR's quit ("action steamvr_quit",
@@ -1772,6 +1771,7 @@ void StepVrKeyboard(const Config& config) {
 	}
 	const vr::KeyboardStep step =
 		vr::StepKeyboardSession(g_keyboard, config.hands.vrKeyboard && connected, top, clicked, closed);
+	SayKeyboardShut(g_keyboard, top);  // closed by SteamVR over its menu (camera/KeyboardShutLog.h)
 	if (step == vr::KeyboardStep::Open) {
 		if (!backend.ShowKeyboard(vr::KeyboardPromptFor(top), "", 64)) {
 			g_keyboard.open = false;
