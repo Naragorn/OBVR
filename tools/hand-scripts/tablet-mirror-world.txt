@@ -109,6 +109,12 @@ expect Mirror sky: in the mirror's render the Sky root stood
 # Section 17: the glass steadied in the room, the head turned with the headset.
 expect Mirror: steadied in the room in
 expect Mirror head: turned with the headset
+# Section 18: the face read from the face skin, made the headset's frame; its
+# gaze against the glass in the trace and the cost line.
+expect Mirror head: the face from FaceGenFace's skin
+expect Mirror gaze: the face drawn
+expect degrees from eye contact mean
+reject Mirror head: no face read
 reject steadied in the room in 0 frames
 reject Mirror head: not turned with the headset
 reject Mirror sky: not placed

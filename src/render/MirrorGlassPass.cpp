@@ -78,6 +78,7 @@ struct MirrorState {
 	vr::MirrorRoom lastRoom;
 	vr::MirrorRoomCost roomCost;
 	game::MirrorHeadTurnCost headTurnCost;
+	game::MirrorGazeCost gazeCost;  // the face in the mirror against eye contact (docs/mirror-spec.md 18)
 	// Stage 4: the budget that makes the eyes take turns, the depth setting as
 	// last seen, and the shadow share's mirror count at the last frame.
 	vr::MirrorBudget budget;
@@ -570,6 +571,7 @@ struct MirrorPassResult {
 	bool stampCounted = false;  // counted up for this pass (NewStampForPass)
 	vr::MirrorPictureSize size;
 	game::MirrorHeadSwitch head;
+	game::MirrorGaze gaze;  // the drawn face against the glass (game/MirrorHeadFaceLogic.h)
 };
 
 void TraceFrameStart(const MirrorFrame& f, const vr::MirrorCamera& c, const char* which, vr::MirrorPictureSize size,
@@ -601,6 +603,30 @@ void NotePicture(MirrorState& s, void* device, const MirrorFrame& f, const vr::M
 	vr::MirrorPictureView view = f.steadied ? vr::PictureViewOf(camera, rect) : vr::MirrorPictureView{};
 	view.inRoom = view.valid && f.room.valid;
 	vr::NoteMirrorEyeRendered(s.pictures, eye, view, rect);
+}
+
+// The face the render drew against the glass it was rendered for, all in the
+// world: the eye is the mirror camera's reflected back (docs/mirror-spec.md
+// 18). A line in the trace. Nothing when the face was not drawn turned.
+game::MirrorGaze GazeOfPass(const MirrorFrame& f, const vr::MirrorCamera& world, const game::MirrorHeadSwitch& head,
+                            bool trace) {
+	if (!head.faceDrawn || !f.glass.valid) {
+		return game::MirrorGaze{};
+	}
+	const NiPoint3 normal = f.room.rot * f.glass.normal;
+	const NiPoint3 eye = world.position + normal * (2.0f * world.eyeDistance);
+	const game::MirrorGaze g = game::MirrorGazeOf(head.faceForward, eye, vr::RoomToWorld(f.room, f.glass.centre),
+	                                              f.room.rot * f.glass.right, f.room.rot * f.glass.up, normal);
+	if (trace && g.valid) {
+		OBVR_LOG("Mirror gaze: the face drawn %.1f degrees from eye contact (%.1f towards the glass's right, %.1f up), "
+		         "%.1f from the glass's middle; its line meets the glass's plane %s %.1f units right, %.1f up of the "
+		         "eye's own reflection",
+		         static_cast<double>(g.contactDegrees), static_cast<double>(g.rightDegrees),
+		         static_cast<double>(g.upDegrees), static_cast<double>(g.centreDegrees),
+		         g.meets ? "in front," : "nowhere in front (0 0):", static_cast<double>(g.meetRight),
+		         static_cast<double>(g.meetUp));
+	}
+	return g;
 }
 
 // One world render from `camera` into texture `eye` (0: the one picture or
@@ -640,6 +666,7 @@ MirrorPassResult RenderMirror(MirrorState& s, HeadsetRenderer& renderer, const M
 		perf::Profiler::Instance().GpuBegin(perf::EventType::MirrorPass, context, device);
 		perf::Profiler::ScopedSpan span(perf::Profiler::Instance(), perf::EventType::MirrorPass, context);
 		const bool landed = RenderFromMirror(world, out.size, back, out.draws, trace, out.head);
+		out.gaze = GazeOfPass(f, world, out.head, trace);
 		SInt32 result = 0;
 		out.copied = landed && CopyToGlass(device, s.targets[eye], out.size, result);
 		perf::Profiler::Instance().GpuEnd();
@@ -753,13 +780,16 @@ void LogMirrorCost(const MirrorState& s, UInt32 steady, float budgetMs) {
 	// head turned with the headset.
 	const vr::MirrorRoomCost& r = s.roomCost;
 	const game::MirrorHeadTurnCost& h = s.headTurnCost;
+	const game::MirrorGazeCost& g = s.gazeCost;
 	OBVR_LOG("Mirror: steadied in the room in %u frames, in the world (no room) in %u; the room carried the glass "
 	         "%.2f units a frame mean, %.2f most; the head turned with the headset in %u of %u passes, %.1f degrees "
-	         "from the body's facing mean, %.1f most%s%s",
+	         "from the body's facing mean, %.1f most%s%s; the face drawn %.1f degrees from eye contact mean, %.1f "
+	         "most in %u passes",
 	         r.inRoom, r.inWorld, vr::MeanRoomCarry(r), static_cast<double>(r.carryMost), h.turned, h.asked,
 	         game::MeanMirrorHeadTurn(h), static_cast<double>(h.mostDegrees),
 	         h.turned < h.asked ? " - not turned last: " : "",
-	         h.turned < h.asked ? game::MirrorHeadTurnRefusalName(h.lastRefusal) : "");
+	         h.turned < h.asked ? game::MirrorHeadTurnRefusalName(h.lastRefusal) : "", game::MeanMirrorGaze(g),
+	         static_cast<double>(g.mostDegrees), g.measured);
 }
 
 // The frame into the cost window: each pass's head switch, the glass's turn,
@@ -774,6 +804,7 @@ bool NoteFrameCost(MirrorState& s, const MirrorFrame& f, vr::MirrorSkip counted,
 		if (p.head.asked && p.head.plan.refusal == game::MirrorHeadRefusal::None) {
 			game::NoteMirrorHeadTurn(s.headTurnCost, p.head.turnRefusal, p.head.turn.degrees);
 		}
+		game::NoteMirrorGaze(s.gazeCost, p.gaze);
 		vr::NoteMirrorStampCounted(s.cost, p.stampCounted);
 	}
 	if (r.Rendered() && f.steadied) {
@@ -879,6 +910,7 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 		vr::ResetMirrorCost(s.cost);
 		s.roomCost = vr::MirrorRoomCost{};
 		s.headTurnCost = game::MirrorHeadTurnCost{};
+		s.gazeCost = game::MirrorGazeCost{};
 	}
 	game::ForgetMirrorHeadRest();  // this frame's body pose: its passes are done
 }
