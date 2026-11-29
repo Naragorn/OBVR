@@ -592,6 +592,19 @@ Nadi posts.
   bytes, SHA-256 a17db075830310aa, OBVR.dll 138cd77620be5428 (the file in his Plugins folder). The two
   points "Nadi's call" below are decided by this. Seen in that run and noted for later: a few
   blue patches behind the prison's bars (next-up.md).
+- **The "Smoother" section (added 2026-11-29 at Nadi's question how to mention OBNG's gains):**
+  what it rests on. OBNG's routes since beta 9's build (OBNG 3707a23 to 155501cd, 105 commits),
+  on in the shipped INI: FileFindCache, LooseFileList, ArchiveLooseCheck, PoolPageRelease,
+  TextureLockSkip, BodyTexturePreload and -Premake, AnimationPauseBatch, -LazyAppend and
+  -NameArena, MusicAsync, QuestTargetDefer, TaskEndBudget, SoundFileCache, PoolScan,
+  FaceGenLoadOutside - each measured or verified in OBNG's own rides on Linux (its commit
+  messages). [M, Nadi's Windows headset run of 2026-11-26, 90 Hz, LatePoseWait=1] 292 frames at
+  half rate in 8 episodes, against 2575 in 20 on 2026-11-23 and 6868 in 81 on 2026-11-22. [M,
+  OBNG f5f8c81, stand-in Dream Air on Linux, as played] the Gold Road misses at most 0.35 % of
+  the beats; the Market District 0.6 - 1.5 % standing and 6 - 10 % while the head turns. No
+  number in the post: the runs differ in place and day, and "90 Hz on the road, a town still
+  dips" is what they carry. The switch named for the blue patches (OcclusionCull=0) is where
+  to look first, not a measured cause.
 - **Not from main.** main is 4806b0b; everything since the evening of 2026-11-28 is on
   test3-1128-win only (four cloud branches whose commits carry attribution lines, and every
   branch merged after them). The beta's source is that branch's head.
@@ -645,6 +658,18 @@ Nadi posts.
 > Same install as always: unzip over `Data`. Your own `OBVR.ini` keeps working - new settings
 > take their defaults when they are missing. The start guide shows up once more so you see the
 > new switches.
+>
+> **Smoother**
+> - **OBNG got a lot faster under the hood.** Fewer hitches when you cross into a new area, when
+>   people walk into view, when the music changes and when a menu opens or closes. The game
+>   now looks files up once instead of asking the disk every time, loads skin textures at the
+>   loading screen and starts music tracks in the background.
+> - **Frames wait for your head later.** The game's own work in a frame no longer makes the
+>   frame late.
+> - On my machine (RTX 4090, 90 Hz) the open road now holds 90 Hz. A busy town still drops a
+>   frame now and then, mostly when you turn your head.
+> - The `OBNG.ini` in the zip is the one I play with. It includes a new one-pass lighting that
+>   is still a test: if lights look off, set `Lighting30Kinds=0` under `[Probe]` in `OBNG.ini`.
 >
 > **Your menus in your hand**
 > - **The hand menu.** Inventory, magic, map and stats sit in your off hand like a tablet, and
@@ -714,6 +739,8 @@ Nadi posts.
 > - The HUD can pop in after a loading screen.
 > - The grip toggle does not catch a weapon drawn from its place while your fists are up.
 > - Swimming with your arms is not in yet.
+> - Now and then a blue patch shows behind bars or a grate (seen in the prison). If it bothers
+>   you, set `OcclusionCull=0` under `[Route]` in `OBNG.ini`.
 > - Linux: the dome round the main menu has not run there. If the main menu looks wrong, set
 >   `MainMenuDome=0` under `[Render]` in `OBVR.ini`.
 >
