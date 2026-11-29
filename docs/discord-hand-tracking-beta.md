@@ -580,6 +580,11 @@ in Nadi's Plugins folder on Windows, compared by SHA-256: OBVR.dll 2e305c3882e37
 Sep2026LoadingCrashFix e3581a50, openvr_api ab696e4f. Unit tests 368 of 370 on Windows (the two
 Python tests without numpy fail as always). Not deployed on Linux (Windows session). Not posted:
 Nadi posts.
+- **Packed again 2026-11-29 21:06 from fd8f274** after a crash in the first zip's DLL (2e305c38):
+  a held weapon taken and readied crashed the row under held things (hud-on-hands-spec 14.x).
+  The zip is now 13,198,765 bytes, SHA-256 806aecac1a3dfefd, OBVR.dll dafed7ec1df72a8e (again the
+  file in Nadi's Plugins folder); everything else in it is unchanged. Unit tests 368 of 370.
+  The first zip was never handed out.
 - **Not from main.** main is 4806b0b; everything since the evening of 2026-11-28 is on
   test3-1128-win only (four cloud branches whose commits carry attribution lines, and every
   branch merged after them). The beta's source is that branch's head.
