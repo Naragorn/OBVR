@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "camera/hands/HeldBookRead.h"
 #include "core/AddressSpace.h"
 #include "core/Log.h"
 #include "core/MathFns.h"
@@ -438,7 +439,7 @@ const float grabUnits = handResult.grabDistanceMetres * config.tracker.unitsPerM
 // Not while the off hand holds a fighter (StepGrapple): that grip is
 // theirs.
 const bool gripHeld =
-	active && !menuIsUp && handResult.grabWanted && !(links.grapple.actor != 0 && handResult.grabWithLeftHand);
+	active && (!menuIsUp || HeldBookKeepsGrab()) && handResult.grabWanted && !(links.grapple.actor != 0 && handResult.grabWithLeftHand);
 KeepModToggleOffBeforeKey(gripHeld || links.slapTapPressed);
 // A stuck arrow at the gripping hand is taken, not held (game/StuckArrow.h);
 // the hand that took one reads no pick below - the take deleted its reference.

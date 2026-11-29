@@ -59,6 +59,13 @@ void TestPlayerControlReads() {
 	Check(!PlayerControlReadUnderMenu(kControlGrab), "grab reads 0");
 	Check(!PlayerControlReadUnderMenu(kControlSneak), "sneak reads 0");
 	Check(!PlayerControlReadUnderMenu(29), "the mouse buttons past the map read 0");
+	// A book read from the hand that holds it (vr/HeldBookRead.h): the grab key
+	// passes, so walking under the page does not let the book drop.
+	Check(PlayerControlReadUnderMenu(kControlGrab, true), "a held book read: grab passes");
+	Check(!PlayerControlReadUnderMenu(kControlAttack, true), "a held book read: the attack still reads 0");
+	Check(!PlayerControlReadUnderMenu(kControlActivate, true), "a held book read: activate still reads 0");
+	Check(PlayerControlReadUnderMenu(kControlForward, true), "a held book read: the walk passes");
+	Check(!PlayerControlReadUnderMenu(kControlGrab, false), "no held book read: grab reads 0");
 }
 
 void TestPlayerAnimData() {

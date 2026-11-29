@@ -182,6 +182,7 @@ inline TabletScrollFrame ScrollFrameOf(const HandModeFrame& f, const HandSetting
 	g.fullMetres = held.valid ? (upright ? held.height : held.width) : s.tablet.widthMetres;
 	g.dt = f.dtSeconds;
 	g.rolesSwapped = f.rolesSwapped;
+	g.heldBook = f.heldBookHand;
 	// The free end: the edge's middle opposite the holding hand - across the
 	// face held at a side, up or down held at the bottom or the top.
 	if (held.valid && f.left.valid) {

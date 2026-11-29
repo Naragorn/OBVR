@@ -751,13 +751,13 @@ struct HandSettings {
 // space - and converted in here.
 struct HandModeFrame {
 	float dtSeconds = 0.0f;
-	// The hand a thing OBVR keeps in a hand's grab is held by (an item from
-	// the inventory, a hand-over; game/HandoverLogic.h): 0 the right, 1 the
-	// left, -1 none - the grab's line goes from that hand whatever grip
-	// buttons are down (else the right grip down won, and a thing passed to
-	// the left hand stayed on the right hand's line, handover-item.txt
-	// 2026-10-28).
+	// The hand a thing OBVR keeps in a hand's grab is held by (an item from the inventory, a hand-over;
+	// game/HandoverLogic.h): 0 the right, 1 the left, -1 none - the grab's line goes from that hand whatever
+	// grip buttons are down (else the right grip down won: handover-item.txt 2026-10-28).
 	int grabHand = -1;
+	// The menus opened by the A on a book a hand holds (vr/HeldBookRead.h): 1 the weapon role, 0 the off
+	// one, -1 none - that hand holds the page (vr::TabletScrollFrame::heldBook).
+	signed char heldBookHand = -1;
 	bool menuMode = false;
 	// The Rest menu (SleepWait) on top: the right B closes it with the Rest key, as T does, not
 	// with Escape, which opened the pause menu over it (2026-09-27).

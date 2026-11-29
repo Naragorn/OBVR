@@ -3114,6 +3114,14 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_holder COMMAND tablet_holder_test)
 
+# A book held in the hand, read with A (vr/HeldBookRead.h): pure.
+add_executable(held_book_read_test HeldBookReadTest.cpp)
+target_include_directories(held_book_read_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(held_book_read_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME held_book_read COMMAND held_book_read_test)
+
 # Who gets a closing grip where the tablet's gesture and a handover overlap (vr/GripClaim.h).
 add_executable(grip_claim_test GripClaimTest.cpp)
 target_include_directories(grip_claim_test PRIVATE ../src)
