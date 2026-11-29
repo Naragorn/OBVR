@@ -1,7 +1,8 @@
 #pragma once
 
-// The view after a load and after a knockdown (camera/FrameLogic.h,
-// StepFirstPersonAfterLoad, StepFirstPersonAfterKnockdown): a save made in
+// The view after a load and after a knockdown (camera/FrameLogic.h
+// StepFirstPersonAfterLoad, camera/ViewAfterKnockdown.h
+// StepFirstPersonAfterKnockdown): a save made in
 // third person loads in third person, where the hands are not drawn - once
 // after a load, the first world frame that finds third person switches
 // through the game's own ToggleCamera, and not again until the next load
@@ -32,6 +33,7 @@ struct ViewAfterLoadState {
 struct ViewAfterLoadLinks {
 	UInt32 frameCount;        // the frame's number (g_state.frameCount), for the log
 	bool (*thirdPerson)();    // the engine's view as it stands now (read again after the toggle)
+	bool playerSwitch;        // the player's switch-view control pressed (the hand mode's TogglePov)
 };
 
 void StepViewAfterLoad(ViewAfterLoadState& state, const HandStep& step, const ViewAfterLoadLinks& links);

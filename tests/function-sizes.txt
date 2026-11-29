@@ -18,7 +18,7 @@ src/camera/CameraHook.cpp	MaybeSubmitOverlays	896
 src/camera/CameraHook.cpp	UpdateCrosshairDepth	127
 src/camera/CameraHook.cpp	Install	240
 src/camera/CameraHook.cpp	(file globals)	370
-src/camera/FrameLogic.h	(file lines)	2316
+src/camera/FrameLogic.h	(file lines)	2241
 src/camera/hands/Archery.cpp	StepArchery	137
 src/camera/hands/ControlsOut.cpp	StepControlsOut	244
 src/camera/hands/Dismember.cpp	StepDismember	184
