@@ -585,6 +585,13 @@ Nadi posts.
   The zip is now 13,198,765 bytes, SHA-256 806aecac1a3dfefd, OBVR.dll dafed7ec1df72a8e (again the
   file in Nadi's Plugins folder); everything else in it is unchanged. Unit tests 368 of 370.
   The first zip was never handed out.
+- **Packed a third time 2026-11-29 21:50 from bafb602**, after Nadi's headset run of the second
+  zip's DLL: "der crash fix ging! hab getestet. obng genau so wie ichs hatte. und auch
+  lateposewait". So OBNG stays as packed (his DLL and his INI, Lighting30Kinds=1 with it), and
+  LatePoseWait is 1 by default now, in the code and in the shipped OBVR.ini. The zip is 13,198,752
+  bytes, SHA-256 a17db075830310aa, OBVR.dll 138cd77620be5428 (the file in his Plugins folder). The two
+  points "Nadi's call" below are decided by this. Seen in that run and noted for later: a few
+  blue patches behind the prison's bars (next-up.md).
 - **Not from main.** main is 4806b0b; everything since the evening of 2026-11-28 is on
   test3-1128-win only (four cloud branches whose commits carry attribution lines, and every
   branch merged after them). The beta's source is that branch's head.
