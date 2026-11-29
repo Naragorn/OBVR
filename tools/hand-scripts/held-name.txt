@@ -1,0 +1,58 @@
+# The name of what a hand holds (docs/hud-on-hands-spec.md section 14): a
+# lockpick dropped on the floor ahead, the right grip closed near it (it
+# floats to the hand), held up before the eyes, then let go. While held, the
+# game's info is given the lockpick and its name hangs under it; letting go,
+# the name is kept for the pick's grace and never blinks. Written 2026-11-29,
+# not run.
+# Run with: tools\hand-script-run.ps1 -Script tools\hand-scripts\held-name.txt
+# (Linux: python3 tools/hand-script-run.py tools/hand-scripts/held-name.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll)
+
+ini Hands Enabled=1
+ini HandHud Enabled=1
+ini HandHud InfoPlace=target
+ini HandHud HeldName=1
+ini Render MirrorMenusToMonitor=1
+ini Tablet Enabled=0
+console player.additem 0000000A 1
+console player.drop 0000000A 1
+
+expect HandScript: finished
+expect Held name: the pick's info call at 00580B60 goes through OBVR
+expect Held name: the game's info is given the held thing
+expect Held name: "Lockpick"
+expect hangs under it
+reject HandScript: WARNING
+reject Held name: the bytes at
+reject Held name: failed to wrap
+
+wait 10
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+wait 1
+mark near
+dump
+right grip 1
+wait 1.5
+mark held
+dump
+# Up before the eyes, the head level again: the name under the lockpick.
+head pitch 0
+right pos 0.05 -0.45 -0.10
+wait 1
+mark held_up
+dump
+# Shaken a little: the name follows, eased.
+right pos 0.08 -0.45 -0.10
+wait 0.1
+right pos 0.02 -0.45 -0.10
+wait 0.1
+right pos 0.05 -0.45 -0.10
+wait 0.5
+mark shaken
+right grip 0
+wait 0.3
+mark let_go
+dump
+wait 1
+mark after

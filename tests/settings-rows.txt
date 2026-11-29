@@ -283,6 +283,7 @@ HUD|Subtitles size|How big it is|HandHud|SubtitlesSize|||1|0.5|3|0.1|1|0|1|1|1|0
 HUD|Target info|Put it on the HUD panel, a hand, the sky, the top or bottom of your view, or under your target|HandHud|InfoPlace|||1|0|7|1|0|0|1|7|7|0|8|view|left|right|sky|off|top|bottom|target|RW
 HUD|Target info opacity|How see-through it is. 1 is solid|HandHud|InfoOpacity|||1|0|1|0.05|2|0|1|1|1|0|0|RW
 HUD|Target info size|How big it is|HandHud|InfoSize|||1|0.5|3|0.1|1|0|1|1|1|0|0|RW
+HUD|Name of what you hold|See the name of what's in your hand, below it|HandHud|HeldName|||0|0|1|1|0|0|1|1|1|0|0|RW
 HUD|Leveling text|Put it on the HUD panel, a hand, the sky, the top or bottom of your view, or under your target|HandHud|XpTextPlace|||1|0|7|1|0|0|1|1|1|0|8|view|left|right|sky|off|top|bottom|target|RW
 HUD|Leveling text opacity|How see-through it is. 1 is solid|HandHud|XpTextOpacity|||1|0|1|0.05|2|0|1|1|1|0|0|RW
 HUD|Leveling text size|How big it is|HandHud|XpTextSize|||1|0.5|3|0.1|1|0|1|0.5|0.5|0|0|RW

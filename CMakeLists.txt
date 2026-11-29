@@ -38,6 +38,8 @@ add_library(OBVR SHARED
 	src/camera/ChargenMenuView.cpp
 	src/camera/RidingView.cpp
 	src/camera/MenuFacingStep.cpp
+	src/camera/HeldNameRowStep.cpp
+	src/camera/TargetRowLog.cpp
 	src/camera/ViewAnchorStep.cpp
 	src/camera/RoomFollowFrame.cpp
 	src/camera/StandingEyeFrame.cpp
@@ -118,6 +120,7 @@ add_library(OBVR SHARED
 	src/core/ConfigRead.cpp
 	src/core/ConfigSpell.cpp
 	src/core/ConfigTablet.cpp
+	src/core/ConfigHandHud.cpp
 	src/core/ConfigDebug.cpp
 	src/core/AroundCall.cpp
 	src/core/EntryDetour.cpp
@@ -171,6 +174,7 @@ add_library(OBVR SHARED
 	src/game/MenuBackground.cpp
 	src/game/CrosshairTarget.cpp
 	src/game/WorldPickHook.cpp
+	src/game/HeldNameHook.cpp
 	src/game/WorldPickTrampoline.cpp
 	src/game/FirstPersonArms.cpp
 	src/game/FirstPersonHide.cpp

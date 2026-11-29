@@ -831,3 +831,89 @@ Buchstaben".
   reach past it; a cut-out by the traits needs a margin or the text node's
   drawn bound.
 
+
+## 14. The name of what you hold (2026-11-29; harness and headset open)
+
+Nadi: "sämtliche objekte die ich aufnehme bekommen den namen des objekts unter
+dem objekt angezeigt. bisher ist der ja nur beim draufzeigen nicht beim in der
+hand haben." And on top: "kein flickern!!!" - no frame where the name pops,
+jumps, doubles or blinks out.
+
+- **History.** On 2026-10-07 the pick was aimed from the holding hand at the
+  held thing (`heldRay`, holding-objects-spec), hoping the engine's pick would
+  name it. It did not, and why was never found. OBVR then painted the name
+  itself, and the tester had it removed the same day ("the vanilla font or
+  nothing").
+- **How the name comes now: the game's own element, given the held thing
+  [read].** The engine builds the info text in one function, 0x005A4980
+  (cdecl: ref, outOfReach, refresh). The world pick 0x005806D0 calls it once a
+  frame at 0x00580B60 (`push ecx; push esi; call 005A4980; add esp, 0Ch`,
+  bytes E8 1B 3E 02 00 read from Oblivion.exe) with whatever its ray hit.
+  `game/HeldNameHook.cpp` puts OBVR's call there: while a hand holds a thing,
+  it passes the held reference, in reach, instead. So the font, the owner line
+  and whatever a UI mod puts in the element all come along. The activation
+  target, InterfaceManager+0xC8, is written before that call and kept apart
+  (0x00579540 reads it for Activate and the grab key), so no button changes
+  what it acts on. The 60-frame refresh 0x005A5540 re-reads HUDInfoMenu+0x54
+  itself, which is then the held thing.
+- **Which objects.** Everything the engine's grab holds that is an item a hand
+  takes (`IsHandItemType`, the list 0x00671170 also puts into the
+  inventory): apparatus, armour, books and scrolls, clothing, ingredients,
+  misc clutter, weapons and ammo held as objects, soul gems, keys, potions,
+  sigil stones, and lights only when they can be carried (torches). Not a
+  body, a static (a training dummy's hanging part) or an activator (a hinged
+  sign): those are grabbed but not picked up. A reference whose flags carry
+  0x2000 is not given: 0x005A4980 hides such a one before building any text
+  [read; the bit's meaning unknown].
+- **Two hands.** The engine's grab holds one thing (player+0x578), so only one
+  hand ever holds a world object; there is never a second name to show.
+- **Pointing vs holding.** While a hand holds, OBVR aims the pick at the held
+  thing and the near-item search stands down, so no hand points at anything
+  else; the held name always wins during a hold. After letting go, pointing
+  wins at once: the moment the pick names anything, the element shows that.
+- **No flicker (pure logic, held_name_test, per frame).**
+  - Grabbing what you point at: the element already shows it, so the text
+    stays. The row keeps the same thing and eases (`StepAnchor`, the pointing
+    row's 0.08 s) from the pointing place to under the held thing.
+  - Under the held thing: `vr::TargetHangPoint` from the bound's middle, the
+    pointing row's own rule for a small thing. The bound's radius is taken
+    on the first frame and kept for the hold, so a bound that changes as the
+    object turns does not move the text. The ease filters the spring's
+    wobble: 2 units of shake each frame move the row under 0.3 units.
+  - The grab takes another thing than the one named: the old text fades out
+    where it was (the engine hides an old text before writing a new one).
+    Then the new name comes up and glides over, as the pointing row does
+    between two things. Never placed at the pick's stray hits.
+  - Letting go: the first frames' pick is not on the thing yet, and given
+    nothing the engine would fade the name out and back in. So for 0.15 s
+    (`kPickHoldGraceSeconds`, the pick's own grace) the call keeps the thing
+    let go of, as long as the pick names nothing and the thing still exists
+    (its fingerprint). Then the pointing row takes the same thing over
+    without a jump.
+  - Hidden until the first correct frame: the row under a held thing shows
+    only once HUDInfoMenu+0x54 is that thing and its bound was read.
+- **Setting.** HUD, "Name of what you hold" ("See the name of what's in your
+  hand, below it"), `[HandHud] HeldName=1`, on by default, Full VR only. Off
+  restores the old behaviour exactly: the call passes through untouched.
+- **Cost.** Per frame: four reads in the hook (grab mode, grabbed reference,
+  base form type, flags) and one world-bound read in the row. No allocation,
+  no file I/O. Log lines only on changes, 60 and 40 per session at most.
+- **Log lines a run shows.** "Held name: the pick's info call at 00580B60
+  goes through OBVR" once at start. "Held name: the game's info is given the
+  held thing ..." at each grab, "the thing just let go of" and "the pick's
+  own" at the release. "Held name: \"<name>\" (...) hangs under it - N units
+  below its middle ..." on the first frame under each held thing. "Held name:
+  the row ..." when the row changes mode. A refused hold says why
+  ("not something one picks up", "flag 0x2000").
+- **Size ratchet.** The Target row's three-frame log moved to
+  camera/TargetRowLog.cpp and [HandHud]'s per-element step to
+  core/ConfigHandHud.cpp, unchanged, to make room.
+- **Unverified.** Nothing of this has run in the game: no headset, no harness
+  (`held-name.txt` is written, not run). Open: whether the element's text
+  really appears for a grabbed reference given this way (the engine path is
+  read, not run); how the engine's own fade looks on the switch from one name
+  to another; whether the reticle quad now hovers over the held thing with
+  CrosshairPlace=target (it hangs over the element's thing, and that is the
+  held one now); whether Activate pressed during a hold makes the name blink,
+  since 0x00671620 clears the element on Activate and the next pick gives it
+  back.

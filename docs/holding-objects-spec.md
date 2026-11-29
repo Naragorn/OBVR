@@ -684,6 +684,9 @@ things left, built the same day:
   look like a plain "set the crosshair reference" entry; the function that
   builds the text from a reference is not found yet. The pick aimed at the
   held thing (the `heldRay` branch) stays, since it costs nothing.
+  **Third try, the engine route (2026-11-29):** the text is built by
+  0x005A4980, called by the pick at 0x00580B60; OBVR gives that call the held
+  thing (docs/hud-on-hands-spec.md section 14).
 - **Owned things in the hand (not built, the tester's decision).** The idea
   of a toggle making the grab of an owned thing no crime until it is
   stowed, eaten, carried out of the cell or 15 m away is left to Put it in

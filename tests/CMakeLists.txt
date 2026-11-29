@@ -246,6 +246,7 @@ if(WIN32)
 		../src/core/ConfigRead.cpp
 		../src/core/ConfigSpell.cpp
 		../src/core/ConfigTablet.cpp
+		../src/core/ConfigHandHud.cpp
 		../src/core/ConfigDebug.cpp
 		../src/perf/ProfileLogic.cpp
 		../src/core/Log.cpp
@@ -1788,6 +1789,16 @@ if(NOT MSVC)
 endif()
 
 add_test(NAME hand_hud COMMAND hand_hud_test)
+
+add_executable(held_name_test HeldNameTest.cpp)
+
+target_include_directories(held_name_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(held_name_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME held_name COMMAND held_name_test)
 
 # The top and bottom rows following the view's pitch (vr/ViewAnchor.h): pure.
 add_executable(view_anchor_pitch_test ViewAnchorPitchTest.cpp)

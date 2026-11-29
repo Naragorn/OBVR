@@ -2,6 +2,8 @@
 #include "camera/BodyYawHandOver.h"
 
 #include "camera/FreeAimLogic.h"
+#include "camera/HeldNameRowStep.h"
+#include "camera/TargetRowLog.h"
 #include "camera/hands/Dismember.h"
 #include "camera/hands/Doors.h"
 #include "camera/hands/HandStep.h"
@@ -9043,16 +9045,25 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			// On the thing the pick has settled on (game/PickHold.h), under
 			// its own middle for a small thing, eased - so the text neither
 			// shakes with the ray's hit nor jumps to a thing the ray crossed.
-			const UInt32 shownRef =
-				g_rowSettle.Step(haveHit ? target.refAddress : 0, g_deltaSeconds, g_nearItem.valid ? g_nearItem.ref : 0);
+			// A hold's name (camera/HeldNameRow.h) decides first: under the held
+			// thing, or where the old text was while it fades, or nothing yet.
+			const camera::HeldRowOut held = camera::StepHeldNameRow(
+				target.haveRef ? target.refAddress : 0, handHudFrame.rect[static_cast<UInt32>(vr::HudElement::Info)].valid);
+			const bool heldDecides = held.mode != camera::HeldRowMode::None;
+			const UInt32 shownRef = held.mode == camera::HeldRowMode::Hidden ? 0
+			                        : heldDecides ? g_rowSettle.Step(held.ref, g_deltaSeconds, held.ref)
+			                                      : g_rowSettle.Step(haveHit ? target.refAddress : 0, g_deltaSeconds,
+			                                                         g_nearItem.valid ? g_nearItem.ref : 0);
+			const bool onPick = held.mode == camera::HeldRowMode::Held ||
+			                    (!heldDecides && shownRef == target.refAddress && haveHit);
 			// The row stays hidden while the thing it would show is not the one
 			// the pick is on and no anchor of its own is known: placed at the
 			// other thing's hit it stood "mittig oder in der luft für paar
 			// frames" and then jumped (the tester, 2026-10-07).
 			const bool anchorKnown = g_rowAnchor.valid && g_rowAnchor.ref == shownRef;
-			if (shownRef != 0 && ((shownRef == target.refAddress && haveHit) || anchorKnown)) {
-				NiPoint3 wanted = g_rowAnchor.point;
-				if (shownRef == target.refAddress && haveHit) {
+			if (shownRef != 0 && (onPick || anchorKnown)) {
+				NiPoint3 wanted = held.mode == camera::HeldRowMode::Held ? held.wanted : g_rowAnchor.point;
+				if (!heldDecides && shownRef == target.refAddress && haveHit) {
 					NiPoint3 centre{};
 					float radius = 0.0f;
 					const bool haveBound = game::RefWorldBound(shownRef, centre, radius);
@@ -9073,41 +9084,13 @@ void MaybeSubmitOverlays(bool worldFrame) {
 				const float dz = at.z - handHudFrame.head.m[2][3];
 				handHudFrame.targetDistanceMetres = math::Sqrt(dx * dx + dy * dy + dz * dz);
 				handHudFrame.targetValid = true;
-				// The row's first three frames on a thing, for the jump the tester
-				// still sees ("der text erscheint erst mittig oder woanders und
-				// dann an der position", 2026-10-07): where the hit, the hang and
-				// the row were, next to the pick's lines of the same frames.
-				static UInt32 s_rowRef = 0;
-				static UInt32 s_rowFrames = 0;
-				static UInt32 s_rowLines = 60;
-				if (shownRef != s_rowRef) {
-					s_rowRef = shownRef;
-					s_rowFrames = 0;
-				}
-				if (s_rowFrames < 3 && s_rowLines > 0) {
-					--s_rowLines;
-					char rowName[48] = {};
-					if (s_rowFrames == 0) {
-						const UInt32 rowBase = mem::LooksLikeObjectAddress(shownRef)
-						                           ? *reinterpret_cast<const UInt32*>(shownRef + addr::kRefBaseFormOffset)
-						                           : 0;
-						if (mem::LooksLikeObjectAddress(rowBase)) {
-							game::ReadFormFullName(rowBase, rowName, sizeof(rowName));
-						}
-					}
-					OBVR_LOG("Hands: row on %08X (type %u \"%s\"), frame %u - hit %s at %.0f %.0f %.0f (the bound %s %.0f %.0f %.0f radius "
-					         "%.0f, %s, the pick's frame %u on it), wanted %.0f %.0f %.0f, hang %.0f %.0f %.0f, %.2f m from the head",
-					         shownRef, game::RefBaseFormType(shownRef), rowName, s_rowFrames + 1,
-					         shownRef == target.refAddress && haveHit ? "the pick's" : "none (the anchor's)",
-					         static_cast<double>(hit.x), static_cast<double>(hit.y), static_cast<double>(hit.z),
-					         haveHitBound ? "at" : "unknown", static_cast<double>(hitCentre.x), static_cast<double>(hitCentre.y),
-					         static_cast<double>(hitCentre.z), static_cast<double>(hitRadius),
-					         withinSlack ? "within its slack" : "OUTSIDE its slack", s_pickFrames + 1,
-					         static_cast<double>(wanted.x), static_cast<double>(wanted.y), static_cast<double>(wanted.z),
-					         static_cast<double>(hang.x), static_cast<double>(hang.y), static_cast<double>(hang.z),
-					         static_cast<double>(handHudFrame.targetDistanceMetres));
-				}
-				++s_rowFrames;
+				// The row's first three frames on a thing (camera/TargetRowLog.h).
+				camera::LogTargetRowFrame(camera::TargetRowTrace{
+					shownRef, held.mode == camera::HeldRowMode::Held ? "the held thing's bound"
+					          : onPick && !heldDecides                ? "the pick's"
+					                                                  : "none (the anchor's)",
+					hit, haveHitBound, hitCentre, hitRadius, withinSlack, s_pickFrames, wanted, hang,
+					handHudFrame.targetDistanceMetres});
 			}
 			// The ring up and its name not (Nadi, 2026-10-25: "momentan kommt der
 			// ring zuerst dann bücke ich mich dann kommt erst der text"): after

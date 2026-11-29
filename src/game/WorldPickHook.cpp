@@ -7,6 +7,7 @@
 #include "core/Memory.h"
 #include "game/CrosshairTarget.h"
 #include "game/GameAddresses.h"
+#include "game/HeldNameHook.h"
 #include "game/HudTiles.h"
 #include "game/WorldPickTrampoline.h"
 
@@ -196,6 +197,9 @@ extern "C" void __cdecl OBVR_ReplaceWorldPickRay(UInt8* stack) {
 }
 
 bool InstallWorldPickHook() {
+	// The same pick's call of the info update, for the name of what a hand
+	// holds (game/HeldNameHook.h) - apart from the ray, so either stands alone.
+	InstallHeldNameHook();
 	if (!mem::Verify(addr::kHookWorldPickRay, kWorldPickOriginalBytes,
 	                 addr::kHookWorldPickRayPatchSize)) {
 		OBVR_LOG("Crosshair target: bytes at %08X do not match the world-pick ray site; "
