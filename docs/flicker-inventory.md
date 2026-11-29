@@ -29,13 +29,14 @@ call sites or render code), large (engine unknowns, new state, or the headset ne
 
 ## Summary
 
-| Severity | Findings | Taken on flicker-1129 |
+| Severity | Findings | Fixed on flicker-1129 |
 |---|---|---|
 | S1 | 3 (TAB-5, OB-1, DEATH-1) | TAB-5 (its near-plane cause), OB-1 |
-| S2 | 16 | KEY-1, MM-1 (+NEW-2) |
-| S3 | 34 | - |
-| S0 | 10 | - |
-| Out of scope (body, mirror, view back, weapon physics) | 15 | handled elsewhere |
+| S2 | 20 | KEY-1, MM-1, NEW-2 |
+| S3 | 30 | TAB-4, CON-3 |
+| S0 | 9 | NEW-3 |
+| Out of scope (body, mirror, view back, weapon physics) | 15 (CON-6 and the 14 rows of that table) | handled elsewhere |
+| Not a state change | 1 (NEW-4) | - |
 
 The top rows, by what a player meets most:
 
@@ -226,6 +227,11 @@ a headset.
   tablet's frame M (cut for X frame(s))", 24 lines a session; "Tablet: not drawn into the left eye
   at the tablet's frame N (<reason>) - the overlay shows it", the reasons apart (no world
   projection / no viewport / a corner past the near plane would not project / no piece), 12 lines.
+- **What is not proven.** The log's one refusal line could not tell "no viewport" from "a corner
+  behind the eye". The near plane is derived as the cause (a viewport fails only when
+  `GetViewport` fails or the single pass's eye rectangle is empty, neither seen anywhere in the
+  log); the new lines tell it in the next run. A refusal for another reason still lets the
+  overlay stand in as before (NEW-1).
 - **What a headset run shows.** Hold the tablet (the mirror tab helps) close to the face and turn
   it: the page is cut where it passes the face instead of blinking out, no flat overlay appears, the
   log has the "cuts it" pairs and no "not drawn into" line. Not run.
@@ -352,3 +358,27 @@ a headset.
   menu none" line. Not run.
 - **Changed for the player:** the left stick keeps walking through a reached container's close
   fade, as it already does through the tablet's.
+
+## What remains, for the next round
+
+Cost as above; the model and effort are the cheapest that would do each reliably.
+
+| ID | What to do | Cost | Model, effort | Why that model |
+|---|---|---|---|---|
+| HUD-3 | Fade the HUD layer, hand HUD, crosshair and enemy bars with the view's fade instead of hiding them at 0.5 (an alpha a frame from `viewFade`; HudLayer and the crosshair need an overlay alpha). | medium | Sonnet 5.5, medium | Ordinary code across four overlay classes; CameraHook.cpp is at its size limit, so the thin call needs care. |
+| NEW-1 | Let the overlay stand in the same frame the eyes miss the tablet (feed it while hidden, decide at submit from this frame's eyes), not primed a frame late. | medium | Opus 5.5, high | Frame order between the hand step, the eyes' captures and the overlay submit; easy to trade one wrong frame for another. |
+| OB-7 | VR Options and VR Guide in the Options menu before its first drawn frame, or the menu held hidden until they stand. | medium | Opus 5.5, high | MenuQue's insert timing is an engine/mod unknown; first a per-frame layer dump of the menu's first five frames. |
+| NM-1 | Settings -> controls card / places: keep menu mode and the HUD hold across the hand-over (or refill one window). | medium | Sonnet 5.5, high | The native window chain; the OB-1 fix is the pattern. |
+| TAB-1, TAB-2, TAB-14 | Hold the tablet's last place and page through a short gap; reset the unroll clock only on a real close. | small | Sonnet 5.5, medium | Pure gates in vr/; none of the gaps was seen in the log, so add the per-frame trace (TAB-15) first. |
+| TAB-9 | Hold the gesture's share through a few untracked frames. | small | Sonnet 5.5, medium | Pure step in vr/TabletScroll.h, a frame count to read from Held's. |
+| TAB-3 | Step the tablet's close once a frame. | small | Haiku 5.5, medium | Mechanical: one call site hands its result to the other. |
+| HUD-1 | Clear the HUD layer with the blit the eyes use. | small | Sonnet 5.5, high | DXVK's deferred ColorFill; only a compositor capture proves it. |
+| HO-8 | `CanvasOverlay::Show` takes the alpha and sets it before ShowOverlay. | small | Haiku 5.5, medium | Five call sites, mechanical; the compositor race itself cannot be shown. |
+| MM-2 | Glide the main menu's quad (StepViewAnchor) - Nadi's decision first, the main menu is signed off. | small-medium | Sonnet 5.5, medium | Pure step exists for the HUD rows. |
+| DEATH-1 | Read the tester's log of a death that never reloads; one delivery decision per frame for both eyes. | large | Opus 5.5, xhigh | Cause unknown; engine state across death and load. |
+| OB-4 | The dome: the HoldScene crash's cause, then the hold on again. | large | Opus 5.5, xhigh | Engine crash, unknown cause. |
+| DR-1 | One dynamic-resolution scale a frame for port, eyes and crop on every path. | medium | Opus 5.5, high | Render paths; off by default, so low urgency. |
+| The rest (S3/S0) | As in the table. | small each | Haiku or Sonnet 5.5, medium | Doc drift and small gates. |
+
+Nothing in this file was seen in a headset or a harness run; the "Seen" marks are log lines of
+Nadi's Windows session of 2026-11-28.
