@@ -94,7 +94,7 @@ logs where they show the transition, else what the code implies.
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
-| KEY-1 | SteamVR's keyboard closed (Done or its own close) over the text edit menu opens again the next frame: a keyboard that flashes back, or cannot be dismissed while the menu is up. | P3, P7 | R: `vr/VrKeyboard.h:229-240` StepKeyboardSession reopens for `TextMenuTakesKeyboard(top)` | 0 keyboard lines in the logs (no naming in that session) | S2 | Remember the runtime's close for that menu; open again only on a new menu or a new click. Small. | Taken on this branch |
+| KEY-1 | SteamVR's keyboard closed (Done or its own close) over the text edit menu opens again the next frame: a keyboard that flashes back, or cannot be dismissed while the menu is up. | P3, P7 | R: `vr/VrKeyboard.h:229-240` StepKeyboardSession reopens for `TextMenuTakesKeyboard(top)` | 0 keyboard lines in the logs (no naming in that session) | S2 | Remember the runtime's close for that menu; open again only on a new menu or a new click. Small. | **Fixed** (flicker-1129, see below) |
 | KEY-2 | Done in the naming menus types no Enter; the next click re-opens while the game still edits. | P3 | R (spec 4.38) | rare | S3 | Enter on Done there too. Small. | Open |
 | KEY-3 | A covering menu closes the keyboard and drops queued keys. | P4 | R: `vr/VrKeyboard.h:76` | rare | S3 | - | Open |
 | DEATH-1 | After a death the reload never starts; one eye the held world, the other DeathGrey. | eyes | cause not read (tester's report 2026-11-25) | rare | **S1** | First the tester's OBVR.log of such a death. Large/unknown. | Open |
@@ -303,3 +303,25 @@ a headset.
   held-back pair of lines and no "click sent to the none menu" line. Not run.
 - **Changed for the player:** a click needs a pull made on the menu that takes it. Holding the
   trigger through a menu change, then letting go, does nothing.
+
+### KEY-1: SteamVR's keyboard stays closed after SteamVR closed it
+
+- **The wrong frames.** Over the text edit menu (the one menu that opens the keyboard by
+  itself), Done or the keyboard's own close closed it, and the next frame - the menu still on
+  top, Done's Enter still in the tap queue - opened it again: a keyboard flashing back for a frame
+  or two before the menu closed, or one that could not be put away while the menu was up.
+- **Cause (R).** `vr/VrKeyboard.h` (at 3fca204 :229-240): after the runtime's close the session
+  was simply closed, and the next frame `TextMenuTakesKeyboard(top)` opened it again.
+- **The gate.** `StepKeyboardSession` remembers the menu SteamVR closed it over (`shutFor`): that
+  menu does not open it by itself while it stays on top; a new click in it, or another menu, does.
+  Closing by OBVR (its menu gone, switched off) is unchanged.
+- **Test.** vr_keyboard_test, new "Closed by SteamVR over the text edit menu", frame by frame:
+  Done, five frames with the menu still up, a new click, the menu gone and back, another menu in
+  between. Red on the old step: 3 of its 7 checks failed (opened again on the first frame after
+  Done); green after: 52 of 52 in the test.
+- **Log line.** "Keyboard: SteamVR closed it over the <menu> menu - not opened again by itself
+  there, only by a click in it or another menu" on the frame it closed, 12 lines a session
+  (camera/KeyboardShutLog.cpp; CameraHook.cpp kept its size: one comment folded to one line, the
+  include of vr/VrKeyboard.h now through the new header).
+- **What a run shows.** The text edit menu with Done: that line and no "Keyboard: SteamVR's
+  keyboard opened" line until a click. Not run; no scenario reaches the text edit menu today.

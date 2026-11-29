@@ -187,6 +187,12 @@ inline UInt32 QueueTypedText(KeyTapQueue& q, const char* chars, bool done, UInt3
 struct KeyboardSession {
 	bool open = false;
 	UInt32 menuId = 0;
+	// The menu SteamVR closed it over (its Done, or its own close), kept while
+	// that menu stays on top: no opening by itself there (docs/flicker-inventory.md
+	// KEY-1); and whether that close came this frame, for the log.
+	UInt32 shutFor = 0;
+	bool justShut = false;
+	UInt32 shutLines = 12;  // the log's lines for it (camera/KeyboardShutLog.h)
 };
 
 // The keyboard is opened in its minimal mode (KeyboardFlag_Minimal, 1 << 0:
@@ -222,8 +228,14 @@ enum class KeyboardStep : UInt8 { Nothing, Open, Close };
 // the runtime said closed or done.
 inline KeyboardStep StepKeyboardSession(KeyboardSession& s, bool enabled, UInt32 topMenuId,
                                         const char* clickedTile, bool keyboardGone) {
+	s.justShut = false;
 	if (s.open) {
 		if (!enabled || keyboardGone || !KeyboardMenuStillUp(s.menuId, topMenuId)) {
+			// Closed by SteamVR over its menu: that menu does not open it by
+			// itself again - Done's Enter is still in the tap queue for a frame or
+			// two, or the player wanted it away (docs/flicker-inventory.md KEY-1).
+			s.shutFor = keyboardGone && enabled ? s.menuId : 0;
+			s.justShut = s.shutFor != 0;
 			s.open = false;
 			s.menuId = 0;
 			return keyboardGone ? KeyboardStep::Nothing : KeyboardStep::Close;
@@ -233,7 +245,10 @@ inline KeyboardStep StepKeyboardSession(KeyboardSession& s, bool enabled, UInt32
 	if (!enabled) {
 		return KeyboardStep::Nothing;
 	}
-	if (TextMenuTakesKeyboard(topMenuId) || (clickedTile != nullptr && NameTileTakesKeyboard(topMenuId, clickedTile))) {
+	s.shutFor = s.shutFor == topMenuId ? s.shutFor : 0;  // its menu gone: by itself again next time
+	const bool byItself = TextMenuTakesKeyboard(topMenuId) && (s.shutFor == 0 || clickedTile != nullptr);
+	if (byItself || (clickedTile != nullptr && NameTileTakesKeyboard(topMenuId, clickedTile))) {
+		s.shutFor = 0;
 		s.open = true;
 		s.menuId = topMenuId;
 		return KeyboardStep::Open;

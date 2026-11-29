@@ -137,6 +137,39 @@ void TestSession() {
 	      "another menu on top: closed");
 }
 
+// SteamVR's keyboard closed by the runtime - its Done, or its own close -
+// with the text edit menu still on top (docs/flicker-inventory.md KEY-1):
+// frame by frame it stays closed; a new click in the menu or another menu
+// opens it again.
+void TestRuntimeCloseStaysShut() {
+	std::printf("Closed by SteamVR over the text edit menu\n");
+	KeyboardSession s;
+	Check(StepKeyboardSession(s, true, kMenuIdTextEdit, nullptr, false) == KeyboardStep::Open, "the menu: opens by itself");
+	Check(StepKeyboardSession(s, true, kMenuIdTextEdit, nullptr, true) == KeyboardStep::Nothing && !s.open && s.justShut,
+	      "Done (or its close): noted, nothing to close, said once");
+	int reopened = 0;
+	for (int frame = 1; frame <= 5; ++frame) {
+		// Done's Enter still in the tap queue: the menu stays on top a few frames.
+		if (StepKeyboardSession(s, true, kMenuIdTextEdit, nullptr, false) == KeyboardStep::Open) {
+			++reopened;
+			std::printf("    frame %d after Done: opened again\n", frame);
+		}
+	}
+	Check(reopened == 0, "the frames after: not opened again - no keyboard flashing back");
+	Check(!s.justShut, "the note said only on the frame it closed");
+	Check(StepKeyboardSession(s, true, kMenuIdTextEdit, "textedit_text", false) == KeyboardStep::Open && s.open,
+	      "a new click in the menu: opens again");
+	StepKeyboardSession(s, true, kMenuIdTextEdit, nullptr, true);
+	StepKeyboardSession(s, true, 0, nullptr, false);
+	Check(StepKeyboardSession(s, true, kMenuIdTextEdit, nullptr, false) == KeyboardStep::Open,
+	      "the menu gone and a new one come: opens by itself again");
+	StepKeyboardSession(s, true, kMenuIdTextEdit, nullptr, true);
+	Check(StepKeyboardSession(s, true, kMenuIdRaceSex, nullptr, false) == KeyboardStep::Nothing,
+	      "another menu after it (no name click): nothing, as before");
+	Check(StepKeyboardSession(s, true, kMenuIdTextEdit, nullptr, false) == KeyboardStep::Open,
+	      "and the text edit menu again: opens");
+}
+
 }  // namespace
 
 int main() {
@@ -145,6 +178,7 @@ int main() {
 	TestQueue();
 	TestNewInput();
 	TestSession();
+	TestRuntimeCloseStaysShut();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;
