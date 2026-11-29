@@ -3578,3 +3578,12 @@ if(NOT MSVC)
 	target_compile_options(near_clip_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME near_clip COMMAND near_clip_test)
+
+# The start guide's pages handed over in one window (ui/FirstStart.h
+# FirstStartTurnTo; docs/flicker-inventory.md OB-1): pure.
+add_executable(first_start_turn_test FirstStartTurnTest.cpp)
+target_include_directories(first_start_turn_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(first_start_turn_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME first_start_turn COMMAND first_start_turn_test)

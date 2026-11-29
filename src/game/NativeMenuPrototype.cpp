@@ -25,6 +25,7 @@
 #include "core/UpdateNotice.h"
 #include "ui/NativeControlsCard.h"
 #include "ui/FirstStart.h"
+#include "game/FirstStartSettings.h"
 #include "test/HandScriptRuntime.h"
 #include "test/PoseRecorder.h"
 #include "platform/UpdateFetch.h"
@@ -771,24 +772,22 @@ void Tick() {
               saved ? "off and saved" : "could not be saved, it stays on");
      return;
     }
-    if (choice==ui::FirstStartChoice::Right || choice==ui::FirstStartChoice::Left) {
-     const bool left=choice==ui::FirstStartChoice::Left;
-     const bool saved=SaveSetting("Hands","LeftHanded",left ? "1" : "0");
-     if (saved) GetConfig().hands.leftHanded=left;
-     OBVR_LOG("Native menus: first start - %s-handed %s",left ? "left" : "right",saved ? "saved" : "could not be saved");
-    }
-    if (choice==ui::FirstStartChoice::RunBySwing || choice==ui::FirstStartChoice::RunByStick) {
-     const bool swing=choice==ui::FirstStartChoice::RunBySwing;
-     const bool saved=SaveSetting("Hands","ArmSwingRun",swing ? "1" : "0");
-     if (saved) GetConfig().hands.armSwing.enabled=swing;
-     OBVR_LOG("Native menus: first start - running by %s %s",swing ? "swung arms" : "the left stick",
-              saved ? "saved" : "could not be saved");
-    }
+    SaveFirstStartChoice(choice);  // which hand, how to run (game/FirstStartSettings.cpp)
     OBVR_LOG("Native menus: first start - page done (button %d)",button);
     if (g_chain.page==ui::FirstStartPage::Measure) game::SetBodyMeasureWanted(false);
+    // A next page on the same window is written into it, as Seated and Back are (ui::FirstStartTurnTo).
+    const ui::FirstStartPage next=ui::FirstStartNext(g_chain.page);
+    if (ui::FirstStartTurnTo(g_chain.page,next)==ui::FirstStartTurn::InPlace) {
+     g_chain.page=next; g_chain.measured=false;
+     game::SetBodyMeasureWanted(next==ui::FirstStartPage::Measure);
+     FillFirstStart(next);
+     OBVR_LOG("Native menus: first start - the next page written into the open window %08X (no close, no frame without it)",
+              reinterpret_cast<UInt32>(g_ourRoot));
+     return;
+    }
     Run("ClickMenuButton \"parchment\\close\" 1011");
     g_chain.windowUp=false; g_ourRoot=nullptr;
-    g_chain.page=ui::FirstStartNext(g_chain.page);
+    g_chain.page=next;
     if (ui::FirstStartEnds(g_chain.page)) { g_chain=FirstStartChain{}; OBVR_LOG("Native menus: first start - the guide is over, the main menu next"); }
     return;
    }

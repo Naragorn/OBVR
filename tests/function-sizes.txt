@@ -116,7 +116,7 @@ src/game/MenuCursor.cpp	(file globals)	19
 src/game/MenuPause.cpp	(file globals)	5
 src/game/MenuType.cpp	(file globals)	5
 src/game/NativeMenuPrototype.cpp	RefreshSettings	137
-src/game/NativeMenuPrototype.cpp	Tick	404
+src/game/NativeMenuPrototype.cpp	Tick	402
 src/game/NativeMenuPrototype.cpp	(file globals)	12
 src/game/NearbyItems.cpp	(file globals)	3
 src/game/NearbyItems.h	(file globals)	1

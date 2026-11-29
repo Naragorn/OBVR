@@ -45,7 +45,7 @@ The top rows, by what a player meets most:
    the log's 12 lines for it ran out at log:5919). Fixed on this branch for its near-plane cause.
 2. **OB-1 - the guide's window gone between pages.** Seen in play: every page turn of the start
    guide went Generic -> Main -> Generic (log:703-712, 730-738, 1137-1147, 1167-1177, 1187-1196,
-   1199-1208), the window closed and a new one opened.
+   1199-1208), the window closed and a new one opened. Fixed on this branch.
 3. **HUD-3 - the HUD pops at the load fade's halfway point.** Seen at both loads with a fade
    (log:1689 hidden at 1.00, log:1899 back at 0.48; log:9650 at 0.81, log:9757 at 0.48). Not
    fixed: medium, several overlays.
@@ -132,7 +132,7 @@ logs where they show the transition, else what the code implies.
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
-| OB-1 | Page to page in the guide: "Done" closes the window, a later tick opens the next one - frames with no window in the dome, the generic menu's close and open, the top menu Main in between (re-arming the trigger's press on the new page). | P4 | R: `game/NativeMenuPrototype.cpp:787-791` closes, `:682` waits for the root to go, `:697` opens | **Seen**: every page turn of the guide run (log:703-712 and five more, see the summary) | **S1** | Refill the open window when the next page uses the same XML (all but the controls card), as Seated and Back already do (`:753-757`). Small-medium. | Taken on this branch |
+| OB-1 | Page to page in the guide: "Done" closes the window, a later tick opens the next one - frames with no window in the dome, the generic menu's close and open, the top menu Main in between (re-arming the trigger's press on the new page). | P4 | R: `game/NativeMenuPrototype.cpp:787-791` closes, `:682` waits for the root to go, `:697` opens | **Seen**: every page turn of the guide run (log:703-712 and five more, see the summary) | **S1** | Refill the open window when the next page uses the same XML (all but the controls card), as Seated and Back already do (`:753-757`). Small-medium. | **Fixed** (flicker-1129, see below) |
 | OB-2 | The comfort page's end is decided inside a getter with a side effect. | P3 | R: `:994-997`, called from `render/StageHost.cpp:222` and `game/OptionsMenuVr.cpp:184` | every guide run | S3 | Clear the flag where the page closes. Small. | Open |
 | OB-3 | Guide up/down vs the main menu: whether a frame shows the window over the visible main menu. | P1, P4 | R: window in the task tick, the stage in OnFrameEnd | G | S2 | Hide the main menu in the tick that opens the first window. Small. | Open, unverified |
 | OB-4 | The dome not reliably reached: grid alpha 0.64 a second after the fade out (log "Guide stage: a second after the dome faded out ... 0.64"); 1.00 after the fade in (log:717). | P2 | R: HoldScene off since its crash | each guide | S2 | Find the HoldScene crash, then the hold on again. Large. | Open |
@@ -231,3 +231,37 @@ a headset.
   log has the "cuts it" pairs and no "not drawn into" line. Not run.
 - **Changed for the player** only on those frames: the tablet stays in both eyes, cut by the near
   plane as the world is. The tablet's open, close, gesture and texts are untouched.
+
+### OB-1: the start guide's pages turn in one window
+
+- **The wrong frames.** "Done" on a guide page clicked the window's close tile; the next page's
+  window opened on the first later tick with no generic root. Between them: the window's close,
+  at least one tick with no guide window in the dome, the main menu on top (OBVR.log of
+  2026-11-28: "Hands: menu Main (0x414)" between every "page done" and "page open executed",
+  log:703-712, 730-738, 1137-1147, 1167-1177, 1187-1196, 1199-1208), then the new window's open.
+  Every turn re-armed the menus' trigger press under a new top menu too (MM-1).
+- **Cause (R).** `game/NativeMenuPrototype.cpp` (at 3fca204 :787-791) closed the window for
+  every next page, though all pages but the controls card use the same XML
+  (`ui::FirstStartWindow`: OBVR_AdjustHands.xml) and Seated and Back already wrote their page
+  into the open window (`:753-757`).
+- **The gate.** `ui::FirstStartTurnTo(done, next)` (ui/FirstStart.h): InPlace when both pages
+  use the same window file, Reopen for another window (running -> the controls card), Close at
+  the chain's end or its comfort page. In place, the host sets the page, the T-pose wish and
+  calls `FillFirstStart` (which also starts a placing page's circles or ring), exactly the
+  Seated/Back path. The which-hand and running choices' saving moved unchanged to
+  `game/FirstStartSettings.cpp` to keep Tick and the file inside their limits (Tick's row
+  lowered 404 -> 402).
+- **Test.** `tests/FirstStartTurnTest.cpp` (first_start_turn_test): each turn of the chain, and
+  the host tick by tick from welcome to the comfort page (a closed window's root lingering its
+  close's tick, as the host waits for it). Red on the old rule (always close and reopen): 8 of 14
+  checks failed, 7 ticks without a guide window in the chain. Green after: 14 of 14, one tick
+  without a window, at the controls card, whose window is another file (listed as remaining).
+- **Log line.** "Native menus: first start - the next page written into the open window
+  <root> (no close, no frame without it)" at each in-place turn, after the page's own "first
+  start - <title>" line; at most one per page, about six a guide run.
+- **What a headset run shows.** Run VR Guide from Options: between "page done" and the next
+  page's title no "Hands: menu Main (0x414)" and no "page open executed" line, except before the
+  controls card. Not run.
+- **Changed for the player:** the guide's window stays up from welcome to the running page and
+  only its words change; the generic menu's close and open fade at each page are gone. Seated,
+  Back, the controls card and the comfort page are untouched.
