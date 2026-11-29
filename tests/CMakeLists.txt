@@ -3569,3 +3569,12 @@ if(NOT MSVC)
 	target_compile_options(view_back_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME view_back COMMAND view_back_test)
+
+# The tablet's pieces cut at the eye's near plane (render/NearClip.h;
+# docs/flicker-inventory.md TAB-5): pure.
+add_executable(near_clip_test NearClipTest.cpp)
+target_include_directories(near_clip_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(near_clip_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME near_clip COMMAND near_clip_test)

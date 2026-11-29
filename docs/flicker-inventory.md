@@ -39,10 +39,10 @@ call sites or render code), large (engine unknowns, new state, or the headset ne
 
 The top rows, by what a player meets most:
 
-1. **TAB-5 / NEW-1 - the tablet in one eye only.** Seen in play: log:3393 "Tablet: not drawn into
+1. **TAB-5 / NEW-1 - the tablet gone from an eye.** Seen in play: log:3393 "Tablet: not drawn into
    the left eye (no viewport, or a corner behind the eye) - the overlay shows it", and four
    overlay stand-in episodes in the first eight of eleven tablet opens (log:3394-3403, log:5862;
-   the log's 12 lines for it ran out at log:5919).
+   the log's 12 lines for it ran out at log:5919). Fixed on this branch for its near-plane cause.
 2. **OB-1 - the guide's window gone between pages.** Seen in play: every page turn of the start
    guide went Generic -> Main -> Generic (log:703-712, 730-738, 1137-1147, 1167-1177, 1187-1196,
    1199-1208), the window closed and a new one opened.
@@ -65,7 +65,7 @@ logs where they show the transition, else what the code implies.
 | TAB-2 | After any frame without the tablet, the page unrolls again from nothing over 0.35 s. | P5 | R: `camera/hands/ControlsOut.cpp:377` resets `tabletSeconds` on every such frame | Only after a gap (TAB-1, TAB-13, TAB-14); none seen | S3 | Reset the clock only on a real close (TabletClose's end, menu mode off). Small. | Open |
 | TAB-3 | A close in a frame with the off hand untracked: one close machine says closing, the other not - the fading menus on the room panel with shade. | P3 | R: `camera/hands/LaserTargets.cpp:36` and `ControlsOut.cpp:436` step `StepTabletClose` on different inputs | Left controller never untracked in the log (0 lines; the right 92) | S3 | Step it once a frame, hand the result to both. Small. | Open |
 | TAB-4 | A frame the raw top menu reads none with the pages up: the walk stops that frame, and a fade starting next frame pauses the world. | P8 | R: `game/MenuPause.cpp:135` raw `TopVisibleMenuId`, world sites `:86-88` the stable top | Not seen: the controls' 18 run/gated lines all name F1-F4 (0x001), none "none" | S3 | The stable top at the controls site too (one gate with CON-3). Small. | Open |
-| TAB-5 | The tablet drawn into one eye and not the other for a frame (the left, nearer the left hand); the overlay stand-in (no depth, other pose) a frame or two later, doubled over the in-eye tablet. | eyes | R: `render/TabletQuad.cpp:59-76` refuses a piece with any corner nearer than the near plane, `:444-451` the eye then draws nothing; the eyes are drawn one by one (`render/HeadsetRenderer.cpp:401`) | **Seen:** log:3393 (left eye), stand-in episodes log:3394-3403 (3), log:5862 (1); after a mirror tab was chosen (log:3223) | **S1** | Clip each piece at the near plane instead of refusing (as the game's own geometry is clipped). Medium, render code; the unclipped case stays bit-identical. | Taken on this branch |
+| TAB-5 | The tablet gone from an eye for the frames one of its corners is nearer than the eye's near plane (4 units, 5.7 cm; the tablet held close and turned, an edge beside the face): from both eyes at once when the eyes look in parallel, from one when they are turned (canted); the overlay stand-in (no depth, no paper, another pose) a frame or two later, doubled over the in-eye tablet for a frame as it comes back (NEW-1). The once-a-session line names the left eye because it is captured first. | eyes, P4 | R: `render/TabletQuad.cpp:59-76` (at 3fca204) refused a piece with any corner nearer than the near plane, `:444-451` the eye then drew nothing; pre-transformed vertices are not clipped by the device | **Seen:** log:3393, stand-in episodes log:3394-3403 (3) and log:5862 (1), the first after a mirror tab was chosen (log:3223) - a hand mirror is held close | **S1** | Clip each piece at the near plane instead of refusing, as the device clips the game's own geometry. Medium, render code; the unclipped case stays bit-identical. | **Fixed** (flicker-1129, see below); the stand-in path itself is NEW-1 |
 | TAB-6 | A message, quantity box or book shown a frame at the game's place (screen middle, over the page's right half) before it joins the face. | P1 | R: `game/TabletMenu.cpp` JoinFaceMenus moves after the frame's read | G: order of 2D pass vs move | S2 | Layer dump of the box's first two frames; if late, hide its popup the first frame. Small. | Open, unverified |
 | TAB-7 | A book read alone: its first frame on the room panel ahead of the head. | P2 | R: ReadBookAlone returns no tablet until the book's pictures read | G; 5 Book menus in the log (log "a menu just changed - Book") | S2 | Hide the room panel while the Book menu is in the stack and no page read. Small. | Open, unverified |
 | TAB-8 | B closes a book after the frame's read: one frame of the book's crop while the menu closes. | P4 | R: `ControlsOut.cpp:571-583` CloseBookByB clicks at once | G | S3 | Click at the next frame's start. Small. | Open |
@@ -184,9 +184,50 @@ These stay listed; nothing was changed in their code.
 |---|---|---|---|---|
 | NEW-1 | The tablet's overlay stand-in is eaten by the room panel's return prime: when the eyes miss the tablet (TAB-5), the next frame's `TabletOnOverlay` asks the overlay to stand in, but `StepOverlayReturn` sees "no longer held" and primes it - handed, hidden (`camera/hands/ControlsOut.cpp:459-465`, `vr/TabletOverlayGate.h:70-73`; each is a "Hud: back after the tablet" line, log:3395, 3402, 3403, 5863). So a one-frame miss never gets its stand-in, a longer one gets it a frame late, and the frame both eyes have the tablet again the overlay still shows over it (`TakeDrawnBoth` is last frame's, `render/TabletQuad.h:172`). R; D the frames. | S2 | Open: with TAB-5's near-plane cause gone the stand-in is needed only for frames with no eye capture; a same-frame decision needs the overlay fed while hidden. Medium. |
 | NEW-2 | The reverse of MM-1: a trigger still held as a touch menu gives way to a button menu (a list closing into the main menu, a message box) counts as a pull on the button menu's first frame, because the button press is reset with `triggerWas` false (`vr/HandMode.cpp:1205-1208`). R; D. | S2 | Taken on this branch, with MM-1 |
-| NEW-3 | The tablet's refusal line is said once a session and cannot tell its two reasons apart ("no viewport, or a corner behind the eye", `render/TabletQuad.cpp:445-450`), so a run cannot say which happened. R. | S0 | Taken on this branch, with TAB-5 |
+| NEW-3 | The tablet's refusal line is said once a session and cannot tell its two reasons apart ("no viewport, or a corner behind the eye", `render/TabletQuad.cpp:445-450`), so a run cannot say which happened. R. | S0 | **Fixed** with TAB-5: each refusal is said with its reason and frame (12 lines), the near-plane cut as it begins and ends per eye (24 lines) |
 | NEW-4 | SteamVR's interleaved reprojection: 54 "Compositor: SteamVR shows every frame twice" lines in the session. A doubled-frame judder, not a state change; performance, not this list. R. | - | Not a state change |
 
 ## What flicker-1129 fixed
 
-Filled in as each fix is committed.
+Each fix: a pure decision with a frame-by-frame test written first (red on the old rule), a log
+line at the transition, one commit. Nothing below ran in the game or a harness; nothing was seen in
+a headset.
+
+### TAB-5: the tablet cut at the near plane, never refused for it
+
+- **The wrong frames.** Each frame a corner of any of the tablet's pieces (page, paper, rolls,
+  glass, dust) was nearer than the eye's near plane, that eye drew no tablet at all. The eyes'
+  depth axes are the same when they look in parallel, so both eyes lost it at once; with turned
+  (canted) eyes one eye lost it first. From the next frame the overlay was asked to stand in, and
+  its first frame was primed hidden (NEW-1), so the player saw: the tablet gone, then a flat
+  overlay of the menus' cut, then the in-eye tablet and the overlay together for a frame.
+- **Cause (R).** The pieces go into the eyes as pre-transformed vertices (XYZRHW,
+  `render/TabletQuad.cpp`), which the device does not clip; `ProjectCorners` refused any corner
+  with z/w under the near plane and `DrawIntoWorld` then returned false for the whole eye. At the
+  log's near plane of 4 units (OBVR.log "Camera: the near plane is 4.0 units") a 34 cm tablet held
+  close and turned has an edge there easily (D).
+- **The gate.** `render/NearClip.h` `ClipQuadNear`: a piece in Direct3D's clip space cut against
+  z = 0 (Sutherland-Hodgman, one plane): Whole (the four corners as they came, bit for bit, drawn
+  as the strip as before), Cut (3 to 5 corners around, drawn as a fan; u, v and q taken at the
+  same share as the place, which is exact because clip space is linear in the eye's space), Behind
+  (nothing in front: not drawn in this eye, and the eye still counts as having the tablet, so the
+  overlay does not stand in for a tablet that is behind the eye). `ProjectThroughD3D` is split into
+  `ClipThroughD3D` and `PixelOfClip` with the same arithmetic (controller_projection_test green).
+  The laid glass's u, v and q are now worked out before the projection (they never read the
+  corners' pixels).
+- **Test.** `tests/NearClipTest.cpp` (near_clip_test): one quad per case, and frame by frame the
+  tablet's near edge brought from 20 units out to 0.5 over 40 frames, eyes in parallel and turned
+  10 degrees outwards (an illustrative angle, not a headset's). Red on the old rule (written as the
+  first version of `ClipQuadNear`: any corner near, nothing in this eye): 9 of 15 checks failed -
+  frames 32-39 with neither eye drawing it in parallel, frame 31 with the right eye alone without
+  it when turned. Green after: 15 of 15.
+- **Log lines** (bounded): "Tablet: the left eye's near plane cuts it from the tablet's frame N -
+  k piece(s) cut, j wholly nearer, the rest drawn as it stands" and "... no longer cuts it at the
+  tablet's frame M (cut for X frame(s))", 24 lines a session; "Tablet: not drawn into the left eye
+  at the tablet's frame N (<reason>) - the overlay shows it", the reasons apart (no world
+  projection / no viewport / a corner past the near plane would not project / no piece), 12 lines.
+- **What a headset run shows.** Hold the tablet (the mirror tab helps) close to the face and turn
+  it: the page is cut where it passes the face instead of blinking out, no flat overlay appears, the
+  log has the "cuts it" pairs and no "not drawn into" line. Not run.
+- **Changed for the player** only on those frames: the tablet stays in both eyes, cut by the near
+  plane as the world is. The tablet's open, close, gesture and texts are untouched.
