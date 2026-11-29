@@ -29,6 +29,13 @@ struct MirrorHeadSwitch {
 	MirrorHeadTurnRefusal turnRefusal = MirrorHeadTurnRefusal::NoRest;
 	bool turned = false;
 	NiMatrix33 savedLocal = NiMatrix33::Identity();
+	// The face the turn was planned with (game/MirrorHeadFaceLogic.h), and the
+	// face's forward as the render draws it, in the world - read back from the
+	// head's true transform after the write, for the gaze in the trace and the
+	// cost line (render/MirrorGlassPass.cpp).
+	MirrorHeadFace face;
+	bool faceDrawn = false;
+	NiPoint3 faceForward{0.0f, 0.0f, 0.0f};
 };
 
 // The body's pose for the head's turn, read right before the lean (game/

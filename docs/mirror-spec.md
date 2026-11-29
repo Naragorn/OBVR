@@ -1,4 +1,4 @@
-# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16; the head turned with the headset and the glass steadied in the room, section 17)
+# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16; the head turned with the headset and the glass steadied in the room, section 17; the face made the headset's frame, section 18)
 
 The wish (Nadi, 2026-11-28): "neues feature: im inv egal wie eingestellt, gibts oben am ende ein
 neuen tab: spiegel, das gibt mir ein echtes spiegel erlebnis und ich kann mich selber ansehen und
@@ -1600,3 +1600,198 @@ run**.
 - Estimated values: none. The new code introduces no tuned constant; the log budgets (three "turned" lines,
   24 lines in all) follow `NoteRefusal`'s 24. The test's inputs - 341.3 units a second, 90 Hz, the glass of
   12.9 - are the logs' measurements.
+
+## 18. The head in the mirror looks at the holding hand, not out of the glass (2026-11-29, branch mirror-8-1129)
+
+Nadi's headset run of 2026-11-28, late (the DLL from 9ef7f22, section 17): the head in the mirror turns
+with the headset now, "nur dass der player kopf die tablet haltende hand anschaut und nicht den spiegel" -
+the reflection looks at the hand holding the tablet instead of out of the glass at him. What a real mirror
+gives: looking at it, the reflection looks back (eye contact).
+
+The fix below is built and unit-tested, not run in the game.
+
+### 18.1 What the log shows [M], and what follows from it [D]
+
+Log `OBVR-run-logs/2026-11-28-2307/OBVR.log`, the first mirror passes (the right hand pointing its laser,
+log 2809 and 2811, so the tablet in the left [D]):
+
+| Log line | Read |
+| --- | --- |
+| 2815, left eye | the glass's middle at 165.0 -13.4 65.7, 24.7 x 26.4 units; the eye 44.6 in front (facing 0.94); the mirror's camera at 176.7 -58.1 54.9; frustum -0.480 0.073 -0.005 -0.597, near 44.6 |
+| 2865, right eye | the eye 45.5 in front (facing 0.95); the camera at 172.5 -59.0 53.8; frustum -0.376 0.166 -0.004 -0.584, near 45.5 |
+| 2818 | "turned with the headset - 33.9 degrees from the body's facing (6.4 left, -33.3 up, 1.9 towards the right ear)" |
+
+The mirror camera's frame is the glass's (vr/MirrorGlassLogic.h `MirrorCameraFor`: forward the normal,
+up the glass's up, right the glass's left), so each frustum gives the glass's middle in it: for the left
+eye 9.07 units to the glass's right of the eye's foot on the glass and 13.4 below it, 44.6 deep; the right
+eye's 4.78 and 13.4, 45.5. With the two camera positions this fixes the glass's frame in the world [D]:
+normal (-0.094 0.847 0.524) - 31.6 degrees above level, towards the player; right (-0.990 -0.022 -0.142);
+up (-0.109 -0.531 0.840). The eyes, reflected back: left 168.3 17.4 101.6, right 164.0 18.1 101.4,
+4.42 units apart (the log's IPD 63.1 mm, log 192, at 70 units a metre: 4.42 - it checks out); their baseline 2.0 degrees off
+level, right side down - the logged 1.9 towards the right ear [check].
+
+The headset's forward [D] is square to that baseline, 33.3 degrees down: (-0.099 -0.830 -0.549). Against
+the glass:
+
+| What | Value [D] |
+| --- | --- |
+| The eyes' own reflection (where the line from the eyes square into the glass meets it) | 6.9 units left of the glass's middle, 13.4 up - at its top edge (half height 13.2) |
+| Where the headset's forward meets the glass | 2.0 right of the middle, 13.0 up |
+| The headset's forward from eye contact (the line square into the glass) | 11.2 degrees, all of it across: towards the glass's right (the viewer's right); 0.6 down |
+| The headset's forward from the glass's middle | 16.0 degrees |
+
+So a face looking exactly along the headset would have its reflection look 11.2 degrees past the viewer's
+eyes to his right - the share of his gaze his eyes made inside the headset (they looked at the reflection's
+eyes, 11 degrees left of where the head pointed). That is not "at the holding hand" (the left hand, low
+and left). What the face really did is in no log line: the held head's own face direction was never
+logged. The new lines (18.5) log it.
+
+### 18.2 The cause [R/D]
+
+Section 17's plan (game/MirrorHeadTurnLogic.h, until now): world = headset x facing^T x held, the facing
+the body's level facing (the root's heading), held the head bone's world turn read right before the lean.
+The face then points along headset x (facing^T x held x face-in-bone) [R: the code]. That is the headset's
+forward only if the held head's face looks straight along the body's facing, level - and nothing makes it
+so [R]: the idle animates Bip01 Head (a controlled block of `meshes/characters/_male/idle.kf`, no constant
+pose among its plain interpolators), the body IK holds the trunk from whichever idle frame it took
+(game/BodyIk.cpp `StepTrunk`) and stands it upright about the body's forward only
+(game/BodyUprightLogic.h) - its pitch and yaw stay. However far that held face looked off the body's
+facing - down, to a side - the face in the mirror looked off the headset by exactly as much, in the
+headset's own frame, at every turn of the head [D]. A head bowed in the idle and turned with a player
+looking 33 degrees down at the tablet looks further down still: at the tablet's lower edge, where the
+holding hand is.
+
+The test's version (mirror_head_turn_test, `TestLevelForward`): a held face 12 left and 18 down of the
+facing leaves the old plan's face 21.5 degrees off the headset's forward.
+
+The brief's other suspects, each checked:
+
+- A sign mirrored in the turn: no [R]. NiMatrix33's product is the plain one (game/NiMath.h), the headset
+  matrix has Oblivion's camera axes (x right, y forward, z up, core/Rotation.h `ForwardOf`), and the log's
+  numbers agree: the logged roll 1.9 matches the eyes' baseline 2.0 taken from the trace.
+- The eyes' offset (parallax): the face's own eyes stand at (+-2.05, 8.14, 6.02) in the face model
+  [R: EyeLeft/RightHuman.nif vertices, below]; the placement puts the cameras at (0, 5.6, 6.0) from the head
+  bone in the headset's frame ([Body] EyeForward, EyeUp). With the face made the headset's frame (the fix),
+  the face's eyes stand 2.54 units ahead of the cameras on their own line of sight, 0.02 off it - no
+  angle between the two [D, mirror_head_turn_test].
+- The eyeballs turned of their own: Oblivion moves the eyes through the face's animation (the FaceGen
+  head-tracking object, which also carries the expressions); OBVR stops that object for the player with
+  its +0x1DA (game/PlayerHeadTrack.h), whose readers then answer zero (OBNG knowledge
+  actor-head-tracking.md) [R]. So the eyes stay at their mesh's rest, straight along the face's +y [D];
+  whether the frozen values are exactly zero in the game is not verified.
+- The head bone's own axes: they do not matter to either plan by themselves (both lay a turn on the held
+  head); what matters is where the face is in the bone, read below.
+
+### 18.3 The face's frame, read [R]
+
+- `meshes/characters/imperial/headhuman.nif` (Oblivion - Meshes.bsa, file version 20.0.0.4): the face
+  skin's root-parent-to-skin turn is the identity, its translation (0, 1.187, -112.441) - the skin's space
+  is the model's axes (x right, y forward, z up; skeleton.nif's toes stand at +y, the left thigh at -x)
+  with its origin on the head bone's bind place. Bip01 Head's skin to bone (file offset 0xEB0A):
+  rows (0 0.0028 1), (0 1 -0.0028), (-1 0 0) - the face's forward along the bone's +y, its up along the
+  bone's +x, its right along the bone's -z.
+- `eyelefthuman.nif`, `eyerighthuman.nif` (186 vertices each): centroids (-2.052 8.138 6.022) and
+  (2.052 8.138 6.022); x from 0.99 to 3.05, z from 5.00 to 7.06 (symmetric about the centroid), y from
+  7.40 to 8.86: each eyeball's cap faces +y, level, straight ahead.
+- In the game OBVR reads the skin to bone from the drawn face itself (FaceGenFace, the skinned face under
+  "BSFaceGenNiNodeSkinned", log 1730): NiSkinData's bone rows at +0x44, 0x4C each, the skin-to-bone
+  NiTransform at +0x00 (as game/BodyView.cpp reads them), for the bone that is Bip01 Head. A direction d of
+  the face model stands in the world at headWorld x skinToBone x d (game/BodyViewLogic.h SkinVertices).
+
+The engine's own head tracking has a fixed head frame too [R, Oblivion.exe]: `0x0054B5A0` builds
+`A = FromEulerAnglesXYZ(1.55246, 0.13530, 1.56943)` (`0x00711580`, X x (Y x Z) with Gamebryo's rotations,
+read from its assembly) and returns the local that makes Bip01 Head's world NonAccum x B(yaw, pitch) x A
+(`0x007117C0` builds B; the only call of `0x0054B5A0`, at `0x0055D71D`, writes parent-world x local x a matrix of the
+face's animation object into the world turn of its node's parent - by its +0x106/+0x108 flags and that
+object, a BSFaceGenNiNode's update writing Bip01 Head [D]). A stands 7.78 degrees from skeleton.nif's bind head in NonAccum's frame. OBVR does not
+use A: it is the engine's reference for its own look-at, and the face skin is the frame actually drawn.
+Written to OBNG knowledge actor-head-tracking.md.
+
+### 18.4 The fix, where it is decided
+
+game/MirrorHeadTurnLogic.h `PlanMirrorHeadTurn(rest, face)`: world = headset x face^T x held, the face the
+held head's face frame (game/MirrorHeadFaceLogic.h `FaceFrameIn`: the columns of held x skinToBone, the
+forward made unit, the up square to it, the right their cross). The face's right, forward and up become
+the headset's, for any headset; a held face looking straight along the facing leaves the head as held;
+the held head is turned by a rotation about its own place, so a race's height laid into its matrix stays
+as it was (the tests). The turn from the body's facing is still worked out, for the log only.
+
+- game/MirrorHead.cpp: the walk that finds the head's skins also reads the face's skin to bone - the
+  FaceGenFace shape's, else the first skin with the head bone itself among its bones; a rotation only
+  (`UsableFaceRotation`). `KeepMirrorHeadFace` keeps it for its head bone: a pass whose read fails turns
+  the head with the face read before - no frame of the held pose between two turned ones (no flicker,
+  `TestFrames`). A head whose face was never read is not turned ("no face read", logged), from its first
+  pass on: never half turned.
+- After the head's true transform is written, the face's forward is read back from it and measured
+  against the glass (render/MirrorGlassPass.cpp `GazeOfPass`, `MirrorGazeOf`): the trace's "Mirror gaze"
+  line and the cost line's mean and most.
+- Refusals, in order: no pose noted, no headset, no number, **no face read (new)**, no facing, then at the
+  pass: body turned since, mirrored. Each refusal shows the head as held, as before.
+
+Cost [D, not measured]: the walk now looks at every bone of each skin on the head for the head bone itself
+(it stopped at the first bone on the head): about ten skins of up to five bones, a parent walk each, on
+the passes it already ran (0.017 ms a pass with it, log 2897); per pass one more 3x3 product and a
+Gram-Schmidt for the plan, one for the drawn face, a few dot products and three arc tangents for the gaze.
+Nothing while the mirror does not render; no allocation; the new log lines at most eight face lines a
+session and one gaze line per trace pass.
+
+### 18.5 Tests
+
+Written first and run red against stub headers (the face logic returning nothing, the plan of section 17
+unchanged), then green (Windows, MSVC):
+
+| Test | Red | Green |
+| --- | --- | --- |
+| `mirror_head_face_test` (new, game/MirrorHeadFaceLogic.h): usable face turns (the vanilla skin's, scaled, sheared, mirrored, no number); the face kept frame by frame, another head, no head; the face's frame with and without a race's height, degenerate heads; the angle between rotations; the gaze with the geometry of 18.1 (11.2 past the eyes to the right, 16.0 from the middle, meeting 8.9 right of the eyes' reflection), eye contact, a face turned away, no number; the cost line's gaze | 19 of 35 failing | 35 |
+| `mirror_head_turn_test` (changed): the face the headset's frame for a level, turned, nodded, tilted headset and a lagging body; the held face reported (12 left, 18 down) and the old plan's 21.5-degree miss; a straight held face left as held; the face's eyes 2.54 ahead of the cameras on their line; the local under a leaned and a race-scaled parent; the new refusal and its place; five passes with failed reads in between all turned alike; a face never read refused from the first pass | 17 of 53 failing | 53 |
+
+The whole suite: 362 of 364 pass; the two that fail are the known ones (`water_visual_harness`,
+`grass_flicker_map`: no numpy here). `function_sizes_test` green, no row raised. The DLL builds with no
+new warning. Scenario `tools/hand-scripts/tablet-mirror-world.txt` expects the face line, the gaze line and
+the cost line's gaze, rejects "no face read": **written, not run**.
+
+### 18.6 What the next log must show
+
+- Once: "Mirror head: the face from FaceGenFace's skin - its forward along the head bone's (0.0028 1.0000
+  0.0000), its up along (1.0000 -0.0028 0.0000); the FaceGen node of the eyes turned E degrees from it".
+  The forward and up as read in 18.3 for a vanilla head (a replaced head mesh may differ); E near 0 says
+  the eyes hang in the face's frame. "no face read" would mean no skin on the head has Bip01 Head itself.
+- The first three passes: "Mirror head: turned with the headset - ... ; the held head's face looked L left,
+  U up, R towards the right ear of the body's facing". L and U are what the face in the mirror was off the
+  headset with the DLL of 2026-11-28: the size of the fault fixed here, measured. If both are within a
+  few degrees, the fault was not there and the gaze line below has the rest.
+- Each trace pass: "Mirror gaze: the face drawn D degrees from eye contact (X towards the glass's right,
+  Y up), C from the glass's middle; its line meets the glass's plane in front, R units right, U up of the
+  eye's own reflection". D is now the share of the gaze the eyes make inside the headset: about 11 in
+  the geometry of 18.1, across, not down.
+- Every 90 frames up, the second cost line ends "the face drawn M degrees from eye contact mean, N most
+  in P passes".
+- The headset: the reflection's face looks along the player's head - nodding, turning, tilting with it -
+  and no longer down at the holding hand.
+
+### 18.7 What is left: eye contact needs the eyes
+
+A face that follows the headset meets the viewer's eyes only when he looks straight down the line of his
+head. Looking at his reflection's eyes he also turns his own eyes in the headset (11.2 degrees in 18.1),
+and the headset does not track eyes; the character's eyeballs stay at their rest. Two ways, the owner's
+choice, neither built:
+
+| Way | What it gives | Cost |
+| --- | --- | --- |
+| Turn the reflection's eyes towards the viewer (the FaceGen look modifiers, which OBVR's +0x1DA freezes with the rest of the face's animation) | real eye contact while the head follows the headset | large: the face's animation object would have to be split (look and face kept, look-at off) or its eye modifiers written; engine unknowns |
+| Aim the head itself at eye contact when the eyes' reflection is in the glass | eye contact, the head off the player's by the eyes' share (about 11 degrees) | small: one more turn in the plan; but the reflection's head no longer matches the player's exactly |
+
+### 18.8 Not verified
+
+- Nothing of section 18 ran in the game.
+- That the game's face is FaceGenFace with the vanilla head's skin to bone: read from the file, the log's
+  face line checks it.
+- How far the held face looked off the facing in the run of 2026-11-28: not logged then; the new turned
+  line measures it. Until then the cause is shown in the code and the tests, its size in that run is not.
+- That the eyes' rest is straight ahead in the game (the frozen look modifiers at zero): derived from the
+  readers answering zero, not measured.
+- Constants the new code introduces, none tuned to a look: `kFaceRotationSlack` 0.01 (a column 0.5 %
+  off unit length or two columns 0.6 degrees off square is no rotation - a guard against a misread row,
+  the vanilla skin's columns are unit to 0.0001); the 1e-8 floors against a zero vector; the gaze's
+  meeting needs the face at least 0.01 into the glass (89.4 degrees). The log budgets: eight face lines a
+  session, as `NoteRefusal`'s pattern.
