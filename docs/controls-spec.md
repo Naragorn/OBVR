@@ -4778,7 +4778,7 @@ Exhaustion spares the collapse) - an essential player at no health reads as dead
 the engine's death view goes to third person, and nothing switches back when they live again (first
 person came back only at frame 22252, ~35 s later, from a switch not attributed). **Built
 2026-10-29 (`[Hands] FirstPersonAfterKnockdown`, default on; Settings "Hands: menus", "First person
-after a knockdown"):** camera/FrameLogic.h `StepFirstPersonAfterKnockdown` - down is the knock state
+after a knockdown"):** camera/FrameLogic.h (since 2026-11-29 camera/ViewAfterKnockdown.h) `StepFirstPersonAfterKnockdown` - down is the knock state
 above 0 or the player reading dead; begun in first person if standing in first person within 0.25 s
 before (the engine's switch can land a frame before the player reads dead); once up and alive, the
 engine gets 1 s to switch back itself, then one ToggleCamera(1), logged "Hands: up after the knockdown
@@ -4818,6 +4818,49 @@ bytes. Not in VR View's menu: the hand step that runs the switch is Full VR's, a
 game's own choice there. **Untested:** the game, a headset or a harness run - no run was made; the
 ToggleCamera call under a riding player; a mod that holds third person every frame (it would switch
 back); the chargen byte is no input (it reads 1 on a character past the chargen).
+
+**2026-11-29 - up after a knockdown into a conversation, third person given back at its close.** Nadi,
+late run of 2026-11-28: "LoversDeathDenied hat meinen char aufstehen lassen aber er blieb in 3rd
+person" - three times, each fixed with the row above. Read in that run's OBVR.log (2026-11-28 23:07):
+the fall at frame 26555 ("switched to third person", line 14593), "knocked down (knock state 3) -
+begun in first person" 26557 (14604), the death view held; then the attacker (814F4798, the one in
+the fight) speaks to the player as they get up - "Dialogue focus", "switched to first person" 28194
+(15272), "Menu pause: behind menu Dialog" - and the knockdown step read "up after the knockdown - left
+as it is, the view first person" at 28196 (15280) under that menu; the menu closed at 29408 with
+"switched to third person" (15605) in the same frame, and nothing held it (the row's line at 15938:
+sit/mount 0000, sit/sleep 0, knock 0, dead 0). The same at 30442/32220/33256 and 34330/35995/36725.
+Who switched (read in the decompiled EXE): the conversation gives back the view it began in - the
+Dialog menu's opening `0x0059ED30` keeps the player's +0x588 in the menu's +0x7C before
+SetDialogCamera `0x0066C6F0` turns to first person (`ToggleCamera(1)`), its destructor `0x0059E580`
+calls `ToggleCamera(+0x7C == 0)`; OBVR's own dialogue shim (game/DialogZoom.cpp) undoes its flip the
+same way. The conversation began in the knockdown's third person, so its close restored it. Why OBVR
+missed it: the step ended the knockdown on the first frame up in first person, before it looked at the
+menu - it took the conversation's first person for the get-up. Which mod started the conversation is
+not established (OblivionCombatExtender.esp, the renamed Lovers Death Denied, has no camera command;
+the speaker was the fighter). **Built:** the knockdown step moved to camera/ViewAfterKnockdown.h; first
+person under a menu or in a conversation's approach (SetDialogCamera called, its menu not up yet) is
+that menu's, and the knockdown waits for its close; the first frame without it that finds third person
+and nothing of the engine's holding it (sit/mount bytes, sit/sleep state - the knock state read 0 all
+through) switches on that frame through the same `ToggleCamera(1)`, without the 1 s grace (the get-up
+ended before; the grace would show the restored third person for that second). A close into the
+engine's own third person (a seat, a mount) drops that and falls back to the grace. Not widened to
+"any third person nothing holds": Lovers with PK's scene scripts switch to third person once
+(`if IsThirdPerson == 0` / `ToggleFirstPerson 0`, read in the installed ESP's script text) and expect
+it to stay - a general rule would turn their scenes back to first person. The player's own choice:
+a knockdown begun in third person is left (as before), and pressing the switch-view control (OBVR's
+bound TogglePov) during the knockdown or its wait makes the view theirs - the step lets go. One switch
+per knockdown: if third person comes back within the same 1 s after it with no menu, nothing of the
+engine's and no press of the player's, it is logged once ("something holds it on purpose, not fought")
+and left to the Back to first person row. Unit flows in tests/ViewAfterKnockdownTest.cpp (the logged
+sequence frame by frame red first - 1 of 7 checks failed on the old step - then 50 checks green, beside
+frame_logic_test's knockdown flows unchanged). Logged: "up after the knockdown into a menu, the view
+first person - that is the menu's own; waited for its close", "up after the knockdown, the menu closed
+and gave back third person - put into first person on that frame", "knockdown - the player pressed
+switch view", "after the knockdown's switch back the view went to third person again". **Untested:**
+no game, headset or harness run; whether the frame the menu closes is drawn before the switch (the
+switch runs in the hand step of that frame, after the menu's close - one frame of third person would
+show if the engine drew it first); the physical keyboard R and the mouse wheel's zoom into third person
+are not seen as the player's (only the bound control is).
 
 ## Beta report of 2026-10-22 (artemis, beta 6; read 2026-10-23)
 

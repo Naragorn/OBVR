@@ -4737,7 +4737,7 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		// The view after a load and after a knockdown (camera/hands/ViewAfterLoad.h):
 		// first person once, through the game's own ToggleCamera.
 		hands::StepViewAfterLoad(g_viewAfterLoad, handStep,
-		                         hands::ViewAfterLoadLinks{g_state.frameCount, &ReadIsThirdPerson});
+		                         hands::ViewAfterLoadLinks{g_state.frameCount, &ReadIsThirdPerson, g_hand.controls.togglePov});
 
 		if (config.firstPersonTreeProbe) {
 			game::ProbeFirstPersonTree();
