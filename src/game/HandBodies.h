@@ -49,6 +49,7 @@ struct HandBodyFrame {
 	NiMatrix33 rot[static_cast<int>(HandBodySlot::Count)];  // world, the hand's
 	NiPoint3 pos[static_cast<int>(HandBodySlot::Count)];    // the grip, game units
 	float bladeUnits = 0.0f;   // the weapon's length, for its capsule
+	UInt32 weaponForm = 0;     // the weapon it is (game/WeaponHandBodyLogic.h): another one's body is made anew
 	// Whether each body pushes people (HandBodyPushesActors): not in combat,
 	// not a hand made a fist.
 	bool pushesActors[static_cast<int>(HandBodySlot::Count)] = {true, true, true};

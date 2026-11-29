@@ -1,7 +1,8 @@
 #pragma once
 
 // The weapon and the hands push what they meet (game/WorldPush.h): the
-// weapon hand's blade while a melee weapon is drawn, else the hand; the
+// weapon hand's blade while a melee weapon is drawn and its model is under
+// the hand, else the hand - bare fists too (game/WeaponHandBodyLogic.h); the
 // other hand always; in the world only, in first person, not in a menu.
 // With it what the pushing needs each frame: whether each hand is a fist
 // (vr/Fist.h - for its Havok body, no pushing people with a fist, and for
@@ -16,6 +17,7 @@
 
 #include "camera/hands/HandStep.h"
 #include "game/HandBodies.h"
+#include "game/WeaponHandBodyLogic.h"
 #include "vr/FingersRead.h"
 
 namespace obvr::camera::hands {
@@ -31,6 +33,10 @@ struct WorldPushState {
 	UInt32 fistChangeLines = 40;
 	// The block's function static, as it was.
 	UInt32 gripFistLines[2] = {6, 6};
+	// The weapon hand's body last frame (game/WeaponHandBodyLogic.h), for a
+	// line when it changes.
+	game::WeaponHandWhy weaponHandWhy = game::WeaponHandWhy::NothingDrawn;
+	UInt32 weaponHandLines = 40;
 };
 
 // What the pushing reads of the rest of the frame.

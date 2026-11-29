@@ -123,14 +123,15 @@ inline bool PushedVelocity(const NiPoint3& bodyV, const NiPoint3& pusherV, NiPoi
 // The weapon's blade from the grip along the hand's forward: the weapon's
 // scene bound is round the whole weapon, so its diameter is about the
 // weapon's length. A bound that cannot be right (nothing, or a house) gives
-// a longsword's.
-inline constexpr float kPushFallbackBladeUnits = 60.0f;
-
-inline float BladeLengthFromBound(float boundRadius) {
+// no blade - false. It gave a longsword's 60 units until 2026-11-29, and so
+// a 60-unit body on bare fists and on a weapon whose model was not drawn yet
+// (the tester's report of 2026-11-28; game/WeaponHandBodyLogic.h).
+inline bool BladeLengthFromBound(float boundRadius, float& lengthOut) {
 	if (!(boundRadius > 5.0f && boundRadius < 120.0f)) {
-		return kPushFallbackBladeUnits;
+		return false;
 	}
-	return 1.9f * boundRadius;
+	lengthOut = 1.9f * boundRadius;
+	return true;
 }
 
 // A hand, from the wrist to the fingertips, along its forward: behind the

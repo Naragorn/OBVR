@@ -898,3 +898,86 @@ The tester: "ich nehme irgendwas in die hand auf mit grab und werfe es auf npcs.
 - The harness hands now carry a velocity worked out from their position a frame ago (`ScriptedHands`). A `pos` jump then throws far too fast (200+ m/s logged). That is the script, not the game.
 
 **Not seen in the headset yet.** The speeds of real throws decide whether 4 and 7 m/s are right.
+
+## Bare fists had a 60-unit blade body (fixed 2026-11-29)
+
+A tester's report of 2026-11-28 (OBVR 0.3.0 beta 9, Quest 2, `Fists=1`, `BodyCollision=1`,
+`PushWorld=1`): with the fists up and the weapon slot empty, an invisible body reached about
+86 cm past the grip and cleared cups and plates from 1-2 ft away.
+
+**What the code did (read 2026-11-29):**
+- `camera/hands/WorldPush.cpp` gave the weapon hand the blade's body whenever
+  `game::MeleeInHand` said yes and the weapon was drawn. `MeleeInHand` says yes for the fists
+  too: an empty slot is weapon type None, and None counts as swung (`MeleeHit.h`
+  `WeaponIsSwung`, `MeleeHits.cpp` `MeleeInHand`).
+- The blade's length came from the "Weapon" node's bound. That node is empty with fists
+  (Nadi's log 2026-11-28 23:07, line 1679: "bound 0.0 round"), so `BladeLengthFromBound` fell
+  back to a longsword's 60 units, and `HandBodies.cpp` built a capsule from the grip to 60
+  units ahead, 1.5 round (`BladeCapsule`). The right hand's own body was not built at all.
+- The same fallback stood in for a real weapon in the frames after a draw, before its model was
+  under the node.
+
+**The builds of the 60-unit body in Nadi's log of 2026-11-28 23:07 (8):**
+
+| Line | When | Weapon |
+|---|---|---|
+| 1674 | after the load, the fists drawn | none (00000000) |
+| 6774 | a draw, the model not under the node yet | Silver Longsword 0002521F |
+| 6912 | a draw | Iron Mace 562ABF77 |
+| 7020 | the weapon handed to the other hand while drawn | Iron Mace |
+| 7159 | a draw | Silver Longsword |
+| 7225 | a draw | Iron Claymore 0001C6CD |
+| 13133 | a draw from the shoulder | Iron Claymore |
+| 18550 | "Fist: the slot is empty - fists up" | none |
+
+Each draw's stand-in was replaced by the weapon's own body a few frames later ("the weapon's
+blade is 91 units now (its body was 60)"). The fists' stand-in stayed as long as the fists were
+up.
+
+**Built:** `game/WeaponHandBodyLogic.h` (`weapon_hand_body_test`) decides the weapon hand's body
+each frame:
+
+| The weapon hand | Its body |
+|---|---|
+| nothing drawn, an open empty hand | the hand's |
+| a weapon equipped, sheathed | the hand's |
+| the fists up (no weapon in the slot) | the hand's |
+| a weapon drawn, its model not under the hand yet (no node, or a bound under 5 or over 120 units) | the hand's, until the model is there |
+| a weapon drawn, its model there | the blade's, 1.9 x the bound long, or the drawn span |
+
+The hand's body is the one an open hand has: from the drawn wrist and middle finger bones
+(`HandSpanFromBones`), 2.5 units round; in that log 15.2 units long. "Fists up with a weapon
+equipped but sheathed" is no state of the engine: OBVR takes a sheathed weapon off before it
+raises the fists ("the sheathed weapon taken off for the fists").
+
+- `BladeLengthFromBound` now answers false for a bound that cannot be a weapon; no length stands
+  in.
+- A weapon body is made anew for another weapon even of the same length (`BladeBodyStale`: the
+  form id, then the length), in the same frame, before the lifecycle runs. The old rule went by
+  the length alone.
+- `StepWeaponContact` (`CameraHook.cpp`) reads no blade shape for bare fists: the lines
+  "Contact: the weapon 00000000's shape not read yet" came from reading the empty node every 30
+  frames.
+- Log: "Hands: the weapon hand's body is the hand's - the fists up, no weapon in the slot",
+  "... the hand's - the weapon drawn, its model not under the hand yet", "... the blade's", "...
+  the hand's - nothing drawn", each once per change (40 lines), with the weapon's form, its
+  bound and the blade's length.
+
+**Fist blows are unchanged.** They are OBVR's own hit test (`game/MeleeHits`, the fist's
+`kFistTouchUnits` 12 units along the hand), never the Havok body. The fists' block by contact is
+the forearms' lines (`game/ForearmLines.h`, `game/Parry`) and their guard pose
+`vr/HandBlockLogic.h`; neither uses the body. Pushing things with the fist is the hand's
+body now, as with an open hand.
+
+**Found, not changed:** with the fists up, `StepWeaponContact` still answers that the blade's
+step has the weapon hand (its `drawn` counts the fists), so `StepHandContacts` gives the right
+fist no hand contact (`FreeHandShape` None): the fist does not stop at walls or rest on people,
+as the open hand does. That was so before this change; whether a fist should stop at walls is a
+question of feel for Nadi.
+
+**Not verified:** no headset or harness run (none could be started from this session). A run
+should show, at "Fist: ... fists up", "Hands: the weapon hand's body is the hand's - the fists
+up" and "Hands: the right hand's body made ... 2.5 units round", and no "capsule 1.5 units round,
+60.0 long" at all. A weapon switched while drawn whose node still holds the old weapon's bound for
+a frame would get a body of the old length for the new form for that frame; whether the engine
+ever does that is not read.
