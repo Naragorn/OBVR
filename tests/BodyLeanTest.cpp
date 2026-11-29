@@ -369,9 +369,96 @@ void TestChairAfterGap() {
 	Check(a.standingLowered < 1.0f && Near(lean.x, 0.0f), "stood up: the standing let-down follows down in a second, no lean");
 }
 
+// The room follow walks the player under a still head (Nadi, 2026-11-28: a look
+// down to the left, the body "ein IPD sprung weiter links"). Frame by frame at
+// 90 a second: the body faces +x, its left is +y; the head leans 3 units to the
+// left over ten frames with the hips under it, and then the room follow walks
+// the player node the 3 units in one frame while the camera, the head and the
+// room stay. The hips as drawn (where the anchor holds them, hips - lean) may
+// move no more in a frame than the hips under the head do.
+LeanCarryPoses PosesAt(float playerY, float roomY) {
+	LeanCarryPoses p;
+	p.player.valid = true;
+	p.player.at = NiPoint3{0.0f, playerY, 0.0f};
+	p.room.valid = true;
+	p.room.at = NiPoint3{-10.0f, roomY, 0.0f};
+	return p;
+}
+
+float WorstHipJump(bool roomStep) {
+	LeanAnchor a;
+	LeanCarryPoses was = PosesAt(0.0f, 0.0f);
+	float drawnWas = 0.0f;
+	float hipsWas = 0.0f;
+	float worst = 0.0f;
+	for (int frame = 0; frame < 120; ++frame) {
+		const float hipsY = frame < 30 ? 0.0f : (frame < 40 ? 0.3f * static_cast<float>(frame - 29) : 3.0f);
+		// At frame 45 the player moves 3 left; a stick's walk takes the head and the room with it, a room step not.
+		const float playerY = frame < 45 ? 0.0f : 3.0f;
+		const float moved = roomStep ? 0.0f : playerY;
+		const LeanCarryPoses now = PosesAt(playerY, moved);
+		const float hips = hipsY + moved;
+		CarryLeanAnchorFrame(a, was, now);
+		was = now;
+		const NiPoint3 lean = StepLeanAnchor(a, 0.0f, hips, 0.0f, 38.0f, 1.0f / 90.0f, kFacingX);
+		const float drawn = hips - lean.y;
+		if (frame > 0) {  // the drawn hips' move past the hips' own (a lean holding them moves them less: no jump)
+			const float drawnMove = drawn > drawnWas ? drawn - drawnWas : drawnWas - drawn;
+			const float hipsMove = hips > hipsWas ? hips - hipsWas : hipsWas - hips;
+			worst = drawnMove - hipsMove > worst ? drawnMove - hipsMove : worst;
+		}
+		drawnWas = drawn;
+		hipsWas = hips;
+	}
+	return worst;
+}
+
+void TestRoomStep() {
+	std::printf("The room follow's step under a still head\n");
+	const float step = WorstHipJump(true);
+	const float walk = WorstHipJump(false);
+	std::printf("  (the drawn hips' worst jump past the head's own move: %.2f units for the room's step, %.2f for a "
+	            "stick's walk)\n",
+	            static_cast<double>(step), static_cast<double>(walk));
+	Check(step < 0.5f, "a room step of 3 units: the drawn hips do not jump (only the anchor's glide back, under 0.1 a frame)");
+	Check(walk < 0.5f, "a stick's walk of 3 units (the room with it): carried, no jump either");
+	// What the two carries put apart, and which one carried.
+	LeanAnchor a;
+	a.valid = true;
+	LeanCarryNote note = CarryLeanAnchorFrame(a, PosesAt(0.0f, 0.0f), PosesAt(3.0f, 0.0f));
+	Check(note.by == LeanCarriedBy::Room && Near(note.apartUnits, 3.0f) && Near(a.y, 0.0f),
+	      "the room on both ends: carried in the room, the player's carry would have put it 3 apart");
+	LeanCarryPoses noRoom = PosesAt(3.0f, 0.0f);
+	noRoom.room.valid = false;
+	a = LeanAnchor{};
+	a.valid = true;
+	note = CarryLeanAnchorFrame(a, PosesAt(0.0f, 0.0f), noRoom);
+	Check(note.by == LeanCarriedBy::Player && Near(a.y, 3.0f), "no room this frame: carried with the player as before");
+	LeanCarryPoses none = noRoom;
+	none.player.valid = false;
+	a = LeanAnchor{};
+	a.valid = true;
+	note = CarryLeanAnchorFrame(a, PosesAt(0.0f, 0.0f), none);
+	Check(note.by == LeanCarriedBy::Nothing && Near(a.y, 0.0f), "neither: the anchor stays");
+	a = LeanAnchor{};
+	note = CarryLeanAnchorFrame(a, PosesAt(0.0f, 0.0f), PosesAt(3.0f, 0.0f));
+	Check(note.by == LeanCarriedBy::Nothing && !a.valid, "no anchor yet: nothing carried");
+	// A snap turn turns the room about its place: the anchor turns with it.
+	LeanCarryPoses turned = PosesAt(0.0f, 0.0f);
+	turned.room.rot = NiMatrix33{};
+	turned.room.rot.data[0][1] = -1.0f;  // a quarter turn about up: x onto y
+	turned.room.rot.data[1][0] = 1.0f;
+	turned.room.rot.data[2][2] = 1.0f;
+	a = LeanAnchor{};
+	a.valid = true;
+	CarryLeanAnchorFrame(a, PosesAt(0.0f, 0.0f), turned);
+	Check(Near(a.x, -10.0f) && Near(a.y, 10.0f), "a quarter turn of the room: the anchor turned about the room's place");
+}
+
 }  // namespace
 
 int main() {
+	TestRoomStep();
 	TestForgetAfterGap();
 	TestChairAfterGap();
 	TestAllowed();

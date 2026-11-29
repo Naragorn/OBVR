@@ -57,10 +57,10 @@ src/game/BladeContactLogic.h	SweepBlade	155
 src/game/BladeContactLogic.h	StepBladeContact	158
 src/game/BlockCone.cpp	(file globals)	8
 src/game/Blood.cpp	(file globals)	2
-src/game/BodyIk.cpp	(file lines)	1645
+src/game/BodyIk.cpp	(file lines)	1642
 src/game/BodyIk.cpp	AlignFirstPersonArm	106
 src/game/BodyIk.cpp	SolveArm	166
-src/game/BodyIk.cpp	(file globals)	44
+src/game/BodyIk.cpp	(file globals)	43
 src/game/BodyIkLogic.h	(file lines)	1208
 src/game/BodyView.cpp	ReadShape	150
 src/game/BodyView.cpp	MeasureBodyView	123

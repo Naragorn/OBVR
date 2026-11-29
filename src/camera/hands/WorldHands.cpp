@@ -1,5 +1,6 @@
 #include "camera/hands/WorldHands.h"
 
+#include "game/BodyRoom.h"
 #include "vr/HandMode.h"
 #include "vr/MirrorRoomLogic.h"
 
@@ -26,6 +27,7 @@ void NoteHandsHead(bool valid, const vr::Quaternion& head, const NiPoint3& headP
 	if (valid) {
 		vr::HeadInRoomOf(head, headPosition, unitsPerMetre, h.rot, h.pos);
 	}
+	game::NoteBodyHeadInRoom(valid, h.rot, h.pos);  // the room the body's lean is carried in (game/BodyRoom.h)
 }
 
 void PlaceWorldHands(render::ControllerModels::WorldView& view, const NiTransform& camera,

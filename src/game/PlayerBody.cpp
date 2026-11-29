@@ -10,6 +10,7 @@
 #include "core/Rotation.h"
 #include "game/BodyIk.h"
 #include "game/BodyPlacement.h"
+#include "game/BodyRoom.h"
 #include "game/FirstPersonHide.h"
 #include "game/GameAddresses.h"
 #include "game/GameCamera.h"
@@ -370,6 +371,7 @@ BodyTorsoFrame TorsoFrameOf(const BodyFrame& frame) {
 	torso.feetStand = frame.feetStand;
 	torso.moving = frame.moving;
 	torso.riding = frame.riding;
+	torso.airborne = frame.airborne;
 	torso.bodyScale = frame.bodyScale;
 	return torso;
 }
@@ -530,7 +532,7 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 	if (ik) {
 		// The hips held where they stand under a lean, the trunk bent to the
 		// head (BodyLeanLogic.h); the root raised by what the bend explains.
-		lowered -= StepBodyLean(frame.ik, lowered, frame.dtSeconds);
+		lowered -= StepBodyLean(frame.ik, lowered, frame.dtSeconds, TakeBodyRoom(frame.headRotValid, frame.headRot, frame.cameraWorld));
 		StepBodyLegs(frame.ik, lowered);
 	}
 

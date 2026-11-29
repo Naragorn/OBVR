@@ -2,6 +2,7 @@
 
 #include "core/Types.h"
 #include "game/BodyIkLogic.h"
+#include "game/BodyLeanLogic.h"
 #include "game/GameTypes.h"
 #include "game/KickLogic.h"
 #include "game/NiMath.h"
@@ -76,6 +77,7 @@ struct BodyTorsoFrame {
 	bool feetStand = false;   // FeetStand this frame, for the feet's stance
 	bool moving = false;      // walking, or stepping through the room: the torso follows at once (BodyTorsoLogic.h)
 	bool riding = false;      // on a horse: the body faces the horse (TorsoTurnWanted)
+	bool airborne = false;    // jumping or in the air: the planted feet go with the body (BodyStepLogic.h)
 	// The skeleton's scale on top of its own ([Head] RealHeight, vr/RealHeight.h
 	// RealHeightBodyScale), written through the booking first: given back each
 	// frame before the engine's is read again, so it never compounds, and for
@@ -99,8 +101,10 @@ void WriteBodyRootPosition(const NiPoint3& localPos);
 // the hips held at their anchor, the trunk turned at Bip01 Spine so the head
 // still lands under the headset. Answers how far the root went up (the
 // let-down the bend explains, and what the turn could not reach), to take
-// off the legs' let-down.
-float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds);
+// off the legs' let-down. The anchor is carried from frame to frame in `room`,
+// the tracking space placed in the world (game/BodyRoom.h TakeBodyRoom), or
+// with the player's node on a frame without one (CarryLeanAnchorFrame).
+float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds, const LeanCarryFrame& room);
 
 float StepBodyLegs(const BodyIkSettings& s, float loweredUnits);
 

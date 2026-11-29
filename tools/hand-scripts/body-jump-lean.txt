@@ -1,0 +1,76 @@
+# The body when jumping on the spot, and when the head goes 6 cm to one side
+# (Nadi in the headset, 2026-11-28: "die beine flackern frameweise wenn ich auf
+# der stelle springe"; "wenn ich an mir runter schaue nach links ist der körper
+# auf einmal ein IPD sprung weiter links, selbes für rechts";
+# docs/player-body-spec.md, "the legs in a jump, the body after a room step").
+# Written, not run.
+#
+# Jump: the right A jumps (ini Buttons Jump=RightA), three times, standing.
+# Each landing says "Body IK: a jump - the planted feet went with the body for
+# N frames ...; the right foot set down X units across and Y up from the
+# animation's place" - X and Y near 0 is the carry working; before the fix the
+# feet were put down again in the air every 10 units of the rise.
+#
+# Room step: the head 6 cm to the left, then to the right, looking down. The
+# neck leads the player by about 4 units, past RoomScaleStart's 2, so the room
+# follow walks the player in one frame under a still head. "Body IK: the
+# player moved N units against the room this frame" says the hips' anchor
+# stayed in the room; "Body bounds:" at "left" and "right" read a lean near 0
+# (the pelvis under the camera, not N units past it).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/body-jump-lean.txt --run-timeout 300 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands RoomScaleBody=1
+ini Body Visible=1
+ini Body IK=1
+ini Body KeepInView=1
+ini Buttons Jump=RightA
+ini Tablet Enabled=0
+console-at ready set timescale to 0
+console-at ready CloseAllMenus
+
+expect HandScript: finished
+expect Body IK: the trunk as held
+expect Body IK: a jump - the planted feet went with the body
+expect Body IK: the lean's anchor carried in the room
+expect Body IK: the player moved
+expect Body bounds: at "left" - Bip01
+expect Body bounds: at "right" - Bip01
+reject HandScript: WARNING
+
+wait 12
+head pos 0 1.6 0
+right pos 0.20 -0.40 -0.30
+left pos -0.20 -0.40 -0.30
+mark ready
+wait 5
+mark standing
+dump
+right a 1
+wait 0.2
+right a 0
+wait 2
+mark jump-1
+right a 1
+wait 0.2
+right a 0
+wait 2
+mark jump-2
+right a 1
+wait 0.2
+right a 0
+wait 2
+mark jump-3
+head pitch -60
+head pos -0.06 1.6 0
+wait 2
+mark left
+dump
+head pos 0.06 1.6 0
+wait 2
+mark right
+dump
+head pitch 0
+head pos 0 1.6 0
+wait 2
+mark back

@@ -129,6 +129,71 @@ inline void CarryLeanAnchorWithPlayer(LeanAnchor& a, const NiPoint3& wasAt, cons
 	CarryLeanAnchor(a, now.x - was.x, now.y - was.y);
 }
 
+// The anchor carried in the room, not with the player (Nadi, 2026-11-28:
+// "wenn ich an mir runter schaue nach links ist der körper auf einmal ein IPD
+// sprung weiter links, selbes für rechts").
+//
+// The carry above takes the player node's move as the head's: true of the
+// stick's walk, a slope, a push and a snap turn, which move the player and the
+// camera together. The room follow (vr/RoomFollowLogic.h) moves the player
+// under a head that stays where it is: once the neck leads the player by
+// RoomScaleStart (2 units) the whole lead is walked in one frame, and what the
+// step achieved is taken off the camera's offset, so the camera does not move
+// (that evening's log: steps of 2.0 to 4.5 units, "RoomFollow: the room's step
+// -2.4 -3.8"). Carried with the player, the hips' anchor went the step's way
+// while the head stood: the body jumped by the step towards where the head had
+// gone - left for a look down to the left - and slid back as the anchor was
+// drawn back. So the anchor is carried in the room: the tracking space placed in
+// the world, the cyclopean camera over the head's pose in the room
+// (vr/MirrorRoomLogic.h MirrorRoomOf, what the controllers and the mirror stand
+// in). The game's own moves move the room; a room step does not. A frame
+// without a room on both ends (no head noted) carries with the player as before.
+struct LeanCarryFrame {
+	bool valid = false;
+	NiPoint3 at{0.0f, 0.0f, 0.0f};
+	NiMatrix33 rot = NiMatrix33::Identity();
+};
+
+struct LeanCarryPoses {
+	LeanCarryFrame player;  // the player's node
+	LeanCarryFrame room;    // the room in the world
+};
+
+enum class LeanCarriedBy : UInt8 { Nothing, Room, Player };
+
+// What carrying with the player would have done against the room, for the
+// log: how far apart the two carries put the anchor this frame.
+struct LeanCarryNote {
+	LeanCarriedBy by = LeanCarriedBy::Nothing;
+	float apartUnits = 0.0f;
+};
+
+inline LeanCarryNote CarryLeanAnchorFrame(LeanAnchor& a, const LeanCarryPoses& was, const LeanCarryPoses& now) {
+	LeanCarryNote note;
+	const bool byRoom = was.room.valid && now.room.valid;
+	const bool byPlayer = was.player.valid && now.player.valid;
+	if (!a.valid || (!byRoom && !byPlayer)) {
+		return note;
+	}
+	LeanAnchor withPlayer = a;
+	if (byPlayer) {
+		CarryLeanAnchorWithPlayer(withPlayer, was.player.at, was.player.rot, now.player.at, now.player.rot);
+	}
+	if (!byRoom) {
+		a = withPlayer;
+		note.by = LeanCarriedBy::Player;
+		return note;
+	}
+	CarryLeanAnchorWithPlayer(a, was.room.at, was.room.rot, now.room.at, now.room.rot);
+	note.by = LeanCarriedBy::Room;
+	if (byPlayer && withPlayer.valid && a.valid) {
+		const float dx = withPlayer.x - a.x;
+		const float dy = withPlayer.y - a.y;
+		note.apartUnits = math::Sqrt(dx * dx + dy * dy);
+	}
+	return note;
+}
+
 // The body away and back: third person, a menu that takes the body, a
 // conversation (Nadi, 2026-11-28: after a chair or a mod put the view into
 // third person, back in first person "war mein körper weit hinter mir").
