@@ -82,6 +82,9 @@ struct TabletScrollFrame {
 	// The roles swapped this frame (vr::AssignHandRoles): the hands above are
 	// roles; a switch between the pair's grips is read against it.
 	bool rolesSwapped = false;
+	// The menus opened by the A on a book a hand holds (vr/HeldBookRead.h): 1
+	// the weapon role, 0 the off one, -1 none - that hand holds the page.
+	signed char heldBook = -1;
 };
 
 enum class TabletScrollPhase : UInt8 { Idle, Unrolling, Held, RollingUp, AwaitRelease };
@@ -205,12 +208,13 @@ inline TabletScrollRefusal ScrollTry(const TabletScrollFrame& f, const TabletScr
 
 // The second grip closed with the hands together at the ring, soon after the
 // first: unrolling begins and the menus open. Opened another way (the left
-// B): held by the off hand.
+// B): held by the off hand; by the A on a book a hand holds: by that hand.
 inline void StepIdle(TabletScrollState& s, const TabletScrollFrame& f, const TabletScrollLimits& l, const bool (&down)[2],
                      float apart, TabletScrollResult& r) {
 	if (f.allowed && f.tabletUp && f.menuMode) {
 		const TabletHolder holder =
-			TabletHolderOnceOpen(TabletOpenedBy::Button, false, false, f.left.y, f.right.y, f.rolesSwapped);
+			f.heldBook >= 0 ? TabletHolderForHeldBook(f.heldBook == 1, f.rolesSwapped)
+			                : TabletHolderOnceOpen(TabletOpenedBy::Button, false, false, f.left.y, f.right.y, f.rolesSwapped);
 		s.phase = TabletScrollPhase::Held;
 		s.holderRight = holder.weaponHand;
 		s.holderTop = holder.onTop;
@@ -362,7 +366,11 @@ inline TabletScrollResult StepTabletScroll(TabletScrollState& s, const TabletScr
 		}
 		break;
 	case TabletScrollPhase::AwaitRelease:
-		if (!f.grip[0] && !f.grip[1] && !f.menuMode) {
+		// A book read again from the hand that still holds it - its grip never
+		// opened since the last close: held by that hand at once (StepIdle).
+		if (f.heldBook >= 0 && !s.rolledUp && f.allowed && f.tabletUp && f.menuMode) {
+			StepIdle(s, f, l, down, apart, r);
+		} else if (!f.grip[0] && !f.grip[1] && !f.menuMode) {
 			s.phase = TabletScrollPhase::Idle;
 			s.amount = 0.0f;
 		}

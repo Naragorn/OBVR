@@ -3201,3 +3201,143 @@ where they have not run.
   tablet touches them; nothing read beyond that.
 - The camera's step at open and close: section 28.4's fix, not measured in the headset.
 - The overlay route (`InScene=0`) was not audited beyond `TabletOnOverlay`.
+
+## 36. A book held in the hand, read with A (Nadi, 2026-11-29; built, not run)
+
+The ask (Nadi, 2026-11-29): "wenn ich bücher einfach so in die hand nehme dann a drücken kann und
+über dem buch kommt die bücher lese ansicht". Then, the same day: "schriftrollen auch!!" and "kein
+flickern!!!". A book, a note, a letter or a magic scroll picked up by hand from the world (the grab,
+not the inventory): that hand's A opens the reading view in that hand, over the book, and the book
+stays in the hand.
+
+Numbered 36, not 34: the brief asked for 36 or the next free number, and 34 and 35 are left to the
+branches that may add sections at the same time. 34 and 35 do not exist yet.
+
+### 36.1 What was there before it [R, D]
+
+- A in the world: the right A is Activate (vr/ButtonBindings.h:278), the left A nothing by default.
+  Activate goes to the game's own control on the HUD's target (0x00673076..0x0067318A).
+- While the grab holds a thing, the pick runs through the hand at it (vr::StepGrabReach, "the pick
+  stays through the hand while the key is down"). [D, not seen in a log] So the right A on a book held
+  in the right hand already opened it, by the game's activation of the HUD target - the held book -
+  and the page went to the off hand (`TabletOpenedBy::Button`). Under the menu the grab's key went up
+  (camera/hands/Grab.cpp gripHeld had `!menuIsUp`); the game's grab handler does not run in menu mode
+  (below), so the book stayed in the engine's grab until the player's controls ran again - walking
+  under the page, or the menu's close - and then dropped.
+- Section 25.5 had this as "later, not in this ask: a book picked up by hand opens on the book in the
+  hand (the rival's way)".
+
+### 36.2 What the game does [R]
+
+Read in Oblivion.exe 1.2.416 (dumpbin's disassembly; the decompile export has no function at
+0x004B5720, a vtable-only entry). Written to ../OBNG/knowledge/game-time-and-placed-books.md, "Reading
+a book".
+
+- The BOOK's activation `0x004B5720` reads the book unless it is a magic scroll (flag +0x88 bit 0 and
+  an enchantment at +0x64) or the player's byte +0x10C is set; then it takes it (0x004B28E0). +0x10C is
+  written only 0 in the EXE.
+- In combat (actor vtable +0x334 with 1), out of menu mode, it shows sCanNotReadBook ("You cannot
+  read a book/scroll during combat!") through 0x0057ACC0 and reads nothing.
+- The read is `0x0057B740(book, ref)`, which builds the book menu (0x005962C0); after it, for the
+  player, the books-read count and a skill book's one raise. Nothing casts or uses up anything.
+- The book menu's HandleClick `0x00595FC0` (its vtable 0x00A6B334, +0x0C): Exit (31) closes, Take (32)
+  calls the player's pickup on the menu's reference (+0x30), then closes.
+- The engine's grab is kept and released only in the player's controls (0x00671620; the handler
+  0x00671170 releases through 0x0066A670 when control 28 reads up), which do not run in menu mode.
+- Oblivion.esm: 307 magic scrolls; 305 have no text (DESC empty), 2 have one (DarkScrollRufio,
+  MS47ReverseInvisibilityScroll). The game itself never shows a magic scroll's page: its activation
+  takes it.
+
+### 36.3 Design (decided here)
+
+1. **Which A.** The A of the hand that holds the book, by role (vr::AssignHandRoles): left-handed the
+   controllers behind the roles swap, the rule does not. The other hand's A does what it did. One
+   engine grab, so one hand at a time holds a book; "both hands hold books" cannot happen.
+2. **How it opens.** A book, note or letter: its own activation, as the player's activate control
+   calls it (`TESObjectREFR::Activate` 0x004DD260 with player, 0, 0, 1). Its OnActivate script runs,
+   a skill book teaches, the combat refusal is the game's - as reading it from a shelf. A magic
+   scroll: `0x0057B740` straight, because its activation takes it; the combat refusal is repeated
+   (the game's own message and rule). Refused, and the A left to do what it did, when the player's
+   +0x10C is set on a plain book (its activation would take it) - never seen, written only 0 in the
+   EXE.
+3. **Where the page goes.** In the hand that holds the book (`vr::TabletHolderForHeldBook`), at the
+   tablet's place there, the B's side edge - the page "über dem Buch". The book itself stays as it is,
+   in the palm, seen under the page: nothing is hidden or moved at the open or the close, so nothing of
+   the held object can pop. The other hand points and taps as on every tablet page (sections 21, 25).
+4. **The grab under the menu.** Kept while that hand's hold stays closed: the grab's step lets the
+   grip hold through the menu (`HeldBookKeepsGrab`), the hand mode's grab wanted stays on for that
+   hand, and the player's controls read the grab key while they run under the page (walking;
+   `PlayerControlReadUnderMenu(..., grabKept)`), so the game's handler does not let it go. Let go of
+   while reading, it is no longer kept (said once); the engine lets go when the controls run again.
+5. **Take.** The book menu's Take is caught for the held book: a hook on the menu's HandleClick
+   (the vtable slot, written once when it holds 0x00595FC0; another mod's code there and the whole
+   feature stays off, said once). Take then closes the menu as Exit does; the grab lets go; once the
+   engine has let go (the grabbed reference changed) the book is taken through the same pickup the
+   menu's Take calls (`game::TakeIntoInventory`'s book path, the pickup +0x2CC with its count). Given
+   up after 1 s if the engine keeps holding it. The hand grabs nothing more until its hold opens. Why
+   not the game's Take as it is: it would pick up a reference the grab's spring still holds, and the
+   spring's body leaves its world under it - what the stow has always waited for (controls-spec 4.6).
+6. **Exit, the left B.** As for any book (sections 25.7, 32.3). The book is back in the hand as it was
+   - it never left the grab.
+7. **No flicker** (Nadi: "kein flickern!!!"). The opening and the close are the book menu's own, as
+   for a book read from a shelf (section 25, confirmed in the headset 2026-11-28), with the gates of
+   section 31 (`vr/TabletOverlayGate.h`) unchanged. What this feature adds is decided so it cannot
+   jump: the page's hand is decided on the first frame the menus are up and kept (vr/TabletScroll.h,
+   also when the grip never opened since a first read - the AwaitRelease case); the held object is
+   not touched; the grab is kept on every frame the menus are up and handed back to the grip on the
+   very frame they are gone (one reading of `menuIsUp` for both).
+
+### 36.4 What is built (2026-11-29, branch book-grab-1129)
+
+- `vr/HeldBookRead.h` (pure): `StepHeldRead` - Idle, Opening, Reading, TakeOwed, AwaitOpen; the
+  refusals in order NotAllowed, MenuUp, NotABook, NoTakeGuard, InCombat, GameWouldTake; the A
+  withheld from the activate while it stays down; the grab kept or dropped. `StepHeldReadTrace`: the
+  frames of one read for the log.
+- `vr/TabletHolder.h` `TabletHolderForHeldBook`; `vr/TabletScroll.h` `TabletScrollFrame::heldBook`,
+  read in StepIdle and in AwaitRelease; `vr::HandModeFrame::heldBookHand`, `vr/MenuPlace.h`.
+- `game/HeldBookMenu.*`: the book's facts, the two openings, the combat message, the Take hook,
+  the book menu in the stack, the grab-kept flag for `game/MenuPause.cpp`.
+- `camera/hands/HeldBookRead.*`: the thin caller, from `hands::NoteGrabHands` (the A buttons and the
+  page's hand, before the hand mode's step) and `hands::KeepGrabs` (after it); one line in
+  `camera/hands/Grab.cpp` (the grip holds through the menu while kept). CameraHook.cpp untouched.
+- Tests: held_book_read_test (89 checks), tablet_scroll_test (TestHeldBook: the page's hand on the
+  first frame up, both hands, both handednesses, the read's end under the menus, the second read with
+  the grip never opened), tablet_holder_test (TestHeldBook), menu_pause_policy_test (the grab key under
+  the menu). Written first and seen failing, then passing; the whole suite green on Windows but the two
+  numpy tests.
+- The log, at events only: `Held book: the weapon hand's A on the held <ref> (form <id>, a book, note
+  or letter) - its book menu opened by its own activation (0x004DD260)` (a magic scroll: `opened
+  straight (0x0057B740 - its activation would take it)`); refused: `- not opened: <why>; the A does
+  what it did`; `the book menu up <n> frame(s) after the A - the grab kept under it for the <hand>
+  hand`; `the page first on the tablet at frame <n> after the A, in the <hand> hand (the menus up
+  from frame <m>; <k> frame(s) up and not on the tablet before it)`; `the menus closed <n> frame(s)
+  after the A - <ref> still in the grab, held as before`; `the menus gone at frame <n> after the A,
+  the page at frame <m>; in all <k> frame(s) up and not on the tablet, <s> switch(es) of the page's
+  hand, <g> frame(s) the book out of the grab`; Take: `Take pressed for <ref> - the menu closed as
+  Exit does, the grab lets go first`, then `the engine let go of <ref> - taken (owner ...)`; once at
+  the first held book: `the book menu's Take is caught for a held book`.
+- Harness: tools/hand-scripts/book-held-read.txt - written, not run.
+
+### 36.5 Unverified
+
+- Nothing of this has run in the game: no harness run, no headset.
+- [D] That the engine keeps a grab held while a menu is up when its key stays down, and that the
+  grab's handler, run under the page while walking, keeps it with the key passed to it. The update
+  0x0066D930 does not run while standing under the menu, so the book's body stays at the spring's
+  last target and only its drawn node follows the hand (game::StepHeldObject places a small held
+  object on the palm in the draw pass; a book is small). A large held book (bound over 0.3 m) is not
+  placed on the palm and would hang where it was.
+- [D] What the right A did before on a held book (36.1) - derived from the pick's rule, not seen in a
+  log.
+- [G] That the book in the palm does not poke through the page drawn into the eyes against the
+  game's depth (render/TabletQuad.h): the page's place on the hand and the book's size decide; the
+  headset will show it. If it does, the cheapest fix is the page a few cm off the palm while a held
+  book is read.
+- [G] The open wait (1.0 s) and the release wait after Take (1.0 s): the stow's own wait for the
+  engine (`[Hands]` stow waitSeconds), not measured for this; the menu is built synchronously by
+  0x005962C0, so it is up the next frame unless a script answers the activation instead.
+- A magic scroll's page is almost always empty (305 of 307 in Oblivion.esm): the reading view then
+  shows the scroll's sheet with Take and Exit and no text. Not changed here; showing its name or
+  effects would be a page of OBVR's own.
+- Other bindings on the same A (a custom OBVR_Controls.ini) still fire; only the activate is withheld.
+- What 0x0057B740's gate (the menu root's user0 == 2.0) means is not identified.

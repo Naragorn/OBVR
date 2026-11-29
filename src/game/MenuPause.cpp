@@ -7,6 +7,7 @@
 #include "core/Log.h"
 #include "core/Memory.h"
 #include "game/GameAddresses.h"
+#include "game/HeldBookMenu.h"
 #include "game/MenuMode.h"
 #include "game/MenuPausePolicy.h"
 #include "game/PlayerControlSites.h"
@@ -193,7 +194,7 @@ int __cdecl PlayerSkeletonMenuMode() {
 int __fastcall PlayerReadsControl(void* input, void* unusedEdx, UInt32 control, UInt32 kind) {
 	UnderMenu& u = g_underMenu;
 	const int value = u.original(input, unusedEdx, control, kind);
-	if (!u.inSpan || PlayerControlReadUnderMenu(control)) {
+	if (!u.inSpan || PlayerControlReadUnderMenu(control, HeldBookGrabKept())) {
 		return value;
 	}
 	if (value != 0 && u.heldLines > 0) {

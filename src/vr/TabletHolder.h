@@ -46,4 +46,15 @@ inline TabletHolder TabletHolderOnceOpen(TabletOpenedBy by, bool offKept, bool w
 	return h;
 }
 
+// Opened by the A on a book held in a hand (vr/HeldBookRead.h; spec section
+// 36, Nadi 2026-11-29: the reading view "über dem buch"): that hand holds the
+// page - `weaponHand` the weapon role - at its side edge, as the B's.
+inline TabletHolder TabletHolderForHeldBook(bool weaponHand, bool rolesSwapped) {
+	TabletHolder h;
+	h.weaponHand = weaponHand;
+	h.onTop = false;
+	h.physicalLeft = (!weaponHand) != rolesSwapped;  // vr::PhysicalLeftOf(!weaponHand, rolesSwapped)
+	return h;
+}
+
 }  // namespace obvr::vr

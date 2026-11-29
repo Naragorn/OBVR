@@ -40,7 +40,7 @@ rows say it; button_bindings_test, hand_mode_test, native_settings_test.
 |---|---|---|
 | Trigger | attack with the weapon drawn (a bow draws while held, a staff fires); with a swung melee weapon the swing itself strikes; with the weapon away it does nothing (2026-11-25, below) | cast, unless Cast is on a button |
 | Grip | grab (holding objects, docs/holding-objects-spec.md); cancels a teleport aim; closed at the left hip: one-handed weapon, over the right shoulder: two-handed weapon or staff (4.1) | grab; closed behind the left shoulder: the bow (4.2) |
-| A | activate (what the right laser points at) | nothing |
+| A | activate (what the right laser points at); holding a book, note, letter or scroll in this hand: read it there (inventory-tablet-spec 36) | nothing; holding a book in this hand: read it there |
 | B (menu button) | Escape | Tab (the menus) |
 | Stick | sideways: turn (smooth or snap); flicked up: jump; held up (0.2 s): teleport aim, released: go; flicked down: sneak | walk; pressed in: run |
 | Stick click | short: the quick menu's ring (4.4); held: the Rest menu (T: wait, or sleep in a bed) while weapons are drawn by reaching, with `Holsters=0` ready / sheathe the weapon | short: the spell ring (4.44); held: run |

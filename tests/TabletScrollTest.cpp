@@ -365,6 +365,88 @@ void TestByButton() {
 	      "begun nearly the tablet's width apart: open after a pull of 12 cm");
 }
 
+// A book read from the hand that holds it (vr/HeldBookRead.h, spec section
+// 36), frame by frame: the page is placed in that hand on the very first
+// frame the menus are up - never in the off hand first and then moved (a
+// jump between the hands would be the flicker Nadi forbade, 2026-11-29).
+void TestHeldBook() {
+	std::printf("Opened by a book held in a hand:\n");
+	for (int heldBy = 0; heldBy < 2; ++heldBy) {
+		const bool weapon = heldBy == 1;
+		for (int swapped = 0; swapped < 2; ++swapped) {
+			TabletScrollState s;
+			TabletScrollFrame f = Hands(0.40f, weapon ? false : true, weapon ? true : false);
+			f.handsEmpty = false;
+			f.heldBook = static_cast<signed char>(heldBy);
+			f.rolesSwapped = swapped == 1;
+			// Frame 0: the A pressed, no menu yet.
+			TabletScrollResult r = StepTabletScroll(s, f);
+			Check(r.phase == TabletScrollPhase::Idle && !r.menuKey, "frame 0: the A, no menu yet - idle, no key sent");
+			// Frame 1: the book menu up and the tablet placed.
+			f = InMenu(f);
+			f.tabletUp = true;
+			r = StepTabletScroll(s, f);
+			Check(r.phase == TabletScrollPhase::Held && r.holderRight == weapon && !r.menuKey,
+			      weapon ? "frame 1: held by the weapon hand on its first frame up, no key sent"
+			             : "frame 1: held by the off hand on its first frame up, no key sent");
+			bool same = true;
+			for (int frame = 2; frame < 60; ++frame) {
+				r = StepTabletScroll(s, f);
+				same = same && r.phase == TabletScrollPhase::Held && r.holderRight == weapon && !r.menuKey;
+			}
+			Check(same, "frames 2-59: the same hand on every frame");
+			f.heldBook = -1;  // the held read ended (Take, or the hold opened) while the menus are still up
+			r = StepTabletScroll(s, f);
+			Check(r.holderRight == weapon, "the read's end under the menus: the holder stays - decided once");
+			f = Hands(0.40f, false, false);
+			r = StepTabletScroll(s, f);
+			Check(r.phase == TabletScrollPhase::AwaitRelease && !r.menuKey, "the menus closed: let go, no key sent");
+		}
+	}
+	TabletScrollState b;
+	TabletScrollFrame f = InMenu(Hands(0.40f, false, true));
+	f.handsEmpty = false;
+	f.tabletUp = true;
+	TabletScrollResult r = StepTabletScroll(b, f);
+	Check(!r.holderRight, "no held book (heldBook -1): the B's rule, the off hand, grips or not");
+
+	// Read twice without letting go: the first read's close leaves the scroll
+	// waiting for both grips to open (AwaitRelease) - the hand still holds the
+	// book. The second read's page must still be in that hand on its first frame.
+	TabletScrollState twice;
+	f = Hands(0.40f, false, true);
+	f.handsEmpty = false;
+	f.heldBook = 1;
+	StepTabletScroll(twice, f);
+	f = InMenu(f);
+	f.tabletUp = true;
+	StepTabletScroll(twice, f);  // the first read, held by the weapon hand
+	f = Hands(0.40f, false, true);
+	f.handsEmpty = false;
+	f.heldBook = 1;
+	r = StepTabletScroll(twice, f);  // closed, the grip still closed on the book
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "the first read closed, the grip closed: waiting for release");
+	f.heldBook = -1;
+	r = StepTabletScroll(twice, f);
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "the read over, the grip still closed: still waiting");
+	f.heldBook = 1;  // the A again
+	r = StepTabletScroll(twice, f);
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "the A again, no menu yet: waiting");
+	f = InMenu(f);
+	f.tabletUp = true;
+	r = StepTabletScroll(twice, f);
+	Check(r.phase == TabletScrollPhase::Held && r.holderRight && !r.menuKey,
+	      "the second read's first frame up: held by the weapon hand again, no key sent");
+	TabletScrollState waitB;
+	f = Hands(0.40f, false, true);
+	f.handsEmpty = false;
+	waitB.phase = TabletScrollPhase::AwaitRelease;
+	f = InMenu(f);
+	f.tabletUp = true;
+	r = StepTabletScroll(waitB, f);
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "waiting, the menus up by the B (no held book): as before");
+}
+
 // Nadi's five tries of the Windows run of 2026-11-27 (OBVR.log 5815-5868):
 // each the controllers where the Holster line at the same grips put them
 // (right, forward, up from the eyes, metres), the drawn palms as far apart as
@@ -548,6 +630,7 @@ int main() {
 	TestRefused();
 	TestSaysWhy();
 	TestByButton();
+	TestHeldBook();
 	TestHisTries();
 	TestZone();
 	TestSidesSwitched();

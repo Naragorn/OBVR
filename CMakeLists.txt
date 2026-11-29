@@ -56,6 +56,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Handover.cpp
 	src/camera/hands/HandsInMenus.cpp
 	src/camera/hands/Held.cpp
+	src/camera/hands/HeldBookRead.cpp
 	src/camera/hands/Doors.cpp
 	src/camera/hands/ThrowHits.cpp
 	src/camera/hands/ThrowNoiseRun.cpp
@@ -200,6 +201,7 @@ add_library(OBVR SHARED
 	src/game/VanityCamera.cpp
 	src/game/ControlBindings.cpp
 	src/game/GrabPhysics.cpp
+	src/game/HeldBookMenu.cpp
 	src/game/WorldPush.cpp
 	src/game/BladeContact.cpp
 	src/game/BladeBodies.cpp
