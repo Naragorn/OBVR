@@ -1,0 +1,84 @@
+# The tablet's per-frame trace over its common transitions ([Debug]
+# TabletTrace; docs/flicker-inventory.md TAB-15, TAB-1): the left B opens it,
+# the right stick turns the page four times, the left B puts it down. Each
+# frame around a change is said - the eyes that had the tablet, the overlay at
+# the frame's submit, the page read or held - and a frame the rule forbids
+# (the menus out of the tablet while it owns them, the tablet gone from an eye
+# with nothing standing in, an eye with the tablet and the overlay over it) is
+# marked WRONG. Whether a page turn has a frame with no page read is what
+# TAB-1 asks: such a gap is said as "no page read for N frame(s) ... the last
+# page held in the hand meanwhile". Film it with --record 14, the head lowered.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/tablet-trace-pages.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet Unroll=vertical
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Tablet InScene=1
+ini Render UnpausedMenus=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+ini Debug TabletTrace=1
+console-at settle CloseAllMenus
+
+expect HandScript: finished
+expect Tablet: the Inventory page read
+expect Tablet: the Magic page read
+expect Tablet: the Map page read
+expect Tablet: the Stats page read
+count 4 Tablet: the right stick turns the page
+expect Tablet trace: at the mark
+expect Tablet trace: frame
+reject Tablet trace: WRONG
+reject no page shown
+reject HandScript: WARNING
+
+wait 12
+mark settle
+wait 1
+head pitch -20
+left pos -0.12 -0.32 -0.32
+left rot 0 0 0
+right pos 0.15 -0.25 -0.15
+right rot 40 32 0
+wait 1.5
+mark world
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark inventory
+right stick 1 0
+wait 0.3
+right stick 0 0
+wait 1.2
+mark magic
+right stick 1 0
+wait 0.3
+right stick 0 0
+wait 1.2
+mark map
+right stick 1 0
+wait 0.3
+right stick 0 0
+wait 1.2
+mark stats
+right stick -1 0
+wait 0.3
+right stick 0 0
+wait 1.2
+mark map_again
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark closed
+wait 1

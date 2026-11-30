@@ -163,14 +163,36 @@ weapon drawn - the scroll gesture asks for two empty hands (4.5).
 ### 4.5 Opening and closing
 
 - **Left B, tapped**: as today it sends Tab; with the tablet on, the menu
-  appears in the hand, unrolled over about 0.2 s. Left B or right B closes.
-- **The scroll gesture (stage 3)**, as decided on 2026-09-21 and kept: both
-  hands empty, close together (8-18 cm) ahead and below the eyes, grips
-  freshly closed after a 0.35 s dwell; pulling apart unrolls by the measured
-  distance, no snap; at full width (0.60 m, to be tuned) the next release of
-  ONE grip leaves the tablet in the other hand and frees the finger. Short of
-  full width, letting go rolls it back and nothing opens. Gripping the free
-  end again and bringing the hands together rolls it up and closes it.
+  appears in the hand, unrolled over 0.35 s (`vr::kTabletUnrollSeconds`; this
+  line said "about 0.2 s" until 2026-11-30 - docs/flicker-inventory.md TAB-11).
+  The left B closes it with the menu key: the page goes at once (24.2), it does
+  not roll up - Nadi's call of 2026-11-30 was about the gesture (TAB-10).
+- **The scroll gesture (stage 3)**, as built (sections 10, 27, 30, 31; its
+  numbers in `vr::TabletScrollLimits`): both hands empty, together at the
+  inventory ring, both grips closed within 0.5 s of each other - the menus open
+  at once; pulling apart unrolls by the measured distance, no snap; fully open,
+  letting go with one hand leaves it in the hand that keeps its grip, which
+  frees the other's finger.
+- **Letting go short of fully open** (Nadi, 2026-11-30: "nein es soll sich
+  einrollen"; before it vanished in a frame - TAB-10): the page rolls up by
+  itself from where it is, at the unroll's own pace (0.35 s for a whole page,
+  less for less), the menus kept up meanwhile so the page shows them as they
+  were until it is gone; only then the menus close. Both grips closed again
+  meanwhile take it up where it is - no jump - and pulling on opens it further.
+  Brought back together by the hands after a pull, the last bit rolls up the
+  same way; brought together within one frame (fast, or a hand that jumps as
+  its tracking comes back), the page follows them down to a tenth and rolls
+  that up by itself - never shown one frame and gone the next.
+- **Rolling it up held**: the free hand's grip at the page's free end takes it
+  at the share shown, the page staying in the holding hand; bringing the hands
+  back to where the scroll began rolls it up, the last bit by itself, then the
+  menus close. Taken with the palms already that close - the page is held at
+  its middle (24.4), so the free end is about where a hand together with the
+  holding one is - it rolls up by itself at once. The free hand letting go
+  midway: the page opens again by itself at the same pace, not in a frame.
+- **A hand or the head untracked** for up to 0.5 s while it is between the
+  hands keeps it as it is (TAB-9); longer while unrolling, it rolls up by
+  itself; longer while rolled by the free hand, it opens again.
 - **When the engine's menu opens.** 2026-09-21 it was put after the release,
   so nothing can be used early. **Decided 2026-11-15 (Nadi): at the start of
   the unrolling**, so the picture is there while it unrolls, with the cursor

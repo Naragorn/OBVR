@@ -41,6 +41,8 @@ ini Hands StowUp=-0.30
 ini Hands StowRadius=0.20
 ini Render MonitorMenusOnly=0
 ini Debug EyeDump=1
+# Each frame of the closes told (vr/TabletTrace.h): none of them wrong.
+ini Debug TabletTrace=1
 console-at settle CloseAllMenus
 
 expect HandScript: finished
@@ -48,6 +50,10 @@ count 2 Tablet: closed - the menus' fade kept out of the room and the eyes
 count 2 Hud: back after the tablet - this frame's picture handed over, the overlay shown from the next
 expect Tablet: the scroll sends the menu key (the menus close)
 reject m wide - the tablet
+# Since 2026-11-30 the overlay is handed the menus while hidden for the eyes and its width is
+# not said then; a stand-in says its own line (docs/flicker-inventory.md NEW-1).
+reject the overlay stands in this same frame
+reject Tablet trace: WRONG
 reject HandScript: WARNING
 
 wait 12
@@ -83,11 +89,14 @@ wait 0.4
 right grip 0
 wait 0.8
 mark open_gesture
-right pos 0.10 -0.30 -0.45
+# The free end: the page held at its middle in the left palm (spec 24.4), its
+# right edge half its width (17 cm) to the right - at 0.10, where these lines
+# had it until 2026-11-30, the grip was the inventory's grab (an item taken).
+right pos -0.07 -0.30 -0.45
 wait 0.3
 right grip 1
 wait 0.3
-right pos -0.02 -0.30 -0.45
+right pos -0.20 -0.30 -0.45
 wait 0.4
 mark closing_gesture
 right grip 0

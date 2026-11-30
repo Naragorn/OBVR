@@ -62,21 +62,21 @@ logs where they show the transition, else what the code implies.
 
 | ID | What the player would see (element, frames, transition) | P | At 3fca204 | How often (logs) | Sev | Fix, cost, risk | Status |
 |---|---|---|---|---|---|---|---|
-| TAB-1 | A page switch (F1-F4) with no page read that frame: the tablet gone from both eyes for a frame, a second such frame the pages on the room panel. | P4 | R: `game/TabletMenu.cpp` ReadShownPage; `vr/MenuPlace.h:225` places only with a page | Not seen: 11 opens, every "put down" is followed by its "closed" (log:3412/3418 ... 12729/12734), none mid-session, across 54 Inventory and 19 Magic page reads | S3 | Hold the last page a few frames while the F1-F4 entry is in the stack. Small, low risk. | Open |
-| TAB-2 | After any frame without the tablet, the page unrolls again from nothing over 0.35 s. | P5 | R: `camera/hands/ControlsOut.cpp:377` resets `tabletSeconds` on every such frame | Only after a gap (TAB-1, TAB-13, TAB-14); none seen | S3 | Reset the clock only on a real close (TabletClose's end, menu mode off). Small. | Open |
-| TAB-3 | A close in a frame with the off hand untracked: one close machine says closing, the other not - the fading menus on the room panel with shade. | P3 | R: `camera/hands/LaserTargets.cpp:36` and `ControlsOut.cpp:436` step `StepTabletClose` on different inputs | Left controller never untracked in the log (0 lines; the right 92) | S3 | Step it once a frame, hand the result to both. Small. | Open |
+| TAB-1 | A page switch (F1-F4) with no page read that frame: the tablet gone from both eyes for a frame, a second such frame the pages on the room panel. | P4 | R: `game/TabletMenu.cpp` ReadShownPage; `vr/MenuPlace.h:225` places only with a page | Not seen: 11 opens, every "put down" is followed by its "closed" (log:3412/3418 ... 12729/12734), none mid-session, across 54 Inventory and 19 Magic page reads | S3 | Hold the last page a few frames while the F1-F4 entry is in the stack. Small, low risk. | **Fixed** (flicker-tab-1130, see below) |
+| TAB-2 | After any frame without the tablet, the page unrolls again from nothing over 0.35 s. | P5 | R: `camera/hands/ControlsOut.cpp:377` resets `tabletSeconds` on every such frame | Only after a gap (TAB-1, TAB-13, TAB-14); none seen | S3 | Reset the clock only on a real close (TabletClose's end, menu mode off). Small. | **Fixed** (flicker-tab-1130): kept through a gap of up to 0.2 s with the menus up |
+| TAB-3 | A close in a frame with the off hand untracked: one close machine says closing, the other not - the fading menus on the room panel with shade. | P3 | R: `camera/hands/LaserTargets.cpp:36` and `ControlsOut.cpp:436` step `StepTabletClose` on different inputs | Left controller never untracked in the log (0 lines; the right 92) | S3 | Step it once a frame, hand the result to both. Small. | **Not a flicker** (flicker-tab-1130, D): the two steps answer two questions; see below |
 | TAB-4 | A frame the raw top menu reads none with the pages up: the walk stops that frame, and a fade starting next frame pauses the world. | P8 | R: `game/MenuPause.cpp:135` raw `TopVisibleMenuId`, world sites `:86-88` the stable top | Not seen: the controls' 18 run/gated lines all name F1-F4 (0x001), none "none" | S3 | The stable top at the controls site too (one gate with CON-3). Small. | **Fixed** (flicker-1129, see below) |
 | TAB-5 | The tablet gone from an eye for the frames one of its corners is nearer than the eye's near plane (4 units, 5.7 cm; the tablet held close and turned, an edge beside the face): from both eyes at once when the eyes look in parallel, from one when they are turned (canted); the overlay stand-in (no depth, no paper, another pose) a frame or two later, doubled over the in-eye tablet for a frame as it comes back (NEW-1). The once-a-session line names the left eye because it is captured first. | eyes, P4 | R: `render/TabletQuad.cpp:59-76` (at 3fca204) refused a piece with any corner nearer than the near plane, `:444-451` the eye then drew nothing; pre-transformed vertices are not clipped by the device | **Seen:** log:3393, stand-in episodes log:3394-3403 (3) and log:5862 (1), the first after a mirror tab was chosen (log:3223) - a hand mirror is held close | **S1** | Clip each piece at the near plane instead of refusing, as the device clips the game's own geometry. Medium, render code; the unclipped case stays bit-identical. | **Fixed** (flicker-1129, see below); the stand-in path itself is NEW-1 |
-| TAB-6 | A message, quantity box or book shown a frame at the game's place (screen middle, over the page's right half) before it joins the face. | P1 | R: `game/TabletMenu.cpp` JoinFaceMenus moves after the frame's read | G: order of 2D pass vs move | S2 | Layer dump of the box's first two frames; if late, hide its popup the first frame. Small. | Open, unverified |
-| TAB-7 | A book read alone: its first frame on the room panel ahead of the head. | P2 | R: ReadBookAlone returns no tablet until the book's pictures read | G; 5 Book menus in the log (log "a menu just changed - Book") | S2 | Hide the room panel while the Book menu is in the stack and no page read. Small. | Open, unverified |
-| TAB-8 | B closes a book after the frame's read: one frame of the book's crop while the menu closes. | P4 | R: `ControlsOut.cpp:571-583` CloseBookByB clicks at once | G | S3 | Click at the next frame's start. Small. | Open |
-| TAB-9 | Unrolling between the hands: one untracked frame of either controller or the head closes the menus. | P7 | R: `vr/TabletScroll.h:278`, `vr/MenuPlace.h:166` | Gesture not used in the log ("unrolling between the hands" 0); the right controller dropped 92 times in the session | S2 | Hold the share through a few untracked frames, as Held does. Small. | Open |
-| TAB-10 | Let go short of open or rolled up: the tablet vanishes at once, no roll-back. | P5 | R: `vr/TabletOverlayGate.h:26-31` share 0 | Every gesture close | S3 | Design: animate the share down, or say in 4.5 that it vanishes. Decision for Nadi. | Decision |
-| TAB-11 | Spec 4.5 says the unroll takes about 0.2 s; the code 0.35 s. | - | R: `vr/TabletScroll.h:397` | - | S0 | Update 4.5. | Open |
+| TAB-6 | A message, quantity box or book shown a frame at the game's place (screen middle, over the page's right half) before it joins the face. | P1 | R: `game/TabletMenu.cpp` JoinFaceMenus moves after the frame's read | G: order of 2D pass vs move | S2 | Layer dump of the box's first two frames; if late, hide its popup the first frame. Small. | **Fixed** (flicker-tab-1130): moved at the 2D pass's entry, before the pass that first draws it; the eye series shows it on the page from its first frame in each eye |
+| TAB-7 | A book read alone: its first frame on the room panel ahead of the head. | P2 | R: ReadBookAlone returns no tablet until the book's pictures read | G; 5 Book menus in the log (log "a menu just changed - Book") | S2 | Hide the room panel while the Book menu is in the stack and no page read. Small. | **Fixed** (flicker-tab-1130): kept off up to 0.25 s, no shade |
+| TAB-8 | B closes a book after the frame's read: one frame of the book's crop while the menu closes. | P4 | R: `ControlsOut.cpp:571-583` CloseBookByB clicks at once | G | S3 | Click at the next frame's start. Small. | **Not a flicker** (flicker-tab-1130, D): that frame shows the closing book on its own face; see below |
+| TAB-9 | Unrolling between the hands: one untracked frame of either controller or the head closes the menus. | P7 | R: `vr/TabletScroll.h:278`, `vr/MenuPlace.h:166` | Gesture not used in the log ("unrolling between the hands" 0); the right controller dropped 92 times in the session | S2 | Hold the share through a few untracked frames, as Held does. Small. | **Fixed** (flicker-tab-1130, with TAB-10): the head's part; the controllers' held since 8fb14c7 |
+| TAB-10 | Let go short of open or rolled up: the tablet vanishes at once, no roll-back. | P5 | R: `vr/TabletOverlayGate.h:26-31` share 0 | Every gesture close | S3 | Design: animate the share down, or say in 4.5 that it vanishes. Decision for Nadi. | **Fixed** (flicker-tab-1130; Nadi's decision 2026-11-30: "nein es soll sich einrollen"): it rolls up by itself |
+| TAB-11 | Spec 4.5 says the unroll takes about 0.2 s; the code 0.35 s. | - | R: `vr/TabletScroll.h:397` | - | S0 | Update 4.5. | **Fixed** (flicker-tab-1130): 4.5 updated |
 | TAB-12 | With the figure beside, the figure's page vanishes and returns with every item info, the face changes width. | P6 | R: by design (26.1) | Every hover on an item with info | S2 | Keep its place reserved while the info shows. Decision for Nadi. | Decision |
 | TAB-13 | Esc over the pages: the tablet leaves the hand, the pages on the room panel under the Esc menu; back, it unrolls again. | P4 | R: specified (24.2) | Pause menu 2x in the log, not over the tablet | S2 | Keep the tablet in the hand with Esc on it. Decision. | Decision |
-| TAB-14 | Off hand lost while open: the menus to the room panel, back with a new unroll. | VR | R: `vr/MenuPlace.h:225` needs `f.left.valid` | Left never lost in the log | S3 | Hold the last place for a short loss. Small. | Open |
-| TAB-15 | No per-frame trace ties tablet, overlay, room panel and share together. | verif. | R | - | S0 | A `[Debug]` per-frame trace around open/close/turn/book close. Small. | Open |
+| TAB-14 | Off hand lost while open: the menus to the room panel, back with a new unroll. | VR | R: `vr/MenuPlace.h:225` needs `f.left.valid` | Left never lost in the log | S3 | Hold the last place for a short loss. Small. | **Fixed by 8fb14c7** (the controller's pose held 0.5 s, after the audit); pinned by menu_place_test |
+| TAB-15 | No per-frame trace ties tablet, overlay, room panel and share together. | verif. | R | - | S0 | A `[Debug]` per-frame trace around open/close/turn/book close. Small. | **Built** (flicker-tab-1130): `[Debug] TabletTrace` |
 
 ### Containers by reaching (container-touch-spec.md)
 
@@ -115,7 +115,7 @@ logs where they show the transition, else what the code implies.
 |---|---|---|---|---|---|---|---|
 | MM-1 | A trigger pulled on the main menu (a button menu) and still held as Options or Load opens: the touch press arms on the held trigger and the release clicks into the new menu. | P7 | R: `vr/HandMode.cpp:1193` resets the touch press to Idle, `vr/HandInput.h:1520-1534` Idle arms on `triggerDown && hit` | Seen in every main-menu click run (controls-spec 2026-10-21; load-menu-click) | S2 | A reset that remembers a held trigger: arm only on a fresh pull. Small. | **Fixed** (flicker-1129, see below) |
 | MM-2 | The main menu's flat picture and quad jump to the new anchor in one frame after a 30 degree turn. | P5, VR | R: `vr/FlatFollow.h:35-53` | Each turn away on the main menu | S2 | Glide as `StepViewAnchor` does. Small-medium; touches the main menu Nadi signed off - decision. | Decision |
-| MM-3 | The game's cursor sprite pops back at the last cursor place when the beam leaves a menu. | P6 | R: `camera/hands/ControlsOut.cpp:682-687` | Menus on the controllers only | S3 | Keep it hidden while the menu is up once a laser was on it. Small. | Open |
+| MM-3 | The game's cursor sprite pops back at the last cursor place when the beam leaves a menu. | P6 | R: `camera/hands/ControlsOut.cpp:682-687` | Menus on the controllers only | S3 | Keep it hidden while the menu is up once a laser was on it. Small. | **Fixed** (flicker-tab-1130) |
 
 ### OBVR's windows and the lifecycle (native-menus.md, native-menu-lifecycle.md)
 
@@ -183,10 +183,17 @@ These stay listed; nothing was changed in their code.
 
 | ID | What | At 3fca204 | Sev | Status |
 |---|---|---|---|---|
-| NEW-1 | The tablet's overlay stand-in is eaten by the room panel's return prime: when the eyes miss the tablet (TAB-5), the next frame's `TabletOnOverlay` asks the overlay to stand in, but `StepOverlayReturn` sees "no longer held" and primes it - handed, hidden (`camera/hands/ControlsOut.cpp:459-465`, `vr/TabletOverlayGate.h:70-73`; each is a "Hud: back after the tablet" line, log:3395, 3402, 3403, 5863). So a one-frame miss never gets its stand-in, a longer one gets it a frame late, and the frame both eyes have the tablet again the overlay still shows over it (`TakeDrawnBoth` is last frame's, `render/TabletQuad.h:172`). R; D the frames. | S2 | Open: with TAB-5's near-plane cause gone the stand-in is needed only for frames with no eye capture; a same-frame decision needs the overlay fed while hidden. Medium. |
+| NEW-1 | The tablet's overlay stand-in is eaten by the room panel's return prime: when the eyes miss the tablet (TAB-5), the next frame's `TabletOnOverlay` asks the overlay to stand in, but `StepOverlayReturn` sees "no longer held" and primes it - handed, hidden (`camera/hands/ControlsOut.cpp:459-465`, `vr/TabletOverlayGate.h:70-73`; each is a "Hud: back after the tablet" line, log:3395, 3402, 3403, 5863). So a one-frame miss never gets its stand-in, a longer one gets it a frame late, and the frame both eyes have the tablet again the overlay still shows over it (`TakeDrawnBoth` is last frame's, `render/TabletQuad.h:172`). R; D the frames. | S2 | **Fixed** (flicker-tab-1130, see below): the stand-in shows the frame the eyes miss it, fed while hidden; the "doubled as it comes back" frame is not what the code does (R: the decision reads this frame's captures) |
 | NEW-2 | The reverse of MM-1: a trigger still held as a touch menu gives way to a button menu (a list closing into the main menu, a message box) counts as a pull on the button menu's first frame, because the button press is reset with `triggerWas` false (`vr/HandMode.cpp:1205-1208`). R; D. | S2 | **Fixed** with MM-1; a trigger held in the world as a menu opens too |
 | NEW-3 | The tablet's refusal line is said once a session and cannot tell its two reasons apart ("no viewport, or a corner behind the eye", `render/TabletQuad.cpp:445-450`), so a run cannot say which happened. R. | S0 | **Fixed** with TAB-5: each refusal is said with its reason and frame (12 lines), the near-plane cut as it begins and ends per eye (24 lines) |
 | NEW-4 | SteamVR's interleaved reprojection: 54 "Compositor: SteamVR shows every frame twice" lines in the session. A doubled-frame judder, not a state change; performance, not this list. R. | - | Not a state change |
+| NEW-5 | The free end taken on a page held at its middle (spec 24.4): the roll-up's share started from where the scroll began, so with the palms about as close as together (the free end is half the page's width from the holding palm) it read nothing - the page gone at the grab, closed the next frame; taken further out it jumped too (tablet_scroll_test had 1 to 0.64). R: `vr/TabletScroll.h` StepHeld at db418f6; D the geometry. | S2 | **Fixed** with TAB-10 (flicker-tab-1130) |
+| NEW-6 | The free hand letting go while it rolls the page up: the page fully open again in one frame (`amount = 1`). R: `vr/TabletScroll.h` StepHeld at db418f6. | S2 | **Fixed** with TAB-10: it opens again at the unroll's pace |
+| NEW-7 | The gesture's end, fully open and one hand let go: the page moves from the hands' middle onto the keeping palm in one frame - half its width, 17 cm (PlaceBetweenHands, then PlaceTablet's middle on the palm, spec 24.4). R; D the distance. | S2 | Open: glide the place over the unroll's time. Small-medium; touches the hold Nadi asked for ("in der Hand") - decision |
+| NEW-8 | The left B's close: the page goes with the menu key in one frame (24.2); since 2026-11-30 the gesture's close rolls up, the B's does not. R. | S3 | Decision: roll it up on the B too (the B opens it unrolling by time) - small now, the roll-up is built |
+| NEW-9 | The engine shows the game's cursor sprite again by itself ("Menu cursor: the engine showed the sprite again since the last frame", OBVR.log of 2026-11-28 line 320, .prev line 302; said once a session). If that happens before a menu's 2D pass, that frame's layer has the sprite - on the tablet's first eye too. R the line; G how often and on which frames. | S3? | Open: say each re-show (bounded, with the menu) and look in a run; out of the tablet's code (game/MenuType.cpp) |
+| NEW-10 | Every change on the tablet's page (a box, a page turn, the cursor) shows in the eye captured after the 2D pass one frame before the other, which draws the layer as the last pass left it. | R: the eye series of tablet-box-first-frames (2026-11-30): the box in the right eye from f04, in the left from f05, both on the page; `camera/CameraHook.cpp` captures the first eye before the 2D pass | S2 | Open, not this round's: capture the first eye after the pass, or run the pass before both captures (the render order). Medium-large, Opus 5.5 high: the render path and the pass's cost |
+| NEW-11 | A new box wider than the page (a message, the tutorial's help) is cut to the page's width for its first frame in the eye captured after the 2D pass; from the next frame its parts beyond the page's edges show. | R: the eye series of tablet-box-first-frames after TAB-6's fix (2026-11-30, 20261130-123359-slot1): the right eye's f04 to f05 differ in two strips at the box's side edges; the quad that eye draws was set at the last Present, before the box joined the face | S3 | Open, decision (see "Decisions for Nadi"): add the moved box's piece to the quad at the pass's entry. Medium, Opus 5.5 high |
 
 ## What flicker-1129 fixed
 
@@ -382,3 +389,325 @@ Cost as above; the model and effort are the cheapest that would do each reliably
 
 Nothing in this file was seen in a headset or a harness run; the "Seen" marks are log lines of
 Nadi's Windows session of 2026-11-28.
+
+## What flicker-tab-1130 fixed
+
+The tablet's rows (and MM-3, NEW-1), second round, branch flicker-tab-1130 from test3-1128-win
+db418f6. Each fix: a pure decision tested frame by frame at 90 Hz, 30 Hz and a jittering frame
+time where time matters, the old rule run against the same frames (red), a bounded log line at
+the transition, and the `[Debug] TabletTrace` frames around it. Harness runs on Linux, headless,
+the mock runtime, `--parallel` (the slots' OBNG.dll f5714a8d since 11:22); "before" is
+OBVR-before-bafb602.dll (sha256 138cd776), "after" this branch's build (81fcfa7b unless said).
+Nothing here was seen in a headset.
+
+### The frame order, read (what NEW-1 and the trace rest on)
+
+[R] `camera/CameraHook.cpp`: the eyes are captured during the frame's scene render - the first
+eye before the 2D pass, the second after it (`BetweenScenePasses`, `AfterSecondScenePass` call
+`HeadsetRenderer::CaptureEye`, which draws the tablet's quad into the eye,
+`render/TabletQuad.cpp DrawIntoWorld`). At Present, `OnPresent` runs `UpdateHandMode` - the
+tablet's menus read (`FillLaserTargets`), the hand mode's step, `StepControlsOut`: which eyes had
+the tablet (`TakeTabletDrawnEyes`, the captures just made), the quad set for the next frame's
+captures, the overlay decided - then `OnFrameEnd` submits this frame's eyes and then the layer's
+overlay (`HudLayer::Submit`). So the overlay of frame N is decided from frame N's eyes and goes
+to the compositor right after them. [D] NEW-1's "a frame late" was the prime alone, and its
+"doubled for a frame as it comes back" is not what the code does: the frame both eyes have the
+tablet again, the same step hides the overlay. Whether the compositor shows an overlay's new
+visibility with the eyes submitted just before it is SteamVR's [G, not measurable here].
+
+### TAB-15: a per-frame trace of where the tablet's menus are seen
+
+- **What it is.** `[Debug] TabletTrace=1` (camera/hands/TabletTraceLog.cpp, vr/TabletTrace.h): one
+  record a frame - menu mode, whether the menus up are the tablet's, its page, placed in a hand,
+  its close, the gesture or a book keeping the menus off, the share of the quad the eyes were
+  given, the eyes that drew it (`TakeTabletDrawnEyes`) and the layer's overlay as the frame's
+  submit left it (`HudLayer::LastSubmit`: not submitted, hidden, primed, as the tablet, on a
+  wrist, in the room). Frame N's record is started in step N and finished in step N+1 with submit
+  N's outcome. A ring of 6; a change (placed, the menus, the page, the close, kept off, the
+  overlay, the eyes, the share) or a wrong frame prints the frames before it not yet printed and
+  itself, then 6 more; while the share moves every frame is printed; 600 lines a session at
+  most; at each hand-script mark the session's counts.
+- **Its verdict** (`JudgeTabletFrame`): `WRONG` when the tablet owns the menus (its menus up,
+  placed, closing or kept off) and the overlay shows them in the room or on a wrist; when the eyes
+  were given a quad and neither drew it with nothing standing in ("gone"), or only one did ("one
+  eye"); when an eye drew it and the overlay stood in over it ("doubled"). Scenarios reject
+  `Tablet trace: WRONG`.
+- **Cost.** Off: one flag read a frame. On: a 60-byte record a frame and lines around changes.
+- **Test.** tablet_trace_test (29 checks): the verdicts and the windows. A new instrument - there is
+  no old rule to run red.
+
+### NEW-1: the overlay stands in on the frame the eyes miss the tablet
+
+- **The wrong frames.** A frame the eyes missed a whole tablet: the overlay was asked to stand in
+  but primed (handed the picture, kept hidden), so a one-frame miss got nothing - the tablet gone
+  from both eyes - and a longer one got its stand-in a frame late.
+- **Cause (R).** `vr::StepOverlayReturn` primed every return from a held frame, the stand-in's
+  too (`camera/hands/ControlsOut.cpp` PlaceLayerOverlay at db418f6). The prime is for the room's
+  panel after the tablet (31.1): the compositor may show, on the frame an overlay is shown, the
+  picture it was handed before [G, 31.1]. While the eyes drew the tablet the overlay was handed
+  nothing, so a stand-in shown at once could have shown a picture from before the open.
+- **The fix.** `StepOverlayReturn(held, standIn)`: no prime for a stand-in. `render::DecideHudSubmit`
+  (render/HudPlacementLogic.h): while the eyes' tablet keeps the overlay off, the layer's picture
+  is still handed over each frame, hidden, at the tablet's place - so the frame the eyes miss it
+  the overlay shows at once, the compositor already holding last frame's picture. Kept off for the
+  close or the gesture: nothing handed over, as before.
+- **Test.** tablet_stand_in_test (27 checks): the frame's pipeline over 90 frames - captures of the
+  last step's quad, the step, the submit, the compositor shown both ways (the picture handed now,
+  or the one before) - with misses of 1 and 3 frames, the left eye alone, a second episode, then
+  the close and the room's panel. Red, the rule before: 4 frames with the tablet gone from both
+  eyes (12, 20, 40, 60) under both compositor readings. Green: none gone, none doubled, none
+  stale; the one-eye miss keeps its frame (the other eye has the tablet). Without the hidden
+  hand-over, under the "picture handed before" reading, 3 frames would show a stale picture.
+- **Log line.** "Tablet: the eyes missed it at the tablet's frame N - the overlay stands in this
+  same frame, with the menus' picture it was handed all along" and "... stood in for K frame(s),
+  up to the tablet's frame M", 12 a session. tablet-close-flash and tablet-gesture-held-start
+  reject it (no miss there).
+- **Cost, not measured.** While the tablet is in the hand the layer's picture goes to the
+  compositor each frame (the interop bracket and SetOverlayTexture), as it does in the world for
+  the HUD. The mock runtime has no compositor; the profiler's interop rows for owner "hud" in a
+  headset run would show it.
+- **Not proven.** Which picture the compositor shows on an overlay's first shown frame (31.1) -
+  both readings are covered by the test.
+
+### TAB-1: the last page held through a frame with none read
+
+- **The wrong frames.** A frame with none of the four pages read under the F1-F4 entry (a page's
+  root hidden, or its pictures still clear as it fades in): the tablet not placed that frame -
+  gone from both eyes - and from a second such frame the pages on the room's panel.
+- **Cause (R).** `game/TabletMenu.cpp` ReadNow: no page read, no tablet (`up` false).
+- **The fix.** `vr::StepPageHold` (vr/TabletPageHold.h): the last page read is held up to 0.2 s
+  (and 30 frames) - the tablet stays in the hand as it was; past that, or with none ever read (a
+  UI mod's layout), the menus' panel as before.
+- **Test.** tablet_page_hold_test (23 checks). Red: the old rule lost all 9 of 9 gaps (one, two
+  and three frames at each clock). Green: in the hand on every frame.
+- **Log line.** "Tablet: no page read for N frame(s) (T ms) under the F1-F4 pages - the last page
+  held in the hand meanwhile, a page read again" (or "; still none: the menus to their panel"), 12
+  a session.
+- **Harness.** tablet-trace-pages.txt (after 2c051b5f, 20261130-114832-slot1): four page turns, no
+  frame without a page read (Inventory to Magic, frames 1523-1528, no hold line), 0 of 2051 frames
+  wrong. So no gap was seen here; the hold covers the audit's case [D].
+
+### TAB-2: the unroll is not run again after a short gap
+
+- **The wrong frames.** Any frame without the tablet reset the B's unrolling clock: after a gap the
+  page unrolled again from nothing over 0.35 s.
+- **Cause (R).** `camera/hands/ControlsOut.cpp` (db418f6): `tabletSeconds = menuOnTablet ? + dt : 0`.
+- **The fix.** `vr::StepUnrollClock` (vr/TabletOverlayGate.h): the clock is kept through a gap of up
+  to 0.2 s with the menus still up; a longer gap (the Esc menu over the pages, a hand lost past
+  its hold) and every close start it again. A hitch counts 0.25 s at most.
+- **Test.** tablet_unroll_clock_test (33 checks). Red: the old clock unrolled again from nothing in
+  12 of 12 gap flows (4 at each clock).
+
+### TAB-7: a book's first unread frames stay off the room's panel
+
+- **The wrong frames.** A book read alone whose page was not readable on its first frame: the book
+  menu on the room's panel ahead of the head for that frame, with the menu shade if the game's
+  snapshot is on.
+- **Cause (R).** ReadBookAlone returns no tablet until the book's pictures read;
+  `camera/hands/ControlsOut.cpp` then placed the layer in the room.
+- **The fix.** `TabletFrame::bookWaits` and `vr::StepBookWait`: up to 0.25 s the room's panel is
+  kept off and nothing is handed over, and no shade (`ControlsOutState::tabletOwnsMenus`, read by
+  CameraHook.cpp's shade - its line count kept); past that the menus' panel, primed.
+- **Test.** tablet_overlay_gate_test TestBookWait. Red: the old rule put the book on the room's
+  panel ahead of the head in 2 of 2 flows.
+- **Log line.** "Tablet: the book's page read after N frame(s) (T ms) - nothing of it shown
+  before, not the room's panel either" (or not read in time, or closed before), 12 a session.
+- **Harness.** tablet-trace-book.txt (after 2d418b0f, 20261130-120719-slot1): the book opened by
+  the game's own activation (see "Not ours" below), its page read on its first frame - no wait
+  line, so the wait itself is unit-tested only. From its first frame (1286) the menus up, placed,
+  the overlay hidden, then unrolled 0.04 a frame in both eyes; 0 frames wrong.
+
+### TAB-10 (with TAB-9, NEW-5, NEW-6): the tablet rolls up instead of vanishing
+
+Nadi's decision, 2026-11-30: "nein es soll sich einrollen".
+
+- **The wrong frames.** Let go short of open, or brought back together after a pull: the page gone
+  in one frame, the menu key sent at once. The free end taken on a page held at its middle (24.4):
+  the share read from where the scroll began - nothing, with the palms about as close as together
+  - so the page was gone at the grab (NEW-5); taken further out it jumped down (1 to 0.64 in
+  tablet_scroll_test). The free hand letting go midway: open again in one frame (NEW-6). A frame
+  with the head untracked while unrolling: closed at once; while rolling up: open again (TAB-9).
+- **Cause (R).** `vr/TabletScroll.h` at db418f6: StepUnrolling returned false (close) on a let-go
+  short of open, an untracked frame, or the hands back after a pull; StepHeld's roll-up took the
+  share as `UnrollAmount(apart, base)` and set it to 1 on a let-go or an untracked frame.
+- **The fix** (vr/TabletScroll.h): a new phase, RollingBack - the share goes down at the unroll's
+  pace (`kTabletUnrollSeconds`, 0.35 s for a whole page) from where it is, the menus kept up so
+  the page shows them as they were, and only at nothing the close (the menu key, nothing drawn
+  after). Both grips pressed again (between the hands) or the free hand's grip pressed again (in
+  the keeper's hand) take it up at the share shown (`RegrabBase`: the hands' distance now means
+  that share). The free end taken: `RollUpShare` maps the palms' distance from where it was taken
+  down to where the scroll began; with the palms already that close it rolls up by itself
+  (`rollRangeLeast`, 4 cm). The hands brought together within one frame (fast at 30 Hz, or a hand
+  that jumps as its tracking comes back) leave nothing: the last bit then rolls up by itself from
+  at most 0.10 (`LastBitRollsBack`) - never drawn one frame and gone the next. The page stays in
+  the keeper's hand while it rolls up there (`ScrollInKeepersHand`, vr/MenuPlace.h), and the
+  holding hand's fingers stay behind it (`FingersHeldBehindPage` by place, not share). The free
+  hand letting go: held, opening again at the same pace. A hand or the head untracked: kept as it
+  is up to 0.5 s (`untrackedHoldSeconds`, the controller's pose hold's), then unrolling rolls up by
+  itself and rolling up opens again. The B's open and close are unchanged (NEW-8).
+- **Test.** tablet_roll_up_test: let go at 0.3, 0.6, 0.9; brought back 5 mm a frame; taken again
+  after 1, 3, 5 frames; the right grip spammed every frame and every other frame; untracked for a
+  frame, 0.3 s and past the hold while unrolling; untracked and let go while the free hand rolls
+  it; the free end taken far out and as held now; the hands together within one frame, unrolled
+  and held; the B unchanged - each at 90 Hz, 30 Hz and jittering 1/120..1/30 s. Red: 97 of 165
+  checks against db418f6's header, 12 of 165 against this branch before `LastBitRollsBack`.
+  Green: 165 of 165. tablet_scroll_test's checks of the old rule rewritten to the new one.
+- **Log line.** "Tablet: rolling up by itself from S open - over T s, the menus kept up until it is
+  rolled up", then "rolled up by itself in N frame(s) (T ms) - only now the menus' close sent" or
+  "taken again at S open after N frame(s) of rolling up - on from there, no jump", 24 a session;
+  the trace prints the share each frame.
+- **Harness.** tablet-roll-up.txt - before (20261130-121523-slot1): let go at 0.65, "the scroll
+  sends the menu key (the menus close)" in the same step, no roll-up line. After (81fcfa7b,
+  20261130-123749-slot1): let go at 0.65, rolled up in 17 frames (about 240 ms), the share down 0.04 a frame,
+  the close after it; taken again at 0.37-0.42 after 7-8 frames, then kept by the weapon hand;
+  the free end taken in the hand and brought back, the last 0.10 by itself in 3 frames; the grip
+  spammed - taken again after 1-2 frames, rolled up in 15 frames; 0 frames wrong.
+  tablet-close-flash.txt and tablet-scroll.txt PASS after (see "Scenarios put right" below).
+- **Changed for the player:** letting go short of open, or rolling it up, the page rolls up in
+  about a third of a second instead of vanishing; grabbing it on the way takes it up where it is.
+
+### TAB-6: a new box is moved before the pass that first draws it
+
+- **The wrong frames.** A message, quantity box, Generic box or a book over the pages: its first
+  frame at the game's place (the screen's middle, off the page's right edge) in the eye captured
+  after the 2D pass, and the next frame in the other eye.
+- **Cause (R).** JoinFaceMenus (`game/TabletMenu.cpp`) moved the box at Present, after that
+  frame's 2D pass drew it where the game puts it.
+- **The fix.** `game::MoveBoxesBeforePass`, called at the 2D pass's entry (`HudBeginRedirect`,
+  camera/CameraHook.cpp - its line count kept): a box new over the page (`vr::MoveBoxAtPassEntry`:
+  the tablet wanted at the last read, the boxes on the page, a box that moves, not moved yet) is
+  moved onto the paper read there and then - in the frame the menus open too - or, with none read
+  there while the last page may be held (TAB-1), the last one read. Present's read then finds it
+  on the middle and leaves it. The page is read at the pass's entry only for a box to move.
+- **The engine question, answered [R, eye series].** A root tile's x and y written at the pass's
+  entry are drawn in that pass. tablet-box-first-frames.txt (a MessageBox at the mark, 24 frames
+  of each eye): before (this branch without the move, 20261130-120845-slot1) the right eye's f04
+  and the left eye's f05 show the box at the game's place, off the page, and the next frame on
+  its middle; after (81fcfa7b, 20261130-123359-slot1) the box's first frame in each eye (right
+  f04, left f05) is on the page's middle. Strips: films-1130/tab/box-first-frames-before.png and
+  -after.png.
+- **Test.** tablet_box_pass_test (21 checks): a frame's order (update, first eye, pass entry,
+  pass, second eye, Present) with one box, boxes made and answered every other frame, one answered
+  and a new one made in the same frame, two in one frame, one made in a frame with no page read
+  (held), one made in the frame the menus open, the tablet not wanted (nothing moved, nothing to
+  put back). Red without the move at the pass's entry: 9 of 21 (27 eye pictures at the game's
+  place over the flows). Green: 21 of 21.
+- **Log line.** "Tablet: the Message box moved onto the page's middle before the 2D pass that
+  draws it first", 12 a session, after the move's own line.
+- **Left over (NEW-11).** The box's first frame in the eye captured after the pass shows it cut
+  to the page's width: the quad that eye draws was set at the last Present, before the box joined
+  the face; from the next frame its parts beyond the page's edges show (the after run's right eye,
+  f04 to f05: two strips at the box's side edges, 6729 pixels; the left eye's first frame is
+  whole). And NEW-10: every change on the page shows a frame earlier in that eye than in the other.
+
+### MM-3: the game's cursor sprite stays hidden while the menu is up
+
+- **The wrong frames.** With the menus alone on the controllers (Full VR off), the game's cursor
+  sprite was hidden only on frames a laser was on a menu: each frame the beam was gone it showed
+  again at its last place.
+- **Cause (R).** `camera/hands/ControlsOut.cpp` (db418f6): `SetMenuCursorHidden((active ||
+  (menuIsUp && laserVisible)) && !settingsOpen)`.
+- **The fix.** `game::StepMenuCursorHidden` (game/MenuCursor.h): once a laser was on the menus,
+  hidden until menu mode ends; Full VR and OBVR's own panel as before.
+- **Test.** menu_cursor_test TestCursorLatch. Red: the old rule showed the sprite again for the 3
+  frames the beam was gone.
+
+### TAB-14: the off hand lost - fixed before this round
+
+`vr/HandDropoutLogic.h` (8fb14c7, 2026-11-29, after the audit at 3fca204) holds a lost
+controller's last pose for 0.5 s before the hand mode reads the frame. menu_place_test
+TestOffHandLost runs PlaceMenu over a 0.4 s and a 0.7 s loss at 90 and 30 Hz: in the hand on
+every frame of the hold, the menus' panel after it, and without the hold none of the lost frames
+in the hand (red).
+
+### TAB-9: the controller part as TAB-14, the head's in the scroll
+
+The controllers: the dropout hold above. The head: the scroll keeps its share up to 0.5 s
+untracked (TAB-10); a head loss cannot be scripted in the harness, so this is unit-tested only.
+
+### TAB-3: two close steps, two questions - not a flicker
+
+[R] The walk's step (`camera/hands/LaserTargets.cpp`) takes the page read, the room panel's
+(`camera/hands/ControlsOut.cpp`) the page placed in a hand. [D] On a close frame no page is read,
+so neither is placed and the off hand's tracking on that frame changes nothing; they part only
+when the frame before the close had the page read and not placed - the off hand lost past its
+pose's hold - and then the menus were on the room's panel already: the panel fading them there is
+their close where they are (P5). One step keyed on the page read, as the audit proposed, would cut
+the menus off the panel at once. tablet_close_test TestTwoSteps pins both sequences. No code
+changed.
+
+### TAB-8: the B's book close - not a flicker
+
+[R] `CloseBookByB` clicks the book's Exit at Present, after the frame's read; the quad set that
+step is the book's face. [D] The next frame's eyes show the closing book through its own face,
+where it fades; the frame after, the page's face (over the pages) or nothing (alone). Clicking at
+the next frame's start would show the closing book through the next face a frame earlier, not
+avoid a wrong frame. [R, harness] tablet-trace-book (20261130-120719-slot1): the B's close at
+frame 1440 - closing, share 1, both eyes; 1441 share 0, no eyes, the overlay hidden; the fade's
+10 frames kept out of the room; 0 frames wrong.
+
+### TAB-11
+
+Spec 4.5 now says 0.35 s (`vr::kTabletUnrollSeconds`) and describes the gesture's close as built.
+
+### Scenarios put right, and what is not ours
+
+- **tablet-scroll.txt and tablet-close-flash.txt** failed before and after alike (20261130-122410
+  and -122454 before, -121744 and -121941 after): the free hand closed 34 cm from the holding palm,
+  where the page's free end was before it was held at its middle (24.4, 17 cm), so the grip was
+  the inventory's grab ("Inventory grab: the other hand closed on "Empty Canteen" ... - take 3")
+  and the inventory closed by it. The free hand now closes 17 cm out. Then tablet-scroll PASSES
+  after (20261130-123359-slot2: rolled to 0.10 by the hands, the rest by itself in 3 frames; let go
+  at 0.56, rolled up in 15 frames, 209 ms), and before (20261130-123739-slot2: the menus closed in the step the hands came together, nothing rolled); tablet-close-flash PASSES before
+  (20261130-123555-slot2: the close sent in the step the hands came together) and after
+  (20261130-123609-slot1: 1.00 to 0.10 with the hands, then 0.06, 0.02, the close; 0 of 1879
+  frames wrong). tablet-close-flash now runs the trace and rejects a wrong frame.
+- **book-held-read.txt** (and tablet-trace-book's held-book lines) fail before and after alike
+  (20261130-122622-slot1 before, -121857-slot2 after): "Held book: the book menu's click (its
+  vtable +0x0C at 00A6B340) is 79A50620, not 00595FC0 - another mod's; a held book is not read by
+  A". Another module patched the book menu's click in the harness slots; the only plugin changed
+  there today is OBNG.dll (11:20) - possibly OBNG, the address not resolved to a module.
+
+### Harness runs of this round
+
+| Scenario | DLL | Result | Run |
+|---|---|---|---|
+| tablet-roll-up | after 2c051b5f | FAIL (the scenario: its hands at 0.34 m were fully open - held, not let go) | 20261130-114832-slot3 |
+| tablet-trace-pages | after 2c051b5f | PASS | 20261130-114832-slot1 |
+| tablet-trace-book | after 2d418b0f | FAIL (held-book click, not ours) | 20261130-120719-slot1 |
+| tablet-roll-up | after 2d418b0f | FAIL (the free end jumped in one step - led to `LastBitRollsBack`) | 20261130-120715-slot2 |
+| tablet-box-first-frames | after 2d418b0f | PASS (the box a frame at the game's place - the before picture) | 20261130-120845-slot1 |
+| tablet-roll-up | after 2d418b0f | PASS | 20261130-121237-slot1 |
+| tablet-pages | after 2d418b0f | PASS | 20261130-121523-slot3 |
+| tablet-roll-up | before | FAIL (no roll-up: closed at once) | 20261130-121523-slot1 |
+| tablet-close | after 2d418b0f | PASS | 20261130-121730-slot3 |
+| tablet-scroll | after 2d418b0f | FAIL (the free hand 34 cm out) | 20261130-121744-slot1 |
+| book-held-read | after 2d418b0f | FAIL (held-book click) | 20261130-121857-slot2 |
+| tablet-box-first-frames | TAB-6 build a3c76d0d | PASS | 20261130-121902-slot3 |
+| tablet-close-flash | after 2d418b0f | FAIL (the free hand 34 cm out) | 20261130-121941-slot1 |
+| tablet-message | after 2d418b0f | PASS | 20261130-122049-slot2 |
+| tablet-gesture-held-start | after 2d418b0f | PASS | 20261130-122120-slot1 |
+| tablet-walk-torch + trace | after 2d418b0f | PASS, 0 wrong | 20261130-122153-slot2 |
+| tablet-sword + trace | after 2d418b0f | PASS, 0 wrong | 20261130-122234-slot1 |
+| tablet-scroll | before | FAIL (the free hand 34 cm out) | 20261130-122410-slot1 |
+| tablet-close-flash | before | FAIL (the free hand 34 cm out) | 20261130-122454-slot4 |
+| book-held-read | before | FAIL (held-book click) | 20261130-122622-slot1 |
+| tablet-scroll, fixed | after 81fcfa7b | PASS | 20261130-123359-slot2 |
+| tablet-box-first-frames | after 81fcfa7b | PASS | 20261130-123359-slot1 |
+| tablet-close-flash, fixed | before | PASS | 20261130-123555-slot2 |
+| tablet-close-flash, fixed | after 81fcfa7b | PASS, 0 wrong | 20261130-123609-slot1 |
+| tablet-scroll, fixed | before | PASS (no roll-up: closed in the step the hands came together) | 20261130-123739-slot2 |
+| tablet-roll-up | after 81fcfa7b | PASS, 0 of 2336 wrong | 20261130-123749-slot1 |
+
+No run showed geometry missing or popping, or an NPC frozen, in the frames looked at (the eye
+pictures at the marks and the box's eye series).
+
+### Decisions for Nadi
+
+| ID | Options | Recommended | Cost, model |
+|---|---|---|---|
+| TAB-12 (Figure=beside: the figure's page goes and comes with each item info, the face changes width) | (a) as is - Figure=tab, the default and Nadi's setting, has none of it; (b) keep the figure's page and the width while an info shows, the figure's picture left out under the box the game draws there; (c) move the item info past the figure's page - the figure stays, the face grows while it shows | (a) while beside is not played; (b) if it is: no width change, the box over the figure's page as the game lays it | (b) small, Sonnet 5.5 medium; (c) medium, Opus 5.5 high (the game sets the info's place on each hover) |
+| TAB-13 (the Esc menu over the pages: the tablet leaves the hand, the Esc menu and the pages on the room's panel, back with an unroll) | (a) as is (24.2): the Esc menu is a change of context, its own panel; back, the open's unroll (TAB-2 keeps that for a gap over 0.2 s); (b) the Esc menu carried on the tablet as a box over the page, the world paused - its Options, Load and Save still go to the room's panel; (c) the tablet left in the hand with the Esc menu on the room's panel beside it | (a): no wrong frame in the switch (one primed frame, then the panel), and the menus the Esc menu opens would leave the tablet anyway | (b) small-medium, Sonnet 5.5 high; (c) medium |
+| NEW-7 (the gesture's end: the page from the hands' middle onto the keeping palm in one frame) | (a) as is; (b) glide the place over the unroll's time | (b) | small-medium, Sonnet 5.5 medium |
+| NEW-8 (the B's close still vanishes) | (a) as is (24.2); (b) roll up on the B too, the menu key after it (the roll-up is built) | (b): the same rule both ways, the B opens it unrolling | small, Sonnet 5.5 medium |
+| NEW-11 (a new box wider than the page cut to it for one frame in one eye) | (a) as is; (b) at the pass's entry, add the moved box's piece to the quad the second eye draws | (b) if Nadi sees it; it is a few pixels at each side for one frame | medium, Opus 5.5 high (the quad set twice a frame) |

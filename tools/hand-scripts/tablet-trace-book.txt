@@ -1,0 +1,52 @@
+# A book read from the hand and closed by the left B, with the tablet's
+# per-frame trace on ([Debug] TabletTrace; docs/flicker-inventory.md TAB-7,
+# TAB-8, TAB-15). "The Pig Children" (00024590) dropped at the feet and
+# grabbed by the right grip as in book-held-read.txt; the right A opens its
+# book menu, the page in the right hand; the left B closes it. The trace says
+# the frames around the open and the close: a first frame with the book's
+# page not read yet is kept off the room's panel ("the book's page read after
+# N frame(s)"), and no frame is marked WRONG.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/tablet-trace-book.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands StowAtBody=1
+ini Tablet Enabled=1
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+ini Debug TabletTrace=1
+
+expect HandScript: finished
+expect Held book: the weapon hand's A on the held
+expect Held book: the page first on the tablet at frame
+expect Tablet: the left B closes the book
+expect Tablet trace: at the mark
+reject Tablet trace: WRONG
+reject HandScript: WARNING
+
+console player.additem 00024590 1
+console player.drop 00024590 1
+
+wait 10
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+wait 1
+mark near
+right grip 1
+wait 1.5
+mark held
+head pitch -15
+right pos 0.15 -0.30 -0.35
+wait 1
+right a 1
+wait 0.2
+right a 0
+wait 2
+mark reading
+left b 1
+wait 0.2
+left b 0
+wait 1.5
+mark closed
+right grip 0
+wait 1
