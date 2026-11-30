@@ -61,4 +61,18 @@ inline bool OwnCloseTaken(bool rootThere, bool stillOurs, UInt32 state) {
 	return !rootThere || !stillOurs || state == kGenericFadingOut;
 }
 
+// Whether a window OBVR holds was closed from outside - by Escape's back, by
+// CloseAllMenus, by the game: its root gone, another's in the slot, or its
+// own fading out though OBVR's own close (which lets go of it in the same
+// call) did not start it. Told the tick its fade begins, not ticks later when
+// the game deletes it, so a window the game then makes at the same address -
+// a quest's box - is never taken for OBVR's (docs/flicker-inventory.md NM-4).
+// For the windows whose buttons are not their closing id (the guide's pages,
+// the controls card, the places' and the hands' windows); the settings close
+// by their own Close and the walkthrough by any of its tiles, so those two
+// keep their own steps.
+inline bool HeldWindowClosedFromOutside(bool rootThere, bool foreign, UInt32 state) {
+	return !rootThere || foreign || state == kGenericFadingOut;
+}
+
 }  // namespace obvr::ui

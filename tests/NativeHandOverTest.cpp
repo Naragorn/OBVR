@@ -259,6 +259,48 @@ void TestStress() {
 	Check(gap.gameFrames == 0 && gap.windowless == 0, "a skipped tick inside the fade: still no game frame");
 }
 
+// An outside close of the guide's window, frame by frame
+// (HeldWindowClosedFromOutside; NM-4): Escape's back clicks its close tile at
+// frame 3, the window fades for 17 frames, the game deletes it and at once
+// makes a quest's box - a generic menu - at the same address (the allocator
+// gives the block back: the 2026-11-28 log has the comfort and the combat
+// page both at 1C08DE58). The guide must end at the fade's first tick and
+// never take the box for its page.
+void TestOutsideClose() {
+	std::printf("An outside close of OBVR's window, then a quest's box at its address\n");
+	Check(HeldWindowClosedFromOutside(false, false, 0), "the root gone: closed from outside");
+	Check(HeldWindowClosedFromOutside(true, true, kGenericOpen), "another's window in the slot: closed from outside");
+	Check(HeldWindowClosedFromOutside(true, false, kGenericFadingOut), "its own window fading out: closed from outside");
+	Check(!HeldWindowClosedFromOutside(true, false, kGenericOpen) && !HeldWindowClosedFromOutside(true, false, kGenericFadingIn),
+	      "its own window open or fading in: still up");
+	const int kAddress = 0x1C08;
+	int slot = kAddress;
+	UInt32 state = kGenericOpen;
+	int ours = kAddress;
+	int endedAt = -1;
+	int boxTakenForOurs = 0;
+	for (int f = 0; f < 30; ++f) {
+		if (f == 3) {
+			state = kGenericFadingOut;  // the close tile, from Escape's back
+		}
+		if (f == 21) {
+			state = kGenericFadingIn;  // deleted at its fade's end; the box made at the same address
+		}
+		if (ours != 0) {
+			const bool foreign = slot != 0 && slot != ours;
+			if (HeldWindowClosedFromOutside(slot != 0, foreign, state)) {
+				ours = 0;
+				endedAt = f;
+			} else if (f >= 21) {
+				++boxTakenForOurs;
+			}
+		}
+	}
+	std::printf("    the guide ended at frame %d, the box taken for its page on %d frame(s)\n", endedAt, boxTakenForOurs);
+	Check(endedAt == 3, "the guide ends the tick its window starts to fade");
+	Check(boxTakenForOurs == 0, "the box at the same address is never the guide's page");
+}
+
 void TestMainMenu() {
 	std::printf("In front of the main menu (the guide's running page -> the controls card)\n");
 	const Run r = HandOver(17, true, true);
@@ -273,6 +315,7 @@ int main() {
 	TestSettingsToCard();
 	TestStress();
 	TestMainMenu();
+	TestOutsideClose();
 	if (g_failures > 0) {
 		std::printf("native_hand_over_test: %d failure(s)\n", g_failures);
 		return 1;

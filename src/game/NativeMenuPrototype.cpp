@@ -440,7 +440,7 @@ const PlaceWindow kHolsterWindow={"weapon-places","Where your weapons hang",
 bool StepPlaceWindow(PlaceWindowRun& w,const PlaceWindow& d,bool requested,void* root,bool foreign,UInt32 top) {
  if (requested || (d.scriptDoor && test::TakeHandScriptAction(d.scriptDoor))) w.pending=true;
  if (w.open) {
-  if (!root || foreign) {
+  if (ui::HeldWindowClosedFromOutside(root!=nullptr,foreign,native::GenericMenuState(root))) {
    w.open=false; g_ourRoot=nullptr;
    d.send(static_cast<int>(vr::StowPlaceCommand::Cancel));
    OBVR_LOG("Native menus: %s window closed from outside - the places stay where they were",d.what);
@@ -498,7 +498,7 @@ bool StepControlsCard(UInt32 top,void* root,bool foreign) {
  static ui::ControlsCardPage s_page=ui::kControlsCardFirstPage;
  if (game::TakeControlsCardRequest()) s_pending=true;
  if (g_cardOpen) {
-  if (!root || foreign) {
+  if (ui::HeldWindowClosedFromOutside(root!=nullptr,foreign,native::GenericMenuState(root))) {
    g_cardOpen=false; g_ourRoot=nullptr;
    OBVR_LOG("Native menus: controls card closed from outside");
    return true;
@@ -691,7 +691,7 @@ void Tick() {
     OBVR_LOG("Native menus: first start - page open executed=%d",executed);
     return;
    } else {
-    if (!root || foreign) {
+    if (ui::HeldWindowClosedFromOutside(root!=nullptr,foreign,native::GenericMenuState(root))) {
      g_chain.active=false; g_chain.windowUp=false; g_ourRoot=nullptr;
      game::SetBodyMeasureWanted(false); LeaveWeaponPlaces(g_chain.page,vr::HolsterPlaceCommand::Cancel);
      OBVR_LOG("Native menus: first start - the page was closed from outside, the guide ends");
@@ -829,7 +829,7 @@ void Tick() {
    }
   }
   if (s_open) {
-   if (!root || foreign) {
+   if (ui::HeldWindowClosedFromOutside(root!=nullptr,foreign,native::GenericMenuState(root))) {
     // Closed from outside (Esc): the guide is a cancel, the finish a keep.
     s_open=false; g_ourRoot=nullptr;
     if (s_page==ui::HandAdjustPage::Finish) game::StopHandAdjust();
