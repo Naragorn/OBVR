@@ -38,11 +38,23 @@ inline constexpr float kScaleStep = 1.0f / 32.0f;
 inline constexpr float kMaxScale = 1.0f;
 inline constexpr float kMinScaleFloor = 0.25f;  // below this the picture is not worth showing; the setting is clamped to it
 // Down at once, by as much as the GPU time asks for (pixels scale with the
-// square of the scale) but at most this much a frame; up one step after this
-// many frames under three quarters of the budget.
+// square of the scale) - in steps of one kScaleStep a frame while the GPU
+// still makes the headset's period (over the budget, the frames on time: no
+// hurry, and a step of a 32nd a frame changes the sharpness by no more than
+// the controller's own resolution), and up to kMaxDownPerFrame a frame once
+// it takes longer than the period (frames are being missed: fewer pixels
+// fast). Until 2026-11-30 every move down took up to an eighth in one frame
+// (DR-2 in docs/flicker-inventory.md). Up one step after kUpHoldFrames
+// frames under three quarters of the budget.
 inline constexpr float kMaxDownPerFrame = 0.125f;
+inline constexpr float kOnTimeDownPerFrame = kScaleStep;
 inline constexpr unsigned kUpHoldFrames = 15;
 inline constexpr float kUpBelowShare = 0.75f;
+
+// The most the scale may go down this frame for a GPU time against the period.
+inline float MostDownPerFrame(float gpuMs, float periodMs) {
+	return gpuMs > periodMs ? kMaxDownPerFrame : kOnTimeDownPerFrame;
+}
 
 inline float ClampMinScale(float minScale) {
 	if (!(minScale > kMinScaleFloor)) {
@@ -137,7 +149,7 @@ inline Move Decide(State& state, const Settings& settings, float gpuMs, float pe
 	if (gpuMs > budget) {
 		// Pixels, and with them the GPU's time, go with the square of the scale.
 		const float wanted = state.scale * std::sqrt(budget / gpuMs);
-		const float floor = state.scale - kMaxDownPerFrame;
+		const float floor = state.scale - MostDownPerFrame(gpuMs, periodMs);
 		state.scale = Quantize(wanted > floor ? wanted : floor, settings.minScale);
 		state.underBudgetFrames = 0;
 		// A scale already at its floor cannot go down: no move.

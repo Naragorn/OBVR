@@ -71,7 +71,8 @@ void TestUpdate() {
 	Section("Over the budget: down, by what the square root asks, at most an eighth a frame");
 	State s3;
 	const Settings on = On();  // budget 0.85 * 11.1 = 9.435 ms
-	Check(Decide(s3, on, 10.5f, 11.1f) == Move::kDown && Near(s3.scale, 0.9375f), "10.5 of 9.4 ms: sqrt(9.435/10.5) = 0.948, snapped to 0.9375");
+	Check(Decide(s3, on, 10.5f, 11.1f) == Move::kDown && Near(s3.scale, 0.96875f),
+	      "10.5 of 9.4 ms, on time: sqrt(9.435/10.5) = 0.948 asked, one step of a 32nd this frame (DR-2)");
 	State s4;
 	Check(Decide(s4, on, 40.0f, 11.1f) == Move::kDown && Near(s4.scale, 0.875f), "40 ms would ask for 0.49 at once: an eighth only");
 	Check(Decide(s4, on, 40.0f, 11.1f) == Move::kDown && Near(s4.scale, 0.75f), "the next frame another eighth");
@@ -291,6 +292,67 @@ int RunFrames(bool oldRule, bool print) {
 	return failed;
 }
 
+// DR-2 (docs/flicker-inventory.md), frame by frame: the scale's steps down.
+// The old rule (before 2026-11-30) took up to an eighth in one frame whatever
+// the GPU's time; the new one a 32nd a frame while the frames make the
+// headset's period, up to an eighth once they do not. The old rule is the
+// same Decide with the down step pinned at an eighth.
+float OldDecide(State& state, const Settings& settings, float gpuMs, float periodMs) {
+	const float budget = periodMs * ClampTargetShare(settings.targetShare);
+	if (gpuMs > budget) {
+		const float wanted = state.scale * std::sqrt(budget / gpuMs);
+		const float floor = state.scale - kMaxDownPerFrame;
+		state.scale = Quantize(wanted > floor ? wanted : floor, settings.minScale);
+		return state.scale;
+	}
+	Decide(state, settings, gpuMs, periodMs);
+	return state.scale;
+}
+
+void TestStepsDown() {
+	Section("DR-2 frame by frame: a 32nd a frame while the frames are on time, up to an eighth once they are late");
+	const Settings on = On();  // budget 9.435 ms of an 11.1 ms period
+	// 20 frames: on time but over the budget (11.0 ms), then late (30 ms), then on time again.
+	float gpu[20];
+	for (int i = 0; i < 20; ++i) {
+		gpu[i] = i < 8 ? 11.0f : (i < 12 ? 30.0f : 10.0f);
+	}
+	for (int pass = 0; pass < 2; ++pass) {
+		const bool old = pass == 0;
+		State s;
+		int failed = 0;
+		int checks = 0;
+		char frames[160] = "";
+		for (int i = 0; i < 20; ++i) {
+			const float before = s.scale;
+			const float after = old ? OldDecide(s, on, gpu[i], 11.1f) : (Decide(s, on, gpu[i], 11.1f), s.scale);
+			const float step = before - after;
+			const bool onTime = gpu[i] <= 11.1f;
+			const bool ok = onTime ? step <= kScaleStep + 1e-6f : step <= kMaxDownPerFrame + 1e-6f;
+			++checks;
+			if (!ok) {
+				++failed;
+				const std::size_t used = std::strlen(frames);
+				std::snprintf(frames + used, sizeof(frames) - used, "%s%d (%.4f)", used > 0 ? " " : "", i,
+				              static_cast<double>(step));
+			}
+		}
+		std::printf("  %s rule: %d of %d frames stepped further than allowed: %s; ended at %.4f\n", old ? "old" : "new",
+		            failed, checks, frames[0] != '\0' ? frames : "none", static_cast<double>(s.scale));
+		if (old) {
+			Check(failed > 0, "the old rule steps more than a 32nd in a frame the GPU is on time");
+		} else {
+			Check(failed == 0, "the new rule: a 32nd at most while on time");
+		}
+	}
+	State late;
+	Decide(late, on, 30.0f, 11.1f);
+	Check(Near(late.scale, 0.875f), "late (30 ms of 11.1): an eighth at once, as before");
+	State edge;
+	Decide(edge, on, 11.1f, 11.1f);
+	Check(Near(edge.scale, 0.96875f), "a GPU exactly at the period still counts as on time: one step");
+}
+
 // DR-1's input, frame by frame: the scale learns only from frames drawn at it.
 // Frames 0-4 single-pass over the budget, 5-24 dual (OBNG refusing the eyes;
 // drawn whole since DR-1, so heavier and late), 25-29 single again. Each
@@ -343,6 +405,7 @@ int main() {
 	TestBounds();
 	TestUpdate();
 	TestLayout();
+	TestStepsDown();
 	TestReadingsOfFramesAtTheScale();
 	TestFrameByFrame();
 	std::printf("%s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures, g_failures == 1 ? "" : "s");
