@@ -122,6 +122,8 @@ void CullPlayerHeadForThisRender(NiAVObject* bodyRoot, NiAVObject* head, bool en
 	CullOne(Slot(1), Readable(head) ? BipedFaceUnder(head) : nullptr, bodyRoot, enabled);
 }
 
+NiAVObject* PlayerFaceNodeUnderHead(const NiAVObject* head) { return Readable(head) ? BipedFaceUnder(head) : nullptr; }
+
 void PlayerHeadCullOurs(bool (&ours)[2]) {
 	for (UInt32 i = 0; i < kFaceNodes; ++i) {
 		const CulledNode& slot = Slot(i);

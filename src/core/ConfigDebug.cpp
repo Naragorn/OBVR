@@ -33,6 +33,7 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 	config.hands.weaponSide = config_read::ReadUInt("Debug", "WeaponSide", config.hands.weaponSide, path);
 	config.body.wearCheckAsPlayer =
 		config_read::ReadBool("Debug", "WearCheckAsPlayer", config.body.wearCheckAsPlayer, path);
+	config.mirrorMouthTest = config_read::ReadUInt("Debug", "MirrorMouthTest", config.mirrorMouthTest, path);
 }
 
 void ReadLoadingStageLookStep(Config& config, const char* path) {

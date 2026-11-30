@@ -1,4 +1,4 @@
-# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15)
+# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the mouth following the voice, section 16)
 
 The wish (Nadi, 2026-11-28): "neues feature: im inv egal wie eingestellt, gibts oben am ende ein
 neuen tab: spiegel, das gibt mir ein echtes spiegel erlebnis und ich kann mich selber ansehen und
@@ -1222,3 +1222,147 @@ The whole suite: 346 of 348 pass; the two that fail are the known ones (`water_v
 `grass_flicker_map`: no numpy here). `function_sizes_test` green, no row raised. The DLL builds with
 no new warning. Scenario `tools/hand-scripts/tablet-mirror-world.txt` expects the count, **written,
 not run**.
+
+## 16. The mouth follows the voice (2026-11-30, branch claude/mirror-mode-mouth-animation-5fwphw)
+
+The wish, passed on by Nadi (2026-11-30, "Füge das hinzu beim Mirror mode"): "It would be cool to
+have your mouth move when you talk. I know some content creators would like that." Built and
+unit-tested; **not run in the game, and the DLL not built in the session that wrote it** (16.6).
+
+### 16.1 What the player gets
+
+- A setting, "Mouth moves when you talk" ("Your mouth in the mirror moves as you speak. Listens to
+  your microphone only while the mirror is up"), on the settings page after "Mirror depth";
+  `[Tablet] MirrorMouth`, **0 by default**. Off by default because a microphone that listens is
+  the player's choice (the same call as `docs/voice-spec.md` 2 for Voice), and Windows shows its
+  microphone mark while one is open.
+- With it on and the mirror up: the mouth in the glass opens as the player talks - a quiet voice a
+  little, a loud one wide - and shuts in the pauses; the room's own noise (a fan, the headset's
+  hiss) opens nothing. A voice already going when the mirror opens shows from its first pause.
+- The microphone is Windows' default recording device (SteamVR can make the headset's the default,
+  voice-spec 6); OBVR.log names it. It opens with the mirror's page and closes five seconds after
+  the page goes, so a turn of the page or a glance away does not close and open it again. Only how
+  loud each block is is read; nothing of the sound is kept, written or sent.
+- It needs the live mirror (`MirrorWorld=1`) and the head in it (section 13); with `[Body]
+  Visible=0` there is no face to move.
+
+### 16.2 How it runs
+
+| Where | What | Unit |
+| --- | --- | --- |
+| The microphone's thread (`platform/MicLevel.cpp`), started on the first frame the page is up with the setting on, ended when the five seconds run out | COM in its own apartment; the default capture endpoint, WASAPI shared mode with the device's own mix format (float, 16, 24 or 32 bit, any channels), a 200 ms buffer, looked at every 10 ms; each block's mean power in dB (`platform/MicLevelLogic.h` `MicBlockLevelDb`), through the envelope (`game/MouthEnvelopeLogic.h`) into an atomic opening, 0 to 1 | pure: `ReadMicFormat`, `MicBlockLevelDb`, `StepMicWant`, `MicRetryMs`, `StepMouthEnvelope` |
+| The mirror's pass, once a frame (`render/MirrorGlassPass.cpp` `StepMouth`) | the microphone wanted or not; the opening read (or `[Debug] MirrorMouthTest`'s fixed one); the page down: the mouth shut once | `game/MirrorMouthLogic.h` `PlanMirrorMouthClose` |
+| Before each of the mirror's world renders (`RenderFromMirror`, right after the head is shown) | the opening as the two jaw phonemes, written into the face; the face's shapes made from them for both FaceGen nodes | `MouthPhonemesFor`, `PlanMirrorMouthRender` |
+
+The envelope: the room's noise followed as a floor (down with a 0.4 s time constant, up at
+2 dB a second, held between -80 and -25 dB); the opening 0 at 8 dB above the floor, 1 at 28 dB, a
+straight line in dB between; opening with a 25 ms time constant, closing with 60 ms. All of these
+are first guesses, checked only against made-up voices in `mouth_envelope_test` (syllables at four
+a second over a fan: 0.98 open at the first syllable, 0.83 after ten seconds, 0.16 in the pauses).
+
+The phonemes: Aah carries the first half of the opening, BigAah the second, crossing so the two
+never add past one (`MouthPhonemesFor`: 0.25 is Aah 0.5; 0.5 Aah 1; 0.75 both 0.5; 1 BigAah 1).
+
+### 16.3 The engine side: what was read and what was derived
+
+| Fact | Source | Mark |
+| --- | --- | --- |
+| The player's head-tracking object is the process's +0x15C, through HighProcess's slot +0xE8 = 0x0064B350 | `game/PlayerHeadTrack.cpp` (its bytes checked at the start) | [R] |
+| That object also carries the face's animation (expressions, phonemes, modifiers); its +0x1DA stops it, every reader answering zero | OBNG `knowledge/actor-head-tracking.md` | [R by OBNG] |
+| It is xOBSE's `BSFaceGenAnimationData` (0x1E0 bytes, +0x1D5 and +0x1DA where xOBSE has them) | xOBSE `obse/obse/NiExtraData.h` (llde/xOBSE 99930e1) against the offsets above | [D] |
+| Its methods 0x15/0x16, 0x17/0x19, 0x1A/0x1B, 0x1C/0x1D are read/write pairs over 13, 17, 16 and 1 values (xOBSE's comments "max = 0x0C / 0x10 / 0x0F / 0") | xOBSE's declaration order; OBNG read the slots 0x18, 0x23-0x26 and 0x37 in 0x0055D4C0 at exactly the places that order gives (`re/functions/0x0055D4C0.md` C2) | [D] |
+| 16 values are the phonemes, in the lip files' order (Aah, BigAah, BMP, ChJSh, DST, Eee, Eh, FV, I, K, N, Oh, OohQ, R, Th, W): so 0x1A (+0x68) reads a phoneme's weight and 0x1B (+0x6C) writes it, Aah 0 and BigAah 1 | the count; the order is the one the later games of the engine keep | [D/G] |
+| 0x0055D1B0 (this = a FaceGen node, one dword whose low byte is "changed") is what the FaceGen node's update 0x0055D4C0 calls to carry the animation into the face (step 9; for the player whenever the animation changed, branch B24) | OBNG `re/functions/0x0055D4C0.md` | [R by OBNG], what it does inside [D] |
+| The player's two FaceGen nodes: the skinned face (the player's virtual at 0x134) and the parts under Bip01 Head (mouth, teeth, tongue among them) | `game/HeadCull.cpp` (Debug.BodyTreeProbe) | [R/M] |
+
+So a write is: the stop byte +0x1DA lifted (OBVR sets it while the body is shown,
+`PlayerHeadTrack.cpp`); Aah and BigAah written through +0x6C; the morph 0x0055D1B0 called for each
+FaceGen node with 1; the stop byte put back as it was. Nothing else of the frame sees the byte
+lifted, so the head tracking and the spine's turn stay stopped. The eyes never see the face (the
+head is collapsed for them), so writing it between the eyes' renders and the mirror's changes only
+the mirror.
+
+The write is made at every mirror render while the mouth is open, after the head switch's
+`UpdateNodeTransforms(head)`: that update reaches the FaceGen node under the head, and whether it
+carries the face's old weights into the parts is not read - written after it, it does not matter.
+A shut mouth over a shut mouth writes nothing.
+
+### 16.4 The checks, and the refusals
+
+Before the first write and whenever what they check changes (`MirrorMouthRefusalFor`, in order):
+the face's object read (else it waits: loading, no body yet); its table's +0x68 and +0x6C inside
+the game's code (0x00401000 to 0x00BB0000, the function list's range); at least one FaceGen node;
+each node a FaceGen node (its class BSFaceGenNiNode, as HeadCull.cpp finds the parts' node, or the
+FaceGen update 0x0055D4C0 in its table's first 64 slots); the update's call
+of 0x0055D1B0 found in its bytes between 0x0055D858 and 0x0055D864 (an `E8` whose target is
+0x0055D1B0). The first write is read back through +0x68: a weight that does not come back as
+written puts the old weights back and turns the mouth off for the session. The checks that say
+"not the game this was written against" (`MirrorMouthRefusalStops`) all turn it off for the
+session; each refusal is logged once when it changes ("Mirror mouth: ...").
+
+The microphone: a missing device, a format it cannot read or a device that refuses is logged once
+("Microphone: none to listen to - <why> (<code>)") and tried again while the mirror is up, after 1,
+2, 5, then 10 seconds; a device that fails while listening (unplugged) is closed and opened again.
+
+### 16.5 The cost
+
+- **Per frame on the game thread**, the mirror's page down: two comparisons and a branch (no clock
+  read once the microphone is closed). Page up with the setting on: a clock read, an atomic store
+  and an atomic load.
+- **Per mirror render while the mouth is open**: the checks (cached), two virtual calls and the
+  morph of both FaceGen nodes. The morph's cost is **not measured**; the engine itself calls it
+  3 500 to 4 600 times in ten seconds with 60 NPCs near (OBNG `knowledge/skinned-vertex-streams.md`,
+  run -220046), so it is work the game does all the time. With `MirrorDepth=1` it runs twice a frame
+  (once per eye's render).
+  The cost line "Mirror mouth: 90 writes - X ms mean, Y ms worst" measures it; if the second
+  render's write proves unneeded (the head's update leaves the face alone), the write moves to the
+  first render only.
+- **On events**: the thread's start (CreateThread on the game thread) when the microphone opens;
+  everything else of the device on its own thread, which sleeps 10 ms between looks.
+
+### 16.6 Tests, and what ran
+
+| Test | Checks |
+| --- | --- |
+| `mouth_envelope_test` (new, `game/MouthEnvelopeLogic.h`) | 39 |
+| `mic_level_test` (new, `platform/MicLevelLogic.h`) | 51 |
+| `mirror_mouth_test` (new, `game/MirrorMouthLogic.h`) | 50 |
+| `config_test` (Windows only): MirrorMouth's default and reading, MirrorMouthTest | 4 new, not run here |
+| `settings_list_test`: the new row pinned in `tests/settings-rows.txt` | green |
+
+Written in a Linux cloud session without the game, the EXE's decompile or the Windows SDK: the
+tests were written with the code, not run red first; the envelope's tuning was changed once by the
+syllables check (the release from 80 to 60 ms, so a pause shuts the mouth to 0.16, not 0.26). The
+native suite there (clang 18, `-m32`): 336 of 340 pass; the four that fail - `holster_sign`,
+`water_reprojection`, `scroll_menu`, `mirror_glass_map` - fail the same on the untouched HEAD
+(4806b0b) with that compiler. `function_sizes_test` green, no row raised. The DLL was not built
+there; the new files passed clang's syntax check against the SDK-free Win32 declarations only.
+Scenario `tools/hand-scripts/tablet-mirror-mouth.txt` (the mouth wide, half, shut at fixed
+openings, then the microphone, then the tablet put away), **written, not run**.
+
+### 16.7 Not verified, and what settles each
+
+- **That +0x6C writes a phoneme's weight and +0x68 reads it.** The first-write line ("Aah ... BigAah
+  ... written, ... read back") and the scenario's `mouth-wide` eye dump.
+- **That the morph shows the weights the setter writes.** If the read-back holds and the glass still
+  shows a shut mouth, the morph reads a blend the timed advance (the object's +0xDC, step 6 of
+  0x0055D4C0) makes and the write does not reach: read +0xDC and +0x8C first, then call the advance
+  with no time before the morph.
+- **That BigAah and Aah are 1 and 0.** The eye dumps at `mouth-wide` (BigAah) and `mouth-half`
+  (Aah): another phoneme shows as another mouth shape (lips pressed for BMP, rounded for OohQ).
+- **That lifting +0x1DA is needed, and harmless for the length of the write.** Read the readers
+  0x00549640..0x0054ABC0 for what they test.
+- **The microphone under Proton** (winepulse's capture) and on Windows; the log's "Microphone:
+  listening to ..." with the device's name.
+- **The feel in the headset**: the gate, the full level, the attack and release; whether the jaw
+  alone reads as talking, or the lips want a second shape (Oh or Eh by the voice's brightness: a
+  later step).
+- **The cost**: the cost line's mean and worst, and the frame's worst with the mouth moving against
+  shut (the profiler, `--exclusive`).
+
+### 16.8 For OBNG
+
+The derived map of `BSFaceGenAnimationData`'s read/write pairs (16.3: expressions 0x15/0x16,
+modifiers 0x17/0x19, phonemes 0x1A/0x1B at +0x68/+0x6C, custom 0x1C/0x1D) belongs in
+`../OBNG/knowledge/actor-head-tracking.md` as [D], with the first run's read-back as its check. Not
+written there from the session that built this: its copy of OBNG was read-only.

@@ -2970,6 +2970,31 @@ if(NOT MSVC)
 endif()
 add_test(NAME mirror_head COMMAND mirror_head_test)
 
+# The mouth in the mirror following the voice (docs/mirror-spec.md 16): the voice's loudness
+# made into the mouth's opening (game/MouthEnvelopeLogic.h), the microphone's formats, levels
+# and opening times (platform/MicLevelLogic.h), and what the mirror writes into the face, with
+# every refusal (game/MirrorMouthLogic.h). Pure.
+add_executable(mouth_envelope_test MouthEnvelopeTest.cpp)
+target_include_directories(mouth_envelope_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mouth_envelope_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mouth_envelope COMMAND mouth_envelope_test)
+
+add_executable(mic_level_test MicLevelTest.cpp)
+target_include_directories(mic_level_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mic_level_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mic_level COMMAND mic_level_test)
+
+add_executable(mirror_mouth_test MirrorMouthTest.cpp)
+target_include_directories(mirror_mouth_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_mouth_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_mouth COMMAND mirror_mouth_test)
+
 # The mirror's steady picture (vr/MirrorSteadyLogic.h, vr/MirrorGlassMap.h): the glass's pose
 # through a One Euro filter with its margin, and the picture laid onto the glass as it is through
 # the camera it was rendered with, projectively, with every refusal. Pure.

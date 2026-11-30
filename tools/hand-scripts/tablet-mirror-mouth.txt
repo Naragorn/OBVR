@@ -1,0 +1,118 @@
+# The mouth in the mirror moving with the voice (docs/mirror-spec.md 16): the
+# inventory opened, the Mirror tab pressed (Figure=tab, the third tab), the
+# tablet raised to the face as tablet-mirror-world.txt's mirror-head mark holds
+# it, and the mouth on (MirrorMouth=1). The harness has no voice, so the
+# opening is fixed with [Debug] MirrorMouthTest (the microphone stays closed
+# while it is set): wide open, half, shut, then the microphone itself (0) and
+# the tablet put away.
+#
+# What each mark settles (section 16.6):
+# - mouth-wide: the glass's eye dump shows the face with the jaw dropped
+#   (BigAah); the eyes' own dumps still show no head; the log's first-write
+#   line reads the weights back as written ("1.000 read back") with the face's
+#   stop lifted, and the at-the-mark line says "the opening 1.00".
+# - mouth-half: Aah alone (a smaller opening); "the opening 0.50".
+# - mouth-shut: the jaw closed again, "in the face Aah 0.000 BigAah 0.000".
+# - mouth-mic: MirrorMouthTest=0: the microphone's thread starts - "Microphone:
+#   listening to ..." with the device's name, or "Microphone: none to listen
+#   to - ..." where the machine has none; the mouth stays shut in silence.
+# - mouth-away: the tablet put away (B): the mouth shut once if it was open,
+#   and "Microphone: closed after ..." five seconds later.
+#
+# WRITTEN, NOT RUN (2026-11-30). Linux, --headless --no-steamvr --parallel;
+# the cost lines ("Mirror mouth: N writes - X ms mean") need --exclusive.
+
+ini Hands Enabled=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet DrawnFinger=0
+ini Tablet Unroll=vertical
+ini Tablet Figure=tab
+ini Tablet Mirror=1
+ini Tablet MirrorDust=0
+ini Tablet MirrorWorld=1
+ini Tablet MirrorPixels=1024
+ini Tablet MirrorSteady=60
+ini Tablet MirrorDepth=1
+ini Tablet MirrorMouth=1
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Hands LaserPitchDegrees=0
+ini Hands LaserYawDegrees=0
+ini Hands LaserOffsetRightMetres=0
+ini Hands LaserOffsetUpMetres=0
+ini Hands PokeTipForward=0.08
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+ini Debug MirrorMouthTest=100
+ini-at mouth-wide Debug MirrorMouthTest=50
+ini-at mouth-half Debug MirrorMouthTest=0
+ini-at mouth-half Tablet MirrorMouth=0
+ini-at mouth-shut Tablet MirrorMouth=1
+
+expect HandScript: finished
+expect Tablet: the mirror's tab chosen
+expect Mirror: the reflection is on
+expect Mirror head: shown
+expect Mirror mouth: the FaceGen update calls its morph where it was read
+expect Mirror mouth: the first write -
+expect Mirror mouth: written - the mouth in the mirror moves with the voice
+expect Mirror mouth: at the mark - following the voice, the opening 1.00
+expect Mirror mouth: at the mark - following the voice, the opening 0.50
+expect Microphone:
+reject Mirror mouth: a weight did not read back
+reject Mirror mouth: the FaceGen update's call of its morph is not where it was read
+reject not in the game's code: the mouth stays off
+reject Mirror mouth: a node that is not a FaceGen node
+reject Mirror: switched off for this session
+reject HandScript: WARNING
+
+wait 12
+left pos -0.12 -0.32 -0.32
+left rot 0 0 0
+right pos 0.15 -0.30 -0.15
+right rot 0 0 0
+wait 1.5
+left b 1
+wait 0.2
+left b 0
+wait 2
+
+# The Mirror tab, the third (tablet-mirror-tab.txt).
+right pos -0.2526 0.0614 -0.4051
+wait 0.5
+right pos -0.2526 0.0414 -0.4398
+wait 0.5
+right pos -0.2526 0.0614 -0.4051
+wait 0.5
+right pos 0.15 -0.30 -0.15
+
+# Raised to the face, straight ahead (tablet-mirror-world.txt's mirror-head).
+left pos -0.05 -0.04 -0.34
+wait 3
+mark mouth-wide
+
+# MirrorMouthTest=50 since mouth-wide.
+wait 2
+mark mouth-half
+
+# MirrorMouth=0 since mouth-half: the mouth shut once, nothing written after.
+wait 2
+mark mouth-shut
+
+# MirrorMouth=1 again since mouth-shut, MirrorMouthTest=0: the microphone.
+wait 4
+mark mouth-mic
+
+# The tablet put away.
+left b 1
+wait 0.2
+left b 0
+wait 7
+mark mouth-away
