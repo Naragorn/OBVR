@@ -32,6 +32,7 @@ void ReadTabletStep(Config& config, const char* path) {
 	}
 	t.mirrorDepth = ReadBool("Tablet", "MirrorDepth", t.mirrorDepth, path);
 	t.mirrorBudgetMs = vr::ClampMirrorBudgetMs(ReadFloat("Tablet", "MirrorBudgetMs", t.mirrorBudgetMs, path));
+	t.mirrorMouth = ReadBool("Tablet", "MirrorMouth", t.mirrorMouth, path);
 	t.gripUp = ReadFloat("Tablet", "GripUp", t.gripUp, path);
 	t.gripForward = ReadFloat("Tablet", "GripForward", t.gripForward, path);
 	t.tiltDegrees = ReadFloat("Tablet", "TiltDegrees", t.tiltDegrees, path);

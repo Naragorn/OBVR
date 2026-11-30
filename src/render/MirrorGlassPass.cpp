@@ -11,12 +11,14 @@
 #include "game/GameTypes.h"
 #include "game/MenuMode.h"
 #include "game/MirrorHead.h"
+#include "game/MirrorMouth.h"
 #include "game/MirrorSky.h"
 #include "game/MirrorStampLogic.h"
 #include "game/MenuPause.h"
 #include "game/MenuType.h"
 #include "game/SceneFrame.h"
 #include "perf/Profiler.h"
+#include "platform/MicLevel.h"
 #include "platform/Win32Min.h"
 #include "render/D3D11Types.h"
 #include "render/D3D9Types.h"
@@ -438,6 +440,8 @@ bool RenderFromMirror(const vr::MirrorCamera& camera, vr::MirrorPictureSize size
 	game::MirrorSkySwitch sky;
 	game::PlaceSkyForMirror(sky, camera.position);
 	game::ShowPlayerHeadForMirror(head);
+	game::WriteMirrorMouthForRender(head.plan.refusal == game::MirrorHeadRefusal::None ||
+	                                head.plan.refusal == game::MirrorHeadRefusal::AlreadyShown);
 	const bool ran = RunMirrorWorldRender(draws);
 	game::HidePlayerHeadAfterMirror(head);
 	game::PutSkyBackAfterMirror(sky);  // before the camera's transform: the node's world must stand first
@@ -845,6 +849,23 @@ void StepBudget(MirrorState& s, const MirrorFrame& f, const MirrorFrameResult& r
 	}
 }
 
+// The mouth in the mirror (game/MirrorMouth.h, docs/mirror-spec.md 16): the
+// microphone wanted while the page is up with the mouth on ([Debug]
+// MirrorMouthTest's fixed opening in its place), the frame's opening handed
+// on for the renders, the mouth shut when the page goes or the setting does.
+void StepMouth(const vr::TabletSettings& t, bool pageUp) {
+	const UInt32 test = GetConfig().mirrorMouthTest;
+	const bool on = pageUp && t.mirror && t.mirrorWorld && t.mirrorMouth;
+	platform::WantMicrophone(on && test == 0);
+	if (!on) {
+		game::ShutMirrorMouth();
+		return;
+	}
+	const float opening =
+		test > 0 ? static_cast<float>(test < 100 ? test : 100) / 100.0f : platform::MicrophoneMouthOpening();
+	game::StepMirrorMouthFrame(true, opening);
+}
+
 void SayMirrorOn(MirrorState& s, bool depth, float budgetMs) {
 	if (s.onSaid) {
 		return;
@@ -868,6 +889,7 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 	const vr::TabletSettings& t = GetConfig().hands.tablet;
 	NoteDepthSetting(s, renderer, t.mirrorDepth);
 	const MirrorPageState page = renderer.MirrorPage();
+	StepMouth(t, page.up);
 	if (!page.up) {
 		s.wantsBones = false;
 		s.steady = vr::MirrorSteadyState{};  // the next time up starts from the glass as it is

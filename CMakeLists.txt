@@ -146,6 +146,7 @@ add_library(OBVR SHARED
 	src/platform/ImportHook.cpp
 	src/platform/PluginPath.cpp
 	src/platform/UpdateFetch.cpp
+	src/platform/MicLevel.cpp
 	src/render/CursorPickHook.cpp
 	src/render/CursorProbe.cpp
 	src/render/DdsImage.cpp
@@ -165,6 +166,7 @@ add_library(OBVR SHARED
 	src/game/HeadCull.cpp
 	src/game/MirrorHead.cpp
 	src/game/MirrorSky.cpp
+	src/game/MirrorMouth.cpp
 	src/game/ThrowNoise.cpp
 	src/game/CampKill.cpp
 	src/game/MenuMode.cpp

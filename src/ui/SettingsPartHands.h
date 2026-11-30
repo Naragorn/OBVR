@@ -556,6 +556,14 @@ inline constexpr SettingDefinition kHandsRows[] = {
 		+[](Config& c, float v) { c.hands.tablet.mirrorDepth = v != 0.0f; },
 	},
 	{
+		"Laser & wrist menus", "Mouth moves when you talk",
+		"Your mouth in the mirror moves as you speak. Listens to your microphone only while the mirror is up",
+		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+		"Tablet", "MirrorMouth",
+		+[](const Config& c) { return c.hands.tablet.mirrorMouth ? 1.0f : 0.0f; },
+		+[](Config& c, float v) { c.hands.tablet.mirrorMouth = v != 0.0f; },
+	},
+	{
 		"Laser & wrist menus", "Hands stay in menus",
 		"Keep your hands in inventory, chests, map, books and talks. Only the pause menu hides them",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,

@@ -35,6 +35,7 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 	config.body.wearCheckAsPlayer =
 		config_read::ReadBool("Debug", "WearCheckAsPlayer", config.body.wearCheckAsPlayer, path);
 	config.nativeMenuTrace = config_read::ReadBool("Debug", "NativeMenuTrace", config.nativeMenuTrace, path);
+	config.mirrorMouthTest = config_read::ReadUInt("Debug", "MirrorMouthTest", config.mirrorMouthTest, path);
 }
 
 void ReadLoadingStageLookStep(Config& config, const char* path) {

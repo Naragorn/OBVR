@@ -28,4 +28,9 @@ void PlayerHeadCullOurs(bool (&ours)[2]);
 void LiftPlayerHeadCull(const bool (&which)[2]);
 void PutBackPlayerHeadCull(const bool (&which)[2]);
 
+// The FaceGen node hanging straight under the head bone (the rigid parts:
+// ears, mouth, teeth, tongue, hair, eyes), or null. For the mouth in the
+// mirror (game/MirrorMouth.cpp), which morphs it with the skinned face.
+NiAVObject* PlayerFaceNodeUnderHead(const NiAVObject* head);
+
 }  // namespace obvr::game

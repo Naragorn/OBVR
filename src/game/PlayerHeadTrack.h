@@ -23,11 +23,20 @@
 //   the player's own face (expressions, blinking) - the head is collapsed in
 //   first person, so nothing of it shows.
 
+#include "core/Types.h"
+
 namespace obvr::game {
 
 // Each frame of the camera path: wanted is [Body] PlayerHeadTracking, bodyShown
 // whether the body is shown in first person this frame.
 // atMark: a hand-script mark this frame - the object's state is logged then.
 void StepPlayerHeadTracking(bool wanted, bool bodyShown, bool atMark = false);
+
+// The player's head-tracking object, which also carries the face's animation
+// (xOBSE's BSFaceGenAnimationData), or 0 when the getter is not the game's
+// own or the player has none. The mouth in the mirror writes into it
+// (game/MirrorMouth.cpp), lifting the stop byte below around its own write.
+UInt32 PlayerFaceAnimation();
+inline constexpr UInt32 kPlayerFaceStopOffset = 0x1DA;
 
 }  // namespace obvr::game

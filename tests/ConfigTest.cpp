@@ -550,6 +550,19 @@ void TestTabletMirror() {
 	obvr::Config huge;
 	LoadFrom("ConfigTestTabletMirror.ini", "[Tablet]\nMirrorBudgetMs=500\n", huge);
 	Check(huge.hands.tablet.mirrorBudgetMs == 20.0f, "MirrorBudgetMs above 20: 20");
+
+	// The mouth following the voice (docs/mirror-spec.md 16): off until the
+	// player turns the microphone on; the harness's fixed opening in [Debug].
+	Check(!untouched.hands.tablet.mirrorMouth, "the mouth in the mirror defaults off (no microphone)");
+	Check(untouched.mirrorMouthTest == 0u, "no fixed opening by default: the microphone");
+	obvr::Config talking;
+	LoadFrom("ConfigTestTabletMirror.ini", "[Tablet]\nMirrorMouth=1\n", talking);
+	Check(talking.hands.tablet.mirrorMouth && talking.hands.tablet.mirrorWorld && talking.hands.tablet.mirror,
+	      "MirrorMouth=1: the mouth on, the mirror as it was");
+	obvr::Config fixed;
+	LoadFrom("ConfigTestTabletMirror.ini", "[Debug]\nMirrorMouthTest=60\n", fixed);
+	Check(fixed.mirrorMouthTest == 60u && !fixed.hands.tablet.mirrorMouth,
+	      "[Debug] MirrorMouthTest=60 read, the setting itself untouched");
 }
 
 void TestMonitorMenusOnly() {
