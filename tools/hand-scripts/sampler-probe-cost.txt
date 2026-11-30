@@ -1,0 +1,59 @@
+# The render sampler's own time (X-1 in docs/flicker-inventory.md): a 40 s
+# capture with the sampler on in the harness save's room, the head turned
+# through eight directions, and the sampler's line at its dump: "Sampler: its
+# own time - N samples, X us a sample on the mean (the render thread held Y us
+# of it), Z us the longest; P memory probes a sample". Run once with the
+# probe before 2026-11-30 (IsBadReadPtr, then the bytes read straight) and
+# once with the copy by the system's read (ReadOwnMemory), same scenario,
+# --exclusive (the profiler on makes it so by itself). The capture's frames
+# against each other: tools/perf-phases.py <run> settled watched. A partial
+# export (the profiler's folder names run out past OBVR-performance-64 in the
+# game folder, a known bug of 2026-11-28 in perf/ProfileLogic.h) fails the
+# run, its capture lost; the slots' mirrors held none on 2026-11-30.
+# Run with: tools/hand-script-run.py tools/hand-scripts/sampler-probe-cost.txt --headless --no-steamvr \
+#   --parallel --exclusive --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+ini Performance Enabled=1
+ini Performance GpuTiming=0
+ini Performance StartAfterSeconds=20
+ini Performance CaptureSeconds=40
+ini Performance MaxRecords=262144
+ini Performance Sampler=1
+console-at ready CloseAllMenus
+console-at ready tgm
+
+expect HandScript: finished
+expect Performance: capture 1 started
+expect Performance: export
+expect Sampler: on
+expect samples of the render thread written to
+expect Sampler: its own time
+reject Performance: export partial
+reject HandScript: WARNING
+reject CRASH
+
+wait 12
+mark ready
+wait 14
+head yaw 0
+mark settled
+wait 4
+head yaw -45
+wait 4
+head yaw -90
+wait 4
+head yaw -135
+wait 4
+head yaw 180
+wait 4
+head yaw 135
+wait 4
+head yaw 90
+wait 4
+head yaw 45
+wait 4
+mark watched
+wait 20
+mark done

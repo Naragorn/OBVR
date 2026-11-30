@@ -50,6 +50,14 @@ Sample* g_samples = nullptr;
 struct Rows {
 	UInt64 written = 0;
 	bool pending = false;
+	// The sampler's own time since the last dump (2026-11-30): each sample's
+	// whole span on this thread, the part of it the render thread was held,
+	// the longest, and the memory probes the outside chain asked for.
+	UInt64 costTicks = 0;
+	UInt64 heldTicks = 0;
+	UInt64 costMost = 0;
+	UInt64 costSamples = 0;
+	UInt64 probes = 0;
 };
 Rows g_rows;
 UInt32 g_dumps = 0;
@@ -136,10 +144,43 @@ bool IsOutsideReturn(UInt32 word) {
 	for (UInt32 i = 0; i < m.count && !inside; ++i) {
 		inside = word >= m.ranges[i].begin + 7 && word < m.ranges[i].end;
 	}
-	if (!inside || IsBadReadPtr(reinterpret_cast<const void*>(word - 7), 7) != 0) {
+	if (!inside) {
+		return false;
+	}
+	++g_rows.probes;
+	if (IsBadReadPtr(reinterpret_cast<const void*>(word - 7), 7) != 0) {
 		return false;
 	}
 	return watchdog::FollowsCall(reinterpret_cast<const UInt8*>(word - 7));
+}
+
+// One sample's time: from before the suspend to after the stack's words were
+// read (`end`), the render thread held from `start` to `resumed`.
+void NoteCost(UInt64 start, UInt64 resumed, UInt64 end) {
+	const UInt64 span = end - start;
+	g_rows.costTicks += span;
+	g_rows.heldTicks += resumed - start;
+	g_rows.costMost = span > g_rows.costMost ? span : g_rows.costMost;
+	++g_rows.costSamples;
+}
+
+// The sampler's own time since the last dump, said with the dump and started over.
+void LogCost() {
+	const UInt64 n = g_rows.costSamples;
+	if (n > 0) {
+		const double us = 1.0e6 / static_cast<double>(ReadPerformanceFrequency());
+		OBVR_LOG("Sampler: its own time - %llu samples, %.1f us a sample on the mean (the render thread held %.1f us "
+		         "of it), %.1f us the longest; %.2f memory probes a sample",
+		         static_cast<unsigned long long>(n), static_cast<double>(g_rows.costTicks) * us / static_cast<double>(n),
+		         static_cast<double>(g_rows.heldTicks) * us / static_cast<double>(n),
+		         static_cast<double>(g_rows.costMost) * us,
+		         static_cast<double>(g_rows.probes) / static_cast<double>(n));
+	}
+	g_rows.costTicks = 0;
+	g_rows.heldTicks = 0;
+	g_rows.costMost = 0;
+	g_rows.costSamples = 0;
+	g_rows.probes = 0;
 }
 
 void ForgetModules() {
@@ -154,6 +195,7 @@ bool TakeSample(HANDLE thread, Sample& out) {
 	bool have = false;
 	UInt32 words[kStackWords];
 	UInt32 wordCount = 0;
+	const UInt64 start = static_cast<UInt64>(ReadPerformanceCounter());
 	if (SuspendThread(thread) == static_cast<DWORD>(-1)) {
 		return false;
 	}
@@ -173,15 +215,17 @@ bool TakeSample(HANDLE thread, Sample& out) {
 		}
 	}
 	ResumeThread(thread);
+	out.tick = static_cast<UInt64>(ReadPerformanceCounter());
 	if (!have) {
+		NoteCost(start, out.tick, out.tick);
 		return false;
 	}
-	out.tick = static_cast<UInt64>(ReadPerformanceCounter());
 	out.eip = context.eip;
 	out.chainCount =
 		static_cast<UInt8>(watchdog::CollectCodeWords(words, wordCount, &IsEngineReturn, out.chain, kChain));
 	out.outsideCount =
 		static_cast<UInt8>(watchdog::CollectCodeWords(words, wordCount, &IsOutsideReturn, out.outside, kOutside));
+	NoteCost(start, out.tick, static_cast<UInt64>(ReadPerformanceCounter()));
 	return true;
 }
 
@@ -301,6 +345,7 @@ void Dump(const char* directory) {
 	OBVR_LOG("Sampler: %u samples of the render thread written to %s (dump %u; %llu taken since the last, the newest "
 	         "%u held, %u of them before the ring's window)",
 	         kept, path, g_dumps, static_cast<unsigned long long>(g_rows.written), stored, first);
+	LogCost();
 	g_rows.written = 0;
 }
 
