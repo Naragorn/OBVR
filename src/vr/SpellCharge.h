@@ -157,19 +157,27 @@ struct SpellOrbView {
 	bool shown = false;
 	float scale = 0.0f;  // of the model's own size
 	bool full = false;   // grown to kSpellOrbFullScale
+	bool prepare = false;  // the model to be made now, hidden, to be there when it shows
 };
+
+// The share of the tap time held after which the model is made, hidden: before the orb shows, after
+// most taps are over (docs/flicker-inventory.md HO-7: the model was loaded inside the frame the orb
+// first showed).
+inline constexpr float kSpellOrbPrepareShare = 0.5f;
 
 inline SpellOrbView SpellOrbFor(const SpellChargeStep& step, const SpellChargeSettings& s,
                                 bool releaseAwaited = false) {
 	SpellOrbView v;
 	const bool letGoCharged = releaseAwaited && step.heldSeconds >= s.tapSeconds;
 	if (!step.holdRelease && !letGoCharged) {
+		v.prepare = s.enabled && step.castHeld && step.heldSeconds >= s.tapSeconds * kSpellOrbPrepareShare;
 		return v;
 	}
 	const float span = s.stage3Seconds - s.tapSeconds;
 	float t = span > 1e-4f ? (step.heldSeconds - s.tapSeconds) / span : 1.0f;
 	t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
 	v.shown = true;
+	v.prepare = true;
 	v.scale = kSpellOrbFirstScale + (kSpellOrbFullScale - kSpellOrbFirstScale) * t;
 	v.full = t >= 1.0f;
 	return v;
