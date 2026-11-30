@@ -81,6 +81,9 @@ struct ControlsOutState {
 	float tabletDrawnShare = 0.0f;  // how much of it was set into the eyes this frame (vr::TabletDrawnShare)
 	bool tabletQuadFull = false;    // and whether whole: the overlay may stand in next frame (vr::TabletOnOverlay)
 	float tabletQuadShare = 0.0f;   // the share of the quad set, 0 with none (the trace's)
+	vr::BookWaitState bookWait;     // a book's page not read yet: nothing shown (vr::StepBookWait)
+	// The tablet owns the menus without showing them: their close, the gesture's or a book's wait - no shade.
+	bool tabletOwnsMenus = false;
 	TabletLinesState tabletLines;   // its transitions said (camera/hands/TabletLines.h)
 	TabletTraceLogState tabletTrace;  // [Debug] TabletTrace (camera/hands/TabletTraceLog.h)
 	vr::HeldPlace heldSaid;            // the place in the hand as last said (vr::HeldPlace), and its lines

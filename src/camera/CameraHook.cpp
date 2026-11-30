@@ -6281,7 +6281,7 @@ void OnFrameEnd() {
 	// Only where the game shows its own tinted snapshot (game/MenuSnapshotRule.h: not the race menu), not behind
 	// a container's panel: the world runs on there (the tester, 2026-10-08: "der orange shader muss weg").
 	const bool shadeWanted = game::StepGameMenuSnapshot() && config.tracker.menuShade && !ContainerPanelUp(config) &&
-	                         !g_hand.menuOnTablet && !g_controlsOut.tabletClose.closing;  // nor as it closes
+	                         !g_hand.menuOnTablet && !g_controlsOut.tabletOwnsMenus;  // nor as it closes or waits (TAB-7)
 	const MenuFrameDressing menuDressing = MenuDressingForFrame(
 		delivery, menuIsUp, liveMenuFrame, menuAge, shadeWanted,
 		config.tracker.menuSingleBorder, g_dialogMenuEpisode);

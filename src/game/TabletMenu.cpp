@@ -387,6 +387,7 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 		state.pageHold = vr::PageHoldState{};
 		frame = ReadBookAlone(state, stack, count, screenWidth, layerPixelsHeight, vr::BoxesOnPage(inScene, mode));
 		frame.menusUp = true;
+		frame.bookWaits = !frame.up;  // its pictures not readable yet (vr::StepBookWait)
 		return frame;
 	}
 	UInt32 pageId = kMenuIdNone;

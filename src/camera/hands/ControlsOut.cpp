@@ -329,7 +329,7 @@ struct LayerFrame {
 	bool drawnBoth = false;  // both eyes had the tablet this frame (render::TabletQuad::TakeDrawnEyes)
 	bool lastFull = false;   // the quad they drew was whole (vr::TabletOnOverlay)
 	bool closing = false;    // one of its menus' closing frames (vr/TabletClose.h)
-	bool holds = false;      // the gesture keeps them off before the tablet has them
+	bool holds = false;      // the gesture's or a book's wait keeps them off
 	UInt32 serial = 0;       // the tablet's frame (render::TabletQuad::Serial)
 };
 
@@ -409,9 +409,13 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	if (hand.menuOnTablet) {
 		LogHeldPlace(state, config.hands.tablet.held, hand, frame);
 	}
-	// Nothing of the gesture's menus before the tablet has them (vr/TabletOverlayGate.h).
-	layer.holds =
-		vr::GestureHoldsMenus(frame.menuMode, hand.menuOnTablet, hand.tabletShare >= 0.0f, hand.tabletRolledUp);
+	// Nothing of the gesture's menus before the tablet has them, nor of a book
+	// whose page is not read yet (vr/TabletOverlayGate.h); no shade either.
+	const bool bookHolds = vr::StepBookWait(state.bookWait, frame.tablet.bookWaits, links.deltaSeconds);
+	SayBookWait(state.tabletLines, bookHolds, frame.tablet.bookWaits, hand.menuOnTablet, links.deltaSeconds);
+	layer.holds = bookHolds ||
+	              vr::GestureHoldsMenus(frame.menuMode, hand.menuOnTablet, hand.tabletShare >= 0.0f, hand.tabletRolledUp);
+	state.tabletOwnsMenus = layer.closing || layer.holds;
 	PlaceLayerOverlay(state, config, backend, hand, frame, links, layer);
 	if (config.tabletTrace) {
 		StartTabletTrace(state.tabletTrace, true, TraceRecord(hand, frame, layer, eyes, eyesShare, config.hands.tablet.inScene),
@@ -421,8 +425,8 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 
 // The layer's overlay this frame: the tablet's on the holding controller
 // (hidden while the eyes draw it, standing in the frame they miss it), kept
-// off through its menus' close and the gesture's start, a wrist, or the
-// room's panel - primed for a frame as it comes back after the tablet
+// off through its menus' close and the gesture's or a book's wait, a wrist,
+// or the room's panel - primed for a frame as it comes back after the tablet
 // (vr::StepOverlayReturn).
 void PlaceLayerOverlay(ControlsOutState& state, const Config& config, vr::OpenVRBackend& backend,
                        const vr::HandModeResult& hand, const vr::HandModeFrame& frame, const ControlsOutLinks& links,
@@ -644,6 +648,8 @@ void ResetControlsOut(ControlsOutState& state, const Config& config) {
 		state.controlsHeld = false;
 	}
 	state.tabletClose = vr::TabletCloseState{};
+	state.bookWait = vr::BookWaitState{};
+	state.tabletOwnsMenus = false;
 }
 
 void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandShared& shared,

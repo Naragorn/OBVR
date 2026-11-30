@@ -102,4 +102,23 @@ void SayStandIn(TabletLinesState& s, bool standIn, UInt32 serial) {
 	s.standIn = standIn;
 }
 
+void SayBookWait(TabletLinesState& s, bool waiting, bool unread, bool placed, float dt) {
+	if (!waiting && s.bookWaiting && s.bookLines > 0) {
+		--s.bookLines;
+		if (placed) {
+			OBVR_LOG("Tablet: the book's page read after %u frame(s) (%.0f ms) - nothing of it shown before, not the "
+			         "room's panel either",
+			         s.bookFrames, 1000.0 * static_cast<double>(s.bookSeconds));
+		} else if (unread) {
+			OBVR_LOG("Tablet: the book's page not read in %.0f ms (%u frame(s)) - the menus' panel takes it",
+			         1000.0 * static_cast<double>(s.bookSeconds), s.bookFrames);
+		} else {
+			OBVR_LOG("Tablet: the book closed before its page was read (%u frame(s))", s.bookFrames);
+		}
+	}
+	s.bookFrames = waiting ? s.bookFrames + 1 : 0;
+	s.bookSeconds = waiting ? s.bookSeconds + dt : 0.0f;
+	s.bookWaiting = waiting;
+}
+
 }  // namespace obvr::camera::hands

@@ -5,6 +5,7 @@
 // happen:
 // - its state as it changes (moved out of camera/hands/ControlsOut.cpp)
 // - the overlay standing in the frame the eyes miss the tablet (NEW-1)
+// - a book's page waited for (TAB-7)
 
 #include "core/Types.h"
 #include "vr/HandMode.h"
@@ -23,6 +24,11 @@ struct TabletLinesState {
 	bool standIn = false;
 	UInt32 standFrames = 0;
 	UInt32 standLines = 12;
+	// A book's page not read yet (vr::StepBookWait).
+	bool bookWaiting = false;
+	UInt32 bookFrames = 0;
+	float bookSeconds = 0.0f;
+	UInt32 bookLines = 12;
 };
 
 // The tablet as it changes: the tab chosen, the scroll's refusals and its
@@ -34,5 +40,10 @@ void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const v
 // The overlay standing in for a tablet the eyes missed (`standIn`), at the
 // tablet's frame `serial`: its start and how long.
 void SayStandIn(TabletLinesState& s, bool standIn, UInt32 serial);
+
+// A book's page waited for (`waiting`, nothing shown meanwhile): how long,
+// and whether it came (`placed`), the wait ran out with it still unread
+// (`unread`: the menus' panel takes it) or the book closed.
+void SayBookWait(TabletLinesState& s, bool waiting, bool unread, bool placed, float dt);
 
 }  // namespace obvr::camera::hands

@@ -435,6 +435,7 @@ struct TabletFrame {
 	bool menusGone = false;  // menu mode on, only the HUD's menus in the stack: they close (vr/TabletClose.h)
 	bool menusUp = false;    // the menus up are the tablet's (TabletMenusUp), its page read or not
 	bool pageHeld = false;   // no page read this frame: the last one held (vr/TabletPageHold.h)
+	bool bookWaits = false;  // a book read alone whose page is not read yet (vr::StepBookWait)
 	UiRect paper;
 	// The tablet's whole face, in the layer's pixels: what the quad shows and
 	// the beam and the finger are mapped through (SurfaceToLayer).

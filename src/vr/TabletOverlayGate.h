@@ -85,6 +85,27 @@ inline bool GestureHoldsMenus(bool menuMode, bool onTablet, bool between, bool r
 	return menuMode && !onTablet && (between || rolledUp);
 }
 
+// A book read alone - from the world, or from the hand that holds it
+// (vr/HeldBookRead.h) - whose page is not read yet (TabletFrame::bookWaits;
+// docs/flicker-inventory.md TAB-7): nothing of the layer shows, the room's
+// panel neither, for up to kBookWaitSeconds, so its first frame is never the
+// room's panel ahead of the head before it joins the hand. A book that stays
+// unread past that (a UI mod's layout) goes to the menus' panel, as before.
+inline constexpr float kBookWaitSeconds = 0.25f;
+
+struct BookWaitState {
+	float seconds = 0.0f;  // the book up and unread, so far
+};
+
+inline bool StepBookWait(BookWaitState& s, bool bookUnread, float dt) {
+	if (!bookUnread) {
+		s.seconds = 0.0f;
+		return false;
+	}
+	s.seconds += dt > 0.0f && dt < 0.25f ? dt : 0.0f;
+	return s.seconds <= kBookWaitSeconds;
+}
+
 // The room's panel coming back after frames it was kept off for the tablet
 // (its place hidden, or its menus' close): that first frame the overlay is
 // handed the layer's new picture and kept hidden; it shows from the next.

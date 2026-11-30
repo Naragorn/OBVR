@@ -66,11 +66,62 @@ void TestGestureHolds() {
 	Check(!GestureHoldsMenus(true, false, false, false), "another menu, no gesture: its own panel");
 }
 
+// A book read alone, its first frames with its page not read yet
+// (vr::StepBookWait; docs/flicker-inventory.md TAB-7), frame by frame as
+// camera/hands/ControlsOut.cpp decides the room's panel: held - nothing
+// shown - while it waits, primed as it comes back to the room after a wait
+// that ran out. The old rule held nothing: the room's panel showed the book
+// ahead of the head on its first frame.
+void TestBookWait() {
+	std::printf("A book's page not read yet:\n");
+	const float rates[2] = {1.0f / 90.0f, 1.0f / 30.0f};
+	for (const float dt : rates) {
+		// Frame 0: the world. 1-2: the book up, unread. 3 on: read, in the hand.
+		BookWaitState wait;
+		OverlayReturnState ret;
+		bool roomShown = false;
+		bool oldRoomShown = false;
+		for (int n = 0; n < 6; ++n) {
+			const bool unread = n == 1 || n == 2;
+			const bool onTablet = n >= 3;
+			const bool holds = StepBookWait(wait, unread, dt);
+			const bool held = holds || onTablet;
+			const bool prime = StepOverlayReturn(ret, held);
+			roomShown = roomShown || (unread && !held && !prime);
+			oldRoomShown = oldRoomShown || (unread && !onTablet);
+		}
+		Check(!roomShown, dt < 0.02f ? "  90 Hz: its two unread frames - nothing on the room's panel"
+		                             : "  30 Hz: its two unread frames - nothing on the room's panel");
+		Check(oldRoomShown, "  (the old rule: the book on the room's panel ahead of the head - red)");
+	}
+	// A book that never reads (a UI mod's): held for the wait, then the
+	// menus' panel - primed on its first frame back, shown from the next.
+	BookWaitState wait;
+	OverlayReturnState ret;
+	int heldFrames = 0;
+	bool primedBack = false;
+	bool shownAfter = false;
+	for (int n = 0; n < 40; ++n) {
+		const bool holds = StepBookWait(wait, true, 1.0f / 90.0f);
+		const bool prime = StepOverlayReturn(ret, holds);
+		heldFrames += holds ? 1 : 0;
+		if (!holds && !primedBack) {
+			primedBack = prime;
+		} else if (primedBack && !holds) {
+			shownAfter = shownAfter || !prime;
+		}
+	}
+	Check(heldFrames == 22, "  never read: held 22 frames at 90 Hz (the wait's quarter second)");
+	Check(primedBack && shownAfter, "  then the menus' panel: primed on its first frame back, shown from the next");
+	Check(!StepBookWait(wait, false, 1.0f / 90.0f) && wait.seconds == 0.0f, "  the book read or closed: the wait over");
+}
+
 }  // namespace
 
 int main() {
 	TestOnOverlay();
 	TestGestureHolds();
+	TestBookWait();
 	TestDrawnShare();
 	TestOverlayReturn();
 	std::printf("%d failure(s)\n", g_failures);
