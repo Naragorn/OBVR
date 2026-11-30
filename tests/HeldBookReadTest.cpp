@@ -328,13 +328,20 @@ void TestHidden() {
 	v = StepHeldRead(notShown, UnderBook(Holding()));
 	Check(!v.hideBook, "the page never on the tablet (on the room's panel): the book is not hidden");
 
+	// The left B: the book menu fades out over its menufade (0.25 s) and the
+	// tablet stops showing the page at once - the harness run of 2026-11-30
+	// (20261130-134119-slot1): "the menus gone at frame 366 after the A, the
+	// page at frame 349". The book is back on the frame the page goes, not 17
+	// frames later with nothing in the hand between.
 	HeldReadState once;
 	OpenToReading(once);
 	StepHeldRead(once, Shown(Holding(), 1));
 	HeldReadInput off = UnderBook(Holding());
-	off.pageShown = false;  // a frame the page is not placed (the tablet's own gap)
+	off.pageShown = false;
 	v = StepHeldRead(once, off);
-	Check(v.hideBook, "a frame without the page while the menus are up: still hidden (no flash of the book)");
+	Check(!v.hideBook, "the page gone while the menus are still up (the menu's fade): the book back that frame");
+	v = StepHeldRead(once, Shown(Holding(), 1));
+	Check(v.hideBook, "the page shown again: hidden again (never both, never neither)");
 }
 
 void TestHandSwitch() {

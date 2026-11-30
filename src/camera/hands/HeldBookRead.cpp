@@ -231,8 +231,10 @@ void StepHeldBookRead(vr::HandModeResult& hand, bool active, bool menuIsUp, floa
 	if (v.withholdA) {
 		hand.controls.activate = false;
 	}
+	// Kept: under the menu (the grab's step lets the grip hold through it,
+	// HeldBookKeepsGrab), and after the close in the hand that held the page.
 	s.keeps = v.keepGrab && menuIsUp;
-	if (s.keeps) {
+	if (v.keepGrab) {
 		hand.grabWanted = true;
 		hand.grabWithLeftHand = v.keepLeft;
 	}

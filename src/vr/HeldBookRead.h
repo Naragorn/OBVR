@@ -258,15 +258,17 @@ inline void StepReturned(HeldReadState& s, const HeldReadInput& in, const bool (
 	}
 }
 
-// The world's book: hidden from the page's first frame while the read lasts
-// (and through Take, until the engine lets go of it), shown again on the
-// frame the page is gone - never both, never neither.
+// The world's book: hidden on every frame its page is shown while the read
+// lasts, and shown on every frame it is not - the page's first frame, the
+// menu's fade-out after Exit or the B (the page goes before the menus do),
+// after the close: never both, never neither. Through Take it stays hidden
+// until the engine lets go of it and it is taken.
 inline void StepHidden(HeldReadState& s, const HeldReadInput& in, HeldReadVerdict& v) {
 	const bool reads = s.phase == HeldReadPhase::Opening || s.phase == HeldReadPhase::Reading;
-	if (reads && in.pageShown && in.heldRef == s.ref) {
-		s.hidden = true;
-	} else if (s.hidden && s.phase != HeldReadPhase::TakeOwed && !reads && !in.pageShown) {
-		s.hidden = false;
+	if (reads) {
+		s.hidden = in.pageShown && in.heldRef == s.ref;
+	} else if (s.phase != HeldReadPhase::TakeOwed) {
+		s.hidden = s.hidden && in.pageShown;  // closed with the page still shown: until it goes
 	}
 	v.hideBook = s.hidden;
 }
