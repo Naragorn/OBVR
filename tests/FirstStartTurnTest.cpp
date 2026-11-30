@@ -207,6 +207,13 @@ void RunStage(const int* asks, int frames, int& oldWrong, int& newWrong) {
 	}
 }
 
+void TestMainMenuAtBegin() {
+	std::printf("The main menu at the guide's first window (OB-3)\n");
+	Check(GuideHidesMainMenuAtBegin(false, true), "in front of the main menu with the dome: hidden in the window's own tick");
+	Check(!GuideHidesMainMenuAtBegin(false, false), "no dome: the main menu stays under the guide's window, as the stage leaves it");
+	Check(!GuideHidesMainMenuAtBegin(true, true), "a guide run in the world: no main menu to hide");
+}
+
 void TestStageOverSettingsPages() {
 	std::printf("The guide's stage over its settings pages, frame by frame\n");
 	int everyFrame[20];
@@ -231,6 +238,7 @@ int main() {
 	TestTurns();
 	TestChainFrameByFrame();
 	TestStageOverSettingsPages();
+	TestMainMenuAtBegin();
 	if (g_failures > 0) {
 		std::printf("first_start_turn_test: %d failure(s)\n", g_failures);
 		return 1;

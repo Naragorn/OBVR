@@ -23,7 +23,9 @@
 #include "ui/NativeSettings.h"
 #include "ui/NativeControlsCard.h"
 #include "ui/FirstStart.h"
+#include "game/EngineMovie.h"
 #include "game/FirstStartSettings.h"
+#include "game/GuideTrack.h"
 #include "test/HandScriptRuntime.h"
 #include "test/PoseRecorder.h"
 #include "vr/HandInput.h"
@@ -671,6 +673,7 @@ void Tick() {
    g_chain.active=true;
    g_chain.page=ui::FirstStartFirstPage(g_comfortInWorld);
    OBVR_LOG("Native menus: the first start's guide begins");
+   if (ui::GuideHidesMainMenuAtBegin(g_comfortInWorld,GetConfig().guideDome)) { SetMainMenuShown(false); HoldMenuFilm(true); }
   }
   if (g_chain.active) {
    if (ui::FirstStartSwitchesOff(g_chain.page)) {
