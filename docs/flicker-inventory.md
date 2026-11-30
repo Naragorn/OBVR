@@ -229,7 +229,7 @@ DLL dafed7ec); "c29:N" of 2026-11-29-crash/OBVR.log; "log:N" and "prev:N" as abo
 | SCAN-28 | HO-1 to HO-6 and PC-1 re-checked at db418f6 (SCAN-2). HO-1: two decision sites still (`camera/CameraHook.cpp:7351-7359`, `camera/hands/KeptOnBodyStep.cpp:88-91`), in agreement in Full VR; both read the stale slot of SCAN-5, now the refreshed one. HO-2: does not hold - a frame without "Bip01" has no placed body at all (`game/PlayerBody.cpp:415-424`, `game/BodyIk.cpp:801-805`). HO-3: the x0.001 scale cannot reach a copy (every world render gives the writes back, `render/SceneRenderHook.cpp:338-339`, `442-444`, `582-583`), but a copy is posed once (`game/KeptOnBody.cpp:322-345`) and copies are hung on a draw's frames, when the draw and sheathe turn SideWeapon 11.5-38.9 degrees a frame (G: a copy keeps that turn). HO-4: holds - the last potion drawn from the belt shows in the hand and at the hip for up to 1 s (`KeptOnBodyStep.cpp:15-17`, `39-48`). HO-5: superseded by SCAN-5 (the frame after a take shows the weapon doubled or at the other hip, not missing). HO-6: still G. PC-1: holds in code (`vr/WeaponWeight.h:314-316`); after a drop or throw the empty hand jumps by the lag's gap, up to its cap (0.10 m, 14 degrees). | - | R, D, G as marked | as marked | S3 (HO-3, HO-4, PC-1) | HO-3: the copy posed each frame from the held or base local. HO-4: recount on the belt's draw, the stow and the hand-back. PC-1: ease the lag out after the weapon leaves. Small each; Haiku or Sonnet 5.5 medium. | Open (HO-2 closed, HO-5 in SCAN-5) |
 | SCAN-29 | PB-1 to PB-4 and CON-6 re-checked at db418f6 (SCAN-2). PB-1: the body's head cull is released on every world-render path (`render/SceneRenderHook.cpp:339`, `443`, `583`); the engine-anim view's cull (`camera/EngineAnimView.cpp:99`) set in a camera pass with no world render after it (log:7376-7389; s29:3335-3355) lives until the next one, so a texture render between could draw the player without a face (D, trigger unseen). PB-2: still a per-frame AND (`camera/CameraHook.cpp:7310-7315`), but its example cannot happen (`BodyAwayForMenus` false with no menu, `camera/FrameLogic.h:855-858`); the skeleton verdict's one-frame hide logged 0 times. PB-3: holds - the arms' roll reference switches from the animation's to the idle's rests with no blend, once a session (s29:1543). PB-4: the arms at a draw before the rests are taken still the old source (D); "the body gone under a menu with the world running" fixed and seen working (s29:2721, 7620, 7897, 8199, 8465; log:3066-3341). CON-6: the hands stay under the container's menu (s29:7623, 8177); a hand behind the panel is covered by it - layering, not a flicker. | - | R, D, G as marked | as marked | S3 (PB-1, PB-3) | PB-1: the head's hide at the render's start, released after it. PB-3: blend the reference over about 0.2 s. PB-2: an explicit Shown/Away state with a line per change (a verification aid). Small each; Sonnet 5.5 medium. | Open (PB-4 b and CON-6 closed) |
 | SCAN-30 | Not a flicker: the held book read by A (book-grab-1129, "schriftrollen auch!!") is off in Nadi's game. At its first held book: "Held book: the book menu's click (its vtable +0x0C at 00A6B340) is 53410620, not 00595FC0 - another mod's; a held book is not read by A" (s29:5227), then three refusals (s29:5228, 10134, 13281). The A then did what it did before: the vanilla read, the page in the off hand, OBVR's grab let go as the menu opened ("Hands: grab - grip open, the object let go") and the book dropped at the close (s29:5450); a magic scroll's own activation takes it. G: 53410620 lies in MenuQue v16b (s29:300), which OBVR's own native menus require - then the feature is off wherever OBVR's menus work. | - | R (log); G the module | every held book in s29 | - | Chain the slot instead of refusing (keep the function found there as the one to call; MenuQue's own hooks are chained the same way), then the feature runs beside it. Small; Sonnet 5.5 medium. **Nadi's decision** (it changes what A does on a held book in his game). | Decision |
-| SCAN-31 | A weapon equipped from the inventory or the console that no place keeps yet: for its first frame it hangs at the game's own hip (the left), the copy at that hip hidden for it, and the next frame the sheath moves to the place Present gives it (the right hip here). One frame at the wrong hip, nothing doubled. | P2 | R: the unkept weapon gets its place at Present only (`camera/hands/WeaponFrame.cpp:144-165` at the branch, `vr::PlaceForUnkept`); the render before it decides the sheath with no place for it. R log, harness arm-flicker-equip.txt (console equips): before (138cd776, 20261130-120753-slot4) "a child changed at frame 262", the kept lines and "mirrored ... now 14.6 to its right" a frame later; after SCAN-5 (273b711f, -120918-slot2) the slot is new on frame 263 ("the left hip - 000229B3 the game's sheath hangs there"), the place and the mirror a frame later - the same one frame as before. | Every equip of an unkept weapon with the world running (the tablet's inventory, the console) | S3 | Give an unkept weapon its place in `RefreshEquippedForBody` too (the block moved to a function both call; StepWeaponFrame shrinks). Small; Sonnet 5.5 medium. | Open |
+| SCAN-31 | A weapon equipped from the inventory or the console that no place keeps yet: for its first frame it hangs at the game's own hip (the left), the copy at that hip hidden for it, and the next frame the sheath moves to the place Present gives it (the right hip here). One frame at the wrong hip, nothing doubled. | P2 | R: the unkept weapon gets its place at Present only (`camera/hands/WeaponFrame.cpp:144-165` at the branch, `vr::PlaceForUnkept`); the render before it decides the sheath with no place for it. R log, harness arm-flicker-equip.txt (console equips): before (138cd776, 20261130-120753-slot4) "a child changed at frame 262", the kept lines and "mirrored ... now 14.6 to its right" a frame later; after SCAN-5 (273b711f, -120918-slot2) the slot is new on frame 263 ("the left hip - 000229B3 the game's sheath hangs there"), the place and the mirror a frame later - the same one frame as before. | Every equip of an unkept weapon with the world running (the tablet's inventory, the console) | S3 | An unkept weapon given its place in the render's own step (`hands::BodyFrameSlot`, `PlaceUnkept` shared with the hands' step). Small. | **Fixed** (flicker-scan-1130, see below) |
 | SCAN-32 | The shield swings on the still hand for the first half second it is worn (equipped, or after a load) when an animation of the arm runs then: its rest is not taken yet; and it is taken only after 36 pins with no action and the feet standing, so a player who blocks or walks from the equip on keeps the swing at every draw until he stands still once. | P5 | R: game/ShieldHoldLogic.h:105-110 (Waiting: the animation's locals until kShieldRestPins at rest), game/ShieldHold.cpp:122 (at rest: action none and FeetStand). M: harness shield-draw-film.txt with the DLL in Nadi's game (138cd776, artifacts/hand-script/shield-draw-film/20261130-121501-slot2): at the equip "Arm draw trace: through the block (a shield worn 1), 15 pins, 0 with the shield held to the hand ... at most 0.99 units and 4.12 degrees a frame ... 12.89 from where it began - SWUNG on the hand", then "Shield hold: ... taken after 36 pins at rest". | Once per equip or load; G: how often a draw falls in it | S3 | Take the rest from the first pin with the shield worn at the idle's locals of either idle (or hold the twist at the hand from the first pin, the rest corrected once taken). Small-medium; Opus 5.5 medium (which idle's pose is the right rest is open in free-weapons-spec). | Open |
 
 ## What flicker-1129 fixed
@@ -431,7 +431,7 @@ Nadi's Windows session of 2026-11-28.
 
 Each fix as flicker-1129's: a pure decision with a frame-by-frame test written first and run red
 on the old rule, a bounded log line at the transition, one commit. Nothing below was seen in a
-headset. The scan's own findings are the SCAN rows above; this section is the four it fixed and
+headset. The scan's own findings are the SCAN rows above; this section is the five it fixed and
 the shield's open point.
 
 ### SCAN-1: the held thing's print taken at each hold's start
@@ -556,6 +556,37 @@ the shield's open point.
 - **Films: none.** The crosshair is a SteamVR overlay (obvr.crosshair).
 - **Changed for the player:** the crosshair stays up while the hand rests at the lines; lowered, it
   goes 5 cm later than it comes.
+
+### SCAN-31: a weapon no place keeps gets its place in the frame its model hangs
+
+- **The wrong frame.** A weapon equipped from the inventory or the console, kept at no place, got
+  its place (its kind's on its side, or another free one) at Present, a frame after the engine
+  hung its model: that frame its sheath stood at the game's own hip, the copy there hidden for it,
+  then moved to the place's hip. Found in this scan's own harness run after SCAN-5's fix (the
+  same one frame before and after it).
+- **Cause (R).** The place given only in StepWeaponFrame (`camera/hands/WeaponFrame.cpp:144-165` at
+  the branch's SCAN-5 commit); the render decided the sheath and the copies with no place for it.
+- **The gate.** `hands::BodyFrameSlot` (camera/hands/EquippedForBody.h): the render's step takes
+  the slot (SCAN-5) and gives a weapon no place keeps its place there and then; `PlaceUnkept` is
+  the one rule for both it and the hands' step (StepWeaponFrame 112 -> 103 lines, table lowered).
+  Full VR only, as the hands' step.
+- **Test.** equipped_for_body_test, new flows with the equip in the engine's update (the inventory,
+  the console) before the render: the Iron sword with the Elven one at the left hip, then back to
+  the Elven one, left-handed, every hip taken (the sword to the free shoulder, its hip sheath
+  hidden). Red on the old step (no place at the render): 4 of 6 new checks failed, frame 10 of
+  each. Green after: 21 of 21.
+- **Log line.** SCAN-5's line says it: "... - 000229B3 to 00000C0C, kept at no place, now kept at
+  the right hip; ...", 12 a session.
+- **Harness** (log only, `--headless --no-steamvr --parallel`; arm-flicker-equip.txt, the console's
+  `player.equipitem 00000C0C` with the Elven sword at the left hip). The first traced frame of the
+  sheath's new model: "f262 mirror 00 | SideWeapon -13.9" with the DLL in Nadi's game (138cd776,
+  20261130-120753-slot4) and "f263 mirror 00" with SCAN-5 alone (273b711f, -120918-slot2) - the
+  Iron sword at the left hip; with this fix (8447794f, -134937-slot4) "kept at no place, now kept
+  at the right hip", the copies and the mirror before the frame's trace, and "f261 mirror 10 |
+  SideWeapon 15.1". kept-on-body-draw-film.txt PASS with it too (-135109-slot1). All PASS by
+  their expects.
+- **Changed for the player** only in that frame: the new weapon at its place's hip from its first
+  frame.
 
 ### The shield at the draw (SCAN-4)
 
