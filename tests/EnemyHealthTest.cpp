@@ -559,6 +559,28 @@ void TestSlots() {
 	Check(v.shown == kEnemyHealthBarsMax, "eight shown again");
 }
 
+void TestFailedRead() {
+	std::printf("A frame whose health read fails (SCAN-23)\n");
+	EnemyHealthState s;
+	EnemyHealthSeen hurt = Fighter(0x200, 0.5f, 5.0f);
+	StepEnemyHealthBars(s, &hurt, 1, 0.02f);
+	StepEnemyHealthBars(s, &hurt, 1, 1.0f);
+	const SInt32 slot = EnemyHealthBarOf(s, 0x200);
+	const UInt32 revision = s.bar[slot].revision;
+	const float since = s.bar[slot].sinceChange;
+	EnemyHealthSeen failed = hurt;
+	failed.fraction = 1.0f;  // what the reader hands over when it cannot read the health
+	failed.fractionRead = false;
+	StepEnemyHealthBars(s, &failed, 1, 0.02f);
+	const float duringFail = s.bar[slot].fraction;
+	const UInt32 revisionDuring = s.bar[slot].revision;
+	StepEnemyHealthBars(s, &hurt, 1, 0.02f);
+	Check(duringFail == 0.5f && revisionDuring == revision,
+	      "the failed frame: the bar keeps its half, nothing painted - no frame of a full bar");
+	Check(s.bar[slot].sinceChange > since && s.bar[slot].revision == revision,
+	      "and after it: no move counted, its time not started again");
+}
+
 void TestPainter() {
 	std::printf("The painter\n");
 	const SInt32 inner = static_cast<SInt32>(obvr::ui::kEnemyHealthCanvasWidth) - 2 * obvr::ui::kEnemyHealthInset;
@@ -813,6 +835,7 @@ int main() {
 	TestSightBlocker();
 	TestBarFlows();
 	TestSlots();
+	TestFailedRead();
 	TestPainter();
 	TestTextureLookup();
 	if (g_failures != 0) {
