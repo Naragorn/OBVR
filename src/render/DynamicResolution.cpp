@@ -1,5 +1,7 @@
 #include "render/DynamicResolution.h"
 
+#include <cstdio>
+
 #include "camera/CameraHook.h"
 #include "core/Config.h"
 #include "core/Log.h"
@@ -152,6 +154,16 @@ CameraPort DynamicResolutionWorldPort() {
 
 void NoteWorldDrawnWhole() {
 	NoteDrawn(dynres::Layout{}, 0, 0, false);
+}
+
+void DescribeDrawnWorld(char* out, std::uint32_t size) {
+	const Drawn& d = Owner().drawn;
+	if (d.layout.full) {
+		std::snprintf(out, size, "whole (scene call %u)", d.sceneCall);
+		return;
+	}
+	std::snprintf(out, size, "at %ux%u of the %ux%u half (scene call %u)", d.layout.width, d.layout.height, d.half,
+	              d.height, d.sceneCall);
 }
 
 d3d9::Rect DynamicResolutionCrop(const d3d9::Rect& crop, SInt32 originX) {

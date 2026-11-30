@@ -103,6 +103,14 @@ struct Config {
 	// In [Debug] with the rest, so the hot reload can flip it mid-game.
 	bool swapEyeOrder = false;
 
+	// Debug.StereoPathTrace: a "Stereo path at the mark" line for each of
+	// this many world renders from every hand-script mark on - the path
+	// (single pass, dual, one plain render), OBNG's plan and answer, how the
+	// world was drawn into the eye's half and what the render left of the
+	// port (render/SceneRenderHook.cpp TracePath; SP-5 in
+	// docs/flicker-inventory.md). 0, the default: none.
+	UInt32 stereoPathTrace = 0;
+
 	// Runs the menu-world probe: on a handful of menu frames per episode,
 	// OBVR calls the engine's world render itself and logs how many draw
 	// calls came out. The measurement behind keeping the world live in

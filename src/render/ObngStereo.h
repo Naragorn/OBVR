@@ -73,6 +73,9 @@ inline ObngEyes EyesFor(std::uint32_t frameWidth, std::uint32_t frameHeight, con
 ObngEyes DynamicResolutionEyes(std::uint32_t frameWidth, std::uint32_t frameHeight, const float offset[3]);
 CameraPort DynamicResolutionWorldPort();
 void NoteWorldDrawnWhole();
+// How the last world render was drawn into the eye's half, for the path
+// trace: "whole (scene call N)" or "at WxH of the WxH half (scene call N)".
+void DescribeDrawnWorld(char* out, std::uint32_t size);
 
 // Looks for OBNG.dll and its three functions, once it is loaded (tried again
 // on each call until it is, then never again); logs what it found once.
