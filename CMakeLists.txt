@@ -47,6 +47,8 @@ add_library(OBVR SHARED
 	src/camera/hands/Archery.cpp
 	src/camera/hands/ControllerLog.cpp
 	src/camera/hands/ControlsOut.cpp
+	src/camera/hands/TabletLines.cpp
+	src/camera/hands/TabletTraceLog.cpp
 	src/camera/hands/Dismember.cpp
 	src/camera/hands/Gestures.cpp
 	src/camera/hands/DragLog.cpp

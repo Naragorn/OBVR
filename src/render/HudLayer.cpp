@@ -424,6 +424,9 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 	// Consumed either way; the next frame's capture decides afresh.
 	const bool haveCapture = captured && m_captured;
 	m_captured = false;
+	++m_submits;
+	m_lastFed = false;
+	m_lastPrimed = false;
 
 	if (!haveCapture || (m_wristSet && m_tabletSet && m_tabletHidden)) {
 		if (m_overlayVisible && m_overlay != vr::openvr::kOverlayHandleInvalid) {
@@ -447,28 +450,8 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 		return;
 	}
 
-	// The readback before the square, so the square's own opaque pixels do
-	// not pollute the numbers being measured.
 	if (probeSquare) {
-		++m_captureCount;
-		if (m_captureCount == 100) {
-			DumpContentOnce(gameDevice);
-		}
-	}
-
-	// The probe: an opaque red square, 256 pixels, dead centre, painted after
-	// everything the game drew. If it shows in the headset, the overlay path
-	// is fine and the layer's own alpha is what never arrived; if it does
-	// not, the display path itself is at fault and the alpha was never the
-	// question.
-	if (probeSquare && m_width > 512 && m_height > 512) {
-		auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
-		if (colorFill != nullptr) {
-			const SInt32 cx = static_cast<SInt32>(m_width) / 2;
-			const SInt32 cy = static_cast<SInt32>(m_height) / 2;
-			const d3d9::Rect square{cx - 128, cy - 128, cx + 128, cy + 128};
-			colorFill(gameDevice, m_surface, &square, 0xFFFF0000u);
-		}
+		Probe(gameDevice, true);
 	}
 
 	// The same bracket the eyes go through, because the requirement is the
@@ -501,6 +484,7 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 		}
 		return;
 	}
+	m_lastFed = true;
 
 	if (!ShowUnlessPrimed(backend)) {
 		return;
@@ -513,11 +497,37 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 	}
 }
 
+void HudLayer::Probe(void* gameDevice, bool shown) {
+	// The readback before the square, so the square's own opaque pixels do
+	// not pollute the numbers being measured.
+	++m_captureCount;
+	if (m_captureCount == 100) {
+		DumpContentOnce(gameDevice);
+	}
+
+	// The probe: an opaque red square, 256 pixels, dead centre, painted after
+	// everything the game drew. If it shows in the headset, the overlay path
+	// is fine and the layer's own alpha is what never arrived; if it does
+	// not, the display path itself is at fault and the alpha was never the
+	// question. Not on a picture handed over hidden: the eyes' tablet draws
+	// the same texture.
+	if (shown && m_width > 512 && m_height > 512) {
+		auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
+		if (colorFill != nullptr) {
+			const SInt32 cx = static_cast<SInt32>(m_width) / 2;
+			const SInt32 cy = static_cast<SInt32>(m_height) / 2;
+			const d3d9::Rect square{cx - 128, cy - 128, cx + 128, cy + 128};
+			colorFill(gameDevice, m_surface, &square, 0xFFFF0000u);
+		}
+	}
+}
+
 bool HudLayer::ShowUnlessPrimed(vr::OpenVRBackend& backend) {
 	// Primed: the picture is the compositor's now, nothing shown this frame
 	// (vr::StepOverlayReturn) - it shows from the next submit.
 	if (m_prime) {
 		m_prime = false;
+		m_lastPrimed = true;
 		if (m_overlayVisible) {
 			backend.HideOverlay(m_overlay);
 			m_overlayVisible = false;

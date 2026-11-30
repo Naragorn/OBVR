@@ -13,6 +13,18 @@ class OpenVRBackend;
 
 namespace obvr::render {
 
+// What the last Submit did, for the tablet's per-frame trace ([Debug]
+// TabletTrace, vr/TabletTrace.h): its count, whether it handed the picture
+// over and spent a prime, whether the overlay shows, and where it hangs.
+struct HudSubmitSeen {
+	UInt32 submits = 0;
+	bool fed = false;
+	bool primed = false;
+	bool shown = false;
+	bool onTablet = false;  // at the tablet's place on the holding controller
+	bool onWrist = false;   // on a wrist (or the tablet's place)
+};
+
 // The 2D layer's own picture, and the overlay it hangs from.
 //
 // This exists because of where the eye pictures are captured: after tone
@@ -126,6 +138,17 @@ public:
 		m_tabletSet = true;
 		m_tabletHidden = true;
 	}
+	// What the last Submit did (HudSubmitSeen).
+	HudSubmitSeen LastSubmit() const {
+		HudSubmitSeen seen;
+		seen.submits = m_submits;
+		seen.fed = m_lastFed;
+		seen.primed = m_lastPrimed;
+		seen.shown = m_overlayVisible;
+		seen.onTablet = m_wristSet && m_tabletSet;
+		seen.onWrist = m_wristSet;
+		return seen;
+	}
 	// The next submit that has a picture hands it over and keeps the overlay
 	// hidden: its first frame back after the tablet (vr::StepOverlayReturn).
 	void PrimeNextSubmit() { m_prime = true; }
@@ -157,6 +180,9 @@ private:
 	// Shows the overlay after its picture was handed over - unless primed
 	// (PrimeNextSubmit): then hidden this once, and false.
 	bool ShowUnlessPrimed(vr::OpenVRBackend& backend);
+	// [Debug] HudProbe: the content's readback once, and the red square on a
+	// picture that is shown.
+	void Probe(void* gameDevice, bool shown);
 
 	void* m_texture = nullptr;  // IDirect3DTexture9
 	void* m_surface = nullptr;  // IDirect3DSurface9, level 0
@@ -179,6 +205,10 @@ private:
 	vr::openvr::VRTextureBounds m_tabletBounds{};
 	bool m_prime = false;      // PrimeNextSubmit
 	UInt32 m_primeLines = 12;  // said, the first several times
+	// The last Submit, for LastSubmit.
+	UInt32 m_submits = 0;
+	bool m_lastFed = false;
+	bool m_lastPrimed = false;
 
 	// What the last Submit hung the quad by, for QuadInTracking.
 	float m_lastDistance = 0.0f;

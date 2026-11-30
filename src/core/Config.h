@@ -465,6 +465,10 @@ struct Config {
 	// - the harness's way to take a lit torch up (torch-drop-pickup.txt). 0 off.
 	float torchTakeBackSeconds = 0.0f;
 	bool flameTrace = false;  // [Debug] FlameTrace: who takes a torch's flames off (game/FlameTrace.h)
+	// [Debug] TabletTrace: each frame around a change of the tablet - where its
+	// menus were seen, eyes and overlay - with the frames the rule forbids
+	// marked WRONG (camera/hands/TabletTraceLog.h, vr/TabletTrace.h).
+	bool tabletTrace = false;
 	// [Debug] HandLagTrace: for this many frames after each hand-script mark,
 	// the hands and the weapon against where the controllers put them, a line
 	// a frame (camera/hands/HandLagTrace.h). 0 off.

@@ -71,8 +71,6 @@ void LogJumpAndBoundFires(ControlsOutState& state, bool jump, const vr::HandMode
 	}
 }
 
-bool menuIsUpNow(const vr::HandModeFrame& frame) { return frame.menuMode; }
-
 // The colours of the figure's own page (vr::SetFigurePage): a dark edge and
 // the paper, opaque, near the page's own parchment - the paper's colour only
 // until the game's paper is loaded (vr/TabletPaper.h).
@@ -293,44 +291,6 @@ render::TabletQuadFrame TabletPieces(const vr::HandModeResult& hand, const vr::T
 	return quad;
 }
 
-// Both grips closed with the hands together and the scroll not begun: why,
-// with the measure that refused it (vr/TabletScroll.h, ScrollRefusal) - a
-// gesture that does nothing and says nothing cannot be learned or tuned.
-void LogScrollRefusal(ControlsOutState& state, const vr::HandModeResult& hand) {
-	const auto why = static_cast<vr::TabletScrollRefusal>(hand.tabletRefusal);
-	if (why == vr::TabletScrollRefusal::None || state.scrollRefusalLinesLeft == 0) {
-		return;
-	}
-	--state.scrollRefusalLinesLeft;
-	const vr::TabletScrollLimits l;
-	const double by = static_cast<double>(hand.tabletRefusedBy);
-	char reason[160];
-	switch (why) {
-	case vr::TabletScrollRefusal::NotAllowed:
-		std::snprintf(reason, sizeof(reason), "the tablet is off, the player not in the world, or OBVR's own menu up");
-		break;
-	case vr::TabletScrollRefusal::HandsHold:
-		std::snprintf(reason, sizeof(reason), "a hand holds something (a weapon out, a torch, a thing held, a two-hand grip)");
-		break;
-	case vr::TabletScrollRefusal::Apart:
-		std::snprintf(reason, sizeof(reason), "the controllers %.2f m apart (at most %.2f)", by,
-		              static_cast<double>(l.togetherMetres));
-		break;
-	case vr::TabletScrollRefusal::OutOfRing:
-		std::snprintf(reason, sizeof(reason), "the hands' middle %.2f m past the inventory ring (its reach and %.2f)", by,
-		              static_cast<double>(l.ringMarginMetres));
-		break;
-	case vr::TabletScrollRefusal::Late:
-		std::snprintf(reason, sizeof(reason), "the second grip %.2f s after the first (at most %.2f)", by,
-		              static_cast<double>(l.pairSeconds));
-		break;
-	default:
-		std::snprintf(reason, sizeof(reason), "the hands not tracked");
-		break;
-	}
-	OBVR_LOG("Tablet: both grips closed with the hands together, the scroll not begun - %s", reason);
-}
-
 // How the page sits in the hand (vr::HeldPlace), said when the setting
 // changes while it is up - Nadi tunes it in the game - and at a hand-script
 // mark: the face's way in the holding controller's frame and how far it
@@ -363,23 +323,60 @@ void LogHeldPlace(ControlsOutState& state, const vr::HeldPlace& place, const vr:
 	         static_cast<double>(vr::FaceOffEyesDegrees(m, holder, frame.headPosition)), mark ? " (at the mark)" : "");
 }
 
+// What the layer's overlay is decided by this frame (PlaceLayerOverlay): the
+// eyes' captures of the tablet, its menus' close, and what keeps them off.
+struct LayerFrame {
+	bool drawnBoth = false;  // both eyes had the tablet this frame (render::TabletQuad::TakeDrawnEyes)
+	bool lastFull = false;   // the quad they drew was whole (vr::TabletOnOverlay)
+	bool closing = false;    // one of its menus' closing frames (vr/TabletClose.h)
+	bool holds = false;      // the gesture keeps them off before the tablet has them
+	UInt32 serial = 0;       // the tablet's frame (render::TabletQuad::Serial)
+};
+
 void PlaceLayerOverlay(ControlsOutState& state, const Config& config, vr::OpenVRBackend& backend,
                        const vr::HandModeResult& hand, const vr::HandModeFrame& frame, const ControlsOutLinks& links,
-                       bool drawnBoth, bool closing, bool lastFull);
+                       const LayerFrame& layer);
+
+// The frame the player saw, for the trace ([Debug] TabletTrace): the eyes'
+// captures of last step's quad, and what this step decided.
+vr::TabletTraceFrame TraceRecord(const vr::HandModeResult& hand, const vr::HandModeFrame& frame, const LayerFrame& layer,
+                                 UInt32 eyes, float eyesShare, bool inScene) {
+	vr::TabletTraceFrame f;
+	f.frame = layer.serial;
+	f.menuMode = frame.menuMode;
+	f.menus = frame.tablet.menusUp;
+	f.pages = frame.tablet.up;
+	f.placed = hand.menuOnTablet;
+	f.closing = layer.closing;
+	f.holds = layer.holds;
+	f.inScene = inScene;
+	f.page = frame.tablet.page;
+	f.share = eyesShare;
+	f.whole = layer.lastFull;
+	f.eyes = static_cast<UInt8>(eyes);
+	return f;
+}
 
 // The game's menus and the HUD on the hands: the tablet in the off hand -
 // drawn into the eyes (render/TabletQuad.h) or, when that is off or did not
-// reach both eyes last frame, the overlay on the holding controller showing
+// reach both eyes this frame, the overlay on the holding controller showing
 // the menus' cut - or a wrist, or neither.
 void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVRBackend& backend,
                        const vr::HandModeResult& hand, const vr::HandModeFrame& frame, const ControlsOutLinks& links) {
-	const bool drawnBoth = links.headsetRenderer.TakeTabletDrawnBoth();
+	// This frame's captures drew last step's quad: the eyes that had it, the
+	// trace's last frame finished with its submit.
+	LayerFrame layer;
+	layer.serial = links.headsetRenderer.TabletSerial();
+	const UInt32 eyes = links.headsetRenderer.TakeTabletDrawnEyes();
+	layer.drawnBoth = eyes == 3u;
+	FinishTabletTrace(state.tabletTrace, config.tabletTrace, links.hudLayer.LastSubmit(), test::HandScriptMarkedThisFrame());
+	const float eyesShare = state.tabletQuadShare;
 	state.tabletSeconds = hand.menuOnTablet ? state.tabletSeconds + links.deltaSeconds : 0.0f;
 	render::TabletQuadFrame quad;
 	const float textureWidth = static_cast<float>(links.hudLayer.CaptureWidth());
 	const float textureHeight = static_cast<float>(links.hudLayer.CaptureHeight());
 	// Last frame's tablet set whole (vr::TabletOnOverlay), and this frame's share.
-	const bool lastFull = state.tabletQuadFull;
+	layer.lastFull = state.tabletQuadFull;
 	state.tabletDrawnShare = 0.0f;
 	if (hand.menuOnTablet && config.hands.tablet.inScene) {
 		// Unrolled between the hands by the scroll's amount, or in the hand by
@@ -395,72 +392,47 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 		state.tabletDrawnShare = share;
 	}
 	state.tabletQuadFull = quad.valid && state.tabletDrawnShare >= 1.0f;
+	state.tabletQuadShare = quad.valid ? state.tabletDrawnShare : 0.0f;
 	links.headsetRenderer.SetTablet(quad);
 	if (config.hands.tablet.enabled && config.hands.tablet.inScene && game::TopVisibleMenu() == game::kMenuIdMain) {
 		links.headsetRenderer.PrepareTablet(render::GetGameDevice());  // the game's paper, before the first open
 	}
-	if (hand.menuOnTablet && hand.tabletTab != state.tabletShowedTab) {
-		OBVR_LOG("Tablet: the %s tab chosen", vr::TabletTabName(hand.tabletTab));
-	}
-	state.tabletShowedTab = hand.menuOnTablet ? hand.tabletTab : vr::TabletTab::Page;
-	// The scroll (vr/TabletScroll.h), said as it changes.
-	LogScrollRefusal(state, hand);
-	if (hand.tabletMenuKey) {
-		OBVR_LOG("Tablet: the scroll sends the menu key (%s)", menuIsUpNow(frame) ? "the menus close" : "the menus open");
-	}
-	const bool between = hand.tabletShare >= 0.0f;
-	if (between != state.tabletWasBetween) {
-		OBVR_LOG("Tablet: %s", between ? "unrolling between the hands" : "no longer between the hands");
-	}
-	state.tabletWasBetween = between;
-	// The hand that kept its grip as the other let go holds it (vr/TabletHolder.h):
-	// said when that is the weapon hand, with its controller.
-	if (hand.tabletHolderRight != state.tabletWasRight) {
-		OBVR_LOG("Tablet: %s",
-		         !hand.tabletHolderRight                         ? "not in the weapon hand"
-		         : vr::PhysicalLeftOf(false, links.rolesSwapped) ? "kept by the weapon hand - on the left controller"
-		                                                         : "kept by the weapon hand - on the right controller");
-	}
-	state.tabletWasRight = hand.tabletHolderRight;
-	if (hand.menuOnTablet != state.tabletWasUp) {
-		state.tabletWasUp = hand.menuOnTablet;
-		// Which controller holds it, said with the open (vr/TabletHolder.h).
-		const bool onLeft = vr::PhysicalLeftOf(!hand.tabletHolderRight, links.rolesSwapped);
-		OBVR_LOG("Tablet: %s%s", hand.menuOnTablet ? (config.hands.tablet.inScene ? "in the off hand, drawn into the eyes"
-		                                                                         : "in the off hand, as an overlay")
-		                                           : "put down - the menus as before",
-		         !hand.menuOnTablet ? "" : (onLeft ? " - on the left controller" : " - on the right controller"));
-	}
+	SayTabletState(state.tabletLines, hand, frame, config.hands.tablet.inScene, links.rolesSwapped);
 	// The frames its menus close on are the tablet's still (vr/TabletClose.h).
 	const UInt32 fadeFrames = state.tabletClose.frames;
-	const bool closing = vr::StepTabletClose(state.tabletClose, hand.menuOnTablet, frame.tablet.menusGone);
-	if (!closing && fadeFrames > 0) {
+	layer.closing = vr::StepTabletClose(state.tabletClose, hand.menuOnTablet, frame.tablet.menusGone);
+	if (!layer.closing && fadeFrames > 0) {
 		OBVR_LOG("Tablet: %s - the menus' fade kept out of the room and the eyes (%u frame(s))",
 		         hand.menuOnTablet ? "the pages back" : "closed", fadeFrames);
 	}
 	if (hand.menuOnTablet) {
 		LogHeldPlace(state, config.hands.tablet.held, hand, frame);
 	}
-	PlaceLayerOverlay(state, config, backend, hand, frame, links, drawnBoth, closing, lastFull);
+	// Nothing of the gesture's menus before the tablet has them (vr/TabletOverlayGate.h).
+	layer.holds =
+		vr::GestureHoldsMenus(frame.menuMode, hand.menuOnTablet, hand.tabletShare >= 0.0f, hand.tabletRolledUp);
+	PlaceLayerOverlay(state, config, backend, hand, frame, links, layer);
+	if (config.tabletTrace) {
+		StartTabletTrace(state.tabletTrace, true, TraceRecord(hand, frame, layer, eyes, eyesShare, config.hands.tablet.inScene),
+		                 links.hudLayer.LastSubmit().submits);
+	}
 }
 
 // The layer's overlay this frame: the tablet's on the holding controller
-// (hidden while the eyes draw it), kept off through its menus' close, a
-// wrist, or the room's panel - primed for a frame as it comes back after the
-// tablet (vr::StepOverlayReturn).
+// (hidden while the eyes draw it), kept off through its menus' close and the
+// gesture's start, a wrist, or the room's panel - primed for a frame as it
+// comes back after the tablet (vr::StepOverlayReturn).
 void PlaceLayerOverlay(ControlsOutState& state, const Config& config, vr::OpenVRBackend& backend,
                        const vr::HandModeResult& hand, const vr::HandModeFrame& frame, const ControlsOutLinks& links,
-                       bool drawnBoth, bool closing, bool lastFull) {
+                       const LayerFrame& layer) {
 	const float textureWidth = static_cast<float>(links.hudLayer.CaptureWidth());
 	const float textureHeight = static_cast<float>(links.hudLayer.CaptureHeight());
 	const bool onTablet = hand.menuOnTablet && textureWidth > 0.0f && textureHeight > 0.0f;
 	// On the controller only for a whole tablet the eyes missed; nothing of the
 	// gesture's menus before the tablet has them (vr/TabletOverlayGate.h).
 	const bool tabletHidden =
-		!vr::TabletOnOverlay(config.hands.tablet.inScene, state.tabletDrawnShare, drawnBoth, lastFull);
-	const bool gestureHolds =
-		vr::GestureHoldsMenus(frame.menuMode, hand.menuOnTablet, hand.tabletShare >= 0.0f, hand.tabletRolledUp);
-	if (vr::StepOverlayReturn(state.overlayReturn, closing || gestureHolds || (onTablet && tabletHidden))) {
+		!vr::TabletOnOverlay(config.hands.tablet.inScene, state.tabletDrawnShare, layer.drawnBoth, layer.lastFull);
+	if (vr::StepOverlayReturn(state.overlayReturn, layer.closing || layer.holds || (onTablet && tabletHidden))) {
 		links.hudLayer.PrimeNextSubmit();
 	}
 	if (onTablet) {
@@ -469,7 +441,7 @@ void PlaceLayerOverlay(ControlsOutState& state, const Config& config, vr::OpenVR
 		                                         frame.tablet.crop.bottom / textureHeight};
 		links.hudLayer.SetTabletPlacement(backend.HandDeviceIndex(vr::HandDeviceForRole(false, links.rolesSwapped)),
 		                                  hand.menuTransform, hand.tabletWidth, bounds, tabletHidden);
-	} else if (closing || gestureHolds) {
+	} else if (layer.closing || layer.holds) {
 		links.hudLayer.HideTablet();
 	} else if (hand.menuOnWrist) {
 		links.hudLayer.SetWristPlacement(backend.HandDeviceIndex(vr::HandDeviceForRole(hand.menuWristRight, links.rolesSwapped)),

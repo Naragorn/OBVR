@@ -75,7 +75,7 @@ struct MirrorPageState {
 	// This frame's captures: where the glass was drawn into each eye (index 0
 	// left) and the eye's place, and the holding hand's pose the glass was
 	// drawn on (the world camera's units) - reset before the frame's captures
-	// (TakeDrawnBoth).
+	// (TakeDrawnEyes).
 	vr::GlassOnScreen eyes[2];
 	NiPoint3 handPos{0.0f, 0.0f, 0.0f};
 	NiMatrix33 handRot = NiMatrix33::Identity();
@@ -165,19 +165,22 @@ public:
 		Dust(device);
 	}
 
-	// Both eyes had the tablet drawn into them since the last asking - the
-	// overlay need not show it - and a fresh count from here. Asked once a
-	// frame, before the frame's captures: a frame with no capture at all
-	// answers no, and the overlay shows the tablet.
-	bool TakeDrawnBoth() {
-		const bool both = m_eyes == 3;
+	// The eyes the tablet was drawn into since the last asking (1 the left, 2
+	// the right; 3 both - the overlay need not show it), and a fresh count
+	// from here. Asked once a frame, at Present, after the frame's captures
+	// and before the next frame's: a frame with no capture at all answers 0,
+	// and the overlay shows the tablet. Serial(): the tablet's frame those
+	// captures drew in (the refusal lines' "tablet's frame"), read before.
+	UInt32 TakeDrawnEyes() {
+		const UInt32 eyes = m_eyes;
 		m_eyes = 0;
 		m_glassSeen[0] = vr::GlassOnScreen{};
 		m_glassSeen[1] = vr::GlassOnScreen{};
 		m_glassLaid[0] = m_glassLaid[1] = m_glassLaid[2] = 0;
 		++m_serial;
-		return both;
+		return eyes;
 	}
+	UInt32 Serial() const { return m_serial; }
 
 private:
 	// The paper's texture on the game's device, made the first time a piece
@@ -203,7 +206,7 @@ private:
 	// corner past the picture, not mapped (MirrorPageState).
 	UInt32 m_glassLaid[3] = {0, 0, 0};
 	UInt32 m_eyes = 0;  // bit 1 left, bit 2 right
-	// The frame's count (TakeDrawnBoth), and the world projection of its
+	// The frame's count (TakeDrawnEyes), and the world projection of its
 	// first eye, for the second when the 2D pass between them set another.
 	UInt32 m_serial = 1;
 	UInt32 m_projectionSerial = 0;

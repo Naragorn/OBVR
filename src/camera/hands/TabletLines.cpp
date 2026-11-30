@@ -1,0 +1,91 @@
+#include "camera/hands/TabletLines.h"
+
+#include <cstdio>
+
+#include "core/Log.h"
+#include "vr/HandInput.h"
+#include "vr/TabletScroll.h"
+#include "vr/TabletTabs.h"
+
+namespace obvr::camera::hands {
+
+namespace {
+
+// Both grips closed with the hands together and the scroll not begun: why,
+// with the measure that refused it (vr/TabletScroll.h, ScrollRefusal) - a
+// gesture that does nothing and says nothing cannot be learned or tuned.
+void LogScrollRefusal(TabletLinesState& s, const vr::HandModeResult& hand) {
+	const auto why = static_cast<vr::TabletScrollRefusal>(hand.tabletRefusal);
+	if (why == vr::TabletScrollRefusal::None || s.refusalLines == 0) {
+		return;
+	}
+	--s.refusalLines;
+	const vr::TabletScrollLimits l;
+	const double by = static_cast<double>(hand.tabletRefusedBy);
+	char reason[160];
+	switch (why) {
+	case vr::TabletScrollRefusal::NotAllowed:
+		std::snprintf(reason, sizeof(reason), "the tablet is off, the player not in the world, or OBVR's own menu up");
+		break;
+	case vr::TabletScrollRefusal::HandsHold:
+		std::snprintf(reason, sizeof(reason), "a hand holds something (a weapon out, a torch, a thing held, a two-hand grip)");
+		break;
+	case vr::TabletScrollRefusal::Apart:
+		std::snprintf(reason, sizeof(reason), "the controllers %.2f m apart (at most %.2f)", by,
+		              static_cast<double>(l.togetherMetres));
+		break;
+	case vr::TabletScrollRefusal::OutOfRing:
+		std::snprintf(reason, sizeof(reason), "the hands' middle %.2f m past the inventory ring (its reach and %.2f)", by,
+		              static_cast<double>(l.ringMarginMetres));
+		break;
+	case vr::TabletScrollRefusal::Late:
+		std::snprintf(reason, sizeof(reason), "the second grip %.2f s after the first (at most %.2f)", by,
+		              static_cast<double>(l.pairSeconds));
+		break;
+	default:
+		std::snprintf(reason, sizeof(reason), "the hands not tracked");
+		break;
+	}
+	OBVR_LOG("Tablet: both grips closed with the hands together, the scroll not begun - %s", reason);
+}
+
+}  // namespace
+
+void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const vr::HandModeFrame& frame, bool inScene,
+                    bool rolesSwapped) {
+	if (hand.menuOnTablet && hand.tabletTab != s.showedTab) {
+		OBVR_LOG("Tablet: the %s tab chosen", vr::TabletTabName(hand.tabletTab));
+	}
+	s.showedTab = hand.menuOnTablet ? hand.tabletTab : vr::TabletTab::Page;
+	// The scroll (vr/TabletScroll.h), said as it changes.
+	LogScrollRefusal(s, hand);
+	if (hand.tabletMenuKey) {
+		OBVR_LOG("Tablet: the scroll sends the menu key (%s)", frame.menuMode ? "the menus close" : "the menus open");
+	}
+	const bool between = hand.tabletShare >= 0.0f;
+	if (between != s.wasBetween) {
+		OBVR_LOG("Tablet: %s", between ? "unrolling between the hands" : "no longer between the hands");
+	}
+	s.wasBetween = between;
+	// The hand that kept its grip as the other let go holds it (vr/TabletHolder.h):
+	// said when that is the weapon hand, with its controller.
+	if (hand.tabletHolderRight != s.wasRight) {
+		OBVR_LOG("Tablet: %s",
+		         !hand.tabletHolderRight                  ? "not in the weapon hand"
+		         : vr::PhysicalLeftOf(false, rolesSwapped) ? "kept by the weapon hand - on the left controller"
+		                                                  : "kept by the weapon hand - on the right controller");
+	}
+	s.wasRight = hand.tabletHolderRight;
+	if (hand.menuOnTablet != s.wasUp) {
+		s.wasUp = hand.menuOnTablet;
+		// Which controller holds it, said with the open (vr/TabletHolder.h).
+		const bool onLeft = vr::PhysicalLeftOf(!hand.tabletHolderRight, rolesSwapped);
+		OBVR_LOG("Tablet: %s%s", hand.menuOnTablet ? (inScene ? "in the off hand, drawn into the eyes"
+		                                                     : "in the off hand, as an overlay")
+		                                           : "put down - the menus as before",
+		         !hand.menuOnTablet ? "" : (onLeft ? " - on the left controller" : " - on the right controller"));
+	}
+}
+
+
+}  // namespace obvr::camera::hands

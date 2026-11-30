@@ -20,6 +20,8 @@
 #include "camera/SnapTurn.h"
 #include "camera/hands/HandStep.h"
 #include "camera/hands/Locomotion.h"
+#include "camera/hands/TabletLines.h"
+#include "camera/hands/TabletTraceLog.h"
 #include "game/PlayerAim.h"
 #include "render/HeadsetRenderer.h"
 #include "render/HudLayer.h"
@@ -72,20 +74,18 @@ struct ControlsOutState {
 	UInt32 stuckFrames = 0;
 	bool stuckSaid = false;
 	UInt32 wheelLinesLeft = 6;
-	// How long the tablet has been up (vr::TabletUnrollShare), and its lines.
+	// How long the tablet has been up (vr::TabletUnrollShare).
 	float tabletSeconds = 0.0f;
-	bool tabletWasUp = false;
 	vr::TabletCloseState tabletClose;  // the frames its menus close on (vr/TabletClose.h)
 	vr::OverlayReturnState overlayReturn;  // the room's panel back after the tablet (vr/TabletOverlayGate.h)
 	float tabletDrawnShare = 0.0f;  // how much of it was set into the eyes this frame (vr::TabletDrawnShare)
 	bool tabletQuadFull = false;    // and whether whole: the overlay may stand in next frame (vr::TabletOnOverlay)
+	float tabletQuadShare = 0.0f;   // the share of the quad set, 0 with none (the trace's)
+	TabletLinesState tabletLines;   // its transitions said (camera/hands/TabletLines.h)
+	TabletTraceLogState tabletTrace;  // [Debug] TabletTrace (camera/hands/TabletTraceLog.h)
 	vr::HeldPlace heldSaid;            // the place in the hand as last said (vr::HeldPlace), and its lines
 	bool heldSaidOnce = false;
 	UInt32 heldLinesLeft = 40;
-	vr::TabletTab tabletShowedTab = vr::TabletTab::Page;  // the tab shown, as last said
-	bool tabletWasBetween = false;     // the scroll between the hands, as last said
-	bool tabletWasRight = false;       // kept by the right hand, as last said
-	UInt32 scrollRefusalLinesLeft = 40;  // "the scroll not begun" lines left (vr::TabletScrollRefusal)
 	// A walk with the tablet up (docs/inventory-tablet-spec.md 4.6): where it
 	// began and the clicks sent on the way, said as it ends.
 	bool tabletWalking = false;

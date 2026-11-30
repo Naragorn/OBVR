@@ -360,11 +360,14 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 	}
 	const float screenWidth = vr::kHudUiHeightUnits * layerPixelsWidth / layerPixelsHeight;
 	if (!InStack(stack, count, kMenuIdBigFour)) {
-		return ReadBookAlone(state, stack, count, screenWidth, layerPixelsHeight, vr::BoxesOnPage(inScene, mode));
+		frame = ReadBookAlone(state, stack, count, screenWidth, layerPixelsHeight, vr::BoxesOnPage(inScene, mode));
+		frame.menusUp = true;
+		return frame;
 	}
 	UInt32 pageId = kMenuIdNone;
 	vr::TabletRects rects = ReadShownPage(screenWidth, pageId);
 	state.figureSeen = false;
+	frame.menusUp = true;
 	if (!rects.valid) {
 		// A layout whose page cannot be told (a UI mod's): the menus stay on
 		// their own panel. Said once a menu.

@@ -2955,6 +2955,14 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_overlay_gate COMMAND tablet_overlay_gate_test)
 
+# The tablet's per-frame trace and the frames the rule forbids (vr/TabletTrace.h): pure.
+add_executable(tablet_trace_test TabletTraceTest.cpp)
+target_include_directories(tablet_trace_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_trace_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_trace COMMAND tablet_trace_test)
+
 # The texts beside the tablet's page, shown above it (vr/TabletTexts.h): pure.
 add_executable(tablet_texts_test TabletTextsTest.cpp)
 target_include_directories(tablet_texts_test PRIVATE ../src)

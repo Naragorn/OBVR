@@ -28,6 +28,7 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 	config.scriptTimeTraceMs = game::ScriptClockThresholdMs(
 		config_read::ReadFloat("Debug", "ScriptTimeTraceMs", config.scriptTimeTraceMs, path));
 	config.flameTrace = config_read::ReadBool("Debug", "FlameTrace", config.flameTrace, path);
+	config.tabletTrace = config_read::ReadBool("Debug", "TabletTrace", config.tabletTrace, path);
 	config.handLagTraceFrames = config_read::ReadUInt("Debug", "HandLagTrace", config.handLagTraceFrames, path);
 	config.physicsStepTimes = config_read::ReadBool("Debug", "PhysicsStepTimes", config.physicsStepTimes, path);
 	config.hands.weaponSide = config_read::ReadUInt("Debug", "WeaponSide", config.hands.weaponSide, path);
