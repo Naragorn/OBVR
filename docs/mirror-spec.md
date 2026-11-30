@@ -1227,7 +1227,7 @@ not run**.
 
 The wish, passed on by Nadi (2026-11-30, "Füge das hinzu beim Mirror mode"): "It would be cool to
 have your mouth move when you talk. I know some content creators would like that." Built and
-unit-tested; **not run in the game, and the DLL not built in the session that wrote it** (16.6).
+unit-tested, the DLL built by MSVC in CI; **not run in the game** (16.6).
 
 ### 16.1 What the player gets
 
@@ -1335,8 +1335,12 @@ tests were written with the code, not run red first; the envelope's tuning was c
 syllables check (the release from 80 to 60 ms, so a pause shuts the mouth to 0.16, not 0.26). The
 native suite there (clang 18, `-m32`): 336 of 340 pass; the four that fail - `holster_sign`,
 `water_reprojection`, `scroll_menu`, `mirror_glass_map` - fail the same on the untouched HEAD
-(4806b0b) with that compiler. `function_sizes_test` green, no row raised. The DLL was not built
-there; the new files passed clang's syntax check against the SDK-free Win32 declarations only.
+(4806b0b) with that compiler. `function_sizes_test` green, no row raised. The DLL could not be
+built there (no Windows SDK); the repository's workflow, started by hand on the branch (run
+46378716924, commit ad3f343, windows-latest), built it with MSVC - no warning in a new or changed
+file (the one in `vr/TabletLogic.h`, `side` at line 811, is the old one, moved down four lines) - and
+ran the Windows suite: 354 of 354 pass, `config_test`, `settings_list_test` and the three new ones
+among them.
 Scenario `tools/hand-scripts/tablet-mirror-mouth.txt` (the mouth wide, half, shut at fixed
 openings, then the microphone, then the tablet put away), **written, not run**.
 
