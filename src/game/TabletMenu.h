@@ -70,6 +70,12 @@ struct TabletMenuState {
 	vr::PageHoldState pageHold;
 	vr::TabletFrame lastPage;
 	UInt32 holdLines = 12;
+	// For a box moved onto the page before the 2D pass (MoveBoxesBeforePass):
+	// whether the last read wanted the tablet, the last page's paper in HUD
+	// units (while it may be held), and those moves said.
+	bool wantedLast = false;
+	vr::UiRect lastPaperUnits;
+	UInt32 beforePassLines = 12;
 };
 
 // What the hand mode is told (vr::TabletFrame's `up`, `paper` and `crop`, in
@@ -92,5 +98,15 @@ struct TabletMenuState {
 vr::TabletFrame ReadTabletMenus(TabletMenuState& state, bool wanted, float layerPixelsWidth,
                                 float layerPixelsHeight, bool inScene, vr::TabletFigure mode, bool mirror,
                                 bool mark = false, float dt = 0.0f);
+
+// A box that waits for an answer, new over the tablet's page, moved onto the
+// page's middle at the 2D pass's entry - before the pass draws it the first
+// time (vr::MoveBoxAtPassEntry; docs/flicker-inventory.md TAB-6): onto the
+// paper as read there and then - in the frame the menus open too - or, with
+// none read there while the last page may be held (vr/TabletPageHold.h), as
+// last read. Nothing while the tablet was not wanted at the last read or the
+// boxes stay where the game draws them; Present's read does the rest as before.
+void MoveBoxesBeforePass(TabletMenuState& state, float layerPixelsWidth, float layerPixelsHeight, bool inScene,
+                         vr::TabletFigure mode);
 
 }  // namespace obvr::game

@@ -8009,8 +8009,8 @@ void AfterSecondScenePass() {
 // The two callbacks of the interface render hook, and the submit that pays
 // them. All on the game's thread: the redirect between the world render and
 // Present, the submit inside Present.
-
 void* HudBeginRedirect() {
+	hands::MoveTabletBoxesBeforePass(g_laserTargets, g_hudLayer);  // before the pass draws a new box (TAB-6)
 	const Config& config = GetConfig();
 	if (!config.tracker.hudOverlay) {
 		return nullptr;

@@ -407,6 +407,7 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 		PutBackBoxes(state, stack, count, nullptr, 0);
 		return frame;
 	}
+	state.lastPaperUnits = rects.paper;
 	// The page's own info box is a popup already (vr::PaperOf).
 	const UInt32 own = rects.popupCount;
 	LogInfoBox(state.ownInfoSeen, state.ownInfoLines, own > 0, "the page's own info box", rects);
@@ -444,12 +445,77 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 	return frame;
 }
 
+// Whether the box of `menuId` was moved already: its record's root is the menu's root now.
+bool MovedAlready(const TabletMenuState& state, UInt32 menuId) {
+	for (UInt32 i = 0; i < state.movedCount; ++i) {
+		if (state.moved[i].menuId == menuId) {
+			return state.moved[i].root == MenuRootTile(menuId);
+		}
+	}
+	return false;
+}
+
 }  // namespace
+
+void MoveBoxesBeforePass(TabletMenuState& state, float layerPixelsWidth, float layerPixelsHeight, bool inScene,
+                         vr::TabletFigure mode) {
+	const bool onPage = vr::BoxesOnPage(inScene, mode);
+	if (!state.wantedLast || !onPage || !(layerPixelsWidth > 0.0f) || !(layerPixelsHeight > 0.0f) || !IsMenuMode()) {
+		return;
+	}
+	UInt32 stack[kMenuStackEntries];
+	const UInt32 count = MenuStackEntries(stack, kMenuStackEntries);
+	if (!vr::TabletMenusUp(stack, count)) {
+		return;
+	}
+	// The faces as the read joins them: over the four pages, or over a book read alone.
+	const bool bookAlone = !InStack(stack, count, kMenuIdBigFour);
+	UInt32 over[kMenuStackEntries];
+	UInt32 overCount = 0;
+	for (UInt32 i = 0; i < count; ++i) {
+		if (!bookAlone || stack[i] != kMenuIdBook) {
+			over[overCount++] = stack[i];
+		}
+	}
+	const float screenWidth = vr::kHudUiHeightUnits * layerPixelsWidth / layerPixelsHeight;
+	UInt32 faces[kMenuStackEntries + 1];
+	const UInt32 faceCount = vr::TabletFaceMenus(over, overCount, faces, kMenuStackEntries + 1);
+	vr::PaperTile tiles[kPaperTilesMost];
+	vr::UiRect paper;
+	bool paperRead = false;
+	for (UInt32 i = 0; i < faceCount; ++i) {
+		if (!vr::MoveBoxAtPassEntry(state.wantedLast, onPage, faces[i], MovedAlready(state, faces[i]))) {
+			continue;
+		}
+		if (!paperRead) {
+			// Read only for a box to move: one frame a box.
+			paperRead = true;
+			UInt32 pageId = kMenuIdNone;
+			const UInt32 read = bookAlone ? ReadMenuPaper(kMenuIdBook, tiles, kPaperTilesMost) : 0;
+			const vr::TabletRects now = bookAlone ? vr::BookPaperOf(tiles, read, screenWidth, vr::kHudUiHeightUnits)
+			                                      : ReadShownPage(screenWidth, pageId);
+			paper = now.valid ? now.paper : (state.pageHold.have ? state.lastPaperUnits : vr::UiRect{});
+		}
+		if (!paper.valid) {
+			return;
+		}
+		const UInt32 read = ReadMenuPaper(faces[i], tiles, kPaperTilesMost);
+		const vr::UiRect popup = vr::PopupRect(tiles, read, screenWidth, vr::kHudUiHeightUnits);
+		const vr::BoxShift shift =
+			popup.valid ? vr::ShiftOntoPage(popup, paper, screenWidth, vr::kHudUiHeightUnits) : vr::BoxShift{};
+		if (shift.move && MoveBox(state, faces[i], shift, popup) && state.beforePassLines > 0) {
+			--state.beforePassLines;
+			OBVR_LOG("Tablet: the %s box moved onto the page's middle before the 2D pass that draws it first",
+			         MenuIdName(faces[i]));
+		}
+	}
+}
 
 vr::TabletFrame ReadTabletMenus(TabletMenuState& state, bool wanted, float layerPixelsWidth, float layerPixelsHeight,
                                 bool inScene, vr::TabletFigure mode, bool mirror, bool mark, float dt) {
 	static const long long ticksPerSecond = ReadPerformanceFrequency();
 	const long long before = ReadPerformanceCounter();
+	state.wantedLast = wanted;
 	const vr::TabletFrame frame = ReadNow(state, wanted, layerPixelsWidth, layerPixelsHeight, inScene, mode, mirror, dt);
 	if (frame.up && ticksPerSecond > 0) {
 		const double seconds = static_cast<double>(ReadPerformanceCounter() - before) / static_cast<double>(ticksPerSecond);

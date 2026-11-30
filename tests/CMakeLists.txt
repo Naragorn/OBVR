@@ -2939,6 +2939,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_boxes COMMAND tablet_boxes_test)
 
+# A new box over the tablet's page never seen at the game's place
+# (vr::MoveBoxAtPassEntry; docs/flicker-inventory.md TAB-6): pure.
+add_executable(tablet_box_pass_test TabletBoxPassTest.cpp)
+target_include_directories(tablet_box_pass_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_box_pass_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_box_pass COMMAND tablet_box_pass_test)
+
 # The frames the tablet's menus close on (vr/TabletClose.h): pure.
 add_executable(tablet_close_test TabletCloseTest.cpp)
 target_include_directories(tablet_close_test PRIVATE ../src)

@@ -51,6 +51,17 @@ void ReadTablet(LaserTargetsState& state, const HandStep& step, vr::HandModeFram
 
 }  // namespace
 
+void MoveTabletBoxesBeforePass(LaserTargetsState& state, const render::HudLayer& hud) {
+	const Config& config = GetConfig();
+	if (!config.fullVrMode || !config.hands.tablet.enabled) {
+		return;
+	}
+	float width = 0.0f;
+	float height = 0.0f;
+	hud.ShownPixels(width, height);
+	game::MoveBoxesBeforePass(state.tabletMenu, width, height, config.hands.tablet.inScene, config.hands.tablet.figure);
+}
+
 void FillLaserTargets(LaserTargetsState& state, const HandStep& step, vr::HandModeFrame& frame,
                       const LaserTargetsLinks& links) {
 	vr::OpenVRBackend& backend = step.backend;
