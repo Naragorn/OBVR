@@ -104,10 +104,10 @@ logs where they show the transition, else what the code implies.
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
-| HUD-1 | The layer's per-frame clear is a ColorFill DXVK defers: a frame whose 2D pass draws nothing hands the overlay last frame's HUD. | P4 | R: `render/HudLayer.cpp:150` (ColorFill), the eyes use `EyeMirror::BlackOut` `render/EyeMirror.cpp:782` | D, same class as the measured double main menu; only a compositor capture shows it | S2 | Clear with the blit. Small, risk in DXVK. | Open |
-| HUD-2 | A menu opened during the game's fade cuts the fade to full light and back. | P5 | R: `vr/ScreenFade.h:103` sends 0 on a menu frame | 2 fades in the log, no menu opened mid-fade seen | S3 | Keep the compositor's fade over a menu that opens mid-fade. Medium; risk: a message box under black. | Open |
-| HUD-3 | The HUD, hand HUD and crosshair go and come in one frame when the fade crosses 0.5. | P5, P6 | R: `vr/ScreenFade.h:87-90`, `camera/CameraHook.cpp:8520-8533` | **Seen** at both loads with a fade: log:1689/1899, log:9650/9757 | S2 | Scale the overlays' alpha with the fade. Medium (HUD layer, hand HUD quads, crosshair, enemy bars). | Open |
-| HUD-4 | A hand HUD frame that cannot submit leaves the last quads up. | P4 | R: `render/HandHudLayer.cpp:166-183` | failure path only | S3 | Hide the quads on such a frame. Small. | Open |
+| HUD-1 | The layer's per-frame clear is a ColorFill DXVK defers: a frame whose 2D pass draws nothing hands the overlay last frame's HUD. | P4 | R: `render/HudLayer.cpp:150` (ColorFill), the eyes use `EyeMirror::BlackOut` `render/EyeMirror.cpp:782` | D, same class as the measured double main menu; only a compositor capture shows it | S2 | Clear with the blit. Small, risk in DXVK. | **Fixed, unverified** (flicker-hud-1130, see below): the clear is a blit; only a compositor capture proves it |
+| HUD-2 | A menu opened during the game's fade cuts the fade to full light and back. | P5 | R: `vr/ScreenFade.h:103` sends 0 on a menu frame | 2 fades in the log, no menu opened mid-fade seen | S3 | Keep the compositor's fade over a menu that opens mid-fade. Medium; risk: a message box under black. | **Decision** (flicker-hud-1130, see below) |
+| HUD-3 | The HUD, hand HUD and crosshair go and come in one frame when the fade crosses 0.5. | P5, P6 | R: `vr/ScreenFade.h:87-90`, `camera/CameraHook.cpp:8520-8533` | **Seen** at both loads with a fade: log:1689/1899, log:9650/9757 | S2 | Scale the overlays' alpha with the fade. Medium (HUD layer, hand HUD quads, crosshair, enemy bars). | **Fixed** (flicker-hud-1130, see below) |
+| HUD-4 | A hand HUD frame that cannot submit leaves the last quads up. | P4 | R: `render/HandHudLayer.cpp:166-183` | failure path only | S3 | Hide the quads on such a frame. Small. | **Fixed** (flicker-hud-1130, see below) |
 
 ### Main menu and the laser (main-menu-laser-analysis.md)
 
@@ -155,8 +155,8 @@ logs where they show the transition, else what the code implies.
 | DR-2 | The scale steps by up to an eighth in a frame. | P5 | R | only when on | S3 | Smaller steps down. Small. | Open |
 | SP-2 | Path switch differences A6 (near objects culled on the single pass only), A3 (blur across the seam; a texture of another size). | P4 | R (spec) | at menus | S3 | See single-pass-stereo-spec A3/A6. | Open |
 | SP-5 | Path switches logged on change and every 3000 frames only. | verif. | R | - | S0 | Per-frame line at a mark. | Open |
-| HO-7 | The spell orb lingers 2 frames after the release and vanishes with no fade; its model loaded inside a frame on the first charge. | P5, P2 | R: `game/SpellOrb.cpp:17`, `:117` | every charged spell | S3 | Preload at the charge's start; keep the idle copy off the hand bone. Small. | Open |
-| HO-8 | Place circles: hidden at once when the head is invalid; `Show` before `SetAlpha`, and `EndHolsterNear` leaves alpha 1, so a circle could be composed once at a stale alpha. The same Show-then-SetAlpha order in every `ui::CanvasOverlay` user (stow spot `camera/hands/Held.cpp:112-114`, holster sign `Holster.cpp:290-293`, enemy bars `camera/CameraHook.cpp:2054-2058`). | P1 | R: `camera/hands/HolsterNear.cpp:84-87`, `:94`; `ui/CanvasOverlay.cpp:204-207` shows before the caller's alpha | G: whether the compositor ever composes between the two calls | S3 | Give `CanvasOverlay::Show` the alpha and set it before `ShowOverlay`. Small. | Open |
+| HO-7 | The spell orb lingers 2 frames after the release and vanishes with no fade; its model loaded inside a frame on the first charge. | P5, P2 | R: `game/SpellOrb.cpp:17`, `:117` | every charged spell | S3 | Preload at the charge's start; keep the idle copy off the hand bone. Small. | **Fixed** for the model load; the lapse and the vanish are by design (flicker-hud-1130, see below) |
+| HO-8 | Place circles: hidden at once when the head is invalid; `Show` before `SetAlpha`, and `EndHolsterNear` leaves alpha 1, so a circle could be composed once at a stale alpha. The same Show-then-SetAlpha order in every `ui::CanvasOverlay` user (stow spot `camera/hands/Held.cpp:112-114`, holster sign `Holster.cpp:290-293`, enemy bars `camera/CameraHook.cpp:2054-2058`). | P1 | R: `camera/hands/HolsterNear.cpp:84-87`, `:94`; `ui/CanvasOverlay.cpp:204-207` shows before the caller's alpha | G: whether the compositor ever composes between the two calls | S3 | Give `CanvasOverlay::Show` the alpha and set it before `ShowOverlay`. Small. | **Fixed** (flicker-hud-1130, see below) |
 
 ### Out of scope here (other agents)
 
@@ -382,3 +382,114 @@ Cost as above; the model and effort are the cheapest that would do each reliably
 
 Nothing in this file was seen in a headset or a harness run; the "Seen" marks are log lines of
 Nadi's Windows session of 2026-11-28.
+
+## What flicker-hud-1130 fixed
+
+Branch flicker-hud-1130, from test3-1128-win db418f6. Built on Linux; the unit suite is green
+(357 of 357, plain and ASan/UBSan). Two harness runs (--no-steamvr, --parallel) show what was sent
+to the overlays; nothing was seen in a headset, and the harness does not compose overlays.
+
+### HUD-3: the overlays follow the view's fade a frame at a time
+
+- **The wrong frames.** `HudHiddenByFade` hid the HUD layer, the hand HUD, the crosshair and the
+  enemy bars whole when the compositor's fade reached 0.5 and showed them whole again below it:
+  gone in one frame, back in one frame (seen: log:1689 at 1.00, log:1899 at 0.48; log:9650 at
+  0.81, log:9757 at 0.48 of Nadi's 2026-11-28 Windows session).
+- **Cause (R).** `vr/ScreenFade.h` `kHudHiddenFade = 0.5` and `camera/CameraHook.cpp`
+  `MaybeSubmitOverlays` (`hudHidden = ... || HudHiddenByFade(viewFade)`), which gated all four
+  overlays on a bool.
+- **The gate.** `vr::HudFadeScale(fade)` = 1 - fade, 0 once less than one fade step (0.02) is
+  left; `vr::HudFadedAlpha(alpha, scale)`. The scale comes from the value the compositor was last
+  sent, so overlay and view move in the same frame. The scale is the overlay's opacity for the
+  HUD layer (`HudLayer::Submit`), the crosshair (`CrosshairLayer::Submit`), the hand HUD quads (their
+  own alpha times the scale) and the enemy bars (`StepEnemyHealthBars`). The opacity goes to the
+  compositor before the overlay is shown (`vr/OverlayAlpha.h` `StepOverlayAlpha`, sent only when it
+  changes). Death still hides at once (`hiddenForDeath`, not a fade).
+- **Test.** `tests/HudFadeTest.cpp` (hud_fade_test), frame by frame through `StepScreenFade`: a
+  load's fade-in at 90 and at 30 frames a second, a script's fade out and in, uneven frames
+  (8 to 58 ms), a fade turned round in the middle (0.5 crossed four times), a one-frame gap in the
+  faders' reading, a menu up mid-fade. Three checks per run: no frame cuts the overlays by more
+  than the fade moved, every frame they hold what the fade leaves, up whenever the view is not
+  black. `hud_fade_test --old-rule` runs the same checks on the old rule and lists the frames it
+  fails. Red on the old rule: 21 of 43 checks fail (a load's fade-in: frame 55 at fade 0.49 cut
+  from 0 to 1, frames 11-98 hidden or at the wrong opacity; a script's fade: frames 35 and 115 cut;
+  the turned-round fade: 4 cut frames at 25, 55, 76, 136). Green after: 0 of 43.
+- **Log lines.** "Hud: fading with the view (the view's fade F, the overlays at S)" and "Hud: back
+  at full light, the view's fade lifted", 16 lines a session (`camera/HudFadeTrace.cpp`
+  `SayHudFade`). With `[Debug] HudTileProbe=1` a line for every frame a fade is on, at most 1200 a
+  session: "Hud fade trace: frame N fade F scale S world W | hud U a=A | hand HUD Q quads a=A |
+  crosshair U a=A | enemy bars Q a=A". Run it through a load (tools/hand-scripts/hud-tiles-load.txt
+  sets the switch; load-loop.txt with `ini Debug HudTileProbe=1` shows ramps).
+- **Harness, before and after** (load-loop.txt plus that line, slot runs 20261130-12xxxx):
+  before (DLL bafb602), the third load: "Hud: hidden while the view is faded dark (the view's
+  fade 0.87)" ... "Hud: back, the view's fade lifted (the view's fade 0.47)" - the same
+  hidden-at-0.87, back-at-0.47 as Nadi's log. After: frames 1318-1337 of the same load, one line
+  each: fade 0.869 scale 0.131 hud a=0.131; 0.835/0.165; 0.739/0.261; ... 0.514/0.486;
+  0.469/0.531 (the frame the old rule popped the HUD in); ... 0.051/0.949; 0.005/0.995; 0.000/1.000,
+  with the HUD layer, the hand HUD quads and the crosshair at that alpha in every frame and no frame
+  step larger than the fade's own.
+- **What is not proven.** That the compositor draws an overlay at alpha 1 - fade over the faded
+  view as intended (the old code's comment says the overlays stay over the black; the new
+  behaviour assumes alpha applies to the overlay as for the hand HUD's compass, which already
+  fades that way). A --no-steamvr harness run does not show overlays; the trace shows what was
+  sent, not what the compositor composed.
+
+### HO-8: CanvasOverlay::Show takes the alpha
+
+- `Show(..., widthMetres, alpha, ...)` gives the alpha before `ShowOverlay`. Every user: stow
+  spot (near: the near alpha; placing: 1), holster sign (the sign's alpha), place circles near
+  (`nearAlpha[i]`) and in the fit window (1), enemy bars (their alpha times the fade scale), hint
+  sign, shake sign, menu-hold ring, fit panel, quick-menu and spell ring (1 each; they never set
+  another alpha). `EndHolsterNear` still sets 1 on the circles as it ends.
+- **Not changed.** Place circles still hide at once when the head is not valid
+  (`HolsterNear.cpp`); the head being invalid is a tracking loss, not a transition.
+- **What is not proven.** That the compositor ever composed between the old Show and SetAlpha (G);
+  the new order costs nothing and removes the possibility. No test (the order is two calls in one
+  function; the opacity step itself is `hud_fade_test`'s "opacity is sent when it changes").
+
+### HUD-4: a hand HUD frame that cannot submit
+
+- `HandHudLayer::Submit` holds the quads for up to 5 frames of failed hand-overs (Vulkan context,
+  bracket) and then hides them (`vr::StepOverlayHold`). Hiding at the first failed frame would blink
+  a one-frame hiccup, which is worse than holding it; holding for good leaves a frozen sky compass.
+  The line "Hand HUD: no picture could be handed over for 6 frames - the quads are hidden until one
+  can" is said once per run of failures.
+- Test: `hud_fade_test` "A frame that cannot submit holds the quads a few frames" (green; the
+  failure path itself was not forced in a harness run).
+
+### HUD-1: the layer cleared by a blit
+
+- `HudLayer::BeginCapture` clears the layer with `StretchRect` from a 4x4 transparent render target
+  (`ClearByBlit`), as the eyes are blacked out (`EyeMirror::BlackOut`); when that cannot be made it
+  fills as before and says so once ("Hud: the layer could not be cleared by a blit - it is filled
+  instead").
+- **Not proven.** That the layer is affected as the eyes were (D). Only a compositor capture of a
+  frame whose 2D pass draws nothing, before and after, would show it. No test is possible without a
+  device.
+
+### HO-7: the spell orb's model made before the orb shows
+
+- `vr::SpellOrbFor` now says `prepare` from half the tap time held (`kSpellOrbPrepareShare`) while
+  the cast control is held, and in every frame the orb shows; `game::PrepareOrb` makes the copy on
+  the bone, culled, so the frame the orb first shows loads nothing. A quick tap never makes it.
+- **Not changed, on purpose.** "Lingers 2 frames after the release": the code hides at once when
+  the charge says not shown (`WantSpellOrb(false)`); the two frames are the lapse that holds the
+  orb when a frame brings no want at all (`kLapseFrames`), one grace frame in a steady stream
+  (R, D). Whether the stepping order makes a release show one extra frame is not known (G). "Vanishes
+  with no fade": the orb goes at the release by design (spec: the spell itself flies); a fade would
+  change what the player sees - Nadi's decision.
+- Test: `tests/SpellChargeTest.cpp` `TestOrbPrepared`, frame by frame from the press (green).
+  Red before: the test does not compile without the `prepare` field. Not filmed: the model load
+  is a hitch, not a wrong picture, and a film under load could not show it; the load time itself
+  was not measured.
+
+### HUD-2: left open, for Nadi
+
+A menu that opens during a fade sends the compositor a fade of 0 (`StepScreenFade`, `worldFrame`
+false), so the view jumps to full light and back. Keeping the fade over a menu is not a plain
+removal of wrong frames: a script fade to black with a message box on top would hide the box under
+black, and a loading menu must show. Options: (a) leave it as it is, (b) keep the fade over every
+menu but the loading one and let the fade finish, (c) ease the fade out over a short time on a
+menu frame. Recommendation: (b), medium cost (a pure rule in `StepScreenFade` plus its frame tests;
+the risk is a message box under black, so also lift the fade when the menu is not a loading menu
+and the fader's opacity stands at 1 for more than a second). Not built.
