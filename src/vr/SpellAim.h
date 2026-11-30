@@ -47,14 +47,22 @@ struct SpellAimSettings {
 // under the eyes, and at least aheadMetres ahead of them along the view
 // levelled to the horizon - looking down at the raised hand keeps it ahead.
 // handFromEyes is the hand minus the eyes in the world, in metres, z up.
+// `wasRaised`: the hand counted raised the frame before - then it stays
+// raised until it is kSpellRaiseLetGoMetres past either line. Asked at the
+// lines alone every frame, a hand resting at one blinked the spell's
+// crosshair on and off (Nadi's OBVR.log of 2026-11-29, lines 4624-4625, and
+// of 2026-11-28, lines 2120-2144; docs/flicker-inventory.md SCAN-7). It is
+// raised at the lines themselves, as before.
+inline constexpr float kSpellRaiseLetGoMetres = 0.05f;
 inline bool CastingHandRaised(const NiPoint3& handFromEyes, const NiPoint3& viewForward, float belowEyesMetres,
-                              float aheadMetres) {
+                              float aheadMetres, bool wasRaised = false) {
 	const float flatLength = math::Sqrt(viewForward.x * viewForward.x + viewForward.y * viewForward.y);
 	if (!(flatLength > 1.0e-3f)) {
 		return false;
 	}
 	const float ahead = (handFromEyes.x * viewForward.x + handFromEyes.y * viewForward.y) / flatLength;
-	return ahead >= aheadMetres && handFromEyes.z >= -belowEyesMetres;
+	const float slack = wasRaised ? kSpellRaiseLetGoMetres : 0.0f;
+	return ahead >= aheadMetres - slack && handFromEyes.z >= -(belowEyesMetres + slack);
 }
 
 // A hand's ray as the aim the source swap takes (game::AimSourcePose): the
@@ -111,6 +119,7 @@ struct SpellAimVerdict {
 	// actor), so the heading has to point at what the hand reaches for.
 	bool touchReach = false;
 	bool origin = false;     // the projectile starts at that palm
+	bool raised = false;     // the casting hand counted raised: CastingHandRaised's wasRaised next frame
 };
 
 // The aim and the origin only while a cast is under way: the swap and the
@@ -123,6 +132,7 @@ inline SpellAimVerdict StepSpellAim(const SpellAimInput& in, const SpellAimSetti
 	}
 	const bool target = in.reach == SpellReach::Target;
 	const bool touch = in.reach == SpellReach::Touch;
+	v.raised = in.raised;
 	v.crosshair = target && (in.raised || in.castActive);
 	v.aim = (target || touch) && in.castActive;
 	v.touchReach = touch && in.castActive;

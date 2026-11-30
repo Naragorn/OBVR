@@ -10940,7 +10940,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 			in.reach = game::ActiveSpellReach();
 			const NiPoint3 handWorld = eyes + finalRotation * g_hand.leftHandOffsetUnits;
 			in.raised = vr::CastingHandRaised((handWorld - eyes) * (1.0f / perMetre), ForwardOf(finalRotation),
-			                                  spell.raiseBelowEyesMetres, spell.raiseAheadMetres);
+			                                  spell.raiseBelowEyesMetres, spell.raiseAheadMetres, g_spellAim.raised);
 			float pitch = 0.0f;
 			float yaw = 0.0f;
 			LaserAnglesFor(GetConfig().hands, true, pitch, yaw);
