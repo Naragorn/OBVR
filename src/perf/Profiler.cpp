@@ -265,9 +265,6 @@ bool Profiler::PrepareJob(WriterJob& job, const char* reason) {
 	job.session.generation = m_generation;
 	job.directory[0] = '\0';
 	char base[512] = {};
-	char directoryName[96] = {};
-	std::snprintf(directoryName, sizeof(directoryName), "OBVR-performance-%llu",
-	              static_cast<unsigned long long>(m_sessionSequence));
 	if (platform::BuildGamePath("OBVR.log", base, sizeof(base))) {
 		UInt32 cut = 0;
 		while (base[cut] != '\0') ++cut;
@@ -277,10 +274,9 @@ bool Profiler::PrepareJob(WriterJob& job, const char* reason) {
 			job.directory[cut] = '\0';
 		}
 	}
-	char sessionPath[512] = {};
-	const bool placed = job.directory[0] != '\0' &&
-	                    JoinPath(job.directory, directoryName, sessionPath, sizeof(sessionPath));
-	if (placed) CopyText(job.directory, sizeof(job.directory), sessionPath);
+	// The game's folder, its separator at the end: the writer picks the
+	// capture's name in it (WriteToFreeFolder).
+	const bool placed = job.directory[0] != '\0';
 	job.owner = this;
 	// The tables are the job's now.
 	m_events = nullptr; m_frames = nullptr; m_gpuSamples = nullptr; m_compositorTimings = nullptr;
@@ -627,12 +623,16 @@ void Profiler::NoteGpuCounter(GpuStatus status) {
 }
 
 void Profiler::WriteToFreeFolder(WriterJob& job) {
-	// The session's own name first, then "-2", "-3" ... while the name is
-	// taken - an earlier game's capture keeps its folder (ProfileLogic.h).
-	char base[sizeof(job.directory)] = {};
-	CopyText(base, sizeof(base), job.directory);
+	// The session's own name first, then one with the time of writing - an
+	// earlier game's capture keeps its folder (ProfileLogic.h).
+	char folder[sizeof(job.directory)] = {};
+	CopyText(folder, sizeof(folder), job.directory);
+	UInt64 nowTicks = 0;
+	if (!ReadLocalNowTicks(nowTicks)) nowTicks = 0;
+	const CaptureStamp stamp = CaptureStampFromFileTime(nowTicks);
 	for (UInt32 attempt = 0;; ++attempt) {
-		if (!CaptureDirectoryCandidate(base, attempt, job.directory, sizeof(job.directory))) {
+		if (!CaptureDirectoryCandidate(folder, job.session.sessionId, stamp, attempt, job.directory,
+		                               sizeof(job.directory))) {
 			OBVR_LOG("Performance: export partial (output directory unavailable)");
 			return;
 		}

@@ -332,10 +332,13 @@ inline bool ReadFileStamp(const char* path, UInt64& lastWrite, UInt64& size) {
 #endif
 
 // For the log archive (core/LogArchiveLogic.h): a file's last write in local
-// time, a copy, and the names in a folder. Both branches answer the same way.
+// time, the local time now (the profiler's folder names), a copy, and the
+// names in a folder. Both branches answer the same way.
 #if defined(OBVR_NO_WINSDK)
 
 OBVR_IMPORT BOOL OBVR_STDCALL FileTimeToLocalFileTime(const FileTimeHalves* fileTime, FileTimeHalves* localTime);
+// For the name of a capture's folder (perf/ProfileLogic.h): the time now.
+OBVR_IMPORT void OBVR_STDCALL GetSystemTimeAsFileTime(FileTimeHalves* systemTime);
 OBVR_IMPORT BOOL OBVR_STDCALL CopyFileA(const char* existingName, const char* newName, BOOL failIfExists);
 // WIN32_FIND_DATAA spelled out: attributes, three FILETIMEs, the size's two
 // halves, two reserved DWORDs, the name (MAX_PATH) and the 8.3 name - 320
@@ -367,6 +370,15 @@ inline bool ReadLocalWriteTicks(const char* path, UInt64& ticks) {
 	return true;
 }
 
+inline bool ReadLocalNowTicks(UInt64& ticks) {
+	FileTimeHalves now{};
+	FileTimeHalves local{};
+	GetSystemTimeAsFileTime(&now);
+	if (!FileTimeToLocalFileTime(&now, &local)) return false;
+	ticks = (static_cast<UInt64>(local.high) << 32) | local.low;
+	return true;
+}
+
 template <typename F>
 void ForEachFileName(const char* pattern, F each) {
 	FindData data{};
@@ -389,6 +401,15 @@ inline bool ReadLocalWriteTicks(const char* path, UInt64& ticks) {
 	    !FileTimeToLocalFileTime(&data.ftLastWriteTime, &local)) {
 		return false;
 	}
+	ticks = (static_cast<UInt64>(local.dwHighDateTime) << 32) | local.dwLowDateTime;
+	return true;
+}
+
+inline bool ReadLocalNowTicks(UInt64& ticks) {
+	FILETIME now{};
+	FILETIME local{};
+	GetSystemTimeAsFileTime(&now);
+	if (!FileTimeToLocalFileTime(&now, &local)) return false;
 	ticks = (static_cast<UInt64>(local.dwHighDateTime) << 32) | local.dwLowDateTime;
 	return true;
 }
