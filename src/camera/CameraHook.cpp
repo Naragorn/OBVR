@@ -1739,8 +1739,7 @@ void StepVrKeyboard(const Config& config) {
 	// Every frame, not only while the keyboard is open: SteamVR's quit comes the same way (vr/VrEvents.h).
 	vr::FrameEvents events;
 	backend.PollEvents(g_keyboard.open, events);
-	// A hand script stands in for SteamVR's quit ("action steamvr_quit",
-	// the harness's steamvr-quit.txt): the same way from here on.
+	// A hand script stands in for SteamVR's quit ("action steamvr_quit", steamvr-quit.txt): the same way from here on.
 	const bool scriptedQuit = test::TakeHandScriptAction("steamvr_quit");
 	if (scriptedQuit) {
 		OBVR_LOG("SteamVR quit: the hand script's stand-in for VREvent_Quit");
@@ -1769,9 +1768,10 @@ void StepVrKeyboard(const Config& config) {
 			         g_keyTaps.count);
 		}
 	}
-	const vr::KeyboardStep step =
-		vr::StepKeyboardSession(g_keyboard, config.hands.vrKeyboard && connected, top, clicked, closed);
+	const vr::KeyboardStep step = vr::StepKeyboardSession(g_keyboard, config.hands.vrKeyboard && connected, top, clicked,
+	                                                      closed, KeyboardMenuInStack(g_keyboard.menuId));
 	SayKeyboardShut(g_keyboard, top);  // closed by SteamVR over its menu (camera/KeyboardShutLog.h)
+	CarryKeyboardCover(step, backend, g_keyTaps, openedFor, top);  // its menu covered, or gone under the cover
 	if (step == vr::KeyboardStep::Open) {
 		if (!backend.ShowKeyboard(vr::KeyboardPromptFor(top), "", 64)) {
 			g_keyboard.open = false;
@@ -1783,7 +1783,7 @@ void StepVrKeyboard(const Config& config) {
 		}
 	} else if (step == vr::KeyboardStep::Close) {
 		backend.HideKeyboard();
-		g_keyTaps.Clear();
+		g_keyTaps.DropPending();
 		if (g_keyboardLines > 0) {
 			--g_keyboardLines;
 			OBVR_LOG("Keyboard: closed with its menu (%s)", game::MenuIdName(openedFor));
@@ -1792,9 +1792,9 @@ void StepVrKeyboard(const Config& config) {
 	// The taps go into a menu's field or nowhere: the world gets no stray
 	// letters.
 	if (!menuMode) {
-		g_keyTaps.Clear();
+		g_keyTaps.DropPending();
 	}
-	const vr::KeyTapAction tap = g_keyTaps.Step();
+	const vr::KeyTapAction tap = g_keyTaps.Step(g_keyboard.covered);
 	if (tap.any) {
 		game::TapKey(tap.vk, tap.shift, tap.down);
 	}
