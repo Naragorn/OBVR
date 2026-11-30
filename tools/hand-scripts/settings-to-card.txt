@@ -1,0 +1,61 @@
+# A settings row that brings another window (docs/flicker-inventory.md NM-1):
+# Insert opens OBVR's settings in the world, the first section ("Start &
+# help") is opened by a click on its row (xOBSE's ClickMenuButton on id 9300,
+# the generic menu's type 1011), then the "+" of its fifth row, "Show the
+# controls" (id 9314), and the settings close for the controls card. Before
+# the fix the card opened only once the settings window had faded out and
+# been deleted - by then the game had its world back for a frame or two (its
+# HUD, its crosshair, the world running); now the card opens over the
+# settings' fade in the same tick and the game stays in its menus. The trace
+# ([Debug] NativeMenuTrace) says it frame by frame: the interface's mode
+# never 1 between the settings and the card; the 2D layer has a picture at
+# every frame from the row's mark (r01 to r08, [Debug] LayerDump): no frame
+# with the HUD and no window. The card is closed with the right B at the end
+# (NM-3: its own back, no pause menu).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/settings-to-card.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Render MirrorMenusToMonitor=1
+ini Debug NativeMenuTrace=1
+ini Debug LayerDump=1
+console-at settle CloseAllMenus
+console-at section ClickMenuButton "#9300" 1011
+console-at row ClickMenuButton "#9314" 1011
+
+expect HandScript: finished
+expect Native settings: opened
+expect Native settings: clicked + on row 4 (Show the controls)
+expect Native settings: Show the controls - the menu closes and the card opens
+expect Native settings: closed
+expect Native menus: controls card - open executed=1
+expect Native menus trace:
+reject HandScript: WARNING
+reject Native settings: a UI update command failed
+reject Native menus: script line failed
+
+wait 12
+mark settle
+wait 2
+key 0x2D 1
+wait 0.1
+key 0x2D 0
+wait 2
+mark section
+wait 1.5
+mark row
+mark r01
+mark r02
+mark r03
+mark r04
+mark r05
+mark r06
+mark r07
+mark r08
+wait 3
+mark card
+right b 1
+wait 0.2
+right b 0
+wait 2
+mark closed
+wait 1

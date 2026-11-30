@@ -1,0 +1,64 @@
+#pragma once
+
+// How one of OBVR's windows hands over to the next (docs/flicker-inventory.md
+// NM-1; Nadi, 2026-11-29: "Kein Flackern"). MenuQue keeps one generic menu at
+// a time, so a settings row that brings another window (the controls card,
+// the weapon places, the stow spot, the hands' fit), and the guide's pages
+// on other windows (the controls card, the comfort and combat pages, the
+// last page), close one window and open the next.
+//
+// The game's side (Oblivion.exe 1.2.0.416, read 2026-11-30):
+// - MenuQue's ShowGenericMenu is the game's own generic show 0x005A3FF0 (its
+//   Submodule.Game.dll jumps there through 0x005A44E0). With a generic menu
+//   open (state 1) or fading in (8) the new one is queued and shown when the
+//   old one has faded out (0x005A4510, from the fade walk); with any other
+//   state - fading out (2) - the old window is deleted at once and the new
+//   one made.
+// - A closed menu leaves the stack at once and fades out; the interface's
+//   mode goes to "leaving" (4) and back to the game (1, the HUD and the
+//   cursor shown again, the world running) only in the fade walk 0x00583F40,
+//   in the same call that deletes the faded window.
+//
+// So OBVR waiting for the old window's root to go waited for exactly the
+// call that gives the frame back to the game: the window faded out, then a
+// frame or two of the world with its HUD, then the next window faded in. A
+// window of OBVR's that it has let go of and that fades out stands in no
+// one's way: the next one opens over its fade, the game swaps them, and its
+// mode goes from leaving to opening without a frame of the game between.
+//
+// Pure; native_hand_over_test.
+
+#include "core/Types.h"
+
+namespace obvr::ui {
+
+// The generic menu's fade state (its Menu at TileMenu+0x44, the state at
+// Menu+0x24; read in 0x00583F40 and 0x005A3FF0).
+inline constexpr UInt32 kGenericOpen = 1;
+inline constexpr UInt32 kGenericFadingOut = 2;
+inline constexpr UInt32 kGenericFadingIn = 8;
+
+// Whether the generic window in the slot stands in the way of a window of
+// OBVR's opening: not when it is one OBVR owned, has let go of (`released`:
+// not its window any more, the root it last held) and that fades out - the
+// game swaps it for the new one. A foreign window, and any window still open
+// or fading in, stands: a show then would only be queued.
+inline bool GenericWindowStands(bool rootThere, bool released, UInt32 state) {
+	return rootThere && !(released && state == kGenericFadingOut);
+}
+
+// What the slot holds after a show of OBVR's: the new window (fading in, or
+// open), or nothing new - no root, or one fading out the game kept because it
+// queued the show behind it. A state that cannot be read counts as the new
+// window, as before this was asked.
+inline bool ShownWindow(bool rootThere, UInt32 state) { return rootThere && state != kGenericFadingOut; }
+
+// The window OBVR closed itself, by its own close tile: whether it is done
+// with it this tick - gone, someone else's by now, or fading out. Then the
+// window's own state ends at once (its next window may open over the fade),
+// instead of a tick or more later when the game has deleted it.
+inline bool OwnCloseTaken(bool rootThere, bool stillOurs, UInt32 state) {
+	return !rootThere || !stillOurs || state == kGenericFadingOut;
+}
+
+}  // namespace obvr::ui

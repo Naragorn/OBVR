@@ -7,6 +7,7 @@
 #include "game/MenuPause.h"
 #include "game/MenuType.h"
 #include "game/NativeMenuPrototype.h"
+#include "game/NativeMenuTrace.h"
 #include "camera/MovieScreen.h"
 #include "platform/PluginPath.h"
 #include "platform/Win32Min.h"
@@ -281,6 +282,7 @@ void UpdateStage(const Config& config, const vr::OpenVRBackend& backend, const S
 	UpdateLoadingStage(config, backend);
 	UpdateGuideStage(config, backend, frame);
 	game::StepOptionsVrButtons(config.optionsVrButtons);
+	game::TraceNativeMenuFrame();  // [Debug] NativeMenuTrace: the drawn frame's line
 }
 
 }  // namespace obvr::render

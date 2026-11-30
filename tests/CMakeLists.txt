@@ -3628,3 +3628,21 @@ if(NOT MSVC)
 	target_compile_options(menu_press_carry_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME menu_press_carry COMMAND menu_press_carry_test)
+
+# OBVR's windows handed over without a frame of the game between them
+# (ui/NativeHandOver.h; docs/flicker-inventory.md NM-1): pure, frame by frame
+# against a model of the game's generic slot.
+add_executable(native_hand_over_test NativeHandOverTest.cpp)
+target_include_directories(native_hand_over_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(native_hand_over_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME native_hand_over COMMAND native_hand_over_test)
+
+# The native windows' per-frame trace's budget (game/NativeMenuTraceLogic.h): pure.
+add_executable(native_menu_trace_test NativeMenuTraceTest.cpp)
+target_include_directories(native_menu_trace_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(native_menu_trace_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME native_menu_trace COMMAND native_menu_trace_test)
