@@ -7834,11 +7834,8 @@ void HandWorldControllersToRenderer(bool rightEye) {
 		float at[3] = {};
 		render::EyePositionFor(eyeIndex, singlePass, camera, shift, at);
 		view.eyePos = NiPoint3{at[0], at[1], at[2]};
-		UInt32 frameWidth = 0;
-		UInt32 frameHeight = 0;
-		render::EyeRect rect;
-		view.hasEyeRect = render::WasDeviceCreated(frameWidth, frameHeight) &&
-		                  render::EyeRectFor(eyeIndex, singlePass, frameWidth, frameHeight, rect);
+		render::EyeRect rect;  // the part of the eye's half this frame's world was drawn into (dynamic resolution)
+		view.hasEyeRect = render::DynamicResolutionEyeRect(eyeIndex, singlePass, rect);
 		view.eyeRectX = rect.x;
 		view.eyeRectY = rect.y;
 		view.eyeRectWidth = rect.width;

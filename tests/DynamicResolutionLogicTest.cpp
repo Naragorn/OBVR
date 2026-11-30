@@ -4,10 +4,13 @@
 // truncation by the engine lands exactly on them.
 
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
+#include <cstring>
 #include <initializer_list>
 
 #include "render/DynamicResolutionLogic.h"
+#include "render/ObngStereoLogic.h"
 
 using namespace obvr::render::dynres;
 
@@ -138,15 +141,200 @@ void TestLayout() {
 	const Layout tiny = LayoutFor(4, 4, 0.25f);
 	Check(tiny.width == 1 && tiny.height == 1 && !tiny.full, "a tiny frame still has a pixel");
 
-	Section("A crop cut to the layout keeps its corner");
+	Section("A crop moved into the drawn part: the same view from fewer pixels");
 	const Rect left{0, 0, 2568, 2568};
 	const Rect right{2568, 0, 5136, 2568};
-	const Rect cutLeft = CroppedTo(left, l);
-	const Rect cutRight = CroppedTo(right, l);
-	Check(cutLeft.left == 0 && cutLeft.top == 0 && cutLeft.right == 1926 && cutLeft.bottom == 1926, "the left eye's crop");
-	Check(cutRight.left == 2568 && cutRight.right == 2568 + 1926 && cutRight.bottom == 1926, "the right eye's crop at the right half's edge");
-	const Rect whole = CroppedTo(left, full);
-	Check(whole.right == 2568 && whole.bottom == 2568, "the full layout leaves the crop whole");
+	const Rect cutLeft = ScaledCrop(left, 0, 2568, 2568, l);
+	const Rect cutRight = ScaledCrop(right, 2568, 2568, 2568, l);
+	Check(cutLeft.left == 0 && cutLeft.top == 0 && cutLeft.right == 1926 && cutLeft.bottom == 1926, "the whole half: the drawn part");
+	Check(cutRight.left == 2568 && cutRight.right == 2568 + 1926 && cutRight.bottom == 1926, "the right half: from its own corner");
+	const Rect eyeCut = ScaledCrop(Rect{178, 8, 2390, 2560}, 0, 2568, 2568, l);
+	Check(eyeCut.left == 134 && eyeCut.top == 6 && eyeCut.right == 1793 && eyeCut.bottom == 1920,
+	      "an eye's crop of part of the half: each edge three quarters of the way from the corner");
+	const Rect whole = ScaledCrop(Rect{178, 8, 2390, 2560}, 0, 2568, 2568, full);
+	Check(whole.left == 178 && whole.top == 8 && whole.right == 2390 && whole.bottom == 2560, "the full layout leaves the crop as it is");
+	Check(FrameLayoutFor(false, 5136, 2568, 0.75f).full && !FrameLayoutFor(true, 5136, 2568, 0.75f).full &&
+	          FrameLayoutFor(true, 5136, 2568, 1.0f).full,
+	      "the frame's layout: the scale on a single-pass frame only");
+}
+
+// DR-1 (docs/flicker-inventory.md), frame by frame: what the engine draws into
+// the back buffer, what each eye's copy reads of it and where OBVR draws its
+// own things into the eye, on the single pass, the dual pass and a plain
+// render, with the scale moving and the path switching under it. The old
+// rule is the code before 2026-11-30, run beside the new one: the port took
+// the scale on every side-by-side world render, the crop only on single-pass
+// frames and cut from the crop's own corner with the extents of half the
+// half, and the eye rectangle was the whole half.
+enum class Path { Single, Dual, Plain };
+
+struct Frame {
+	Path path;
+	float scale;
+};
+
+struct Region {
+	int left;
+	int top;
+	int right;
+	int bottom;
+};
+
+// The engine's viewport from a port (Do_SetCameraData's truncation), in the left half.
+Region ViewportOf(float portRight, float portBottom, std::uint32_t w, std::uint32_t h) {
+	return Region{0, 0, static_cast<int>(EngineExtent(portRight, w)), static_cast<int>(EngineExtent(1.0f - portBottom, h))};
+}
+
+Rect OldCroppedTo(const Rect& crop, const Layout& layout) {
+	Rect cut = crop;
+	cut.right = crop.left + static_cast<int>(layout.width);
+	cut.bottom = crop.top + static_cast<int>(layout.height);
+	return cut;
+}
+
+struct EyeResult {
+	Region drawn;  // what the world was drawn into for this eye this frame
+	Rect crop;     // what the eye's copy reads
+	Region rect;   // where OBVR draws its own things into the eye (single pass), or the drawn region
+	bool hasRect;
+};
+
+void FrameUnderRule(bool oldRule, const Frame& f, std::uint32_t w, std::uint32_t h, const Rect (&source)[2], EyeResult (&out)[2],
+                    bool& portMatchesEyes) {
+	const std::uint32_t half = w / 2;
+	const bool single = f.path == Path::Single;
+	const Layout port = oldRule ? (f.scale < 1.0f ? LayoutFor(w, h, f.scale) : LayoutFor(w, h, 1.0f)) : FrameLayoutFor(single, w, h, f.scale);
+	const Region engine = ViewportOf(port.full ? 0.5f : port.portRight, port.full ? 0.0f : port.portBottom, w, h);
+	const Layout eyes = oldRule ? LayoutFor(w, h, f.scale) : FrameLayoutFor(true, w, h, f.scale);
+	portMatchesEyes = !single || (engine.right == static_cast<int>(eyes.width) && engine.bottom == static_cast<int>(eyes.height));
+	for (int eye = 0; eye < 2; ++eye) {
+		const int origin = single && eye == 1 ? static_cast<int>(half) : 0;
+		EyeResult& r = out[eye];
+		r.drawn = single && eye == 1 ? Region{origin, 0, origin + static_cast<int>(eyes.width), static_cast<int>(eyes.height)} : engine;
+		Rect shifted = source[eye];
+		shifted.left += origin;
+		shifted.right += origin;
+		if (oldRule) {
+			r.crop = single && f.scale < 1.0f ? OldCroppedTo(shifted, LayoutFor(half, h, f.scale)) : shifted;
+		} else {
+			r.crop = ScaledCrop(shifted, origin, half, h, port);
+		}
+		obvr::render::EyeRect rect;
+		r.hasRect = oldRule ? obvr::render::EyeRectFor(eye, single, w, h, rect)
+		                    : obvr::render::EyeRectFor(eye, single, w, h, port.width, port.height, rect);
+		r.rect = Region{static_cast<int>(rect.x), static_cast<int>(rect.y), static_cast<int>(rect.x + rect.width),
+		                static_cast<int>(rect.y + rect.height)};
+	}
+}
+
+// The crop shows the view the eye shows at the full scale: each edge in the
+// same share of the drawn region as the eye's crop has of the whole half,
+// within one drawn pixel.
+bool SameView(const Rect& crop, const Region& drawn, const Rect& source, std::uint32_t half, std::uint32_t h) {
+	const int dw = drawn.right - drawn.left;
+	const int dh = drawn.bottom - drawn.top;
+	auto edge = [&](int got, int origin, int whole, int want, int extent) {
+		const long long lhs = static_cast<long long>(got - origin) * whole;
+		const long long rhs = static_cast<long long>(want) * extent;
+		return (lhs > rhs ? lhs - rhs : rhs - lhs) <= whole;
+	};
+	return edge(crop.left, drawn.left, static_cast<int>(half), source.left, dw) &&
+	       edge(crop.right, drawn.left, static_cast<int>(half), source.right, dw) &&
+	       edge(crop.top, drawn.top, static_cast<int>(h), source.top, dh) && edge(crop.bottom, drawn.top, static_cast<int>(h), source.bottom, dh);
+}
+
+bool Inside(const Rect& crop, const Region& drawn) {
+	return crop.left >= drawn.left && crop.right <= drawn.right && crop.top >= drawn.top && crop.bottom <= drawn.bottom;
+}
+
+int RunFrames(bool oldRule, bool print) {
+	// The Beyond side by side (5136x2568); each eye's crop of its half cut at
+	// the opposite side (EyeMirror::Create), illustrative edges.
+	const std::uint32_t w = 5136;
+	const std::uint32_t h = 2568;
+	const Rect source[2] = {Rect{0, 8, 2390, 2560}, Rect{178, 8, 2568, 2560}};
+	const Frame frames[] = {
+		{Path::Single, 1.0f},     {Path::Single, 1.0f},     {Path::Single, 0.875f},   {Path::Single, 0.75f},
+		{Path::Dual, 0.75f},      {Path::Plain, 0.75f},     {Path::Single, 0.75f},    {Path::Dual, 0.71875f},
+		{Path::Single, 0.6875f},  {Path::Dual, 0.6875f},    {Path::Single, 0.65625f}, {Path::Plain, 0.625f},
+		{Path::Single, 0.5f},     {Path::Dual, 0.5f},       {Path::Single, 0.53125f}, {Path::Single, 1.0f},
+	};
+	int failed = 0;
+	int checks = 0;
+	char frameList[256] = "";
+	for (std::size_t i = 0; i < sizeof(frames) / sizeof(frames[0]); ++i) {
+		EyeResult eyes[2];
+		bool portMatchesEyes = true;
+		FrameUnderRule(oldRule, frames[i], w, h, source, eyes, portMatchesEyes);
+		bool frameOk = portMatchesEyes;
+		++checks;
+		for (int eye = 0; eye < 2; ++eye) {
+			const EyeResult& r = eyes[eye];
+			const bool inside = Inside(r.crop, r.drawn);
+			const bool same = SameView(r.crop, r.drawn, source[eye], w / 2, h);
+			const bool rect = !r.hasRect || (r.rect.left == r.drawn.left && r.rect.right == r.drawn.right &&
+			                                 r.rect.top == r.drawn.top && r.rect.bottom == r.drawn.bottom);
+			checks += 3;
+			failed += (inside ? 0 : 1) + (same ? 0 : 1) + (rect ? 0 : 1);
+			frameOk = frameOk && inside && same && rect;
+		}
+		failed += portMatchesEyes ? 0 : 1;
+		if (!frameOk) {
+			const std::size_t used = std::strlen(frameList);
+			std::snprintf(frameList + used, sizeof(frameList) - used, "%s%zu", used > 0 ? " " : "", i);
+		}
+	}
+	if (print) {
+		std::printf("  %s rule: %d of %d checks failed; frames wrong: %s\n", oldRule ? "old" : "new", failed, checks,
+		            frameList[0] != '\0' ? frameList : "none");
+	}
+	return failed;
+}
+
+// DR-1's input, frame by frame: the scale learns only from frames drawn at it.
+// Frames 0-4 single-pass over the budget, 5-24 dual (OBNG refusing the eyes;
+// drawn whole since DR-1, so heavier and late), 25-29 single again. Each
+// frame's reading is the frame before's GPU time, as the compositor's is.
+void TestReadingsOfFramesAtTheScale() {
+	Section("DR-1 frame by frame: a dual frame's GPU time does not move the scale");
+	const Settings on = On();
+	auto singleFrame = [](int f) { return f < 5 || f >= 25; };
+	for (int pass = 0; pass < 2; ++pass) {
+		const bool old = pass == 0;  // before 2026-11-30: every frame's reading fed
+		State s;
+		float atSwitch = 0.0f;
+		for (int f = 1; f < 30; ++f) {
+			const bool lastAtScale = singleFrame(f - 1);
+			const float gpu = lastAtScale ? 10.5f : 14.0f;
+			if (old) {
+				Update(s, on, gpu, 11.1f);
+			} else {
+				UpdateFromFrame(s, on, gpu, 11.1f, lastAtScale);
+			}
+			if (f == 5) {
+				atSwitch = s.scale;  // the last single frame's reading taken
+			}
+			if (f == 25) {
+				std::printf("  %s rule: the scale %.4f as the dual frames began, %.4f as they ended\n", old ? "old" : "new",
+				            static_cast<double>(atSwitch), static_cast<double>(s.scale));
+				if (old) {
+					Check(s.scale < atSwitch, "the old rule: twenty dual frames carried the scale down while no frame used it");
+				} else {
+					Check(s.scale == atSwitch, "the new rule: the scale held through the dual frames");
+				}
+			}
+		}
+	}
+	State fresh;
+	Check(UpdateFromFrame(fresh, Settings{}, 20.0f, 11.1f, false) == Move::kNone && fresh.scale == 1.0f,
+	      "off: one, whatever the frame");
+}
+
+void TestFrameByFrame() {
+	Section("DR-1 frame by frame: port, eyes, crops and the eye rectangle read one decision on every path");
+	const int oldFailed = RunFrames(true, true);
+	Check(oldFailed > 0, "the old rule fails (the world shrunk on dual and plain frames, the crop's view wrong on scaled single frames)");
+	Check(RunFrames(false, true) == 0, "the new rule: every frame, every eye, inside what was drawn, the same view, the rectangle on it");
 }
 
 }  // namespace
@@ -155,6 +343,8 @@ int main() {
 	TestBounds();
 	TestUpdate();
 	TestLayout();
+	TestReadingsOfFramesAtTheScale();
+	TestFrameByFrame();
 	std::printf("%s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures, g_failures == 1 ? "" : "s");
 	return g_failures;
 }

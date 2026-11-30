@@ -114,6 +114,12 @@ void TestOverrides() {
 	const Headset wrong = ConfiguredHeadset("index", "fast", "big", "wide");
 	Check(wrong.eyeWidth == 4036 && wrong.eyeHeight == 3376 && Near(wrong.displayHz, 72.0f) && Near(wrong.eyeX[1], 0.0315f),
 	      "values that cannot be read: the default headset as it is");
+	Check(plain.gpuMs == 0.0f && ConfiguredHeadset(nullptr, nullptr, nullptr, nullptr, "8.5").gpuMs == 8.5f,
+	      "the GPU time: none unless asked, then the run's (--gpu-ms)");
+	float ms = 0.0f;
+	Check(!ParseGpuMs("0.1", ms) && !ParseGpuMs("150", ms) && !ParseGpuMs("8ms", ms) && !ParseGpuMs(nullptr, ms) &&
+	          ParseGpuMs("0.5", ms) && ParseGpuMs("100", ms),
+	      "a GPU time from 0.5 to 100 ms, nothing else");
 }
 
 void TestHeadset() {
@@ -242,9 +248,13 @@ void TestFrameTiming() {
 	      "frame 4, shown once, on time, nothing dropped");
 	Check(timing.systemTimeInSeconds == 12.5 && Near(timing.newPosesReadyMs, -3.0f),
 	      "its time the clock's; its poses ready 3 ms before its vsync, a running start");
-	Check(Near(timing.waitGetPosesCalledMs, 0.0f) && Near(timing.totalRenderGpuMs, 0.0f),
+	Check(Near(timing.waitGetPosesCalledMs, 0.0f) && Near(timing.totalRenderGpuMs, 0.0f) && Near(timing.preSubmitGpuMs, 0.0f),
 	      "nothing measured beyond that");
 	Check(timing.hmdPose.deviceIsConnected && !timing.hmdPose.poseIsValid, "drawn with the sleeping headset's pose");
+	Headset busy = headset;
+	busy.gpuMs = 8.0f;
+	Check(FillFrameTiming(busy, &timing, 1, 5, 12.5) && Near(timing.preSubmitGpuMs, 8.0f),
+	      "a run's --gpu-ms: every frame's GPU time before the submit");
 }
 
 void TestSubmit() {

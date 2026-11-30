@@ -236,6 +236,20 @@ inline bool EyeRectFor(int eyeIndex, bool singlePassFrame, std::uint32_t frameWi
 	return true;
 }
 
+// The same with the world drawn into `width` x `height` of each half (dynamic
+// resolution, render/DynamicResolutionLogic.h FrameLayoutFor): the part of the
+// eye's half the world is in, from its top-left corner, so what OBVR draws
+// into the eye lands on the world as it was drawn and is stretched with it.
+inline bool EyeRectFor(int eyeIndex, bool singlePassFrame, std::uint32_t frameWidth, std::uint32_t frameHeight,
+                       std::uint32_t width, std::uint32_t height, EyeRect& out) {
+	if (!EyeRectFor(eyeIndex, singlePassFrame, frameWidth, frameHeight, out)) {
+		return false;
+	}
+	out.width = width;
+	out.height = height;
+	return true;
+}
+
 inline void EyePositionFor(int eyeIndex, bool singlePassFrame, const float camera[3], const float shift[3],
                            float out[3]) {
 	const bool moved = singlePassFrame && eyeIndex == 1;

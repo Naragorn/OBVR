@@ -187,11 +187,12 @@ void TracePassDraws(UInt32 entry, UInt32 afterFirst, UInt32 afterBetween, UInt32
 class WorldPortScope {
 public:
 	explicit WorldPortScope(bool worldRender) {
-		if (!worldRender || !FrameIsSideBySide()) {
+		if (!worldRender) {
 			return;
 		}
-		m_port = game::MainCameraPort();
+		m_port = FrameIsSideBySide() ? game::MainCameraPort() : nullptr;
 		if (m_port == nullptr) {
+			NoteWorldDrawnWhole();  // a frame one eye wide: the world fills it
 			return;
 		}
 		const CameraPort current{m_port[0], m_port[1], m_port[2], m_port[3]};
@@ -208,10 +209,13 @@ public:
 		s_lastAction = action;
 		if (action != WorldPortAction::SetLeftHalf) {
 			m_port = nullptr;
+			NoteWorldDrawnWhole();
 			return;
 		}
 		m_saved = current;
-		const CameraPort left = DynamicResolutionWorldPort();  // the left half, or the part of it this frame's scale draws into
+		// The left half, or on a single-pass frame the part of it the frame's
+		// one scale decision draws into (DynamicResolutionLogic.h FrameLayoutFor).
+		const CameraPort left = DynamicResolutionWorldPort();
 		m_port[0] = left.left;
 		m_port[1] = left.right;
 		m_port[2] = left.top;

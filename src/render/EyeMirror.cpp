@@ -542,9 +542,9 @@ bool EyeMirror::CopyBackBuffer(void* gameDevice, bool isLeft, bool bothEyes) {
 	for (int index = first; index <= last; ++index) {
 		const Eye& eye = m_eye[index];
 		const d3d9::Rect& destination = bothEyes ? eye.flatDestination : eye.destination;
-		const d3d9::Rect sourceRect =  // the eye's crop, cut to this frame's dynamic-resolution part and stretched over the picture
-		    bothEyes ? m_flatSource
-		             : DynamicResolutionCrop(ShiftedCrop(eye.source, EyeSourceOffset(index, IsSinglePassFrame(), m_frameWidth)), m_frameWidth, m_frameHeight);
+		const SInt32 origin = EyeSourceOffset(index, IsSinglePassFrame(), m_frameWidth);  // the eye's half in the frame
+		const d3d9::Rect sourceRect =  // the eye's crop, moved into the part of its half the world was drawn into (DR-1)
+		    bothEyes ? m_flatSource : DynamicResolutionCrop(ShiftedCrop(eye.source, origin), origin);
 		SInt32 result =
 			stretchRect(gameDevice, source, &sourceRect, eye.surface, &destination, m_filter);
 

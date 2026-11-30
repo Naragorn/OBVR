@@ -153,6 +153,10 @@ void TestEyeViewForDrawing() {
 	EyePositionFor(1, false, base, shift, out);
 	Check(out[0] == 10.0f && out[1] == 20.0f && out[2] == 30.0f,
 	      "dual pass, the right eye: the camera (its own pass already moved it)");
+	Check(EyeRectFor(1, true, 5136, 2568, 1926, 1926, rect) && rect.x == 2568 && rect.y == 0 && rect.width == 1926 &&
+	          rect.height == 1926,
+	      "single pass at a scale: the drawn part of the right half, from its corner (DR-1)");
+	Check(!EyeRectFor(0, false, 5136, 2568, 1926, 1926, rect), "dual pass at a scale: no rectangle either");
 }
 
 void TestNames() {
