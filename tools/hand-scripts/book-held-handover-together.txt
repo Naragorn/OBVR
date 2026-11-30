@@ -1,0 +1,94 @@
+# A held book's page handed to the other hand, that grip kept closed and the
+# hands brought together - the inventory's roll-up - and the fingers of the
+# hand that holds the page filmed (Nadi, 2026-11-30: "bücher darf ich nicht
+# mit der inventar öffnen geste schließen können !! und die finger der
+# haltenden hand clippen durch wenn ich von einer hand in die andere wechseln
+# lasse"; fix bookfix-1130 2cc6c8c). As book-held-handover.txt up to the
+# handover, then the left grip stays closed and the left hand comes 20 cm
+# towards the right in 5 cm steps (together), is let go (let_go) and the left
+# B closes the book (closed).
+# Before (bookhand-1130 7d6ee8e): the page rolls up and the book closes as the
+# hands come together ("rolling up by itself", the menus' close sent), and
+# the left hand closes round the hidden book, 45 degrees a link, through the
+# page. After: the page stays fully open in the left hand, its fingers held
+# behind it ("fingers against the page (at the mark)", none through).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/book-held-handover-together.txt --headless --no-steamvr --parallel --record 3 --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands StowAtBody=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet Unroll=sideways
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands RightHandGripX=0
+ini Hands RightHandGripY=0
+ini Hands RightHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+
+expect HandScript: finished
+expect Held book: the weapon hand's A on the held
+expect hidden in the world - its page is in the hand
+expect Tablet: handed over - the off hand's grip took its free end
+expect Held book: the page handed to the off hand
+expect Tablet: the left hand's fingers against the page (at the mark)
+expect shown again - its page is gone
+reject Tablet: rolling up
+reject the scroll sends the menu key (the menus close)
+reject Hands: the left hand closes around what it holds
+reject HandScript: WARNING
+
+console player.additem 00024590 1
+console player.drop 00024590 1
+
+wait 10
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+left pos -0.30 -0.40 -0.30
+wait 1
+right grip 1
+wait 1.5
+mark held
+head pitch -25
+right pos 0.15 -0.30 -0.40
+right rot 0 0 0
+left rot 0 0 0
+wait 1
+right a 1
+wait 0.2
+right a 0
+wait 1.5
+mark reading
+right grip 0
+wait 1
+left pos -0.05 -0.30 -0.40
+wait 0.6
+left grip 1
+wait 0.5
+mark handed
+left pos 0.00 -0.30 -0.40
+wait 0.3
+left pos 0.05 -0.30 -0.40
+wait 0.3
+left pos 0.10 -0.30 -0.40
+wait 0.3
+left pos 0.15 -0.30 -0.40
+wait 1
+mark together
+left grip 0
+wait 1
+mark let_go
+left b 1
+wait 0.2
+left b 0
+wait 1.5
+mark closed
+wait 1
