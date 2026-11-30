@@ -3637,3 +3637,11 @@ if(NOT MSVC)
 	target_compile_options(menu_press_carry_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME menu_press_carry COMMAND menu_press_carry_test)
+
+# The camera base held through a conversation (camera/DialogBase.h): pure.
+add_executable(dialog_base_test DialogBaseTest.cpp)
+target_include_directories(dialog_base_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(dialog_base_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME dialog_base COMMAND dialog_base_test)

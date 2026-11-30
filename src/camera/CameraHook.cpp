@@ -2,6 +2,7 @@
 #include "camera/BodyYawHandOver.h"
 
 #include "camera/FreeAimLogic.h"
+#include "camera/DialogBase.h"
 #include "camera/HeldNameRowStep.h"
 #include "camera/TargetRowLog.h"
 #include "camera/hands/Dismember.h"
@@ -1811,12 +1812,8 @@ bool g_dialogBaseHeld = false;
 NiPoint3 g_dialogBasePos{0.0f, 0.0f, 0.0f};
 UInt32 g_dialogBaseLines = 8;
 // The base of the last two passes outside a conversation: [0] the last,
-// [1] the one before.
-struct DialogBaseSample {
-	bool valid = false;
-	NiPoint3 pos{0.0f, 0.0f, 0.0f};
-};
-DialogBaseSample g_dialogBaseHistory[2];
+// [1] the one before (camera/DialogBase.h).
+camera::DialogBaseSample g_dialogBaseHistory[2];
 
 
 // A hand script's `head face 1`: the synthetic head turned to face the
@@ -10356,9 +10353,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		if (talking && !g_dialogBaseHeld) {
 			g_dialogBaseHeld = true;
 			const NiPoint3 now = cameraNode->localTransform.pos;
-			g_dialogBasePos = g_dialogBaseHistory[1].valid ? g_dialogBaseHistory[1].pos
-			                  : g_dialogBaseHistory[0].valid ? g_dialogBaseHistory[0].pos
-			                                                 : now;
+			g_dialogBasePos = camera::DialogBaseFor(now, isThirdPerson, g_dialogBaseHistory);  // never a chase camera's
 			if (g_dialogBaseLines > 0) {
 				--g_dialogBaseLines;
 				OBVR_LOG("Dialogue view: the camera's base held at %.1f %.1f %.1f for the conversation (this pass's "
@@ -10373,8 +10368,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		} else if (!talking) {
 			g_dialogBaseHeld = false;
 			g_dialogBaseHistory[1] = g_dialogBaseHistory[0];
-			g_dialogBaseHistory[0].valid = true;
-			g_dialogBaseHistory[0].pos = cameraNode->localTransform.pos;
+			g_dialogBaseHistory[0] = camera::DialogBaseSample{true, cameraNode->localTransform.pos, isThirdPerson};
 		}
 		if (g_dialogBaseHeld) {
 			cameraNode->localTransform.pos = g_dialogBasePos;
