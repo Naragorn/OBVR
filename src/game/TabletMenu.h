@@ -13,6 +13,7 @@
 #include "vr/TabletFigureSteady.h"
 #include "vr/TabletFigureWatch.h"
 #include "vr/TabletLogic.h"
+#include "vr/TabletPageHold.h"
 
 namespace obvr::game {
 
@@ -64,6 +65,11 @@ struct TabletMenuState {
 	double costSeconds = 0.0;
 	double worstSeconds = 0.0;
 	UInt32 costFrames = 0;
+	// The last page read, held through a frame or a few with none read under
+	// the F1-F4 pages (vr/TabletPageHold.h), and each hold's end said.
+	vr::PageHoldState pageHold;
+	vr::TabletFrame lastPage;
+	UInt32 holdLines = 12;
 };
 
 // What the hand mode is told (vr::TabletFrame's `up`, `paper` and `crop`, in
@@ -80,9 +86,11 @@ struct TabletMenuState {
 // `mark`: a hand-script mark this frame - the read's cost since the last is
 // said. With the boxes on the page (vr::BoxesOnPage) a box that waits for an
 // answer is moved by the game onto the page's middle - its menu's root tile
-// shifted, and put back when the box is no longer on the page.
+// shifted, and put back when the box is no longer on the page. A frame with
+// none of the four pages read keeps the last one for a moment
+// (vr/TabletPageHold.h; `dt` the frame's seconds).
 vr::TabletFrame ReadTabletMenus(TabletMenuState& state, bool wanted, float layerPixelsWidth,
                                 float layerPixelsHeight, bool inScene, vr::TabletFigure mode, bool mirror,
-                                bool mark = false);
+                                bool mark = false, float dt = 0.0f);
 
 }  // namespace obvr::game

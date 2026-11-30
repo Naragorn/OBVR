@@ -44,7 +44,7 @@ void ReadTablet(LaserTargetsState& state, const HandStep& step, vr::HandModeFram
 	const vr::TabletSettings& t = step.config.hands.tablet;
 	frame.tablet = game::ReadTabletMenus(state.tabletMenu, step.active && t.enabled && frame.inWorld,
 	                                     frame.layerPixelsWidth, frame.layerPixelsHeight, t.inScene, t.figure, t.mirror,
-	                                     step.scriptMarked);
+	                                     step.scriptMarked, step.dt);
 	game::ReadTabletTexts(state.tabletTexts, frame.tablet, frame.layerPixelsHeight, t.textsOnTablet && t.inScene);
 	PalmsToTablet(state, frame.tablet);
 }

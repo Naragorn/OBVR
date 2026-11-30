@@ -342,8 +342,31 @@ vr::TabletFrame ReadBookAlone(TabletMenuState& state, const UInt32* stack, UInt3
 	return frame;
 }
 
+// A frame with none of the four pages read under the F1-F4 entry: the last
+// page held for a moment (vr/TabletPageHold.h), each hold's end said. True:
+// `frame` is the page held.
+bool HoldPage(TabletMenuState& state, bool read, float dt, vr::TabletFrame& frame) {
+	const bool wasHolding = state.pageHold.holding;
+	const UInt32 gapFrames = state.pageHold.frames;
+	const float gapSeconds = state.pageHold.seconds;
+	const vr::PageHoldStep step = vr::StepPageHold(state.pageHold, read, dt);
+	if (wasHolding && step != vr::PageHoldStep::Held && state.holdLines > 0) {
+		--state.holdLines;
+		OBVR_LOG("Tablet: no page read for %u frame(s) (%.0f ms) under the F1-F4 pages - the last page held in the "
+		         "hand meanwhile%s",
+		         step == vr::PageHoldStep::Read ? gapFrames : gapFrames + 1, 1000.0 * static_cast<double>(gapSeconds),
+		         step == vr::PageHoldStep::Read ? ", a page read again" : "; still none: the menus to their panel");
+	}
+	if (step != vr::PageHoldStep::Held) {
+		return false;
+	}
+	frame = state.lastPage;
+	frame.pageHeld = true;
+	return true;
+}
+
 vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWidth, float layerPixelsHeight,
-                        bool inScene, vr::TabletFigure mode, bool mirror) {
+                        bool inScene, vr::TabletFigure mode, bool mirror, float dt) {
 	vr::TabletFrame frame;
 	UInt32 stack[kMenuStackEntries];
 	const bool asked = wanted && layerPixelsWidth > 0.0f && layerPixelsHeight > 0.0f && IsMenuMode();
@@ -353,6 +376,7 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 		state.figureSteady = vr::FigureSteadyState{};
 		state.loggedPage = kMenuIdNone;
 		state.loggedMissing = false;
+		state.pageHold = vr::PageHoldState{};
 		PutBackBoxes(state, stack, count, nullptr, 0);
 		WatchFigure(state, false, vr::UiRect{});
 		frame.menusGone = asked && vr::OnlyHudMenus(stack, count);
@@ -360,6 +384,7 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 	}
 	const float screenWidth = vr::kHudUiHeightUnits * layerPixelsWidth / layerPixelsHeight;
 	if (!InStack(stack, count, kMenuIdBigFour)) {
+		state.pageHold = vr::PageHoldState{};
 		frame = ReadBookAlone(state, stack, count, screenWidth, layerPixelsHeight, vr::BoxesOnPage(inScene, mode));
 		frame.menusUp = true;
 		return frame;
@@ -368,6 +393,9 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 	vr::TabletRects rects = ReadShownPage(screenWidth, pageId);
 	state.figureSeen = false;
 	frame.menusUp = true;
+	if (HoldPage(state, rects.valid, dt, frame)) {
+		return frame;
+	}
 	if (!rects.valid) {
 		// A layout whose page cannot be told (a UI mod's): the menus stay on
 		// their own panel. Said once a menu.
@@ -411,16 +439,17 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 	vr::SetTabs(frame, vr::TabsFor(vr::TabsWanted{frame.up, inScene, frame.figureTab, mirror}));
 	state.figureSeen = frame.figurePage || frame.figureTab || (figure.valid && !inScene && mode != vr::TabletFigure::Off);
 	LogChange(state, pageId, frame, popups);
+	state.lastPage = frame;
 	return frame;
 }
 
 }  // namespace
 
 vr::TabletFrame ReadTabletMenus(TabletMenuState& state, bool wanted, float layerPixelsWidth, float layerPixelsHeight,
-                                bool inScene, vr::TabletFigure mode, bool mirror, bool mark) {
+                                bool inScene, vr::TabletFigure mode, bool mirror, bool mark, float dt) {
 	static const long long ticksPerSecond = ReadPerformanceFrequency();
 	const long long before = ReadPerformanceCounter();
-	const vr::TabletFrame frame = ReadNow(state, wanted, layerPixelsWidth, layerPixelsHeight, inScene, mode, mirror);
+	const vr::TabletFrame frame = ReadNow(state, wanted, layerPixelsWidth, layerPixelsHeight, inScene, mode, mirror, dt);
 	if (frame.up && ticksPerSecond > 0) {
 		const double seconds = static_cast<double>(ReadPerformanceCounter() - before) / static_cast<double>(ticksPerSecond);
 		state.costSeconds += seconds;

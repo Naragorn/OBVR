@@ -2971,6 +2971,14 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_stand_in COMMAND tablet_stand_in_test)
 
+# The last page held through frames with none read (vr/TabletPageHold.h): pure.
+add_executable(tablet_page_hold_test TabletPageHoldTest.cpp)
+target_include_directories(tablet_page_hold_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_page_hold_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_page_hold COMMAND tablet_page_hold_test)
+
 # The texts beside the tablet's page, shown above it (vr/TabletTexts.h): pure.
 add_executable(tablet_texts_test TabletTextsTest.cpp)
 target_include_directories(tablet_texts_test PRIVATE ../src)
