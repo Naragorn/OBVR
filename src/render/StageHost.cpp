@@ -244,16 +244,21 @@ void UpdateGuideStage(const Config& config, const vr::OpenVRBackend& backend, co
 	// the stage is up (ui::StepGuideAhead).
 	const bool guideDue = config.guideDome && config.onboardingStartGuide && config.fullVrMode;
 	const bool wasAhead = Stage().ahead.holding;
-	switch (ui::StepGuideAhead(Stage().ahead, guideDue, Stage().guide.on, in.inMainMenu, dt)) {
+	const ui::GuideAhead ahead = ui::StepGuideAhead(Stage().ahead, guideDue, Stage().guide.on, in.inMainMenu, dt);
+	switch (ahead) {
 		case ui::GuideAhead::Hold:
 			if (game::HoldTitleMusicSilent() && !wasAhead) {
 				OBVR_LOG("Guide stage: the title music held silent ahead of the guide");
 			}
 			break;
-		case ui::GuideAhead::GiveBack:
+		case ui::GuideAhead::GiveBack: {
+			// From its beginning, then its volume, as at the guide's end (CarryOut's restoreTitle).
+			const bool restarted = ui::GuideAheadRestartsTitle(ahead) && game::RestartTitleMusic();
 			game::GiveTitleMusicBack();
-			OBVR_LOG("Guide stage: no guide came - the title music given back its volume");
+			OBVR_LOG("Guide stage: no guide came - the title music given back its volume, %s",
+			         restarted ? "from its beginning" : "where it was (its position could not be set)");
 			break;
+		}
 		case ui::GuideAhead::None:
 			break;
 	}
