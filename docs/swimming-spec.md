@@ -3,10 +3,32 @@
 Nadi, 2026-11-27: "go schwimmen mit den armen". While the game has the player swimming, the player's own arm strokes
 move them through the water. The stick keeps swimming as it does today.
 
-Status: built on branch `swim-1127` (WIP 87c7be8), finished on `swim-1127-win` (2026-11-27): compiles as the 32-bit
-DLL with MSVC, `swim_stroke_test` and the whole ctest suite green. Not yet run in the harness or tried in the headset:
-nothing below is measured in the game yet. What was read in the EXE, what is derived and what is a first guess is
-marked in each place (read, measured, derived, guessed).
+Status: built on branch `swim-1127` (WIP 87c7be8), finished on `swim-1127-win` (2026-11-27), in Nadi's game from
+2026-11-27 21:12 to 2026-11-28 14:23. His verdict 2026-11-28: "schwimmen ging noch nicht gut. das braucht mehr
+arbeit" - no detail given. Taken up again 2026-11-30 on `swim-1130` (the line in his game then, bookhand-1130 +
+bookfix-1130, with swim-1127-win merged): the conflicts his two runs show are gated (below, "The other gestures in
+water") and the log now says each stroke. Not run in the harness or the headset since: what the strokes do in the
+game is still unmeasured. What was read in the EXE, what is derived and what is a first guess is marked in each
+place (read, measured, derived, guessed).
+
+## What the two runs with the strokes showed (read in the logs)
+
+Two runs had the strokes: `OBVR-2026-11-27_23-34-05.log` (one swim, five catches) and `OBVR-2026-11-28_13-55-24.log`
+(two swims). The logs had no line per stroke, so neither says how far a stroke carried or how fast; what they do say
+is that the strokes set off other gestures:
+
+| Seen in the log | Run | What it was | Now |
+| --- | --- | --- | --- |
+| "Handover: the weapon hand closed 0.0 units from the worn shield - the sides switch, the shield to that hand", 5 times in one swim (the body mirrored each time) | 11-27 | the right hand's catch beside the shield arm handed the shield over and mirrored the body | no shield handover while swimming |
+| "Tablet: both grips closed with the hands together, the scroll not begun - the hands' middle 0.14 m past the ring" (3x), "- the controllers 0.20 m apart (at most 0.20)" | both | a breaststroke's start is the tablet's unroll; it missed by 4 cm, and by under a centimetre | no try while swimming, nothing said |
+| "Arm swing: running", "AnalogWalk: sprinting - the pace factor 1.40" | 11-28 | the arms against each other were the arm-swing run (ArmSwingRun=1 in his INI) | no arm-swing run while swimming |
+| "Hands: grab - left grip closed, reaching for something within 0.10 m" (5x) | both | each catch sent the game's grab | a swimming hand's grip grabs nothing |
+| "Hands: a light swing" (3x), "a forward power swing, 58.2 m/s" | both | the bare hands' pull read as a punch | a swimming hand's swing detector idles |
+| "Hands: the left hand made a fist" | 11-28 | the body-push fist (WorldPush), not the fists raised; the fists' ready click was already dropped | the fists: a swimming hand's fist is followed but readies nothing |
+| "Holster: reach for the one-handed weapon - drawing" after "the right hand is reaching back", a fighter 7.2 m off | 11-28 | a reach to draw in a fight, by all signs meant; the drawn axe then kept that hand from swimming, as designed | unchanged (below) |
+
+The 58.2 m/s of the last power swing (logged after "the water let go", before "out of the water") is no hand speed;
+what made it is not known (a tracking jump is a guess).
 
 ## What the player does
 
@@ -82,9 +104,11 @@ The roles are the game's roles, so a left-hander (roles swapped) is mirrored for
 controller (`vr::HandDeviceForRole`).
 
 A fist made to catch the water would raise the fists by the fist feature (a closed hand with no weapon drawn, read
-from the fingers' curl or, on a Touch controller, the trigger); while a hand holds the water, and for half a second
-after, the ready click is dropped (`SwimDropsReadyClick`). The grip is read through `HandModeResult::rightHold` /
-`leftHold`, so a hand-tracked hand's closed fist (its grip value) catches the water the same way.
+from the fingers' curl or, on a Touch controller, the trigger). Since 2026-11-30 the fist of a swimming hand is
+followed but readies and puts away nothing (`vr::StepWeaponHandFist`, below); the blanket drop of every ready click
+for half a second after a catch (`SwimDropsReadyClick`) is gone - it also dropped a holster's draw by the other hand.
+The grip is read through `HandModeResult::rightHold` / `leftHold`, so a hand-tracked hand's closed fist (its grip
+value) catches the water the same way.
 
 ### The stroke
 
@@ -111,6 +135,47 @@ after, the ready click is dropped (`SwimDropsReadyClick`). The grip is read thro
 On when `[Hands] SwimStrokes=1` (default on), Full VR with the hands running, the player in the world with no menu up, not
 riding, no fly camera, and the game's own state "swimming".
 
+### The other gestures in water (2026-11-30)
+
+The hand mode is told the frame swims (`HandModeFrame::swimArms`: the setting, the hands live in the world with no
+menu, the game's state 5 - `camera::hands::PlayerSwimsWithArms`). Then (`vr/SwimQuiet.h`, `swim_quiet_test`):
+
+- A hand that can hold the water (nothing in it, its grip no holster's: `vr::SwimHandBusy` false) is a swimmer's: its
+  swing detector idles (no punch, no power attack), its grip grabs nothing (no game grab key), and - the weapon hand -
+  its fist is followed but readies and puts away nothing, so a hand still closed as the player climbs out raises no
+  fists either.
+- A hand with something in it keeps its gestures: a drawn sword still swings in water, a held thing stays held.
+- The run by swung arms is off, at once on the frame the swim begins; out of the water the arms run again as before.
+- The tablet's two-grip unroll is no try and says nothing (`TabletScrollFrame::swimming`); the left B still opens the
+  tablet in water.
+- The shield is not handed over to the weapon hand closing by it (`Handover.cpp`).
+- Unchanged: the holsters. They act on a grip that closes at a place; a catch carried to the hip stays a catch
+  (checked in `swim_quiet_test`). Drawing a weapon in water stays possible, and the drawn weapon's hand then swims no
+  more (the busy rule). The grapple, the yield and the body-push fist were not seen firing off a stroke and are not
+  gated.
+
+No visible state changes on the frames the swim begins or ends: the fist's state is followed throughout (no fists come
+up or go down then), the arm-swing run ends at once (the walk's pace goes back to the stick's), the swing detectors
+are cleared (nothing is drawn by them), and the tablet and the shield only lose a begin they never had.
+
+### The log (2026-11-30)
+
+No line a frame (`vr/SwimLog.h`, `camera/hands/SwimLog.cpp`, `swim_log_test`). Each with a budget for the run (400
+strokes, 60 refusals, 60 summaries):
+
+    Swim: stroke 3 - both hands, 0.62 s (its pull counted 0.48 s), the hands up to 1.31 m/s, the pull asked up to 182
+    units a second; the glide 40 before, 175 after; the player's move given 95 units by the arms, 3 by the game's own
+    step, 96 applied (56 moves)
+    Swim: the other hand's grip closed but holds no water - it holds a torch
+    Swim: out of the water after 42.0 s - 12 stroke(s), 3 with both hands; the arms asked 30.1 m, the game's own step
+    5.2 m (the stick, or the push that shows the game a swimmer), 31.0 m applied in 3780 moves; the feet 25.3 m from
+    where the swim began
+
+(The numbers above are an example of the format, not measured.) A stroke runs from the catch to the let go, or to a
+hand joining or leaving it. "The player's move given" sums the steps `game::AddSwimStep` saw in the player's Move wrap
+over the stroke: what the arms asked, what the game's own step was, what was applied after `CombineSwimStep`. A stroke
+with "0 moves" means the wrap did not run; "applied" far under "by the arms" means the game took little of it.
+
 ## The settings
 
 | Key | Default | Meaning |
@@ -129,7 +194,9 @@ Row "Swim with your arms" and "Stroke strength" on the Moving page of the settin
   the arms, whether the grip-close detection catches reliably at the speed of a stroke, and whether `GripToggle` players
   find a toggled catch odd (one grip catches, the next lets go).
 - Open: whether a vertical stroke moves the swimmer up and down (below). Not decided by reading; the harness's dive
-  marks answer it.
+  marks answer it. Read again 2026-11-30 (`0x65af30.c`): the step's z reaches the controller's input unchanged and the
+  controller's own step is its vtable slot `+0x80`; which function that is needs the vtable's data, which the
+  decompiled files do not hold - still open.
 - Open: whether the game tilts the arms' step by the player's pitch, so a crawl with the head down also dives (below).
 
 ## Read in the EXE (2026-11-27, Windows session; OBNG `re/export/rea-all/functions/`)
@@ -180,4 +247,23 @@ the units carried by the arms, the feet):
 - `src/vr/SwimStroke.h`: the pure stroke logic (tests/SwimStrokeTest.cpp, `swim_stroke_test`).
 - `src/game/SwimStep.{h,cpp}`: the velocity asked of the player's Move, added in the wrap (`RoomFollow.cpp`).
 - `src/camera/hands/Swim.{h,cpp}`: the thin caller from the analog walk's step (`Locomotion.cpp`).
+- `src/vr/SwimQuiet.h`, `src/vr/WeaponHandFist.h`: what a swimming hand keeps quiet (`swim_quiet_test`, which runs
+  them through `vr::HandMode::Update`); `src/vr/HandModeFrame.h` holds the hand mode's frame (moved out of
+  `HandMode.h` to keep it in its size).
+- `src/vr/SwimLog.h`, `src/camera/hands/SwimLog.{h,cpp}`: the stroke's, the refusal's and the summary's lines
+  (`swim_log_test`).
+
+## What the next headset run should show
+
+In `OBVR.log`, per swim: one "Swim: stroke" line per stroke and the "out of the water" summary. Read from them:
+
+- whether the strokes move the player at all: "applied" and "the feet ... from where the swim began" against the
+  stick's share ("the game's own step");
+- how fast: the pull asked against the glide after;
+- whether a closed grip failed to catch: the "holds no water" lines and their reason;
+- that none of these appear while swimming any more: "Handover: ... the sides switch", "Tablet: both grips closed",
+  "Arm swing: running", "Hands: grab - ... reaching", "Hands: a light swing" with empty hands.
+
+What only Nadi can say: what felt wrong in the first place (he gave no detail), and whether the speed, the glide and
+the catch by the grip feel like swimming.
 - Harness: `tools/hand-scripts/swim-arms.txt`.

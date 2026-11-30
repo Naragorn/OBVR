@@ -1200,6 +1200,14 @@ mehr arbeit, aber nicht jetzt."
   stroke downward dives was never evaluated.
 - **When it is taken up again:** his words on what felt wrong first; then the strokes'
   lines of a run against what he did; then the harness scenario of the branch on Linux.
+- **Taken up 2026-11-30 on `swim-1130`** (Nadi: "bau nun das schwimmen weiter. aktuell geht es
+  eig nicht wie erwartet"): the two runs' logs show strokes setting off other gestures - the
+  shield handed over (5 times in one swim, the body mirrored), the tablet's unroll tried, the
+  arm-swing sprint, the game's grab, punches. Those are gated while swimming now, and the log
+  says each stroke, a grip that holds no water and a summary (docs/swimming-spec.md, "What the
+  two runs with the strokes showed", "The log"). Not in his game, not run in the harness or
+  the headset yet. Next: a headset run on that build, read by its "Swim: stroke" lines, and his
+  words on what felt wrong.
 
 ## Headset verdicts: Nadi's Windows run of 2026-11-28, 20:17-20:35
 
