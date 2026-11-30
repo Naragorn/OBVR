@@ -146,4 +146,21 @@ void SayBookWait(TabletLinesState& s, bool waiting, bool unread, bool placed, fl
 	s.bookWaiting = waiting;
 }
 
+void SayUnrollKept(TabletLinesState& s, const vr::UnrollClockState& before, bool inHand) {
+	if (inHand && before.gapSeconds > 0.0f && before.seconds > 0.0f && s.unrollLines > 0) {
+		--s.unrollLines;
+		OBVR_LOG("Tablet: back in the hand after %.0f ms without it - its unroll kept (%.2f s up), not run again",
+		         1000.0 * static_cast<double>(before.gapSeconds), static_cast<double>(before.seconds));
+	}
+}
+
+void SayCursorKept(TabletLinesState& s, bool keptByLatch, bool menuUp) {
+	if (keptByLatch && !s.cursorSaid && s.cursorLines > 0) {
+		--s.cursorLines;
+		OBVR_LOG("Menu cursor: the beam gone with the menu up - the game's cursor kept hidden until the menu closes "
+		         "(it showed again on such frames before)");
+	}
+	s.cursorSaid = menuUp && (s.cursorSaid || keptByLatch);
+}
+
 }  // namespace obvr::camera::hands

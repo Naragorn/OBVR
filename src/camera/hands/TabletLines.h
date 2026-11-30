@@ -7,9 +7,12 @@
 // - the overlay standing in the frame the eyes miss the tablet (NEW-1)
 // - a book's page waited for (TAB-7)
 // - the roll-up by itself (TAB-10)
+// - the unroll kept through a short gap (TAB-2), and the game's cursor kept
+//   hidden while the beam is gone (MM-3)
 
 #include "core/Types.h"
 #include "vr/HandMode.h"
+#include "vr/TabletOverlayGate.h"
 
 namespace obvr::camera::hands {
 
@@ -35,6 +38,11 @@ struct TabletLinesState {
 	UInt32 bookFrames = 0;
 	float bookSeconds = 0.0f;
 	UInt32 bookLines = 12;
+	// Back in the hand after a short gap, its unroll kept (vr::StepUnrollClock).
+	UInt32 unrollLines = 12;
+	// The game's cursor kept hidden by the latch alone, said once a menu (MM-3).
+	bool cursorSaid = false;
+	UInt32 cursorLines = 12;
 };
 
 // The tablet as it changes: the tab chosen, the scroll's refusals and its
@@ -55,5 +63,13 @@ void SayStandIn(TabletLinesState& s, bool standIn, UInt32 serial);
 // and whether it came (`placed`), the wait ran out with it still unread
 // (`unread`: the menus' panel takes it) or the book closed.
 void SayBookWait(TabletLinesState& s, bool waiting, bool unread, bool placed, float dt);
+
+// Back in the hand after a gap short enough that its unroll was kept
+// (`before`: the clock before this frame's step) - not unrolled again (TAB-2).
+void SayUnrollKept(TabletLinesState& s, const vr::UnrollClockState& before, bool inHand);
+
+// The game's cursor sprite kept hidden by the latch alone - a laser was on the
+// menus, it is gone now - said once a menu (game::StepMenuCursorHidden, MM-3).
+void SayCursorKept(TabletLinesState& s, bool keptByLatch, bool menuUp);
 
 }  // namespace obvr::camera::hands

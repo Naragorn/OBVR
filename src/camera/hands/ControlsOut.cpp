@@ -372,8 +372,10 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	FinishTabletTrace(state.tabletTrace, config.tabletTrace, links.hudLayer.LastSubmit(), test::HandScriptMarkedThisFrame());
 	const float eyesShare = state.tabletQuadShare;
 	// The B's unrolling clock, kept through a gap of a few frames (TAB-2).
+	const vr::UnrollClockState clockBefore = state.unrollClock;
 	float seconds = vr::StepUnrollClock(state.unrollClock, hand.menuOnTablet, frame.tablet.menusGone || !frame.menuMode,
 	                                    links.deltaSeconds);
+	SayUnrollKept(state.tabletLines, clockBefore, hand.menuOnTablet);
 	render::TabletQuadFrame quad;
 	const float textureWidth = static_cast<float>(links.hudLayer.CaptureWidth());
 	const float textureHeight = static_cast<float>(links.hudLayer.CaptureHeight());
@@ -641,6 +643,15 @@ void StepWeaponSounds(ControlsOutState& state, bool menuIsUp, float dt) {
 	                         vr::IsStaffWeaponType(soundType), dt);
 }
 
+// The game's cursor sprite hidden as game::StepMenuCursorHidden says; the
+// frames the latch alone keeps it hidden - the beam gone, the menu up - said.
+void HideGameCursor(game::MenuCursorLatch& latch, TabletLinesState& lines, bool active, bool menuIsUp,
+                    bool laserVisible, bool settingsOpen) {
+	const bool hidden = game::StepMenuCursorHidden(latch, active, menuIsUp, laserVisible, settingsOpen);
+	game::SetMenuCursorHidden(hidden);
+	SayCursorKept(lines, hidden && !active && !laserVisible, menuIsUp);
+}
+
 }  // namespace
 
 void ResetControlsOut(ControlsOutState& state, const Config& config) {
@@ -666,8 +677,8 @@ void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandSh
 	// as the hand-tracked mode runs - it showed on the HUD in game as well -
 	// and, with only the menus on the controllers, once a laser points at a
 	// game menu, until it closes (game::StepMenuCursorHidden, MM-3).
-	game::SetMenuCursorHidden(game::StepMenuCursorHidden(state.cursorLatch, active, menuIsUp, hand.laserVisible,
-	                                                     frame.settingsMenuOpen));
+	HideGameCursor(state.cursorLatch, state.tabletLines, active, menuIsUp, hand.laserVisible,
+	               frame.settingsMenuOpen);
 	
 	if (menuIsUp && !state.quadLaserMenuWasUp) {
 		state.quadLaserLinesLeft = 4;

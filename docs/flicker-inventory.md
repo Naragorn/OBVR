@@ -497,6 +497,8 @@ visibility with the eyes submitted just before it is SteamVR's [G, not measurabl
   its hold) and every close start it again. A hitch counts 0.25 s at most.
 - **Test.** tablet_unroll_clock_test (33 checks). Red: the old clock unrolled again from nothing in
   12 of 12 gap flows (4 at each clock).
+- **Log line.** "Tablet: back in the hand after T ms without it - its unroll kept (S s up), not run
+  again", 12 a session. No harness flow has such a gap; not seen in a run.
 
 ### TAB-7: a book's first unread frames stay off the room's panel
 
@@ -611,6 +613,9 @@ Nadi's decision, 2026-11-30: "nein es soll sich einrollen".
   hidden until menu mode ends; Full VR and OBVR's own panel as before.
 - **Test.** menu_cursor_test TestCursorLatch. Red: the old rule showed the sprite again for the 3
   frames the beam was gone.
+- **Log line.** "Menu cursor: the beam gone with the menu up - the game's cursor kept hidden until
+  the menu closes (it showed again on such frames before)", once a menu, 12 a session. Full VR off
+  is not run in the harness; not seen in a run.
 
 ### TAB-14: the off hand lost - fixed before this round
 
