@@ -421,9 +421,10 @@ to the overlays; nothing was seen in a headset, and the harness does not compose
   crosshair U a=A | enemy bars Q a=A". Run it through a load (tools/hand-scripts/hud-tiles-load.txt
   sets the switch; load-loop.txt with `ini Debug HudTileProbe=1` shows ramps).
 - **Harness, before and after** (load-loop.txt plus that line, slot runs 20261130-12xxxx):
-  before (DLL bafb602), the third load: "Hud: hidden while the view is faded dark (the view's
-  fade 0.87)" ... "Hud: back, the view's fade lifted (the view's fade 0.47)" - the same
-  hidden-at-0.87, back-at-0.47 as Nadi's log. After: frames 1318-1337 of the same load, one line
+  before (DLL bafb602 copied as OBVR.dll, one OBVR in the slot, digest 138cd776; run
+  load-loop-hud/20261130-134401-slot4), the second load: "Hud: hidden while the view is faded dark
+  (the view's fade 0.88)" ... "Hud: back, the view's fade lifted (the view's fade 0.47)", and the
+  same at 0.92/0.49 and 0.94/0.49 in the next two - the pop of Nadi's log (0.81/0.48). After: frames 1318-1337 of the same load, one line
   each: fade 0.869 scale 0.131 hud a=0.131; 0.835/0.165; 0.739/0.261; ... 0.514/0.486;
   0.469/0.531 (the frame the old rule popped the HUD in); ... 0.051/0.949; 0.005/0.995; 0.000/1.000,
   with the HUD layer, the hand HUD quads and the crosshair at that alpha in every frame and no frame
