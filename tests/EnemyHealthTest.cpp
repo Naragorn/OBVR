@@ -548,9 +548,14 @@ void TestSlots() {
 	seen.erase(seen.begin() + 9);  // 0x109 gone from the list
 	v = StepEnemyHealthBars(s, seen.data(), 9, 0.02f);
 	Check(v.started == 0 && v.shown == kEnemyHealthBarsMax && s.bar[0].actor == 0x109, "gone: its bar lingers, no slot free");
+	const UInt32 lastRevision = s.bar[0].revision;  // 0x109's, painted on the slot's canvas
 	v = StepEnemyHealthBars(s, seen.data(), 9, kEnemyHealthLingerSeconds);
 	Check(v.ended == 1 && v.started == 1 && s.bar[0].actor == 0x101,
 	      "the linger over: the slot freed and given to the nearest without a bar (0x101)");
+	// The slot's canvas repaints only on a new revision (ui/CanvasOverlay.cpp):
+	// the new fighter's first must differ from the last one painted there, or
+	// its bar shows 0x109's fraction (docs/flicker-inventory.md SCAN-22).
+	Check(s.bar[0].revision != lastRevision, "the new fighter's bar a revision of its own: painted anew on its slot");
 	Check(v.shown == kEnemyHealthBarsMax, "eight shown again");
 }
 

@@ -438,7 +438,9 @@ inline EnemyHealthVerdict StepEnemyHealthBars(EnemyHealthState& s, const EnemyHe
 		} else {
 			b.linger += dt;
 			if (b.linger >= kEnemyHealthLingerSeconds) {
+				const UInt32 painted = b.revision;  // the slot's canvas keeps it (SCAN-22, below)
 				b = EnemyHealthBar{};
+				b.revision = painted;
 				++v.ended;
 				continue;
 			}
@@ -475,6 +477,11 @@ inline EnemyHealthVerdict StepEnemyHealthBars(EnemyHealthState& s, const EnemyHe
 			break;
 		}
 		EnemyHealthBar& b = s.bar[slot];
+		// The slot's canvas repaints only on a new revision: the new fighter's
+		// first follows the slot's last, or a fighter starting at the
+		// fraction's revision 1 showed the slot's previous fighter's bar
+		// (docs/flicker-inventory.md SCAN-22).
+		const UInt32 lastRevision = b.revision;
 		b = EnemyHealthBar{};
 		b.actor = seen[best].actor;
 		b.fraction = seen[best].fraction;
@@ -485,7 +492,7 @@ inline EnemyHealthVerdict StepEnemyHealthBars(EnemyHealthState& s, const EnemyHe
 		// Hurt before the fight (the blow that began it): shown at once.
 		b.sinceChange = EnemyHealthHurt(b) ? 0.0f : kEnemyHealthLongAgo;
 		b.painted = b.fraction;
-		b.revision = 1;
+		b.revision = lastRevision + 1u != 0u ? lastRevision + 1u : 1u;
 		used[slot] = true;
 		++v.started;
 		++v.shown;
