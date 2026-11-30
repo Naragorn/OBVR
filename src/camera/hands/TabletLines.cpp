@@ -62,7 +62,7 @@ void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const v
 	if (hand.tabletMenuKey) {
 		OBVR_LOG("Tablet: the scroll sends the menu key (%s)", frame.menuMode ? "the menus close" : "the menus open");
 	}
-	const bool between = hand.tabletShare >= 0.0f;
+	const bool between = hand.tabletSpansHands;
 	if (between != s.wasBetween) {
 		OBVR_LOG("Tablet: %s", between ? "unrolling between the hands" : "no longer between the hands");
 	}
@@ -85,6 +85,31 @@ void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const v
 		                                           : "put down - the menus as before",
 		         !hand.menuOnTablet ? "" : (onLeft ? " - on the left controller" : " - on the right controller"));
 	}
+}
+
+void SayRollUp(TabletLinesState& s, const vr::HandModeResult& hand, float dt) {
+	const bool rolling = hand.tabletRollingBack;
+	if (rolling && !s.rolling && s.rollLines > 0) {
+		--s.rollLines;
+		OBVR_LOG("Tablet: rolling up by itself from %.2f open - over %.2f s, the menus kept up until it is rolled up",
+		         static_cast<double>(hand.tabletShare),
+		         static_cast<double>(hand.tabletShare * vr::kTabletUnrollSeconds));
+	}
+	if (!rolling && s.rolling && s.rollLines > 0) {
+		--s.rollLines;
+		if (hand.tabletMenuKey) {
+			OBVR_LOG("Tablet: rolled up by itself in %u frame(s) (%.0f ms) - only now the menus' close sent", s.rollFrames,
+			         1000.0 * static_cast<double>(s.rollSeconds));
+		} else if (hand.tabletShare >= 0.0f && !hand.tabletRolledUp) {
+			OBVR_LOG("Tablet: taken again at %.2f open after %u frame(s) of rolling up - on from there, no jump",
+			         static_cast<double>(hand.tabletShare), s.rollFrames);
+		} else {
+			OBVR_LOG("Tablet: the roll-up ended after %u frame(s) - the menus closed another way", s.rollFrames);
+		}
+	}
+	s.rollFrames = rolling ? s.rollFrames + 1 : 0;
+	s.rollSeconds = rolling ? s.rollSeconds + dt : 0.0f;
+	s.rolling = rolling;
 }
 
 void SayStandIn(TabletLinesState& s, bool standIn, UInt32 serial) {

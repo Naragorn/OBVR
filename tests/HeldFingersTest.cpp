@@ -222,12 +222,12 @@ void TestBothHands() {
 
 void TestGate() {
 	std::printf("When the fingers are held behind the page:\n");
-	Check(FingersHeldBehindPage(true, -1.0f, false, true, true), "held in the hand, the fingers tracked, the reach read");
-	Check(!FingersHeldBehindPage(false, -1.0f, false, true, true), "no tablet");
-	Check(!FingersHeldBehindPage(true, 0.5f, false, true, true), "unrolling between the hands");
-	Check(!FingersHeldBehindPage(true, -1.0f, true, true, true), "rolled up");
-	Check(!FingersHeldBehindPage(true, -1.0f, false, false, true), "the holder's fingers not following the controller");
-	Check(!FingersHeldBehindPage(true, -1.0f, false, true, false),
+	Check(FingersHeldBehindPage(true, false, false, true, true), "held in the hand, the fingers tracked, the reach read");
+	Check(!FingersHeldBehindPage(false, false, false, true, true), "no tablet");
+	Check(!FingersHeldBehindPage(true, true, false, true, true), "unrolling between the hands");
+	Check(!FingersHeldBehindPage(true, false, true, true, true), "rolled up");
+	Check(!FingersHeldBehindPage(true, false, false, false, true), "the holder's fingers not following the controller");
+	Check(!FingersHeldBehindPage(true, false, false, true, false),
 	      "the hand's reach not read yet: its first reading taken with the fingers free");
 }
 

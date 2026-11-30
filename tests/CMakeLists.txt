@@ -2987,6 +2987,14 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_unroll_clock COMMAND tablet_unroll_clock_test)
 
+# The tablet rolling up instead of vanishing, frame by frame (vr/TabletScroll.h, TAB-10): pure.
+add_executable(tablet_roll_up_test TabletRollUpTest.cpp)
+target_include_directories(tablet_roll_up_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_roll_up_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_roll_up COMMAND tablet_roll_up_test)
+
 # The texts beside the tablet's page, shown above it (vr/TabletTexts.h): pure.
 add_executable(tablet_texts_test TabletTextsTest.cpp)
 target_include_directories(tablet_texts_test PRIVATE ../src)

@@ -381,7 +381,7 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	layer.lastFull = state.tabletQuadFull;
 	state.tabletDrawnShare = 0.0f;
 	if (hand.menuOnTablet && config.hands.tablet.inScene) {
-		// Unrolled between the hands by the scroll's amount, or in the hand by
+		// Unrolled or rolled up by the scroll's amount, or in the hand by
 		// itself over the first moments (vr/TabletScroll.h).
 		if (hand.tabletShare >= 0.0f) {
 			state.unrollClock.seconds = seconds = vr::kTabletUnrollSeconds;
@@ -416,6 +416,7 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	layer.holds = bookHolds ||
 	              vr::GestureHoldsMenus(frame.menuMode, hand.menuOnTablet, hand.tabletShare >= 0.0f, hand.tabletRolledUp);
 	state.tabletOwnsMenus = layer.closing || layer.holds;
+	SayRollUp(state.tabletLines, hand, links.deltaSeconds);
 	PlaceLayerOverlay(state, config, backend, hand, frame, links, layer);
 	if (config.tabletTrace) {
 		StartTabletTrace(state.tabletTrace, true, TraceRecord(hand, frame, layer, eyes, eyesShare, config.hands.tablet.inScene),

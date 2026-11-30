@@ -146,7 +146,7 @@ void CurlsForFingers(HeldFingersState& state, const vr::HandModeResult& hand, bo
 	}
 	in.holderRight = hand.tabletHolderRight;
 	in.holding = hand.leftHandValid && unitsPerMetre > 0.0f &&
-	             vr::FingersHeldBehindPage(hand.menuOnTablet, hand.tabletShare, hand.tabletRolledUp,
+	             vr::FingersHeldBehindPage(hand.menuOnTablet, hand.tabletSpansHands, hand.tabletRolledUp,
 	                                       in.holderRight ? rightTracked : leftTracked, reachRead);
 	vr::HeldFingersOutput out;
 	if (in.holding) {

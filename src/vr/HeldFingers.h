@@ -264,12 +264,14 @@ inline HeldFingersOutput HoldFingersBehind(const HeldFingersInput& in) {
 }
 
 // Whether the holding hand's fingers are held behind the page this frame:
-// the tablet held in one hand (not unrolling between the two, not rolled
-// up), that hand's drawn fingers following the controller's, and its reach
-// read - the page's first place taken with the fingers free (KeptReach).
-inline bool FingersHeldBehindPage(bool menuOnTablet, float tabletShare, bool rolledUp, bool holderTracked,
+// the tablet in one hand (not between the two, `betweenHands`, not rolled
+// up) - held, or rolling up there (vr/TabletScroll.h, since 2026-11-30 the
+// page stays in that hand as it rolls up) - that hand's drawn fingers
+// following the controller's, and its reach read - the page's first place
+// taken with the fingers free (KeptReach).
+inline bool FingersHeldBehindPage(bool menuOnTablet, bool betweenHands, bool rolledUp, bool holderTracked,
                                   bool reachRead) {
-	return menuOnTablet && tabletShare < 0.0f && !rolledUp && holderTracked && reachRead;
+	return menuOnTablet && !betweenHands && !rolledUp && holderTracked && reachRead;
 }
 
 // The page stands before the hand's foremost point (PageLiftMetres), and the

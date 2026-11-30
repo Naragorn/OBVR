@@ -6,6 +6,7 @@
 // - its state as it changes (moved out of camera/hands/ControlsOut.cpp)
 // - the overlay standing in the frame the eyes miss the tablet (NEW-1)
 // - a book's page waited for (TAB-7)
+// - the roll-up by itself (TAB-10)
 
 #include "core/Types.h"
 #include "vr/HandMode.h"
@@ -20,6 +21,11 @@ struct TabletLinesState {
 	bool wasRight = false;
 	bool wasUp = false;
 	UInt32 refusalLines = 40;
+	// Rolling up by itself (vr/TabletScroll.h RollingBack).
+	bool rolling = false;
+	UInt32 rollFrames = 0;
+	float rollSeconds = 0.0f;
+	UInt32 rollLines = 24;
 	// The overlay standing in for the eyes' tablet.
 	bool standIn = false;
 	UInt32 standFrames = 0;
@@ -36,6 +42,10 @@ struct TabletLinesState {
 // (and on which controller).
 void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const vr::HandModeFrame& frame, bool inScene,
                     bool rolesSwapped);
+
+// The scroll rolling the tablet up by itself: its start (from which share),
+// its end - rolled up and closed, taken again, or the menus gone another way.
+void SayRollUp(TabletLinesState& s, const vr::HandModeResult& hand, float dt);
 
 // The overlay standing in for a tablet the eyes missed (`standIn`), at the
 // tablet's frame `serial`: its start and how long.
