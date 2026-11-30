@@ -670,8 +670,8 @@ Spec 4.5 now says 0.35 s (`vr::kTabletUnrollSeconds`) and describes the gesture'
 - **book-held-read.txt** (and tablet-trace-book's held-book lines) fail before and after alike
   (20261130-122622-slot1 before, -121857-slot2 after): "Held book: the book menu's click (its
   vtable +0x0C at 00A6B340) is 79A50620, not 00595FC0 - another mod's; a held book is not read by
-  A". Another module patched the book menu's click in the harness slots; the only plugin changed
-  there today is OBNG.dll (11:20) - possibly OBNG, the address not resolved to a module.
+  A". MenuQue sits on that slot (found by the bookhand-1130 session, which owns the held-book
+  read): A on a held book has not opened it since 2bea841 - not OBNG, and not this branch's.
 
 ### Harness runs of this round
 
