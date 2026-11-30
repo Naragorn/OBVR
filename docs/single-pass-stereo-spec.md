@@ -234,3 +234,40 @@ Not verified:
   pictures of the switch frame and the frame after.
 - A6's missing objects at a switch were not seen and not tested.
 - Windows headset with the bundled OBNG, as already open under A3 and A7.
+
+## Path switches re-read (2026-11-30, flicker-render-1130)
+
+SP-2 and SP-5 of docs/flicker-inventory.md, against the code at db418f6. R = read, D = derived,
+G = guessed.
+
+- **A6 is not a difference between the paths** (finding 2 above). The single pass culls once,
+  from the pass camera (eye 0); the dual pass's second render culls from the first eye's
+  position too: `render/CullingHook.cpp` replays the first pass's camera position for every cull
+  of the second (`CullingSyncResult::Reused`, :55-66), and the game says so at the start
+  ("Culling: process hooked at 0070E0A0 ... both eyes now cull from the first eye's position",
+  Nadi's OBVR.log of 2026-11-29, log:91) [R]. So eye 1's visible set is eye 0's on both paths,
+  and nothing appears or vanishes at a switch for this reason [D]. What both paths share: an
+  object whose whole bound lies in the strip one IPD wide outside eye 0's right frustum plane
+  but inside eye 1's is culled from eye 1 - at 0.7 m about the right eye's outer 3 % (a few
+  centimetres of small clutter) [D, not seen]. A frustum whose apex sits behind both eyes would
+  cover both on both paths; not a state change, outside the flicker list, cost large (the
+  engine's cull takes the camera's frustum).
+- **A3, blur across the seam: outside what the eyes show** [D]. Each eye's crop leaves out its
+  half's edge at the seam: the left eye sees [-1.4019, 1.2131] of the frame's symmetric 1.4019
+  (the Dream Air's raw projection, docs/hand-script-harness.md), so 6.7 % of each half next to
+  the seam (272 of 4036 pixels) is in neither eye; the Beyond 14 %. A blur or bloom's smear across
+  the seam lies in that margin unless it reaches further. Not run: HDR and the blur shader are
+  off on both test machines.
+- **A3, a texture of another size: now said when it happens.** After each world render OBVR set
+  the port for, the port is read back before it is given back (`EnginePortAfter`,
+  render/ObngStereoLogic.h): as written, put back whole (the engine's reset after image space,
+  0x0040CF93), or a port of the engine's own (0x0040CBEF, a target of another size). The last on
+  a single-pass frame is logged, 12 lines a session ("Single-pass stereo: the engine wrote a port
+  of its own during the render ... that eye is a frame old or empty") and shows in the path trace.
+  What to do then (fall back to the dual pass) is open: never seen [G that it happens at all].
+- **Finding 5, the per-frame path record: built.** `[Debug] StereoPathTrace=N` writes a
+  "Stereo path at the mark" line for each of N world renders from every hand-script mark: the
+  path, OBNG's plan and answer, how the world was drawn into the eye's half and what the render
+  left of the port (render/SceneRenderHook.cpp TracePath; obng_stereo_test). The scenario
+  tools/hand-scripts/dynres-path-switch.txt switches the path mid-run (SinglePassStereo=0 at a
+  mark, HandOverEyes reads it every frame) and reads it.
