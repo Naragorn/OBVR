@@ -2416,6 +2416,14 @@ Thirteen sessions and 23 captures since the read of 2026-11-26, all at 90 Hz wit
   to 1.4 ms CPU each, and in `2-9` the live-menu frames show SteamVR's GPU number at 7.4 ms
   against 4.6 for world frames. Mirror against menu is not separated. Elsewhere the mirror
   cost no half rate.
+- [M log] **The lake is fine with the evening builds.** The sessions of 2026-11-28 20:35
+  and 22:05 stood at the same sewer exit (0x00005E3D) with the Mirror tab up and the water
+  in the mirror's render ("Water reflection in the mirror's render", 53 and 57 mirror
+  lines of 90 frames): two half-rate episodes in each stretch, of about 4 and 5 minutes of
+  world [D]. The builds of 12:28 to 14:56 logged a "Water capture" line on nearly every
+  frame (7327, 19323, 12628 lines in the three sessions), the evening ones once. Which
+  change of that afternoon took the cost away is not read [G: the mirror's water handling
+  of that day].
 - [M log] The late pose wait's prediction: 0.2 to 0.9 mm off at the median, 1.0 to 2.7 at
   the 90th percentile, in every session that was more than a start.
 - [M log] **A profiler bug, fixed 2026-11-30:** from 2026-11-28 22:05 every session
