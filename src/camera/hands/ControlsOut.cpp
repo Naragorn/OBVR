@@ -664,10 +664,10 @@ void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandSh
 	const HandShared& handShared = shared;
 	// The laser is the pointer: the game's own cursor sprite goes for as long
 	// as the hand-tracked mode runs - it showed on the HUD in game as well -
-	// and, with only the menus on the controllers, while a laser points at a
-	// game menu. It comes back when neither holds.
-	game::SetMenuCursorHidden(
-		(active || (menuIsUp && hand.laserVisible)) && !frame.settingsMenuOpen);
+	// and, with only the menus on the controllers, once a laser points at a
+	// game menu, until it closes (game::StepMenuCursorHidden, MM-3).
+	game::SetMenuCursorHidden(game::StepMenuCursorHidden(state.cursorLatch, active, menuIsUp, hand.laserVisible,
+	                                                     frame.settingsMenuOpen));
 	
 	if (menuIsUp && !state.quadLaserMenuWasUp) {
 		state.quadLaserLinesLeft = 4;

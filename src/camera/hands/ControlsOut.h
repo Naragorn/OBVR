@@ -22,6 +22,7 @@
 #include "camera/hands/Locomotion.h"
 #include "camera/hands/TabletLines.h"
 #include "camera/hands/TabletTraceLog.h"
+#include "game/MenuCursor.h"
 #include "game/PlayerAim.h"
 #include "render/HeadsetRenderer.h"
 #include "render/HudLayer.h"
@@ -86,6 +87,7 @@ struct ControlsOutState {
 	bool tabletOwnsMenus = false;
 	TabletLinesState tabletLines;   // its transitions said (camera/hands/TabletLines.h)
 	TabletTraceLogState tabletTrace;  // [Debug] TabletTrace (camera/hands/TabletTraceLog.h)
+	game::MenuCursorLatch cursorLatch;  // the game's cursor sprite kept hidden (game::StepMenuCursorHidden)
 	vr::HeldPlace heldSaid;            // the place in the hand as last said (vr::HeldPlace), and its lines
 	bool heldSaidOnce = false;
 	UInt32 heldLinesLeft = 40;
