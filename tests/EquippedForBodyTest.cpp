@@ -97,9 +97,10 @@ BodyShows Decide(const World& w, const EquippedView& slot) {
 EquippedView Read(const World& w) { return EquippedViewOf(w.inWorld, w.equipped, TypeOf(w.equipped)); }
 
 // The frames: at frame `equipAt[k]`'s Present a reach equips `equipTo[k]`;
-// frames listed in `noRender` have no world render (a Present alone). Counts
-// the drawn frames whose body does not show the engine's slot, and prints
-// the first few.
+// with `inUpdate` the equip is the engine update's instead (the inventory, the
+// console), before that frame's render. Frames listed in `noRender` have no
+// world render (a Present alone). Counts the drawn frames whose body does not
+// show the engine's slot at its place, and prints the first few.
 struct Run {
 	const char* what;
 	int frames;
@@ -108,34 +109,70 @@ struct Run {
 	int equips;
 	int noRender[4];
 	int noRenders;
+	bool inUpdate;
 };
 
+// The items the places keep (game::SlotItemOfForm over their forms).
+void KeptItemsOf(const UInt32 (&places)[vr::kHolsterSlotCount], vr::SlotItem (&kept)[vr::kHolsterSlotCount]) {
+	for (UInt32 i = 0; i < vr::kHolsterSlotCount; ++i) {
+		kept[i] = places[i] == 0          ? vr::SlotItem::Nothing
+		          : places[i] == kClaymore ? vr::SlotItem::TwoHand
+		                                   : vr::SlotItem::OneHand;
+	}
+}
+
+// Where the body's frame should have the slot: the engine's, at the place it has or is given.
+BodyShows Truth(const World& w, const EquippedView& now) {
+	World t = w;
+	const vr::HolsterSettings holster;
+	camera::hands::PlaceUnkept(IdOf(now.form), now.kind, t.places,
+	                           [&t](vr::SlotItem (&kept)[vr::kHolsterSlotCount]) { KeptItemsOf(t.places, kept); },
+	                           holster, t.leftHanded);
+	return Decide(t, now);
+}
+
+bool Rendered(const Run& r, int f) {
+	for (int k = 0; k < r.noRenders; ++k) {
+		if (r.noRender[k] == f) {
+			return false;
+		}
+	}
+	return true;
+}
+
+void Equip(World& w, const Run& r, int f, bool inUpdate) {
+	for (int k = 0; k < r.equips; ++k) {
+		if (r.equipAt[k] == f && r.inUpdate == inUpdate) {
+			w.equipped = r.equipTo[k];
+		}
+	}
+}
+
 UInt32 WrongFrames(World w, const Run& r) {
+	const vr::HolsterSettings holster;
+	const auto keptItems = [&w](vr::SlotItem (&kept)[vr::kHolsterSlotCount]) { KeptItemsOf(w.places, kept); };
 	EquippedView present = Read(w);
 	UInt32 wrong = 0;
 	std::printf("    %s:", r.what);
 	for (int f = 0; f < r.frames; ++f) {
-		bool rendered = true;
-		for (int k = 0; k < r.noRenders; ++k) {
-			rendered = rendered && r.noRender[k] != f;
-		}
-		if (rendered) {
+		Equip(w, r, f, true);  // the engine's update: an inventory's or the console's equip
+		if (Rendered(r, f)) {
 			const EquippedView now = Read(w);
-			if (!(Decide(w, EquippedForBodyFrame(present, now)) == Decide(w, now))) {
+			vr::HolsterSlot placed = vr::HolsterSlot::None;
+			const EquippedView used = camera::hands::BodyFrameSlot(present, now, IdOf(now.form), w.places, keptItems,
+			                                                       holster, w.leftHanded, placed);
+			if (!(Decide(w, used) == Truth(w, now))) {
 				++wrong;
 				if (wrong <= 6) {
 					std::printf(" %d", f);
 				}
 			}
 		}
-		present = Read(w);  // Present: the hands' step reads the slot
-		for (int k = 0; k < r.equips; ++k) {
-			if (r.equipAt[k] == f) {
-				w.equipped = r.equipTo[k];  // then a reach equips a place's weapon
-			}
-		}
+		present = Read(w);  // Present: the hands' step reads the slot and gives an unkept weapon its place
+		camera::hands::PlaceUnkept(IdOf(present.form), present.kind, w.places, keptItems, holster, w.leftHanded);
+		Equip(w, r, f, false);  // then a reach equips a place's weapon
 	}
-	std::printf("%s\n", wrong == 0 ? " every frame as the engine has it" : " drawn from the old slot");
+	std::printf("%s\n", wrong == 0 ? " every frame as the engine has it" : " drawn from the old slot or place");
 	return wrong;
 }
 
@@ -152,13 +189,13 @@ void TestReachEquips() {
 	const BodyShows stale = Decide(w, EquippedView{&g_elvenForm, vr::EquippedKind::OneHand});
 	Check(!stale.sideMirrored && stale.right == game::KeptShown::Shown && stale.left == game::KeptShown::Equipped,
 	      "... drawn from the slot before it: the Iron sword at both hips, the Elven one nowhere (the logged frame)");
-	Check(WrongFrames(w, Run{"one reach at frame 10, frames 0-19", 20, {10}, {&g_ironForm}, 1, {}, 0}) == 0,
+	Check(WrongFrames(w, Run{"one reach at frame 10, frames 0-19", 20, {10}, {&g_ironForm}, 1, {}, 0, false}) == 0,
 	      "one reach: every frame drawn as the engine has the slot");
 	World mace = w;
 	mace.places[Index(HolsterSlot::HipLeft)] = kMace;
 	mace.equipped = &g_ironForm;
 	Check(WrongFrames(mace, Run{"the other hand draws the mace at the left hip (frame 5024)", 20, {10}, {&g_maceForm}, 1,
-	                            {}, 0}) == 0,
+	                            {}, 0, false}) == 0,
 	      "the mace drawn from the left hip: no frame with it twice");
 }
 
@@ -171,27 +208,67 @@ void TestStress() {
 	Check(WrongFrames(w, Run{"reaches on eight frames in a row, frames 0-19", 20, {4, 5, 6, 7, 8, 9, 10, 11},
 	                         {&g_ironForm, &g_elvenForm, &g_ironForm, &g_elvenForm, &g_ironForm, &g_elvenForm,
 	                          &g_ironForm, &g_elvenForm},
-	                         8, {}, 0}) == 0,
+	                         8, {}, 0, false}) == 0,
 	      "a reach every frame: every frame as the engine has it");
-	Check(WrongFrames(w, Run{"a reach before two frames with no render", 20, {9}, {&g_ironForm}, 1, {10, 11}, 2}) == 0,
+	Check(WrongFrames(w, Run{"a reach before two frames with no render", 20, {9}, {&g_ironForm}, 1, {10, 11}, 2, false}) == 0,
 	      "the reach's frame not drawn, nor the next: the first drawn frame as the engine has it");
 	World back = w;
 	back.places[Index(HolsterSlot::BackRight)] = kClaymore;
-	Check(WrongFrames(back, Run{"the claymore drawn from the right shoulder", 20, {10}, {&g_claymoreForm}, 1, {}, 0}) == 0,
+	Check(WrongFrames(back, Run{"the claymore drawn from the right shoulder", 20, {10}, {&g_claymoreForm}, 1, {}, 0, false}) == 0,
 	      "a two-hander from a shoulder: the hip's copy back on the frame it leaves the hip");
 	World shoulder = w;
 	shoulder.places[Index(HolsterSlot::HipRight)] = 0;
 	shoulder.places[Index(HolsterSlot::BackLeft)] = kIron;
-	Check(WrongFrames(shoulder, Run{"a one-hander kept at a shoulder drawn", 20, {10}, {&g_ironForm}, 1, {}, 0}) == 0,
+	Check(WrongFrames(shoulder, Run{"a one-hander kept at a shoulder drawn", 20, {10}, {&g_ironForm}, 1, {}, 0, false}) == 0,
 	      "a one-hander from a shoulder: the hip's sheath hidden on its first frame");
 	World left = w;
 	left.leftHanded = true;
-	Check(WrongFrames(left, Run{"left-handed, the Iron sword from the right hip", 20, {10}, {&g_ironForm}, 1, {}, 0}) == 0,
+	Check(WrongFrames(left, Run{"left-handed, the Iron sword from the right hip", 20, {10}, {&g_ironForm}, 1, {}, 0, false}) == 0,
 	      "left-handed: the same");
 	World load = w;
 	load.inWorld = false;
-	Check(WrongFrames(load, Run{"a load's frames (no player in the world)", 10, {4}, {&g_ironForm}, 1, {}, 0}) == 0,
+	Check(WrongFrames(load, Run{"a load's frames (no player in the world)", 10, {4}, {&g_ironForm}, 1, {}, 0, false}) == 0,
 	      "out of the world: nothing, before and after the slot changes");
+}
+
+void TestUnkeptEquip() {
+	std::printf("An equip from the inventory or the console of a weapon no place keeps (SCAN-31)\n");
+	// The harness's arm-flicker-equip.txt: the Elven sword equipped and kept at the left hip, the Iron
+	// one bought or given - kept at no place - equipped by the console (frame 262 of its run).
+	World w;
+	w.places[Index(HolsterSlot::HipLeft)] = kElven;
+	w.equipped = &g_elvenForm;
+	Check(WrongFrames(w, Run{"the Iron sword equipped in the update of frame 10", 20, {10}, {&g_ironForm}, 1, {}, 0,
+	                         true}) == 0,
+	      "its first frame at the place it is given, not at the game's own hip");
+	Check(WrongFrames(w, Run{"... and back to the Elven one at frame 14", 20, {10, 14}, {&g_ironForm, &g_elvenForm}, 2,
+	                         {}, 0, true}) == 0,
+	      "and the one kept already back: every frame");
+	World left = w;
+	left.leftHanded = true;
+	Check(WrongFrames(left, Run{"left-handed", 20, {10}, {&g_ironForm}, 1, {}, 0, true}) == 0, "left-handed: the same");
+	World full = w;
+	full.places[Index(HolsterSlot::HipRight)] = kMace;
+	full.places[Index(HolsterSlot::BackRight)] = kClaymore;
+	Check(WrongFrames(full, Run{"every hip taken: the Iron sword to the free shoulder", 20, {10}, {&g_ironForm}, 1, {},
+	                            0, true}) == 0,
+	      "both hips kept: the shoulder it is given, its hip sheath hidden from its first frame");
+	vr::HolsterSlot placed = vr::HolsterSlot::None;
+	UInt32 places[vr::kHolsterSlotCount] = {0, kElven, 0, 0, 0};
+	const auto none = [](vr::SlotItem (&kept)[vr::kHolsterSlotCount]) {
+		for (auto& k : kept) {
+			k = vr::SlotItem::Nothing;
+		}
+		kept[Index(HolsterSlot::HipLeft)] = vr::SlotItem::OneHand;
+	};
+	const vr::HolsterSettings holster;
+	camera::hands::BodyFrameSlot(EquippedView{&g_elvenForm, vr::EquippedKind::OneHand},
+	                             EquippedView{&g_elvenForm, vr::EquippedKind::OneHand}, kElven, places, none, holster,
+	                             false, placed);
+	Check(placed == vr::HolsterSlot::None && places[Index(HolsterSlot::HipLeft)] == kElven,
+	      "a weapon a place keeps: no place given, the places as they were");
+	camera::hands::BodyFrameSlot(EquippedView{}, EquippedView{}, 0, places, none, holster, false, placed);
+	Check(placed == vr::HolsterSlot::None, "no weapon: no place");
 }
 
 void TestView() {
@@ -210,6 +287,7 @@ int main() {
 	TestView();
 	TestReachEquips();
 	TestStress();
+	TestUnkeptEquip();
 	std::printf(g_failures == 0 ? "all ok\n" : "%d FAILED\n", g_failures);
 	return g_failures == 0 ? 0 : 1;
 }

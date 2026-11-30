@@ -6,6 +6,7 @@
 // (BeforeFirstScenePass). Pure; equipped_for_body_test.
 
 #include "core/Types.h"
+#include "game/HolsterSlotRecord.h"
 #include "vr/Holster.h"
 
 namespace obvr::camera::hands {
@@ -41,6 +42,46 @@ inline bool SameEquipped(const EquippedView& a, const EquippedView& b) { return 
 inline EquippedView EquippedForBodyFrame(const EquippedView& present, const EquippedView& now) {
 	(void)present;
 	return now;
+}
+
+// The place the slot's weapon (`id`, of `kind`) is given when no place keeps
+// it yet - a weapon equipped from the inventory or the console: its kind's
+// place on its side, or another free one (vr::PlaceForUnkept over the items
+// the places keep, `keptItems(kept)` filling them - asked only then). None
+// when a place keeps it, or for no weapon; `places` holds the place given.
+template <typename KeptItemsFn>
+vr::HolsterSlot PlaceUnkept(UInt32 id, vr::EquippedKind kind, UInt32 (&places)[vr::kHolsterSlotCount],
+                            KeptItemsFn&& keptItems, const vr::HolsterSettings& holster, bool leftHanded) {
+	if (id == 0 || kind == vr::EquippedKind::Nothing || game::SlotKeeping(places, id) != vr::HolsterSlot::None) {
+		return vr::HolsterSlot::None;
+	}
+	vr::SlotItem kept[vr::kHolsterSlotCount] = {};
+	keptItems(kept);
+	const vr::SlotItem item = vr::SlotItemOf(kind);
+	const vr::HolsterSlot home = vr::PlaceForUnkept(item, vr::DefaultSlotFor(item, holster, leftHanded), kept);
+	if (home != vr::HolsterSlot::None) {
+		game::KeepAtSlot(places, home, id);
+	}
+	return home;
+}
+
+// The body's frame as the render begins (RefreshEquippedForBody's pure
+// part): the slot it takes (EquippedForBodyFrame), and the place for a weapon
+// no place keeps yet given there and then (`placed`, None when none was) - not
+// a frame later by the hands' step at Present. Equipped from the inventory or
+// the console in the engine's update, such a weapon's model hangs by this
+// render; with no place yet its sheath stood a frame at the game's own hip,
+// the copy there hidden for it, then moved to its place (the harness's
+// arm-flicker-equip.txt, frames 262-263; docs/flicker-inventory.md SCAN-31).
+// `nowId` is now's base form id (0 for none: no place given).
+template <typename KeptItemsFn>
+EquippedView BodyFrameSlot(const EquippedView& present, const EquippedView& now, UInt32 nowId,
+                           UInt32 (&places)[vr::kHolsterSlotCount], KeptItemsFn&& keptItems,
+                           const vr::HolsterSettings& holster, bool leftHanded, vr::HolsterSlot& placed) {
+	const EquippedView used = EquippedForBodyFrame(present, now);
+	placed = used.form != nullptr ? PlaceUnkept(nowId, used.kind, places, keptItems, holster, leftHanded)
+	                              : vr::HolsterSlot::None;
+	return used;
 }
 
 }  // namespace obvr::camera::hands

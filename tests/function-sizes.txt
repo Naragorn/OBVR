@@ -34,7 +34,7 @@ src/camera/hands/Swings.cpp	StepStrikes	176
 src/camera/hands/Teleport.cpp	StepTeleport	175
 src/camera/hands/TwoHands.cpp	StepTwoHands	281
 src/camera/hands/WalkersShake.cpp	StepWalkersShake	105
-src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	112
+src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	103
 src/camera/hands/WeaponRelease.cpp	StepRelease	533
 src/camera/hands/WorldPush.cpp	StepWorldPush	196
 src/core/Config.cpp	(file lines)	1550
