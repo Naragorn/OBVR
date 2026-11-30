@@ -371,7 +371,9 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	layer.drawnBoth = eyes == 3u;
 	FinishTabletTrace(state.tabletTrace, config.tabletTrace, links.hudLayer.LastSubmit(), test::HandScriptMarkedThisFrame());
 	const float eyesShare = state.tabletQuadShare;
-	state.tabletSeconds = hand.menuOnTablet ? state.tabletSeconds + links.deltaSeconds : 0.0f;
+	// The B's unrolling clock, kept through a gap of a few frames (TAB-2).
+	float seconds = vr::StepUnrollClock(state.unrollClock, hand.menuOnTablet, frame.tablet.menusGone || !frame.menuMode,
+	                                    links.deltaSeconds);
 	render::TabletQuadFrame quad;
 	const float textureWidth = static_cast<float>(links.hudLayer.CaptureWidth());
 	const float textureHeight = static_cast<float>(links.hudLayer.CaptureHeight());
@@ -382,11 +384,10 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 		// Unrolled between the hands by the scroll's amount, or in the hand by
 		// itself over the first moments (vr/TabletScroll.h).
 		if (hand.tabletShare >= 0.0f) {
-			state.tabletSeconds = vr::kTabletUnrollSeconds;
+			state.unrollClock.seconds = seconds = vr::kTabletUnrollSeconds;
 		}
 		// Rolled up with its close sent: nothing, not the page open again (vr/TabletOverlayGate.h).
-		const float share =
-			vr::TabletDrawnShare(hand.tabletRolledUp, hand.tabletShare, vr::TabletUnrollShare(state.tabletSeconds));
+		const float share = vr::TabletDrawnShare(hand.tabletRolledUp, hand.tabletShare, vr::TabletUnrollShare(seconds));
 		quad = TabletPieces(hand, frame.tablet, textureWidth, textureHeight, share, config.hands.tablet.mirrorDust);
 		quad.texture = links.hudLayer.CaptureTexture();
 		state.tabletDrawnShare = share;

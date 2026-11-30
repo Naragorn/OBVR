@@ -74,8 +74,8 @@ struct ControlsOutState {
 	UInt32 stuckFrames = 0;
 	bool stuckSaid = false;
 	UInt32 wheelLinesLeft = 6;
-	// How long the tablet has been up (vr::TabletUnrollShare).
-	float tabletSeconds = 0.0f;
+	// How long the tablet has been up (vr::TabletUnrollShare, vr::StepUnrollClock).
+	vr::UnrollClockState unrollClock;
 	vr::TabletCloseState tabletClose;  // the frames its menus close on (vr/TabletClose.h)
 	vr::OverlayReturnState overlayReturn;  // the room's panel back after the tablet (vr/TabletOverlayGate.h)
 	float tabletDrawnShare = 0.0f;  // how much of it was set into the eyes this frame (vr::TabletDrawnShare)

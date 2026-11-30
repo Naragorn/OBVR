@@ -2979,6 +2979,14 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_page_hold COMMAND tablet_page_hold_test)
 
+# The B's unrolling clock through a short gap (vr::StepUnrollClock): pure.
+add_executable(tablet_unroll_clock_test TabletUnrollClockTest.cpp)
+target_include_directories(tablet_unroll_clock_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_unroll_clock_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_unroll_clock COMMAND tablet_unroll_clock_test)
+
 # The texts beside the tablet's page, shown above it (vr/TabletTexts.h): pure.
 add_executable(tablet_texts_test TabletTextsTest.cpp)
 target_include_directories(tablet_texts_test PRIVATE ../src)

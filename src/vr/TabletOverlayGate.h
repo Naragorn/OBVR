@@ -30,6 +30,36 @@ inline float TabletDrawnShare(bool rolledUp, float scrollShare, float timedShare
 	return scrollShare >= 0.0f ? scrollShare : timedShare;
 }
 
+// The B's unrolling clock (vr::TabletUnrollShare's seconds; docs/flicker-
+// inventory.md TAB-2): it counts while the tablet is in the hand. A gap of a
+// frame or a few with the tablet not placed and its menus still up keeps it,
+// so the tablet is back as open as it was, not unrolled again from nothing -
+// up to kUnrollKeepSeconds; a longer one, where the menus went elsewhere and
+// were seen there (the Esc menu over the pages, a hand lost for good), starts
+// it again, and back it unrolls as at an open. The menus gone (`menusLeft`:
+// their close, menu mode over) start it again at once: a tablet opened again
+// right after a close unrolls.
+inline constexpr float kUnrollKeepSeconds = 0.2f;
+
+struct UnrollClockState {
+	float seconds = 0.0f;  // up, for the unroll
+	float gapSeconds = 0.0f;  // not placed, so far
+};
+
+inline float StepUnrollClock(UnrollClockState& s, bool inHand, bool menusLeft, float dt) {
+	const float step = dt > 0.0f ? (dt < 0.25f ? dt : 0.25f) : 0.0f;  // a hitch counts a quarter second at most
+	if (inHand) {
+		s.gapSeconds = 0.0f;
+		s.seconds += step;
+		return s.seconds;
+	}
+	s.gapSeconds += step;
+	if (menusLeft || s.gapSeconds > kUnrollKeepSeconds) {
+		s.seconds = 0.0f;
+	}
+	return s.seconds;
+}
+
 // Whether the overlay on the holding controller shows the tablet this frame.
 // Drawn into the eyes (`inScene`), the overlay stands in only for a tablet
 // that is fully open (`share`), was set whole last frame (`lastFull`) and
