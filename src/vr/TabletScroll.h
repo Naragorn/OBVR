@@ -110,6 +110,9 @@ struct TabletScrollFrame {
 	// The menus opened by the A on a book a hand holds (vr/HeldBookRead.h): 1
 	// the weapon role, 0 the off one, -1 none - that hand holds the page.
 	signed char heldBook = -1;
+	// A book or a letter on the page - read by that A, or from the inventory
+	// over the pages (vr::TabletBookUp): it never rolls up by the hands.
+	bool bookUp = false;
 };
 
 // RollingBack: rolling up by itself, the menus still up (TAB-10).
@@ -345,7 +348,10 @@ inline void TakeFreeEnd(TabletScrollState& s, float apart, TabletScrollResult& r
 }
 
 // Held: opening again by itself after a roll-up let go of; the free hand's
-// grip closed near its free end takes it into that hand. Rolling up, it
+// grip closed near its free end takes it into that hand. A book or a letter
+// on the page (bookUp) is only handed over, never rolled up: it closes by its
+// own Exit or the left B (Nadi, 2026-11-30: "bücher darf ich nicht mit der
+// inventar öffnen geste schließen können"). Rolling up, it
 // follows the hands until they are back where the scroll began (the rest by
 // itself) or the grip that took it opens (held by that hand, opening again by
 // itself); a moment untracked keeps it as it is. False when it is to close at
@@ -360,7 +366,14 @@ inline bool StepHeld(TabletScrollState& s, const TabletScrollFrame& f, const Tab
 		} else if (f.tracked && down[free] && f.freeEndValid &&
 		           Distance(free == 0 ? f.left : f.right, f.freeEnd) <= l.freeEndReachMetres) {
 			TakeFreeEnd(s, apart, r);
+			if (f.bookUp) {
+				s.phase = TabletScrollPhase::Held;  // a book: handed over only, never rolled up
+			}
 		}
+		return true;
+	}
+	if (f.bookUp) {
+		s.phase = TabletScrollPhase::Held;  // a book up while rolling up: it opens again from where it is
 		return true;
 	}
 	s.untracked = f.tracked ? 0.0f : s.untracked + dt;

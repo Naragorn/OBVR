@@ -7480,7 +7480,7 @@ void BeforeFirstScenePass() {
 			const bool rightHoldsArrow = g_bowVisual.active && g_bowVisual.arrow != vr::ArrowShown::None;
 			const game::FingerPose rightPose = game::FingerPoseFor(
 				hands.fingerTracking, g_hand.rightCurlValid,
-				game::HandGripWanted(true, holding, g_hand.grabWithLeftHand) || rightHoldsArrow,
+				hands::GripUnderPage(g_hand, true, game::HandGripWanted(true, holding, g_hand.grabWithLeftHand)) || rightHoldsArrow,
 				hands.fingerTracking && game::HandHoldsItem(true, hands.rightHandBone) &&
 					g_twoHands.rightHold.hold != vr::RightHold::Free);
 			// On the handle the left fingers are the game's own grip round it
@@ -7497,7 +7497,7 @@ void BeforeFirstScenePass() {
 				twoHand.handleWeight >= 1.0f
 					? game::FingerPose::Handle
 					: game::FingerPoseFor(hands.fingerTracking, g_hand.leftCurlValid,
-				                          game::HandGripWanted(false, holding, g_hand.grabWithLeftHand),
+				                          hands::GripUnderPage(g_hand, false, game::HandGripWanted(false, holding, g_hand.grabWithLeftHand)),
 				                          leftHoldsItem);
 			{
 				static game::FingerPose s_leftPose = game::FingerPose::Animation;

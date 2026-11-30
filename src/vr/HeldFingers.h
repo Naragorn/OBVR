@@ -274,6 +274,19 @@ inline bool FingersHeldBehindPage(bool menuOnTablet, bool betweenHands, bool rol
 	return menuOnTablet && !betweenHands && !rolledUp && holderTracked && reachRead;
 }
 
+// Whether a hand's fingers close around what the engine holds for it
+// (game::HandGripWanted, `gripWanted`): never the hand that holds the page -
+// in one hand, not between the two, not rolled up, as FingersHeldBehindPage
+// has it. A held book read by its A stays in the grab of the page's hand,
+// hidden, and goes with the page to the other hand (vr/HeldBookRead.h); its
+// fist went through the page (Nadi, 2026-11-30). That hand's fingers follow
+// the controller's, held behind the page.
+inline bool HandClosesAroundHeld(bool gripWanted, bool rightHand, bool menuOnTablet, bool betweenHands, bool rolledUp,
+                                 bool holderRight) {
+	const bool holdsPage = menuOnTablet && !betweenHands && !rolledUp && holderRight == rightHand;
+	return gripWanted && !holdsPage;
+}
+
 // The page stands before the hand's foremost point (PageLiftMetres), and the
 // fingers held behind the page would pull that point back with them - the
 // page after them, the fingers after the page. While they are held, a new

@@ -439,6 +439,90 @@ void TestJumpedTogether(Clock clock) {
 	}
 }
 
+// A book or a letter on the page - read by the A on a held book, or from the
+// inventory over the pages - never rolls up and never closes by the hands
+// (Nadi, 2026-11-30: "bücher darf ich nicht mit der inventar öffnen geste
+// schließen können"): the free hand's grip at its free end only hands it
+// over, and the hands brought together after it leave it open; a book that
+// comes up while the page rolls up stops the roll and the page opens again at
+// the unroll's pace. The book closes by its own Exit or the left B.
+void BringTogether(TabletScrollState& s, Timer& t, float from, bool leftGrip, bool rightGrip, bool book, bool& open,
+                   bool& key) {
+	for (float hands = from; hands > 0.02f; hands -= 0.005f) {
+		TabletScrollFrame f = Hands(hands, leftGrip, rightGrip, t.Next());
+		f.bookUp = book;
+		const Seen seen = Step(s, f);
+		open = open && seen.share == 1.0f;
+		key = key || seen.key;
+	}
+}
+
+void TestBookNeverRolls(Clock clock) {
+	std::printf("A book on the page (%s):\n", ClockName(clock));
+	for (int by = 0; by < 2; ++by) {
+		Timer t{clock};
+		TabletScrollState s;
+		if (by == 0) {
+			// The A on a book the right hand holds: the page in that hand.
+			TabletScrollFrame f = Hands(0.30f, false, true, t.Next());
+			f.handsEmpty = false;
+			f.tabletUp = true;
+			f.heldBook = 1;
+			f.bookUp = true;
+			Step(s, f);
+		} else {
+			// The inventory unrolled by the hands, held by the right, a book read from it.
+			OpenTo(s, t, 1.0f);
+			Step(s, Hands(ApartFor(1.0f), false, true, t.Next()));
+		}
+		bool open = true;
+		bool key = false;
+		for (int round = 0; round < 3; ++round) {
+			// The free hand's grip at the free end, then the hands brought together, the grip kept.
+			const bool leftTakes = round % 2 == 0;
+			TabletScrollFrame f = Hands(0.30f, leftTakes, !leftTakes, t.Next());
+			f.bookUp = true;
+			f.freeEndValid = true;
+			f.freeEnd = leftTakes ? f.left : f.right;
+			const TabletScrollResult r = StepTabletScroll(s, f);
+			Check(r.handedOver, by == 0 ? "  read by the A: the free end's grip hands the page over"
+			                            : "  read from the inventory: the free end's grip hands the page over");
+			open = open && !r.menuKey;
+			BringTogether(s, t, 0.30f, leftTakes, !leftTakes, true, open, key);
+			Step(s, Hands(0.30f, false, false, t.Next()));  // the grip let go
+		}
+		Check(open && !key, "  brought together three times, the grip kept: fully open every frame, no close");
+	}
+	// Rolling up by the free hand when the book comes up: no close, open again at the pace.
+	Timer t{clock};
+	TabletScrollState s;
+	OpenTo(s, t, 1.0f);
+	Step(s, Hands(ApartFor(1.0f), false, true, t.Next()));
+	Step(s, Hands(0.30f, false, false, t.Next()));
+	TabletScrollFrame f = Hands(0.30f, true, false, t.Next());
+	f.freeEndValid = true;
+	f.freeEnd = f.left;
+	Seen seen = Step(s, f);
+	for (int frame = 0; frame < 8; ++frame) {
+		seen = Step(s, Hands(0.30f - 0.01f * static_cast<float>(frame + 1), true, false, t.Next()));
+	}
+	Check(seen.share < 1.0f && seen.share > 0.0f, "  rolling up by the free hand: part open");
+	bool smooth = true;
+	bool key = false;
+	float last = seen.share;
+	for (int frame = 0; frame < 120; ++frame) {
+		const float dt = t.Next();
+		TabletScrollFrame g = Hands(0.10f, true, false, dt);
+		g.bookUp = true;
+		seen = Step(s, g);
+		smooth = smooth && seen.share >= last - kEps && seen.share <= last + dt / kTabletUnrollSeconds + kEps;
+		key = key || seen.key;
+		last = seen.share;
+	}
+	Check(smooth && !key && seen.share == 1.0f,
+	      "  a book up meanwhile: no close, the page opens again at the unroll's pace, never a jump");
+}
+
 void TestByButtonUnchanged(Clock clock) {
 	std::printf("Opened and closed by the B (%s):\n", ClockName(clock));
 	Timer t{clock};
@@ -466,6 +550,7 @@ int main() {
 		TestFreeEnd(clock);
 		TestJumpedTogether(clock);
 		TestByButtonUnchanged(clock);
+		TestBookNeverRolls(clock);
 	}
 	std::printf("%d of %d check(s) failed\n", g_failures, g_checks);
 	return g_failures == 0 ? 0 : 1;

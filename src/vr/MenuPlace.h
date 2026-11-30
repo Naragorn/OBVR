@@ -183,6 +183,7 @@ inline TabletScrollFrame ScrollFrameOf(const HandModeFrame& f, const HandSetting
 	g.dt = f.dtSeconds;
 	g.rolesSwapped = f.rolesSwapped;
 	g.heldBook = f.heldBookHand;
+	g.bookUp = f.heldBookHand >= 0 || TabletBookUp(f.tablet);
 	// The free end: the edge's middle opposite the holding hand - across the
 	// face held at a side, up or down held at the bottom or the top.
 	if (held.valid && f.left.valid) {

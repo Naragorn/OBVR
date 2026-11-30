@@ -231,6 +231,28 @@ void TestGate() {
 	      "the hand's reach not read yet: its first reading taken with the fingers free");
 }
 
+// The hand that holds the page never closes around what the engine holds
+// under it: a held book read by its A stays in that hand's grab, hidden, and
+// goes with the page when the other hand takes it (Nadi, 2026-11-30: "die
+// finger der haltenden hand clippen durch wenn ich von einer hand in die
+// andere wechseln lasse" - the log: "the left hand closes around what it
+// holds, 45 degrees a link" the frame after the handover).
+void TestNoFistUnderPage() {
+	std::printf("No fist round a held thing under the page:\n");
+	for (int right = 0; right < 2; ++right) {
+		const bool r = right == 1;
+		Check(!HandClosesAroundHeld(true, r, true, false, false, r),
+		      r ? "the right hand holds the page: its fingers stay behind it, no fist"
+		        : "the left hand holds the page: its fingers stay behind it, no fist");
+		Check(HandClosesAroundHeld(true, r, true, false, false, !r), "the page in the other hand: the fist as before");
+	}
+	Check(HandClosesAroundHeld(true, true, false, false, false, true), "no page: the fist as before");
+	Check(HandClosesAroundHeld(true, true, true, true, false, true), "unrolling between the hands: the fist as before");
+	Check(HandClosesAroundHeld(true, true, true, false, true, true), "rolled up: the fist as before");
+	Check(!HandClosesAroundHeld(false, true, false, false, false, true), "nothing held: no fist");
+	Check(!HandClosesAroundHeld(false, true, true, false, false, true), "nothing held, the page in the hand: no fist");
+}
+
 void TestKeptReach() {
 	std::printf("The reach kept while the fingers are held:\n");
 	HandReach kept;
@@ -300,6 +322,7 @@ int main() {
 	TestOnTheHand();
 	TestBothHands();
 	TestGate();
+	TestNoFistUnderPage();
 	TestKeptReach();
 	TestSheetOfPlace();
 	TestCost();
