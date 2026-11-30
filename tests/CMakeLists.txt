@@ -3687,3 +3687,21 @@ if(NOT MSVC)
 	target_compile_options(swim_stroke_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME swim_stroke COMMAND swim_stroke_test)
+
+# What the strokes keep quiet - the swings, the fists, the grab, the arm-swing
+# run, the tablet's unroll - through the hand mode (vr/SwimQuiet.h).
+add_executable(swim_quiet_test
+	SwimQuietTest.cpp
+	../src/vr/HandMode.cpp
+	../src/vr/HandSides.cpp
+	../src/vr/HandLags.cpp
+	../src/vr/HeadOffset.cpp
+	../src/vr/Quaternion.cpp
+	../src/core/Rotation.cpp
+	../src/core/Smoothing.cpp
+)
+target_include_directories(swim_quiet_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(swim_quiet_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME swim_quiet COMMAND swim_quiet_test)

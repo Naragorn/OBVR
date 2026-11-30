@@ -183,6 +183,9 @@ struct HandModeFrame {
 	bool flyCam = false;
 	// The inventory is the menu up: the left A drops the item under the cursor.
 	bool inventoryOpen = false;
+	// The player swims with the arms' strokes on (vr::SwimArmsNow): a hand that holds the water does
+	// nothing else a closed, moving hand would (vr/SwimQuiet.h).
+	bool swimArms = false;
 };
 
 }  // namespace obvr::vr

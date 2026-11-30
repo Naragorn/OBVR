@@ -366,8 +366,6 @@ void TestGate() {
 	g2 = g;
 	g2.gameSwimming = false;
 	Check(!vr::SwimAllowed(on, g2), "the game does not have the player swimming: no");
-	Check(vr::SwimDropsReadyClick(0.0f) && vr::SwimDropsReadyClick(0.4f) && !vr::SwimDropsReadyClick(0.6f),
-	      "a ready click is dropped while a hand holds the water and for half a second after");
 }
 
 void TestNudge() {

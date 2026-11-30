@@ -113,6 +113,9 @@ struct TabletScrollFrame {
 	// A book or a letter on the page - read by that A, or from the inventory
 	// over the pages (vr::TabletBookUp): it never rolls up by the hands.
 	bool bookUp = false;
+	// The player swims with the arms (vr/SwimQuiet.h): a breaststroke begins with both grips closed and the
+	// hands together at the chest - no try, and nothing said.
+	bool swimming = false;
 };
 
 // RollingBack: rolling up by itself, the menus still up (TAB-10).
@@ -218,13 +221,14 @@ inline TabletScrollRefusal ScrollPoseRefusal(const TabletScrollFrame& f, const T
 
 // The second grip closed this frame, `waited` seconds after the first: the
 // scroll begins (None) or why not. With the controllers further apart than
-// twice the together reach, a hand lost or another menu up it is no try -
-// an ordinary two-handed grab - and nothing is said (`said` false).
+// twice the together reach, a hand lost, another menu up or the player
+// swimming it is no try - an ordinary two-handed grab, a breaststroke - and
+// nothing is said (`said` false).
 inline TabletScrollRefusal ScrollTry(const TabletScrollFrame& f, const TabletScrollLimits& l, float waited, float& by,
                                      bool& said) {
 	by = 0.0f;
 	const float together = f.tracked ? Distance(f.leftController, f.rightController) : -1.0f;
-	said = !f.menuMode && together >= 0.0f && together <= l.togetherMetres * 2.0f;
+	said = !f.menuMode && !f.swimming && together >= 0.0f && together <= l.togetherMetres * 2.0f;
 	if (!said) {
 		return TabletScrollRefusal::NotTracked;
 	}

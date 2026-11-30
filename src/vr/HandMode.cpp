@@ -9,6 +9,8 @@
 #include "vr/HeadOffset.h"
 #include "vr/QuickSaveChord.h"
 #include "vr/SheathReach.h"
+#include "vr/SwimQuiet.h"
+#include "vr/WeaponHandFist.h"
 
 namespace obvr::vr {
 
@@ -297,6 +299,8 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 		}
 	}
 	StepHandLags(f, s, r);  // each hand as drawn, behind its controller by what it holds (vr/HandLags.cpp)
+	// Swimming with the arms: a hand that holds the water swings, fists, grabs and runs nothing (vr/SwimQuiet.h).
+	const SwimQuiet quiet = SwimQuietFor(f.swimArms, SwimBusyOf(f, m_holster.rightClaimed, m_holster.leftClaimed));
 
 	// Gestures: the block the hands' pose makes (vr/HandBlockLogic.h) - none
 	// while the arms run by swinging (ArmSwingHoldsBlocks); the shield's and the
@@ -323,20 +327,8 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	// Fists by making a fist (vr::StepFist): with nothing in the weapon slot
 	// the weapon hand closed readies hand to hand and opened puts it away,
 	// and bare fists strike by motion only as a fist.
-	{
-		FistInput fin;
-		fin.allowed = !f.menuMode && f.inWorld;
-		FistFingersOf(fin, f.right);  // the fingers on an Index, the trigger on any other controller
-		// Holding something, or the grip the holster's (from the last frame:
-		// the holster steps later, and a fist has to hold a quarter second).
-		fin.busy = f.holdingObject || m_holster.rightClaimed;
-		fin.equipped = f.equipped;
-		fin.seen = f.weaponSeen;
-		fin.dt = f.dtSeconds;
-		NoteFingerCurls(m_fistFingersRead, fin.curlValid, fin.curl);
-		fin.read = &m_fistFingersRead;
-		r.fist = StepFist(m_fist, fin, s.fist);
-	}
+	// The weapon hand's fist (vr/WeaponHandFist.h): followed, but readying nothing, while that hand swims.
+	r.fist = StepWeaponHandFist(m_fist, m_fistFingersRead, f, m_holster.rightClaimed, quiet.hand[0], s.fist);
 	// A weapon just readied: its draw is no swing (HandInput.h, StepDrawGrace) - the detectors kept idle and
 	// no strike through the grace. Swung arms run instead of the left stick held (vr/ArmSwing.h); a pump of
 	// that run is no swing either (ArmSwingPump): the detectors idle, given no speed, through it.
@@ -344,9 +336,11 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	const bool both = f.left.valid && f.right.valid;
 	const NiPoint3 lv = both ? OffsetFromPose(f.head, f.left.velocity, NiPoint3{}, 1.0f) : NiPoint3{};
 	const NiPoint3 rv = both ? OffsetFromPose(f.head, f.right.velocity, NiPoint3{}, 1.0f) : NiPoint3{};
-	const bool pump = ArmSwingPump(s.armSwing, both, lv, rv);
-	if (drawGrace || pump) {
+	const bool pump = ArmSwingPump(s.armSwing, both && !quiet.armSwing, lv, rv);
+	if (drawGrace || pump || quiet.hand[0]) {
 		m_swing = SwingDetector{};
+	}
+	if (drawGrace || pump || quiet.hand[1]) {
 		m_leftSwing = SwingDetector{};
 	}
 	r.drawGrace = drawGrace;
@@ -358,7 +352,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 			// the hand's head-relative position by a metre or two a second while
 			// the hand stood still, and started swings (the tester, 2026-09-29:
 			// "passiert sogar bei dem kleinsten luftzug").
-			const float speed = pump ? 0.0f : HandSpeed(m_lastRightRoom, f.right.position, f.dtSeconds);
+			const float speed = pump || quiet.hand[0] ? 0.0f : HandSpeed(m_lastRightRoom, f.right.position, f.dtSeconds);
 			const bool wasSwinging = m_swing.swinging;
 			const float peakBefore = m_swing.peakSpeed;
 			const float metresBefore = m_swing.metres;
@@ -408,7 +402,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	r.leftStrikeByMotion = r.strikeByMotion && f.equipped == EquippedKind::Nothing;
 	if (f.left.valid && !f.menuMode) {
 		if (m_haveLastLeft) {
-			const float speed = pump ? 0.0f : HandSpeed(m_lastLeftRoom, f.left.position, f.dtSeconds);
+			const float speed = pump || quiet.hand[1] ? 0.0f : HandSpeed(m_lastLeftRoom, f.left.position, f.dtSeconds);
 			const bool wasSwinging = m_leftSwing.swinging;
 			const PowerDirection soFar =
 				m_leftSwing.swinging
@@ -555,9 +549,9 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	}
 	// A left grip on a weapon's handle neither grabs nor does anything else a
 	// grip does; nor does the weapon hand's grip while that hand is a fist made with the trigger.
-	in.leftGrip = in.leftGrip && !f.leftGripOnHandle;
+	in.leftGrip = in.leftGrip && !f.leftGripOnHandle && !quiet.hand[1];
 	r.fist.keepsGrip = FistKeepsGripFromGrab(r.fist, cr.trigger, s.fist, f.holdingObject, f.weaponSeen, f.equipped);
-	in.rightGrip = in.rightGrip && !r.fist.keepsGrip;
+	in.rightGrip = in.rightGrip && !r.fist.keepsGrip && !quiet.hand[0];
 	// The bow by hand (vr::StepArchery): the weapon hand's grip at the quiver
 	// takes an arrow, and from then on the grip is the arrow's.
 	const bool bowDrawn = f.inWorld && !f.menuMode && f.equipped == EquippedKind::Bow &&
@@ -767,7 +761,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	r.controls.run = StepRunToggle(m_runLatched, s.runToggle, f.menuMode ? runToggleClick : r.controls.runClick,
 	                               r.controls.run);
 	// Swung arms run instead of the left stick held (vr/ArmSwing.h).
-	r.armSwinging = StepArmSwing(m_armSwing, s.armSwing, both, lv, rv, f.dtSeconds);
+	r.armSwinging = StepArmSwing(m_armSwing, s.armSwing, both && !quiet.armSwing, lv, rv, f.dtSeconds) && !quiet.armSwing;
 	r.controls.run = ArmSwingRun(s.armSwing.enabled, r.armSwinging, r.controls.run, in.dropShift);
 	// The left stick walks analog (vr/AnalogWalkLogic.h): the octant's keys
 	// from its own round dead zone, the run key from the push - or from a run

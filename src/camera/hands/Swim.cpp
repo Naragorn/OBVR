@@ -12,6 +12,7 @@
 #include "vr/HeadOffset.h"
 #include "vr/Holster.h"
 #include "vr/RoomFollowLogic.h"
+#include "vr/SwimQuiet.h"
 
 namespace obvr::camera::hands {
 
@@ -98,6 +99,12 @@ void LogSwim(SwimArmsState& state, const vr::SwimVerdict& verdict, bool swimming
 
 }  // namespace
 
+bool PlayerSwimsWithArms(const Config& config, bool handsLiveInWorld) {
+	const bool could = config.swim.enabled && handsLiveInWorld;
+	return vr::SwimArmsNow(config.swim.enabled, handsLiveInWorld,
+	                       could && game::KickSwimming(game::PlayerCharacterState()));
+}
+
 void StepSwimArms(SwimArmsState& state, const HandStep& step, const HandShared& shared, bool flying,
                   bool rolesSwapped, game::AnalogWalkRequest& request, vr::HandControlsWanted& controls) {
 	const vr::SwimSettings& settings = step.config.swim;
@@ -144,17 +151,12 @@ void StepSwimArms(SwimArmsState& state, const HandStep& step, const HandShared& 
 	}
 	verdict = vr::StepSwim(state.stroke, settings, in);
 	game::RequestSwimVelocity(swimming ? verdict.velocity : NiPoint3{0.0f, 0.0f, 0.0f});
-	state.sinceHolding = verdict.holding ? 0.0f : state.sinceHolding + deltaSeconds;
 	if (swimming) {
 		state.swum += math::Sqrt(verdict.velocity.LengthSquared()) * deltaSeconds;
 		const float speed = math::Sqrt(verdict.velocity.LengthSquared());
 		// A stick pushed walks as before; idle, the arms' glide shows the game a swimmer.
 		if (!request.active && speed > vr::kSwimNudgeShowsAbove) {
 			ShowGameTheDirection(verdict.velocity, request, controls);
-		}
-		// A closed hand holding the water is no fist raised to fight.
-		if (vr::SwimDropsReadyClick(state.sinceHolding)) {
-			controls.readyWeapon = false;
 		}
 		for (int i = 0; i < 2; ++i) {
 			if (verdict.caughtNow[i]) {

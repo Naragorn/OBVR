@@ -20,7 +20,6 @@ struct SwimArmsState {
 	bool headLastValid = false;
 	bool wasSwimming = false;
 	bool wasHolding = false;
-	float sinceHolding = 1.0e9f;  // seconds since a hand last held the water
 	float buzzClock = 0.0f;       // seconds until the next buzz
 	float swum = 0.0f;            // game units carried by the strokes since the water was entered, for the log
 	UInt32 lines = 24;
@@ -32,7 +31,13 @@ inline constexpr float kSwimNudgeAmount = 0.05f;
 
 // This frame's strokes. `request` is the analog walk's, taken over (active, a
 // tiny push) when the arms swim and the stick is idle; `controls` gets the
-// push's keys and loses the ready click a closed hand in the water would make.
+// push's keys. A closed hand in the water raises no fists: the hand mode keeps
+// a swimming hand's fist from readying anything (vr/SwimQuiet.h).
+// Whether the player swims with the arms' strokes on (vr::SwimArmsNow): the
+// setting, the hands live in the world with no menu (`handsLiveInWorld`), and
+// the game's swimming state - read only when the first two hold.
+bool PlayerSwimsWithArms(const Config& config, bool handsLiveInWorld);
+
 void StepSwimArms(SwimArmsState& state, const HandStep& step, const HandShared& shared, bool flying,
                   bool rolesSwapped, game::AnalogWalkRequest& request, vr::HandControlsWanted& controls);
 

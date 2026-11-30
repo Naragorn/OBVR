@@ -1,5 +1,6 @@
 #include "camera/hands/Handover.h"
 
+#include "camera/hands/Swim.h"
 #include "core/Log.h"
 #include "core/MathFns.h"
 #include "game/InventoryGrab.h"
@@ -130,7 +131,9 @@ void SayClosingMissed(bool left, UInt32 ref, float toThing, float reach) {
 // that hand. The shield has no let go of its own - the arm wears it - so the
 // closing is the hand-over. Where the tablet's gesture can begin it waits for
 // the gesture's second grip first (vr/GripClaim.h; 2026-11-28: the gesture's
-// own closing switched the sides).
+// own closing switched the sides). Not while the player swims with the arms
+// (vr/SwimQuiet.h): a breaststroke closes the weapon hand by the shield arm -
+// Nadi's swim of 2026-11-27 23:34 switched the sides five times so.
 void StepShieldHandover(HandoverState& state, const HandShared& shared, const HandoverLinks& links, const Config& config,
                         bool usable, float dt) {
 	const vr::HandModeResult& hand = shared.hand;
@@ -138,6 +141,7 @@ void StepShieldHandover(HandoverState& state, const HandShared& shared, const Ha
 	const float reach = config.hands.handoverReachMetres * upm;
 	bool wanted = false;
 	if (usable && links.inventoryHold.ref == 0 && state.handBack.ref == 0 && hand.rightHoldClosed && game::GrabbedRef() == 0 &&
+	    !PlayerSwimsWithArms(config, true) &&
 	    hand.holster.rightSlot == vr::HolsterSlot::None && hand.rightHandValid && hand.leftHandValid &&
 	    shared.cyclopeanCameraValid && reach > 0.0f && game::WornShieldForm() != nullptr) {
 		const NiPoint3 leftWorld = shared.cyclopeanCamera.pos + shared.cyclopeanCamera.rot * hand.leftHandOffsetUnits;

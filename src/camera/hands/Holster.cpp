@@ -2,6 +2,7 @@
 
 #include "camera/hands/HolsterNear.h"
 #include "camera/hands/SheathGrab.h"
+#include "camera/hands/Swim.h"
 
 #include <cstdio>
 #include <cstring>
@@ -493,6 +494,8 @@ void ReadFrameHeadAndHands(vr::HandModeFrame& frame, vr::OpenVRBackend& backend,
 	                               game::HolsterPlaceActive(),
 	                               !game::FeetStand(game::ReadPlayerMovementFlags()) || camera::RoomFollowWalking());
 	ReadSheathIntoFrame(frame, backend, config);
+	// Swimming with the arms (vr/SwimQuiet.h): the game's state read only when the strokes could be on.
+	frame.swimArms = PlayerSwimsWithArms(config, scriptLive);
 }
 
 void UpdateHolsterPlacing(HolsterState& state, Config& config, vr::OpenVRBackend& backend,

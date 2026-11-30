@@ -274,15 +274,6 @@ inline bool SwimAllowed(const SwimSettings& s, const SwimGate& g) {
 	       g.gameSwimming;
 }
 
-// A closed hand that held the water is no fist raised to fight (vr::StepFist
-// takes a closed hand with no weapon drawn for one after a quarter second): the
-// ready click is dropped while a hand holds the water and this long after.
-inline constexpr float kSwimReadyHoldOffSeconds = 0.5f;
-
-inline bool SwimDropsReadyClick(float secondsSinceHolding) {
-	return secondsSinceHolding < kSwimReadyHoldOffSeconds;
-}
-
 // The glide shows the game a swimmer only above this speed, game units a second.
 inline constexpr float kSwimNudgeShowsAbove = 6.0f;
 
