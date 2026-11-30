@@ -18,6 +18,8 @@ struct HeldBookReadState {
 	bool keeps = false;              // the grab kept under the menu this frame
 	UInt32 traceRef = 0;             // the book the trace follows, past the read's own end
 	UInt32 linesLeft = 64;
+	bool hidden = false;             // the world's book hidden, as last written
+	UInt32 hiddenRef = 0;
 };
 
 HeldBookReadState& State() {
@@ -77,6 +79,44 @@ void SayEvents(HeldBookReadState& s, const vr::HeldReadVerdict& v, UInt32 ref) {
 		OBVR_LOG("Held book: the engine kept holding %08X after Take - nothing taken, the hand grabs again once it opens",
 		         ref);
 	}
+	if (v.handSwitched && Say(s)) {
+		OBVR_LOG("Held book: the page handed to the %s hand %u frame(s) after the A - %08X goes with it, the grab is that "
+		         "hand's",
+		         HandWords(v.keepLeft), v.frames, ref);
+	}
+	if (v.returned && Say(s)) {
+		OBVR_LOG("Held book: closed with the %s hand's grip open - %08X back in that hand, kept until its grip closes",
+		         HandWords(v.keepLeft), ref);
+	}
+	if (v.returnEnded && Say(s)) {
+		OBVR_LOG("Held book: %08X no longer kept after the close - %s", ref,
+		         game::GrabbedRef() == ref ? "the hand's own hold has it now" : "the engine let go of it");
+	}
+}
+
+// The world's book hidden while its page is shown, written as it changes: on
+// the page's first frame, and on the frame the page is gone.
+void ApplyHidden(HeldBookReadState& s, const vr::HeldReadVerdict& v, UInt32 ref) {
+	if (v.forgetHidden) {
+		game::ForgetHiddenBook();
+		s.hidden = false;
+		if (Say(s)) {
+			OBVR_LOG("Held book: %08X taken while hidden - forgotten, not shown again", s.hiddenRef);
+		}
+		return;
+	}
+	if (v.hideBook == s.hidden) {
+		return;
+	}
+	const UInt32 which = v.hideBook ? ref : s.hiddenRef;
+	const bool done = game::HideHeldBook(which, v.hideBook);
+	s.hidden = v.hideBook;
+	s.hiddenRef = v.hideBook ? ref : 0;
+	if (Say(s)) {
+		OBVR_LOG("Held book: %08X %s %u frame(s) after the A%s", which,
+		         v.hideBook ? "hidden in the world - its page is in the hand" : "shown again - its page is gone",
+		         s.logic.frames, done ? "" : " (NOT written: the reference or its 3D was not there to write)");
+	}
 }
 
 void TakeAfterLetGo(HeldBookReadState& s, UInt32 ref) {
@@ -122,6 +162,11 @@ void NoteHeldBookRead(vr::HandModeFrame& frame) {
 	const bool reading =
 		s.logic.phase == vr::HeldReadPhase::Opening || s.logic.phase == vr::HeldReadPhase::Reading;
 	frame.heldBookHand = reading ? static_cast<signed char>(s.logic.left ? 0 : 1) : static_cast<signed char>(-1);
+	// The grab is the read's hand's while it is kept - read, or back in the hand
+	// after the close: the hand mode reaches through that hand.
+	if (reading || s.logic.phase == vr::HeldReadPhase::Returned) {
+		frame.grabHand = s.logic.left ? 1 : 0;
+	}
 }
 
 void StepHeldBookRead(vr::HandModeResult& hand, bool active, bool menuIsUp, float dt) {
@@ -155,6 +200,9 @@ void StepHeldBookRead(vr::HandModeResult& hand, bool active, bool menuIsUp, floa
 		in.bookMenuUp = menuIsUp && game::BookMenuInStack();
 		in.takeClicked = game::TakeBookTakeClick();
 	}
+	// The page this frame, after the hand mode's step: shown, and which hand.
+	in.pageShown = hand.menuOnTablet;
+	in.pageHand = hand.menuOnTablet ? static_cast<signed char>(hand.tabletHolderRight ? 1 : 0) : static_cast<signed char>(-1);
 	const UInt32 before = s.logic.ref;
 	const vr::HeldReadVerdict v = vr::StepHeldRead(s.logic, in);
 	const UInt32 ref = s.logic.ref != 0 ? s.logic.ref : before;
@@ -173,6 +221,7 @@ void StepHeldBookRead(vr::HandModeResult& hand, bool active, bool menuIsUp, floa
 		SayPress(s, v, in, formId, opened);
 	}
 	SayEvents(s, v, ref);
+	ApplyHidden(s, v, ref);
 	if (v.take != 0) {
 		TakeAfterLetGo(s, v.take);
 	}

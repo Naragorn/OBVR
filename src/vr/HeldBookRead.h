@@ -19,8 +19,17 @@
 //   its activation would take it. Nothing is cast or used up - that function
 //   only builds the menu. In combat the game's own refusal is repeated (its
 //   message, sCanNotReadBook), as the activation would.
-// - Under the book menu the grab is kept while that hand's hold stays closed:
-//   the book does not drop.
+// - While its page is shown the world's book is hidden: the page is the book
+//   now, in the hand that held it (Nadi, 2026-11-30: "dass dieses dann aus der
+//   welt verschwindet und stattdessen die buch lese ansicht an der hand die es
+//   vorher gehalten hat kommt"). The grab is kept under the menu whatever the
+//   grip does - the hand holds the page, as one opened by the B. Handed to the
+//   other hand (the free hand's grip at the page's free end, vr/TabletScroll.h)
+//   the book goes with it: the grab is that hand's.
+// - Closed (Exit, the left B, rolled up): the page goes and the book is back in
+//   the hand that held the page, on the frame the page is gone. That hand's
+//   grip closed then, it holds it as before; open, the book stays in it until
+//   that grip closes (from then the grip's own hold, let go as it opens).
 // - Take: the book menu's Take (id 32) is caught for the held book (a hook on
 //   the menu's click); the menu closes as Exit does, the grab lets go, and
 //   once the engine has let go the book is taken as Take takes it. The hand
@@ -34,7 +43,9 @@
 
 namespace obvr::vr {
 
-enum class HeldReadPhase : UInt8 { Idle, Opening, Reading, TakeOwed, AwaitOpen };
+// Returned: closed with the grip open - the book kept in the hand that held the
+// page until that hand's hold closes.
+enum class HeldReadPhase : UInt8 { Idle, Opening, Reading, TakeOwed, AwaitOpen, Returned };
 
 // How the menu is opened.
 enum class HeldReadOpen : UInt8 { None, Activate, BookMenu };
@@ -56,6 +67,10 @@ struct HeldReadInput {
 	bool gameWouldTake = false;  // the player's +0x10C: the book's activation would take it
 	bool takeGuard = false;   // the book menu's Take is caught (the click hook is in)
 	bool takeClicked = false; // Take was pressed for the held book since the last frame
+	// The tablet this frame, after the hand mode's step: its page shown, and the
+	// role that holds it (1 the weapon hand, 0 the off hand, -1 not read).
+	bool pageShown = false;
+	signed char pageHand = -1;
 	float dt = 0.0f;
 };
 
@@ -76,6 +91,8 @@ struct HeldReadState {
 	signed char withheld = -1;  // the role whose A opened it, while that A stays down; -1 none
 	bool lostSaid = false;
 	UInt32 frames = 0;   // frames since the A that opened it
+	bool hidden = false;   // the world's book hidden: from the page's first frame until it is gone
+	bool holdWas = false;  // Returned: the hold of the hand it is kept for, last frame
 };
 
 struct HeldReadVerdict {
@@ -90,6 +107,8 @@ struct HeldReadVerdict {
 	bool reading = false;    // opening or reading: the page goes to the holding hand
 	bool readRight = false;  // which: the weapon role
 	UInt32 take = 0;         // take this reference into the inventory now
+	bool hideBook = false;   // the world's book hidden this frame (the caller writes the change)
+	bool forgetHidden = false;  // taken: the hidden book's reference is the inventory's - not shown again
 	// For the log, once each.
 	bool menuSeen = false;   // the book menu came
 	bool closed = false;     // the menus closed again, the book still held as before
@@ -97,6 +116,9 @@ struct HeldReadVerdict {
 	bool lostHold = false;   // the hold opened or the engine let go while reading
 	bool takeOwed = false;   // Take pressed: the grab lets go first
 	bool takeGaveUp = false; // the engine kept holding it: nothing taken
+	bool handSwitched = false;  // the page went to the other hand, the book with it
+	bool returned = false;   // closed with that hand's grip open: the book kept in it (Returned)
+	bool returnEnded = false;   // Returned over: the hand's own hold, or the engine let go
 	UInt32 frames = 0;       // frames since the A
 };
 
@@ -140,6 +162,19 @@ inline void Reset(HeldReadState& s) {
 	s.lostSaid = false;
 }
 
+// The page handed to the other hand (`in.pageHand`, the tablet's holder after
+// the hand mode's step): the book follows it.
+inline void FollowPage(HeldReadState& s, const HeldReadInput& in, HeldReadVerdict& v) {
+	if (in.pageHand < 0) {
+		return;
+	}
+	const bool left = in.pageHand == 0;
+	if (left != s.left) {
+		s.left = left;
+		v.handSwitched = true;
+	}
+}
+
 // Idle: the holding hand's A going down on a held thing.
 inline void StepIdle(HeldReadState& s, const HeldReadInput& in, const bool (&rising)[2], HeldReadVerdict& v) {
 	const int hand = in.holdLeft ? 0 : 1;
@@ -170,9 +205,10 @@ inline void StepIdle(HeldReadState& s, const HeldReadInput& in, const bool (&ris
 	s.withheld = static_cast<signed char>(hand);
 }
 
-// Opening and reading: the grab kept while that hand's hold stays closed on it.
+// Opening and reading: the grab kept for the hand that holds the page, whatever
+// its grip does, while the engine holds the book.
 inline void KeepWhileRead(HeldReadState& s, const HeldReadInput& in, HeldReadVerdict& v) {
-	const bool held = in.heldRef == s.ref && in.holdClosed;
+	const bool held = in.heldRef == s.ref;
 	v.keepGrab = held;
 	v.keepLeft = s.left;
 	v.reading = true;
@@ -181,6 +217,58 @@ inline void KeepWhileRead(HeldReadState& s, const HeldReadInput& in, HeldReadVer
 		s.lostSaid = true;
 		v.lostHold = true;
 	}
+}
+
+// The menus closed: the grip of the hand that holds the page open, the book
+// stays in that hand (Returned); else the grip holds it as before.
+inline void Close(HeldReadState& s, const HeldReadInput& in, HeldReadVerdict& v) {
+	v.closed = true;
+	if (in.heldRef == s.ref && !in.holdClosed) {
+		s.phase = HeldReadPhase::Returned;
+		s.holdWas = false;
+		v.returned = true;
+		v.keepGrab = true;
+		v.keepLeft = s.left;
+	} else {
+		Reset(s);
+	}
+}
+
+// Returned: kept in the hand until its hold closes (from then the hold's own)
+// or the engine lets go; its A meanwhile reads it again.
+inline void StepReturned(HeldReadState& s, const HeldReadInput& in, const bool (&rising)[2], HeldReadVerdict& v) {
+	const bool ends = in.heldRef != s.ref || (in.holdClosed && !s.holdWas);
+	if (!ends && !rising[s.left ? 0 : 1]) {
+		s.holdWas = in.holdClosed;
+		v.keepGrab = true;
+		v.keepLeft = s.left;
+		return;
+	}
+	HeldReadInput held = in;
+	if (ends) {
+		v.returnEnded = true;
+	} else {
+		held.holdClosed = true;  // its A while kept: as held
+		held.holdLeft = s.left;
+	}
+	Reset(s);
+	StepIdle(s, held, rising, v);  // the A with it: read again
+	if (s.phase == HeldReadPhase::Opening) {
+		KeepWhileRead(s, held, v);
+	}
+}
+
+// The world's book: hidden from the page's first frame while the read lasts
+// (and through Take, until the engine lets go of it), shown again on the
+// frame the page is gone - never both, never neither.
+inline void StepHidden(HeldReadState& s, const HeldReadInput& in, HeldReadVerdict& v) {
+	const bool reads = s.phase == HeldReadPhase::Opening || s.phase == HeldReadPhase::Reading;
+	if (reads && in.pageShown && in.heldRef == s.ref) {
+		s.hidden = true;
+	} else if (s.hidden && s.phase != HeldReadPhase::TakeOwed && !reads && !in.pageShown) {
+		s.hidden = false;
+	}
+	v.hideBook = s.hidden;
 }
 
 }  // namespace held_read_detail
@@ -210,6 +298,7 @@ inline HeldReadVerdict StepHeldRead(HeldReadState& s, const HeldReadInput& in,
 		if (in.menuUp && in.bookMenuUp) {
 			s.phase = HeldReadPhase::Reading;
 			v.menuSeen = true;
+			FollowPage(s, in, v);
 			KeepWhileRead(s, in, v);
 			break;
 		}
@@ -230,22 +319,28 @@ inline HeldReadVerdict StepHeldRead(HeldReadState& s, const HeldReadInput& in,
 			break;
 		}
 		if (!in.menuUp) {
-			v.closed = true;
-			Reset(s);
+			Close(s, in, v);
 			break;
 		}
+		FollowPage(s, in, v);
 		KeepWhileRead(s, in, v);
+		break;
+	case HeldReadPhase::Returned:
+		StepReturned(s, in, rising, v);
 		break;
 	case HeldReadPhase::TakeOwed:
 		v.dropGrab = true;
 		if (in.heldRef != s.ref) {
 			v.take = s.ref;
+			v.forgetHidden = s.hidden;
+			s.hidden = false;
 			s.phase = HeldReadPhase::AwaitOpen;
 			break;
 		}
 		s.waited += dt;
 		if (s.waited >= l.releaseWaitSeconds) {
 			v.takeGaveUp = true;
+			s.hidden = false;
 			s.phase = HeldReadPhase::AwaitOpen;
 		}
 		break;
@@ -258,6 +353,7 @@ inline HeldReadVerdict StepHeldRead(HeldReadState& s, const HeldReadInput& in,
 		}
 		break;
 	}
+	StepHidden(s, in, v);
 	if (s.withheld >= 0 && !in.aDown[s.withheld]) {
 		s.withheld = -1;
 	}

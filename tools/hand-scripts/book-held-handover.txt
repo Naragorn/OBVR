@@ -1,0 +1,100 @@
+# A book held in the hand, read with that hand's A, handed to the other hand
+# and closed there (docs/inventory-tablet-spec.md section 37; Nadi,
+# 2026-11-30: "wenn ich a drücke wenn ich ein buch an der hand halte. dass
+# dieses dann aus der welt verschwindet und stattdessen die buch lese ansicht
+# an der hand die es vorher gehalten hat kommt. ich kann jederzeit mit grip
+# der anderen hand das buch an die andere hand reichen ... wenn ich dann das
+# buch schließe ... kommt das ausgeblendete ingame buch wieder zurück an die
+# hand die vorher die lese ansicht gehalten hat"). "The Pig Children"
+# (00024590) dropped at the feet and grabbed by the right grip as in
+# book-held-read.txt; the right A: its page in the right hand, the book hidden
+# (reading); the right grip opened, the page stays (grip_open); the left grip
+# at the page's free end - about half the book's width (0.40 m) left of the
+# right palm, the place pinned as in tablet-roll-up.txt - takes it, the book
+# with it (handed); the left B closes it: the book back in the left hand, its
+# grip open (closed, still_held); the left grip closed and opened: let go.
+# Before (beta 10, bafb602): the A is refused - MenuQue sits on the book
+# menu's click (OBVR.log: "is 79A50620, not 00595FC0") - and the activate
+# opens it by the game's own way, the page in the off hand, the book under it.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/book-held-handover.txt --headless --no-steamvr --parallel --record 3 --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands StowAtBody=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet Unroll=sideways
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands RightHandGripX=0
+ini Hands RightHandGripY=0
+ini Hands RightHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+
+expect HandScript: finished
+expect Held book: the book menu's Take is caught for a held book
+expect Held book: the weapon hand's A on the held
+expect its book menu opened by its own activation (0x004DD260)
+expect hidden in the world - its page is in the hand
+expect Tablet: handed over - the off hand's grip took its free end
+expect Held book: the page handed to the off hand
+expect Held book: closed with the off hand's grip open
+expect shown again - its page is gone
+expect the hand's own hold has it now
+reject not opened:
+reject NOT written
+reject HandScript: WARNING
+
+console player.additem 00024590 1
+console player.drop 00024590 1
+
+wait 10
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+left pos -0.30 -0.40 -0.30
+wait 1
+right grip 1
+wait 1.5
+mark held
+head pitch -25
+right pos 0.15 -0.30 -0.40
+right rot 0 0 0
+left rot 0 0 0
+wait 1
+right a 1
+wait 0.2
+right a 0
+wait 1.5
+mark reading
+right grip 0
+wait 1
+mark grip_open
+left pos -0.05 -0.30 -0.40
+wait 0.6
+left grip 1
+wait 0.4
+left grip 0
+wait 0.5
+mark handed
+right pos 0.20 -0.32 -0.42
+wait 1
+left b 1
+wait 0.2
+left b 0
+wait 1.5
+mark closed
+wait 2
+mark still_held
+left grip 1
+wait 0.5
+left grip 0
+wait 1.5
+mark let_go
+wait 1

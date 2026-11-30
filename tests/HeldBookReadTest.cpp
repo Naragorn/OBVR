@@ -190,9 +190,15 @@ void TestLostHold() {
 	HeldReadInput in = UnderBook(Holding());
 	in.holdClosed = false;
 	HeldReadVerdict v = StepHeldRead(s, in);
-	Check(v.lostHold && !v.keepGrab, "the hold opened: not kept, said once");
-	v = StepHeldRead(s, in);
-	Check(!v.lostHold && !v.keepGrab && v.reading, "the next frame: not said again, the page still shown");
+	Check(!v.lostHold && v.keepGrab && v.reading,
+	      "the hold opened: still kept - the book is in the page now, the hand holds the page (Nadi, 2026-11-30; "
+	      "before: let go)");
+	bool keptAll = true;
+	for (int frame = 0; frame < 90; ++frame) {
+		v = StepHeldRead(s, in);
+		keptAll = keptAll && v.keepGrab && !v.lostHold && v.reading;
+	}
+	Check(keptAll, "a second with the grip open: kept on every frame");
 	HeldReadState gone;
 	OpenToReading(gone);
 	in = UnderBook(Holding());
@@ -278,6 +284,160 @@ void TestLeftHand() {
 	Check(v.readRight && !v.keepLeft, "left-handed, the weapon role holds it: the weapon role's page, its grab");
 }
 
+// The page in the hand that held the book, the world's book hidden while the
+// page is shown, handed to the other hand with the page, and back in the hand
+// that holds the page as it closes (Nadi, 2026-11-30: "wenn ich a drücke wenn
+// ich ein buch an der hand halte. dass dieses dann aus der welt verschwindet
+// und stattdessen die buch lese ansicht an der hand die es vorher gehalten hat
+// kommt ... wenn ich dann das buch schließe, verschwindet die lese ansicht wie
+// bisher aber dann kommt das ausgeblendete ingame buch wieder zurück an die
+// hand die vorher die lese ansicht gehalten hat").
+HeldReadInput Shown(HeldReadInput in, signed char pageHand) {
+	in = UnderBook(in);
+	in.pageShown = true;
+	in.pageHand = pageHand;
+	return in;
+}
+
+void TestHidden() {
+	std::printf("The world's book hidden while its page is shown:\n");
+	HeldReadState s;
+	HeldReadVerdict v = StepHeldRead(s, Pressed(Holding()));
+	Check(!v.hideBook, "the A frame: no page yet - the book stays (never neither)");
+	v = StepHeldRead(s, UnderBook(Holding()));
+	Check(!v.hideBook, "the menus up, the page not yet on the tablet: the book stays");
+	v = StepHeldRead(s, Shown(Holding(), 1));
+	Check(v.hideBook, "the page first shown: the book hidden the same frame (never both)");
+	bool hiddenAll = true;
+	for (int frame = 0; frame < 120; ++frame) {
+		v = StepHeldRead(s, Shown(Holding(), 1));
+		hiddenAll = hiddenAll && v.hideBook;
+	}
+	Check(hiddenAll, "reading: hidden on every frame");
+	HeldReadInput closing = Holding();
+	closing.pageShown = true;  // the menus gone, the page rolling up or fading out still
+	closing.pageHand = 1;
+	v = StepHeldRead(s, closing);
+	Check(v.closed && v.hideBook, "the menus gone, the page still shown: the book still hidden");
+	closing.pageShown = false;
+	v = StepHeldRead(s, closing);
+	Check(!v.hideBook, "the page gone: the book back the same frame");
+
+	HeldReadState notShown;
+	OpenToReading(notShown);
+	v = StepHeldRead(notShown, UnderBook(Holding()));
+	Check(!v.hideBook, "the page never on the tablet (on the room's panel): the book is not hidden");
+
+	HeldReadState once;
+	OpenToReading(once);
+	StepHeldRead(once, Shown(Holding(), 1));
+	HeldReadInput off = UnderBook(Holding());
+	off.pageShown = false;  // a frame the page is not placed (the tablet's own gap)
+	v = StepHeldRead(once, off);
+	Check(v.hideBook, "a frame without the page while the menus are up: still hidden (no flash of the book)");
+}
+
+void TestHandSwitch() {
+	std::printf("The page handed to the other hand, the book with it:\n");
+	HeldReadState s;
+	OpenToReading(s);
+	HeldReadVerdict v = StepHeldRead(s, Shown(Holding(), 1));
+	Check(v.readRight && !v.keepLeft && !v.handSwitched, "read in the weapon hand");
+	HeldReadInput in = Shown(Holding(), 0);  // the off hand's grip took the free end (vr/TabletScroll.h)
+	in.holdClosed = false;
+	v = StepHeldRead(s, in);
+	Check(v.handSwitched && !v.readRight && v.keepLeft && v.keepGrab && s.left,
+	      "the page now in the off hand: the grab kept for the off hand, the book follows, said once");
+	v = StepHeldRead(s, in);
+	Check(!v.handSwitched && v.keepLeft, "the next frame: not said again");
+	in.pageHand = -1;  // the page not placed one frame
+	v = StepHeldRead(s, in);
+	Check(v.keepLeft && !v.handSwitched, "no page hand read: kept where it is");
+	in.pageHand = 1;
+	v = StepHeldRead(s, in);
+	Check(v.handSwitched && v.readRight && !v.keepLeft, "and back to the weapon hand");
+}
+
+void TestReturn() {
+	std::printf("Closed: the book back in the hand that holds the page:\n");
+	HeldReadState s;
+	OpenToReading(s);
+	StepHeldRead(s, Shown(Holding(), 1));
+	HeldReadInput in = Shown(Holding(), 0);
+	in.holdClosed = false;  // handed over; the grips open
+	StepHeldRead(s, in);
+	HeldReadInput closed = Holding(true);  // the caller reads the hold of the read's hand: the off hand's
+	closed.holdClosed = false;
+	HeldReadVerdict v = StepHeldRead(s, closed);
+	Check(v.closed && v.returned && s.phase == HeldReadPhase::Returned,
+	      "the menus gone with the off hand's grip open: the book back in the off hand, kept for it");
+	Check(v.keepGrab && v.keepLeft && !v.dropGrab && !v.hideBook, "the grab kept for the off hand, the book shown");
+	bool keptAll = true;
+	for (int frame = 0; frame < 180; ++frame) {
+		v = StepHeldRead(s, closed);
+		keptAll = keptAll && v.keepGrab && v.keepLeft && s.phase == HeldReadPhase::Returned;
+	}
+	Check(keptAll, "two seconds later: still in the off hand - held until its grip closes");
+	closed.holdClosed = true;
+	v = StepHeldRead(s, closed);
+	Check(!v.keepGrab && s.phase == HeldReadPhase::Idle && v.returnEnded,
+	      "the off hand's grip closes: its own hold from here, as any held thing (let go when it opens)");
+
+	HeldReadState gripped;
+	OpenToReading(gripped);
+	StepHeldRead(gripped, Shown(Holding(), 1));
+	HeldReadInput close = Holding();  // the weapon hand's grip still closed at the close
+	v = StepHeldRead(gripped, close);
+	Check(v.closed && !v.returned && gripped.phase == HeldReadPhase::Idle && !v.keepGrab,
+	      "closed with that hand's grip closed: idle at once, the grip holds it as before");
+
+	HeldReadState gone;
+	OpenToReading(gone);
+	StepHeldRead(gone, Shown(Holding(), 1));
+	closed = Holding();
+	closed.holdClosed = false;
+	StepHeldRead(gone, closed);
+	closed.heldRef = 0;  // the engine let go meanwhile
+	v = StepHeldRead(gone, closed);
+	Check(!v.keepGrab && gone.phase == HeldReadPhase::Idle && v.returnEnded, "the engine let go: nothing kept");
+
+	HeldReadState again;
+	OpenToReading(again);
+	StepHeldRead(again, Shown(Holding(), 1));
+	closed = Holding();
+	closed.holdClosed = false;
+	StepHeldRead(again, closed);
+	v = StepHeldRead(again, Pressed(closed));
+	Check(v.pressed && v.open == HeldReadOpen::Activate && again.phase == HeldReadPhase::Opening,
+	      "kept in the hand after the close, its A again: read again");
+}
+
+void TestTakeHidden() {
+	std::printf("Take while hidden:\n");
+	HeldReadState s;
+	OpenToReading(s);
+	StepHeldRead(s, Shown(Holding(), 1));
+	HeldReadInput in = Shown(Holding(), 1);
+	in.takeClicked = true;
+	HeldReadVerdict v = StepHeldRead(s, in);
+	Check(v.takeOwed && v.hideBook, "Take pressed: the book stays hidden while the engine lets go");
+	in = Holding();
+	in.heldRef = 0;
+	v = StepHeldRead(s, in);
+	Check(v.take == kBook && v.forgetHidden && !v.hideBook,
+	      "taken: the hidden book is forgotten, not shown again (its reference goes to the inventory)");
+	HeldReadState stuck;
+	OpenToReading(stuck);
+	StepHeldRead(stuck, Shown(Holding(), 1));
+	in = Shown(Holding(), 1);
+	in.takeClicked = true;
+	StepHeldRead(stuck, in);
+	for (int frame = 0; frame < 200 && !v.takeGaveUp; ++frame) {
+		v = StepHeldRead(stuck, Holding());
+	}
+	Check(v.takeGaveUp && !v.hideBook && !v.forgetHidden, "nothing taken: the book shown again where it is");
+}
+
 // The trace the log says at the opening and the closing, frame by frame.
 void TestTrace() {
 	std::printf("The frames said at the opening and the closing:\n");
@@ -358,6 +518,10 @@ int main() {
 	TestLostHold();
 	TestOpeningGivesUp();
 	TestTake();
+	TestHidden();
+	TestHandSwitch();
+	TestReturn();
+	TestTakeHidden();
 	TestLeftHand();
 	TestTrace();
 	if (g_failures != 0) {

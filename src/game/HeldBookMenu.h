@@ -63,9 +63,13 @@ bool OpenBookMenuStraight(UInt32 ref);
 // The game's own combat refusal: sCanNotReadBook on the HUD.
 void SayCannotReadInCombat();
 
-// The book menu's Take caught for one reference: installed once (the vtable
-// slot written when it holds 0x00595FC0); false when another mod's code is
-// there - nothing is written then.
+// The book menu's Take caught for one reference: installed once, the vtable
+// slot written over the game's own click (0x00595FC0) or over another mod's
+// that sits there already - MenuQue's, in the harness and in Nadi's Windows
+// game alike (2026-11-29/30: "the book menu's click ... is 79A50620" and
+// "53410620", both +0x0620 into the same DLL), which is then called for every
+// click as the game's would be. False when the slot holds neither the game's
+// code nor a loaded module's (nothing written then).
 bool InstallBookTakeGuard();
 
 // The reference whose Take is caught (0 none). Its Take closes the menu as
@@ -77,6 +81,17 @@ bool TakeBookTakeClick();
 
 // The book menu in the interface manager's stack.
 bool BookMenuInStack();
+
+// The world's book hidden while its page is in the hand (vr/HeldBookRead.h):
+// its 3D root's app-culled bit, set on a live reference and cleared through
+// the same reference only while it is still the one hidden (game/
+// RefFingerprint.h) - never through a reference taken meanwhile. A bit the
+// node had already is left as it was. The answer: the bit is as asked.
+bool HideHeldBook(UInt32 ref, bool hide);
+
+// The hidden book was taken into the inventory: forgotten without a write
+// (its reference is deleted and its memory reused).
+void ForgetHiddenBook();
 
 // While set, the player's controls read the grab key under a menu
 // (game/MenuPausePolicy.h PlayerControlReadUnderMenu).

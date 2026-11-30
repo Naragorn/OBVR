@@ -4,10 +4,13 @@
 #include "core/Log.h"
 #include "core/Memory.h"
 #include "game/GameAddresses.h"
+#include "game/HandGrip.h"
 #include "game/MenuPause.h"
 #include "game/MenuPausePolicy.h"
 #include "game/MenuType.h"
 #include "game/NearbyItems.h"
+#include "game/RefFingerprint.h"
+#include "platform/Win32Min.h"
 
 namespace obvr::game {
 namespace {
@@ -40,6 +43,52 @@ UInt32 Player() {
 }
 
 using ClickFn = void(__fastcall*)(UInt32 menu, void* edx, UInt32 id, UInt32 tile);
+
+// The book hidden while its page is in the hand: the reference as it was, and
+// whether this set the node's bit.
+struct HiddenBook {
+	RefFingerprint print;
+	bool setBit = false;
+};
+
+HiddenBook& Hidden() {
+	static HiddenBook hidden;
+	return hidden;
+}
+
+UInt32 RefRootNode(UInt32 ref) {
+	const UInt32 node = Read(ref + addr::kRefNiNodeOffset);
+	return mem::LooksLikeObjectAddress(node) ? node : 0;
+}
+
+// The module whose code sits at `address`, by its file name; false when none
+// holds it (heap, freed memory) or the page is not code.
+bool ModuleCodeAt(UInt32 address, char* name, UInt32 size) {
+	MEMORY_BASIC_INFORMATION info{};
+	if (VirtualQuery(reinterpret_cast<const void*>(address), &info, sizeof(info)) == 0 || info.State != MEM_COMMIT ||
+	    (info.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) == 0) {
+		return false;
+	}
+	HMODULE module = nullptr;
+	const DWORD flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+	char path[512] = "";
+	if (GetModuleHandleExA(flags, reinterpret_cast<const char*>(address), &module) == 0 || module == nullptr ||
+	    GetModuleFileNameA(module, path, sizeof(path)) == 0) {
+		return false;
+	}
+	const char* base = path;
+	for (const char* c = path; *c != '\0'; ++c) {
+		if (*c == '\\' || *c == '/') {
+			base = c + 1;
+		}
+	}
+	UInt32 i = 0;
+	for (; base[i] != '\0' && i + 1 < size; ++i) {
+		name[i] = base[i];
+	}
+	name[i] = '\0';
+	return true;
+}
 
 // The Take guard's state: the click's callback has no context of its own.
 struct TakeGuard {
@@ -143,17 +192,22 @@ bool InstallBookTakeGuard() {
 	}
 	g.tried = true;
 	const UInt32 slot = Read(kBookMenuClickSlot);
-	if (slot != kBookMenuClick) {
-		OBVR_LOG("Held book: the book menu's click (its vtable +0x0C at %08X) is %08X, not %08X - another mod's; "
-		         "a held book is not read by A",
+	char module[64] = "";
+	const bool games = slot == kBookMenuClick;
+	if (!games && !ModuleCodeAt(slot, module, sizeof(module))) {
+		OBVR_LOG("Held book: the book menu's click (its vtable +0x0C at %08X) is %08X - neither the game's %08X nor "
+		         "any loaded module's code; a held book is not read by A",
 		         kBookMenuClickSlot, slot, kBookMenuClick);
 		return false;
 	}
-	g.original = reinterpret_cast<ClickFn>(kBookMenuClick);
+	// Another mod's click there already (MenuQue's, for its click events): ours
+	// goes in front of it and calls it for every click, as it called the game's.
+	g.original = reinterpret_cast<ClickFn>(slot);
 	const UInt32 ours = reinterpret_cast<UInt32>(&BookMenuClick);
 	g.installed = mem::SafeWrite(kBookMenuClickSlot, &ours, sizeof(ours));
-	OBVR_LOG("Held book: the book menu's Take %s for a held book (its vtable +0x0C at %08X)",
-	         g.installed ? "is caught" : "could NOT be caught - the slot's protection", kBookMenuClickSlot);
+	OBVR_LOG("Held book: the book menu's Take %s for a held book (its vtable +0x0C at %08X)%s%s%s",
+	         g.installed ? "is caught" : "could NOT be caught - the slot's protection", kBookMenuClickSlot,
+	         games ? "" : ", in front of ", games ? "" : module, games ? "" : "'s click there, which is called on");
 	return g.installed;
 }
 
@@ -177,6 +231,44 @@ bool BookMenuInStack() {
 	const UInt32 count = MenuStackEntries(stack, kMenuStackEntries);
 	return MenuStackHas(stack, count, kMenuIdBook);
 }
+
+bool HideHeldBook(UInt32 ref, bool hide) {
+	HiddenBook& h = Hidden();
+	if (hide) {
+		if (h.print.ref == ref && RefStillThere(h.print)) {
+			return true;
+		}
+		const RefFingerprint print = TakeRefFingerprint(ref);
+		if (print.ref == 0 || !RefStillThere(print)) {
+			return false;
+		}
+		const UInt32 node = RefRootNode(ref);
+		if (node == 0) {
+			return false;
+		}
+		UInt16& flags = *reinterpret_cast<UInt16*>(node + addr::kNiFlagsOffset);
+		h.print = print;
+		h.setBit = (flags & kNiAppCulledFlag) == 0;
+		flags = static_cast<UInt16>(flags | kNiAppCulledFlag);
+		return true;
+	}
+	if (h.print.ref == 0) {
+		return true;
+	}
+	bool shown = false;
+	if (RefStillThere(h.print)) {
+		const UInt32 node = RefRootNode(h.print.ref);
+		if (node != 0 && h.setBit) {
+			UInt16& flags = *reinterpret_cast<UInt16*>(node + addr::kNiFlagsOffset);
+			flags = static_cast<UInt16>(flags & ~kNiAppCulledFlag);
+		}
+		shown = node != 0;
+	}
+	h = HiddenBook{};
+	return shown;
+}
+
+void ForgetHiddenBook() { Hidden() = HiddenBook{}; }
 
 void NoteHeldBookGrabKept(bool kept) { Guard().grabKept = kept; }
 
