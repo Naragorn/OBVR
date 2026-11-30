@@ -8,6 +8,7 @@
 // with no root.
 
 #include <cstdio>
+#include <initializer_list>
 
 #include "ui/FirstStart.h"
 
@@ -127,11 +128,109 @@ void TestChainFrameByFrame() {
 	Check(opens == 2, "two windows opened: the guide's and the controls card's");
 }
 
+// The guide's stage over its settings pages (GuideSettingsStageStays;
+// docs/flicker-inventory.md OB-2), frame by frame: the comfort page, the
+// combat page, then the end of a guide run in the world (no last page there),
+// and three frames later the walkthrough's own comfort page - a page outside
+// the guide. The stage is asked 0, 1 or 2 times a frame (the frame end and the
+// Options menu ask; a frame may have none). The old getter cleared the flag
+// when it was asked, so its answer depended on who asked when; the new host
+// decides where the page closes.
+struct GuideHost {
+	bool active = false;
+	bool comfortUp = false;
+	bool pending = false;
+	bool settingsOpen = false;
+};
+
+bool AskOld(GuideHost& h) {
+	if (h.comfortUp && !h.pending && !h.settingsOpen) {
+		h.comfortUp = false;
+	}
+	return h.active || h.comfortUp;
+}
+
+bool AskNew(const GuideHost& h) { return h.active || h.comfortUp; }
+
+// One run; `asks[f]` how often frame f asks. Answers the frames the stage
+// stood over the walkthrough's page (frame 14 on), against each rule.
+void RunStage(const int* asks, int frames, int& oldWrong, int& newWrong) {
+	GuideHost o;
+	GuideHost n;
+	oldWrong = 0;
+	newWrong = 0;
+	for (int f = 0; f < frames; ++f) {
+		for (GuideHost* h : {&o, &n}) {
+			if (f == 0) {  // the chain through to its comfort page (SwitchGuideOffAfterItsRun)
+				h->comfortUp = true;
+				h->pending = true;
+			}
+			if (f == 2) {  // the comfort page opens
+				h->pending = false;
+				h->settingsOpen = true;
+			}
+			if (f == 6) {  // it closes; the combat page follows (FinishSettings)
+				h->settingsOpen = false;
+				h->pending = true;
+				if (h == &n) {
+					h->comfortUp = GuideSettingsStageStays(h->comfortUp, h->pending);
+				}
+			}
+			if (f == 7) {  // the combat page opens
+				h->pending = false;
+				h->settingsOpen = true;
+			}
+			if (f == 10) {  // it closes: in the world the guide is over
+				h->settingsOpen = false;
+				if (h == &n) {
+					h->comfortUp = GuideSettingsStageStays(h->comfortUp, h->pending);
+				}
+			}
+			if (f == 13) {  // the walkthrough's comfort page asked for (not the guide's)
+				h->pending = true;
+			}
+		}
+		bool oldAnswer = o.active || o.comfortUp;
+		for (int a = 0; a < asks[f]; ++a) {
+			oldAnswer = AskOld(o);
+		}
+		const bool newAnswer = AskNew(n);
+		if (f >= 13 && oldAnswer) {
+			++oldWrong;
+		}
+		if (f >= 13 && newAnswer) {
+			++newWrong;
+		}
+		if (f >= 2 && f < 10 && !newAnswer) {
+			++newWrong;  // the stage must stand over the guide's own pages
+		}
+	}
+}
+
+void TestStageOverSettingsPages() {
+	std::printf("The guide's stage over its settings pages, frame by frame\n");
+	int everyFrame[20];
+	int gap[20];
+	for (int f = 0; f < 20; ++f) {
+		everyFrame[f] = f % 3;  // 0, 1, 2 asks
+		gap[f] = (f >= 10 && f < 13) ? 0 : 1;  // nobody asks as the guide ends
+	}
+	int oldWrong = 0;
+	int newWrong = 0;
+	RunStage(everyFrame, 20, oldWrong, newWrong);
+	std::printf("    asked 0-2 times a frame: old getter %d wrong frame(s), new %d\n", oldWrong, newWrong);
+	Check(newWrong == 0, "asked any number of times a frame: up over the comfort and combat pages, down after");
+	RunStage(gap, 20, oldWrong, newWrong);
+	std::printf("    nobody asks as the guide ends: old getter %d wrong frame(s), new %d\n", oldWrong, newWrong);
+	Check(newWrong == 0, "nobody asking as the guide ends: still down over a page that is not the guide's");
+}
+
 }  // namespace
 
 int main() {
 	TestTurns();
 	TestChainFrameByFrame();
+	TestStageOverSettingsPages();
 	if (g_failures > 0) {
 		std::printf("first_start_turn_test: %d failure(s)\n", g_failures);
 		return 1;

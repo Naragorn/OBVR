@@ -393,6 +393,7 @@ void FinishSettings() {
  else if (g_chain.comfortUp && !g_chain.active && !ui::FirstStartEnds(ui::FirstStartAfterComfort(g_comfortInWorld))) {
   g_chain.active=true; g_chain.windowUp=false; g_chain.page=ui::FirstStartAfterComfort(g_comfortInWorld);
  }
+ g_chain.comfortUp=ui::GuideSettingsStageStays(g_chain.comfortUp,g_comfortPending);  // the guide's stage ends with its last page
  if (g_settings.View()!=ui::SettingsView::Sections) g_settings.SetView(ui::SettingsView::Sections,GetConfig());  // the guide's pages are one-offs
  OBVR_LOG("Native settings: closed");
  NoteNativeMenuChange("the settings window closed");
@@ -795,7 +796,7 @@ void Tick() {
  case ui::ComfortPageStep::None: break;
  case ui::ComfortPageStep::Wait: return;
  case ui::ComfortPageStep::Skip:
-  g_comfortPending=false;
+  g_comfortPending=false; g_chain.comfortUp=ui::GuideSettingsStageStays(g_chain.comfortUp,false);
   OBVR_LOG("Native onboarding: %s page skipped - the main menu is no longer in front",ui::GuideViewName(ui::TakeGuideView(g_chain.nextView)));
   break;
  case ui::ComfortPageStep::Open:
@@ -817,6 +818,7 @@ void Tick() {
    OBVR_LOG("Native onboarding: %s page open - rows: %s",ui::GuideViewName(g_settings.View()),rows);
    if (!RefreshSettings()) OBVR_LOG("Native settings: initial UI update failed");
   } else {
+   g_chain.comfortUp=ui::GuideSettingsStageStays(g_chain.comfortUp,false);
    OBVR_LOG("Native onboarding: the %s page could not be opened",ui::GuideViewName(ui::TakeGuideView(g_chain.nextView)));
   }
   return;
@@ -948,10 +950,8 @@ bool ForeignGenericMenuUp() {
  return native::TopMenu()==kMenuIdGeneric && root!=nullptr && root!=g_ourRoot;
 }
 
-bool StartGuideShowing() {
- if (g_chain.comfortUp && !g_comfortPending && !g_settingsOpen.Get()) g_chain.comfortUp=false;  // its comfort page closed or skipped
- return g_chain.active || g_chain.comfortUp;
-}
+// Pure: the comfort page's end is decided where it closes (FinishSettings, the skip; ui::GuideSettingsStageStays).
+bool StartGuideShowing() { return g_chain.active || g_chain.comfortUp; }
 bool NativeWindowTakesEscape() {
  const bool walkthrough=g_showOnboarding && g_onboarding.State()==ui::NativeState::Open;
  return g_ourRoot && !walkthrough && native::TopMenu()==kMenuIdGeneric && native::GenericRoot()==g_ourRoot;
