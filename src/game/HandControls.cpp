@@ -2,7 +2,9 @@
 
 #include "game/EngineInput.h"
 #include "game/KeyScanCodes.h"
+#include "game/NativeMenuPrototype.h"
 #include "platform/Win32Min.h"
+#include "ui/NativeHandOver.h"
 
 namespace obvr::game {
 namespace {
@@ -144,7 +146,13 @@ void ApplyHandControls(const vr::HandControlsWanted& wanted, const HandKeyMap& k
 	SetKey(keys.run, wanted.run);
 	SetKey(keys.readyWeapon, wanted.readyWeapon);
 	SetKey(keys.menu, wanted.menu);
-	SetKey(keys.escape, wanted.escape);
+	// Over a window of OBVR's a menu's Escape is that window's back, not the game's pause menu over it
+	// (ui::EscapeIsWindowBack; docs/flicker-inventory.md NM-3).
+	const bool back = ui::EscapeIsWindowBack(wanted.escape, wanted.escape && NativeWindowTakesEscape());
+	if (back) {
+		RequestNativeWindowBack();
+	}
+	SetKey(keys.escape, wanted.escape && !back);
 	SetKey(keys.quickMenu, wanted.quickMenu);
 	SetKey(keys.quickSave, wanted.quickSave);
 	// The hotkeys' number keys, 1-8 (Oblivion.ini [Controls] Quick1..Quick8,

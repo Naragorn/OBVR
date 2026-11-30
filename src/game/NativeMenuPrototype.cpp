@@ -76,7 +76,8 @@ const char* g_refusal=nullptr; // why the last change was refused, shown in the 
 // The window OBVR holds, and the root it last held: let go of and fading out, that one stands in no one's way
 // (ui::GenericWindowStands).
 void* g_ourRoot=nullptr, *g_releasedRoot=nullptr;
-AtomicFlag g_available, g_suppressLegacy, g_settingsOpen, g_toggleRequested, g_recenterRequested;
+// `g_backRequested`: a menu's Escape (the right B) over OBVR's window, its own back (RequestNativeWindowBack).
+AtomicFlag g_available, g_suppressLegacy, g_settingsOpen, g_toggleRequested, g_recenterRequested, g_backRequested;
 vr::ButtonEdge g_insertEdge, g_escapeEdge, g_previousEdge, g_nextEdge;
 UInt32 g_refreshTicks=0;
 
@@ -536,6 +537,18 @@ bool StepControlsCard(UInt32 top,void* root,bool foreign) {
  NoteNativeMenuChange("the controls card opened");
  return true;
 }
+// A menu's Escape over OBVR's window (RequestNativeWindowBack): the window's own close tile, as an outside close.
+void TakeWindowBack(UInt32 top) {
+ static UInt32 s_lines=12;
+ const bool ours=top==kMenuIdGeneric && g_ourRoot && native::GenericRoot()==g_ourRoot;
+ if (ours) Run("ClickMenuButton \"parchment\\close\" 1011");
+ if (s_lines>0) {
+  --s_lines;
+  OBVR_LOG("Native menus: Escape over OBVR's window %08X - %s, not the game's pause menu",reinterpret_cast<UInt32>(g_ourRoot),
+           ours ? "its own close" : "the window gone already, nothing to do");
+ }
+ if (ours) NoteNativeMenuChange("Escape closed OBVR's window");
+}
 void Tick() {
  if (!g_checked) {
   g_checked=true;
@@ -545,6 +558,7 @@ void Tick() {
  if (!g_available.Get()) return;
  if (g_ourRoot) g_releasedRoot=g_ourRoot;
  UInt32 top=native::TopMenu();
+ if (g_backRequested.Take()) TakeWindowBack(top);
  // A hand script's doors (test/HandScript.h "action"): "controls-card" asks
  // for the card, "first-start" begins the chain in the world - the script
  // itself runs only in the world with no menu up, so neither may open by
@@ -938,6 +952,11 @@ bool StartGuideShowing() {
  if (g_chain.comfortUp && !g_comfortPending && !g_settingsOpen.Get()) g_chain.comfortUp=false;  // its comfort page closed or skipped
  return g_chain.active || g_chain.comfortUp;
 }
+bool NativeWindowTakesEscape() {
+ const bool walkthrough=g_showOnboarding && g_onboarding.State()==ui::NativeState::Open;
+ return g_ourRoot && !walkthrough && native::TopMenu()==kMenuIdGeneric && native::GenericRoot()==g_ourRoot;
+}
+void RequestNativeWindowBack() { g_backRequested.Set(true); }
 void RequestNativeSettingsToggle() { g_toggleRequested.Set(true); }
 bool TakeNativeRecenterRequest() { return g_recenterRequested.Take(); }
 }

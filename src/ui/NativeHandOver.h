@@ -75,4 +75,12 @@ inline bool HeldWindowClosedFromOutside(bool rootThere, bool foreign, UInt32 sta
 	return !rootThere || foreign || state == kGenericFadingOut;
 }
 
+// A menu's Escape (the right B in a menu, vr::PlanHandControls) over a window
+// of OBVR's is that window's own back - its close tile, taken as a close from
+// outside: the guide ends, the places go back where they were, the card and
+// the settings close - and no Escape reaches the game, whose Escape over a
+// generic menu opens the pause menu on top of it (docs/flicker-inventory.md
+// NM-3; harness controls-card.txt, 2026-10-15). Elsewhere it is the game's.
+inline bool EscapeIsWindowBack(bool escape, bool ownWindowOnTop) { return escape && ownWindowOnTop; }
+
 }  // namespace obvr::ui

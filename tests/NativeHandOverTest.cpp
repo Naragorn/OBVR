@@ -259,6 +259,37 @@ void TestStress() {
 	Check(gap.gameFrames == 0 && gap.windowless == 0, "a skipped tick inside the fade: still no game frame");
 }
 
+// The right B over OBVR's controls card, frame by frame (EscapeIsWindowBack;
+// NM-3): its press is the card's back - no Escape key for the game, whose
+// Escape over a generic menu opened the pause menu on top - held, nothing
+// more; with the card gone, a new press is the game's Escape again.
+void TestEscapeOverWindow() {
+	std::printf("The right B over OBVR's window, frame by frame\n");
+	Check(!EscapeIsWindowBack(false, true), "no press: nothing");
+	Check(EscapeIsWindowBack(true, true), "a press over OBVR's window: its back");
+	Check(!EscapeIsWindowBack(true, false), "a press over another menu: the game's Escape");
+	// Frames 0-9: the card up until the back's close takes it at frame 3 (it
+	// fades, the stack has no generic menu from there); the B down 2-5 and
+	// again 8-9. A press is its first frame down (StepRisingEdge).
+	int escapes = 0;
+	int backs = 0;
+	bool wasDown = false;
+	bool windowOnTop = true;
+	for (int f = 0; f < 10; ++f) {
+		const bool down = (f >= 2 && f <= 5) || f >= 8;
+		const bool press = down && !wasDown;
+		wasDown = down;
+		const bool back = EscapeIsWindowBack(press, windowOnTop);
+		backs += back ? 1 : 0;
+		escapes += press && !back ? 1 : 0;
+		if (back) {
+			windowOnTop = false;  // the close tile clicked at the next tick: off the stack, fading
+		}
+	}
+	Check(backs == 1, "one back: the press over the card");
+	Check(escapes == 1, "one Escape for the game: the later press, with no window of OBVR's up");
+}
+
 // An outside close of the guide's window, frame by frame
 // (HeldWindowClosedFromOutside; NM-4): Escape's back clicks its close tile at
 // frame 3, the window fades for 17 frames, the game deletes it and at once
@@ -315,6 +346,7 @@ int main() {
 	TestSettingsToCard();
 	TestStress();
 	TestMainMenu();
+	TestEscapeOverWindow();
 	TestOutsideClose();
 	if (g_failures > 0) {
 		std::printf("native_hand_over_test: %d failure(s)\n", g_failures);
