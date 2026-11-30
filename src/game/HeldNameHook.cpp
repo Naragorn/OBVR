@@ -100,6 +100,27 @@ void SayChange(HookState& s, const HeldNameInput& in, HeldNameVerdict verdict, c
 	         in.heldRef, HeldNameVerdictName(verdict));
 }
 
+// The held thing's fingerprint, taken at each hold's start (HeldPrintTakenNow).
+// A line when the print kept from an earlier hold at that address no longer
+// matched - another thing made in its memory, or a load since - the case
+// that left a held thing's row unread before 2026-11-30 (a few a session).
+void TakeHeldPrint(HookState& s, const HeldNameInput& in, HeldNameVerdict verdict) {
+	if (!HeldPrintTakenNow(verdict, in.heldRef, s.heldPrint.ref, RefFromWorld(s.heldPrint, CurrentWorld()),
+	                       s.call.lastHeld)) {
+		return;
+	}
+	const RefFingerprint kept = s.heldPrint;
+	s.heldPrint = TakeRefFingerprint(in.heldRef);
+	static UInt32 s_lines = 12;
+	if (kept.ref == in.heldRef && s_lines > 0 && !RefStillThere(kept)) {
+		--s_lines;
+		OBVR_LOG("Held name: %08X held - its print taken anew; the one kept from an earlier hold there was %s (form "
+		         "%08X, now %08X) and would have left its row unread",
+		         in.heldRef, RefFromWorld(kept, CurrentWorld()) ? "another thing's" : "from before a load",
+		         kept.formId, s.heldPrint.formId);
+	}
+}
+
 }  // namespace
 
 // In place of the pick's call of the info update (0x00580B60): the same
@@ -111,9 +132,7 @@ extern "C" UInt32 __cdecl OBVR_PickInfoCall(UInt32 ref, UInt32 outOfReach, UInt3
 	HookState& s = State();
 	const HeldNameInput in = ReadHold();
 	const HeldNameVerdict verdict = HeldNameVerdictFor(in);
-	if (verdict == HeldNameVerdict::Shown && s.heldPrint.ref != in.heldRef) {
-		s.heldPrint = TakeRefFingerprint(in.heldRef);
-	}
+	TakeHeldPrint(s, in, verdict);
 	InfoCallFrame f;
 	f.verdict = verdict;
 	f.heldRef = in.heldRef;

@@ -1,0 +1,55 @@
+# The name under a held thing made where a taken one was (docs/flicker-inventory.md SCAN-1): a
+# lockpick dropped, grabbed and held, taken into the inventory by the A (deleted), a lockpick dropped
+# again - the engine may make the new reference in the deleted one's memory - grabbed and held, then
+# let go. Before 2026-11-30 the held thing's print was kept from the first hold when the address came
+# back: "Held name: the thing given its name (...) is gone" every frame of the second hold, its row
+# not under it. With the fix the print is taken at each hold's start ("its print taken anew" when the
+# address was reused). Whether the allocator hands the address back is the engine's: a run where it
+# does not proves nothing either way - read the "holding" lines' addresses.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/held-name-reuse.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini HandHud Enabled=1
+ini HandHud InfoPlace=target
+ini HandHud HeldName=1
+ini Tablet Enabled=0
+console player.additem 0000000A 2
+console player.drop 0000000A 1
+console-at taken player.drop 0000000A 1
+
+expect HandScript: finished
+expect Held name: the pick's info call at 00580B60 goes through OBVR
+count 2 Held name: "Lockpick"
+reject HandScript: WARNING
+
+wait 10
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+wait 1
+mark near
+right grip 1
+wait 1.5
+mark held
+dump
+right a 1
+wait 0.2
+right a 0
+right grip 0
+wait 1
+mark taken
+dump
+wait 3
+mark dropped_again
+dump
+right grip 1
+wait 1.5
+mark held_again
+dump
+wait 1
+right grip 0
+wait 0.5
+mark let_go
+dump
+wait 1
+mark after

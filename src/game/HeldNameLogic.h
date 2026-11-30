@@ -124,6 +124,27 @@ inline UInt32 HeldNameGivenNow(UInt32 given, UInt32 printRef, bool stillThere) {
 	return given != 0 && printRef == given && stillThere ? given : 0;
 }
 
+// Whether the held thing's fingerprint (game/RefFingerprint.h) is taken at this
+// info call: at each hold's first call - the call before showed no hold of
+// this reference (`lastHeld`, InfoCallState before the step: nothing, another
+// thing, or a grace already over) - and whenever the print is another
+// reference's or from before a load. Through one hold it is kept, so a held
+// thing deleted mid-hold is caught (HeldNameGivenNow). Taken only for another
+// reference until 2026-11-30, a print of an earlier thing at the same address
+// stood for every later hold there: a reference taken into the inventory or
+// eaten is deleted and the next one made may get its memory (the crash of
+// 2026-10-10, RefFingerprint.h); picked up, the row read nothing of it (placed
+// as the pointing row, not under it), the let-go's grace never held - the
+// name faded out and in again at the let-go - and "is gone" was said every
+// frame of the hold (docs/flicker-inventory.md SCAN-1). Pure, held_name_test.
+inline bool HeldPrintTakenNow(HeldNameVerdict verdict, UInt32 heldRef, UInt32 printRef, bool printOfThisWorld,
+                              UInt32 lastHeld) {
+	if (verdict != HeldNameVerdict::Shown || heldRef == 0) {
+		return false;
+	}
+	return printRef != heldRef || !printOfThisWorld || lastHeld != heldRef;
+}
+
 struct InfoCallState {
 	UInt32 lastHeld = 0;          // what the last hold showed
 	float letGoSeconds = 0.0f;    // since it was let go of
