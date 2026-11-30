@@ -82,9 +82,8 @@ void StepHolsterNear(HolsterState& state, const Config& config, vr::OpenVRBacken
 		}
 		const NiPoint3 room = vr::PlaceInTracking(frame.body, frame.head, frame.headPosition, places.at[i]);
 		state.placeLayers[i].Show(backend, render::GetGameDevice(), StowSpotPose(room, frame.headPosition),
-		                          2.0f * places.radius[i], state.placeRevision, ui::PaintStowSpotFor,
-		                          &state.placeViews[i]);
-		state.placeLayers[i].SetAlpha(backend, state.nearAlpha[i]);
+		                          2.0f * places.radius[i], state.nearAlpha[i], state.placeRevision,
+		                          ui::PaintStowSpotFor, &state.placeViews[i]);
 	}
 }
 

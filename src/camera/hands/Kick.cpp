@@ -121,7 +121,7 @@ void StepHoldRing(KickHoldState& state, vr::OpenVRBackend& backend, const vr::Ha
 		const NiPoint3 above{over.position.x, over.position.y + kMenuHoldAboveMetres, over.position.z};
 		const bool wasVisible = state.menuHoldLayer.IsVisible();
 		state.menuHoldLayer.Show(backend, render::GetGameDevice(), StowSpotPose(above, frame.headPosition),
-		                         ui::kHoldRingMetres, state.menuHoldRevision, ui::PaintHoldRingFor, &state.menuHoldView);
+		                         ui::kHoldRingMetres, 1.0f, state.menuHoldRevision, ui::PaintHoldRingFor, &state.menuHoldView);
 		if (!wasVisible && state.menuHoldLayer.IsVisible() && hand.menuHoldRing && state.kickLines > 0) {
 			--state.kickLines;
 			OBVR_LOG("Hands: %s held - %s's ring shown over the controller", holdButton,

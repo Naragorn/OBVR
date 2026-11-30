@@ -2480,6 +2480,16 @@ endif()
 
 add_test(NAME screen_fade COMMAND screen_fade_test)
 
+add_executable(hud_fade_test HudFadeTest.cpp)
+
+target_include_directories(hud_fade_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(hud_fade_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME hud_fade COMMAND hud_fade_test)
+
 add_executable(skill_credit_test SkillCreditTest.cpp)
 
 target_include_directories(skill_credit_test PRIVATE ../src)

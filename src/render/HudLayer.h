@@ -6,6 +6,7 @@
 #include "render/HudPlacementLogic.h"
 #include "render/InteropBracket.h"
 #include "vr/OpenVRTypes.h"
+#include "vr/OverlayAlpha.h"
 
 namespace obvr::vr {
 class OpenVRBackend;
@@ -66,6 +67,11 @@ public:
 	UInt32 CaptureWidth() const { return m_width; }
 	UInt32 CaptureHeight() const { return m_height; }
 
+	// Whether the overlay is up, and the opacity it was last given (for the
+	// per-frame fade trace, camera/HudFadeTrace.h).
+	bool OverlayUp() const { return m_overlayVisible; }
+	float OverlayAlpha() const { return m_alpha.sent; }
+
 	// Called at the end of the frame, after the eyes have been submitted.
 	//
 	// captured true: hands this frame's picture to the overlay and shows it,
@@ -85,7 +91,9 @@ public:
 	// head, taking its anchor the first time a pose can be read and keeping
 	// it until ResetAnchor. Switching it off mid-session puts the
 	// head-relative transform back rather than leaving the quad in the room.
-	void Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured,
+	// fadeScale is the share of the light the view's fade leaves (vr::HudFadeScale):
+	// the overlay's opacity, given before it is shown.
+	void Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured, float fadeScale,
 	            float distanceMetres, float widthMetres, bool anchorWorld, bool probeSquare);
 
 	// Drops the room anchor, so the next submit takes a fresh one from where
@@ -147,6 +155,10 @@ public:
 
 private:
 	bool EnsureTexture(void* gameDevice);
+	// The layer cleared to transparent by a blit from a small clear picture,
+	// as the eyes are blacked out (EyeMirror::BlackOut); false when it could
+	// not be (the caller then fills it).
+	bool ClearByBlit(void* gameDevice);
 	bool EnsureOverlay(vr::OpenVRBackend& backend, float distanceMetres, float widthMetres);
 	void PlaceInRoom(vr::OpenVRBackend& backend, float distanceMetres);
 	// Submit's placement: the wrist (or the tablet, with its bounds), the room,
@@ -162,6 +174,11 @@ private:
 	void* m_surface = nullptr;  // IDirect3DSurface9, level 0
 	void* m_interop = nullptr;  // ID3D9VkInteropTexture
 	BackBufferImage m_image;
+	// A 4x4 transparent render target, the source of the clear's blit.
+	void* m_clearTexture = nullptr;
+	void* m_clearSurface = nullptr;
+	bool m_clearTried = false;
+	bool m_clearByFill = false;  // said once: the blit was not to be had, the fill stands in
 
 	UInt32 m_width = 0;
 	UInt32 m_height = 0;
@@ -199,6 +216,7 @@ private:
 	vr::openvr::VROverlayHandle m_overlay = vr::openvr::kOverlayHandleInvalid;
 	bool m_overlayTried = false;
 	bool m_overlayVisible = false;
+	vr::OverlayAlphaState m_alpha;
 
 	// The room anchor: a levelled head pose, held from when the layer was
 	// last placed. Held rather than read per frame - see PlaceInRoom.

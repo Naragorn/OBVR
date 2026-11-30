@@ -31,11 +31,13 @@ public:
 	CanvasOverlay& operator=(const CanvasOverlay&) = delete;
 
 	// Shows the picture at an absolute pose in tracking space, widthMetres
-	// wide, repainting it through `paint` when `revision` differs from the
-	// last one painted. False when any piece is missing; the reason is in the
-	// log once.
+	// wide, at `alpha` (0 to 1, OpenVR's own over the picture's alpha),
+	// repainting it through `paint` when `revision` differs from the last one
+	// painted. The alpha is given before the overlay is shown, so a frame is
+	// never composed at the opacity of an earlier show (docs/flicker-inventory.md
+	// HO-8). False when any piece is missing; the reason is in the log once.
 	bool Show(vr::OpenVRBackend& backend, void* gameDevice, const vr::openvr::HmdMatrix34& pose,
-	          float widthMetres, UInt32 revision, PaintFn paint, const void* context);
+	          float widthMetres, float alpha, UInt32 revision, PaintFn paint, const void* context);
 
 	// Makes the texture and the overlay and hands the texture to the
 	// compositor once, the overlay staying hidden: the first hand-over of a
@@ -54,6 +56,7 @@ public:
 	void SetAlpha(vr::OpenVRBackend& backend, float alpha);
 
 	bool IsVisible() const { return m_visible; }
+	float Alpha() const { return m_alpha; }
 	const char* Name() const { return m_name; }
 	UInt32 Width() const { return m_width; }
 	UInt32 Height() const { return m_height; }

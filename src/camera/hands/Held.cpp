@@ -110,8 +110,7 @@ static void StepStowRingNear(HeldState& state, const Config& config, vr::OpenVRB
 	}
 	const NiPoint3 at = vr::StowSpotInTracking(frame.head, frame.headPosition, s);
 	state.stowSpotLayer.Show(backend, render::GetGameDevice(), StowSpotPose(at, frame.headPosition), 2.0f * s.radius,
-	                         state.stowSpotRevision, ui::PaintStowSpotFor, &state.stowSpotView);
-	state.stowSpotLayer.SetAlpha(backend, state.stowNearAlpha);
+	                         state.stowNearAlpha, state.stowSpotRevision, ui::PaintStowSpotFor, &state.stowSpotView);
 }
 
 void StepHeldObject(HeldState& state, const HandStep& step, const HandShared& shared,
@@ -400,10 +399,9 @@ void UpdateStowPlacing(HeldState& state, Config& config, vr::OpenVRBackend& back
 			++state.stowSpotRevision;
 		}
 		const NiPoint3 at = vr::StowSpotInTracking(frame.head, frame.headPosition, stow);
+		// Full opacity: the hint's faint one given back.
 		state.stowSpotLayer.Show(backend, render::GetGameDevice(), StowSpotPose(at, frame.headPosition),
-		                     2.0f * stow.radius, state.stowSpotRevision, ui::PaintStowSpotFor,
-		                     &state.stowSpotView);
-		state.stowSpotLayer.SetAlpha(backend, 1.0f);  // the hint's faint opacity given back
+		                     2.0f * stow.radius, 1.0f, state.stowSpotRevision, ui::PaintStowSpotFor, &state.stowSpotView);
 		state.stowNearAlpha = 0.0f;
 	} else if (v.save || v.restore) {
 		state.stowSpotLayer.Hide(backend);

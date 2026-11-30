@@ -169,8 +169,8 @@ render::OverlayWarmResult CanvasOverlay::Warm(vr::OpenVRBackend& backend, void* 
 }
 
 bool CanvasOverlay::Show(vr::OpenVRBackend& backend, void* gameDevice,
-                         const vr::openvr::HmdMatrix34& pose, float widthMetres, UInt32 revision,
-                         PaintFn paint, const void* context) {
+                         const vr::openvr::HmdMatrix34& pose, float widthMetres, float alpha,
+                         UInt32 revision, PaintFn paint, const void* context) {
 	if (!EnsureTexture(gameDevice)) {
 		return false;
 	}
@@ -201,6 +201,7 @@ bool CanvasOverlay::Show(vr::OpenVRBackend& backend, void* gameDevice,
 		OBVR_LOG("Overlay: \"%s\" %ux%u texture created in play - not warmed", m_name, m_width, m_height);
 	}
 	m_handed = true;
+	SetAlpha(backend, alpha);
 	if (!m_visible) {
 		backend.ShowOverlay(m_overlay);
 		m_visible = true;

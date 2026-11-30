@@ -265,6 +265,7 @@
 #include "vr/FlyCamLogic.h"
 #include "vr/RoomFollowLogic.h"
 #include "vr/ScreenFade.h"
+#include "camera/HudFadeTrace.h"
 #include "ui/CanvasOverlay.h"
 #include "ui/Onboarding.h"
 #include "ui/SettingsMenu.h"
@@ -1939,7 +1940,7 @@ void DescribeEnemyHealthShown(char* out, size_t size, EnemyHealthShown shown, co
 }
 
 void StepEnemyHealthBars(const Config& config, vr::OpenVRBackend& backend, bool haveHead,
-                         const vr::openvr::HmdMatrix34& head, bool visible, float dt) {
+                         const vr::openvr::HmdMatrix34& head, bool visible, float dt, float fadeScale) {
 	const game::EnemyHealthSettings& settings = config.hands.enemyHealth;
 	game::SetEnemyHealthTileHidden(settings.enabled);
 	const bool on = settings.enabled && visible && haveHead && g_cyclopeanCameraWorldValid;
@@ -2053,10 +2054,8 @@ void StepEnemyHealthBars(const Config& config, vr::OpenVRBackend& backend, bool 
 		}
 		if (alpha > 0.0f) {
 			const NiPoint3 at = vr::WorldPointInTracking(head, camRot, camPos, b.at, config.tracker.unitsPerMetre);
-			if (g_enemyHealthLayers[i].Show(backend, render::GetGameDevice(), hands::StowSpotPose(at, eyes), width, b.revision,
-			                                ui::PaintEnemyHealthFor, &view)) {
-				g_enemyHealthLayers[i].SetAlpha(backend, alpha);
-			}
+			g_enemyHealthLayers[i].Show(backend, render::GetGameDevice(), hands::StowSpotPose(at, eyes), width,
+			                            vr::HudFadedAlpha(alpha, fadeScale), b.revision, ui::PaintEnemyHealthFor, &view);
 		} else {
 			g_enemyHealthLayers[i].Hide(backend);
 		}
@@ -8514,23 +8513,14 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			}
 		}
 	}
-	// The HUD goes while the view is faded dark (vr::HudHiddenByFade; Nadi,
+	// The overlays fade with the view, a frame at a time (vr::HudFadeScale; Nadi,
 	// 2026-10-31: "obwohl wir den blackscreen aktiv haben, ich noch
 	// notifications sehe"): the compositor's fade darkens the eyes, never the
-	// overlays over them.
-	const bool hudHidden = hiddenForDeath || vr::HudHiddenByFade(viewFade);
-	{
-		static bool s_fadeHid = false;
-		static UInt32 s_fadeHidLines = 16;
-		const bool fadeHides = vr::HudHiddenByFade(viewFade);
-		if (fadeHides != s_fadeHid && s_fadeHidLines > 0) {
-			--s_fadeHidLines;
-			OBVR_LOG("Hud: %s (the view's fade %.2f)",
-			         fadeHides ? "hidden while the view is faded dark" : "back, the view's fade lifted",
-			         static_cast<double>(viewFade));
-		}
-		s_fadeHid = fadeHides;
-	}
+	// overlays over them. Gone for good only once the view is black.
+	const float hudFade = vr::HudFadeScale(viewFade);
+	const HudFadeFrame fadeFrame{g_presentedFrame, viewFade, hudFade, worldFrame};
+	SayHudFade(fadeFrame);
+	const bool hudHidden = hiddenForDeath || hudFade <= 0.0f;
 	const bool overlayShown = HudOverlayShown(worldFrame, hudHidden, loading);
 	{
 		static bool s_loadingHid = false;
@@ -8996,6 +8986,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	g_crosshairLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
 	                        crosshairLifted && content != CrosshairContent::Hidden &&
 	                            !hudHidden && !g_crosshairSettling,
+	                        hudFade,
 	                        spellCrosshair ? spellPlacement.distanceMetres : crosshair.distanceMetres,
 	                        HandTooltipWidth(spellCrosshair ? spellPlacement.widthMetres : crosshair.widthMetres, crosshairOnHand,
 	                                         config.hands.tooltipScale));
@@ -9187,14 +9178,14 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			placements[e].device = quads[e].rightHand ? rightDevice : leftDevice;
 			placements[e].pose = quads[e].pose;
 			placements[e].widthMetres = quads[e].widthMetres;
-			placements[e].alpha = quads[e].alpha;
+			placements[e].alpha = vr::HudFadedAlpha(quads[e].alpha, hudFade);
 		}
 		g_handHudLayer.Submit(backend, render::GetGameDevice(), handHudActive && !hudHidden && !loading,
 		                      placements);
 		// The enemy health bars over the fighters, every frame: hidden with
 		// the HUD (a menu, a load, dead), shown in the world.
 		StepEnemyHealthBars(config, backend, handHudFrame.haveHead, handHudFrame.head,
-		                    worldFrame && !visibility.menuIsUp && !hudHidden && !loading, g_deltaSeconds);
+		                    worldFrame && !visibility.menuIsUp && !hudHidden && !loading, g_deltaSeconds, hudFade);
 
 		// SetDialogCamera supplies the actual actor, including NPC-initiated
 		// greetings. Never infer the speaker from an unrelated hand pick.
@@ -9361,7 +9352,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		return;
 	}
 	g_hudLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
-	                  overlayShown, config.tracker.hudDistanceMetres,
+	                  overlayShown, hudFade, config.tracker.hudDistanceMetres,
 	                  // Looting's, talking's, or the menus' own size (a barter too).
 	                  vr::DialogPanelWidth(vr::DialogPanelWidth(config.tracker.hudWidthMetres,
 	                                                            ContainerPanelUp(config),
@@ -9369,6 +9360,8 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	                                       vr::DialoguePanelShown(g_dialogMenuEpisode, game::BarterMenuUp()),
 	                                       config.dialogPanel.scale),
 	                  config.tracker.hudAnchorWorld, config.hudProbe);
+	TraceHudFade(config.hudTileProbe, fadeFrame, g_hudLayer, g_handHudLayer, g_crosshairLayer, g_enemyHealthLayers,
+	             static_cast<UInt32>(game::kEnemyHealthBarsMax));
 }
 
 // What the recenter key does to a frame that has a camera, without asking

@@ -103,7 +103,7 @@ void StepWalkersShake(WalkersShakeState& state, const HandStep& step, const Hand
 			const NiPoint3 above{pose.position.x, pose.position.y + kShakeSignAboveMetres, pose.position.z};
 			const bool wasVisible = layer.IsVisible();
 			layer.Show(backend, render::GetGameDevice(), StowSpotPose(above, frame.headPosition), kShakeSignMetres,
-			           state.signRevisions[at], ui::PaintHolsterSignFor, &state.signViews[at]);
+			           1.0f, state.signRevisions[at], ui::PaintHolsterSignFor, &state.signViews[at]);
 			if (!wasVisible && layer.IsVisible() && state.lines > 0) {
 				--state.lines;
 				OBVR_LOG("Walkers shake: \"%s\" shown at the %s hand%s%s", state.signViews[at].item,

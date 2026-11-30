@@ -288,11 +288,9 @@ void StepHolsterSign(HolsterState& state, const HandStep& step, const HandShared
 		}
 		const NiPoint3 target = vr::SignPlaceInView(frame.head, frame.headPosition, slot);
 		state.signAt = vr::FollowSign(state.signAt, target, deltaSeconds, !state.signLayer.IsVisible());
-		if (state.signLayer.Show(backend, render::GetGameDevice(),
-		                            hands::StowSpotPose(state.signAt, frame.headPosition), ui::kHolsterSignMetres,
-		                            state.signRevision, ui::PaintHolsterSignFor, &state.signView)) {
-			state.signLayer.SetAlpha(backend, sign.alpha);
-		}
+		state.signLayer.Show(backend, render::GetGameDevice(), hands::StowSpotPose(state.signAt, frame.headPosition),
+		                     ui::kHolsterSignMetres, sign.alpha, state.signRevision, ui::PaintHolsterSignFor,
+		                     &state.signView);
 		if (state.signSaidRevision != state.signRevision && state.signLines > 0) {
 			--state.signLines;
 			state.signSaidRevision = state.signRevision;
@@ -421,7 +419,7 @@ bool UpdateHolsterFit(HolsterState& state, Config& config, vr::OpenVRBackend& ba
 	}
 	if (v.active) {
 		state.fitLayer.Show(backend, render::GetGameDevice(), state.fitPose, 0.6f,
-		                       state.fitRevision, ui::PaintGuidePanelFor, &state.fitText);
+		                       1.0f, state.fitRevision, ui::PaintGuidePanelFor, &state.fitText);
 		if (test::HandScriptMarkedThisFrame()) {
 			char name[96];
 			char path[512];
@@ -564,7 +562,7 @@ void UpdateHolsterPlacing(HolsterState& state, Config& config, vr::OpenVRBackend
 	for (UInt32 i = 0; i < vr::kHolsterPlaceCount; ++i) {
 		const NiPoint3 at = vr::PlaceInTracking(frame.body, frame.head, frame.headPosition, v.places.at[i]);
 		state.placeLayers[i].Show(backend, render::GetGameDevice(), StowSpotPose(at, frame.headPosition),
-		                          2.0f * v.places.radius[i], state.placeRevision, ui::PaintStowSpotFor,
+		                          2.0f * v.places.radius[i], 1.0f, state.placeRevision, ui::PaintStowSpotFor,
 		                          &state.placeViews[i]);
 	}
 	if (test::HandScriptMarkedThisFrame()) {
