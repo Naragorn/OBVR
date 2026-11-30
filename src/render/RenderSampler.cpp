@@ -91,6 +91,16 @@ ModuleCode g_modules[kMaxModules];
 UInt32 g_moduleCount = 0;
 UInt16 g_pageKind[65536];  // kPageUnknown, kPageNotCode, or a module's index + 1
 
+// Another module's bytes, copied out by the system's read of this process
+// (platform/Win32Min.h ReadOwnMemory): it fails for memory that is gone and
+// raises nothing - no fault for the crash loggers' vectored handlers to see,
+// and no window between a check and the read. Until 2026-11-30 the code was
+// asked of IsBadReadPtr and then read directly (X-1 in
+// docs/flicker-inventory.md).
+bool CopyOwn(UInt32 address, UInt8* out, UInt32 bytes) {
+	return ReadOwnMemory(reinterpret_cast<const void*>(address), out, bytes);
+}
+
 UInt16 ClassifyPage(UInt32 word) {
 	const UInt32 page = word >> 16;
 	if (g_pageKind[page] != kPageUnknown) {
@@ -110,13 +120,16 @@ UInt16 ClassifyPage(UInt32 word) {
 			m.base = base;
 			m.count = 0;
 			MemoryBasicInfo header{};
-			// The headers' page, read only when committed and readable.
+			// The headers' page, when committed and readable, copied out first:
+			// the module may go between the question and the read (CopyOwn).
+			UInt8 headers[0x1000];
 			if (QueryMemory(reinterpret_cast<const void*>(base), header) && header.state == MEM_COMMIT &&
 			    (header.protect & PAGE_GUARD) == 0 && header.protect != PAGE_NOACCESS) {
 				const UInt32 readable =
 					header.regionSize < 0x1000 ? header.regionSize : static_cast<UInt32>(0x1000);
-				m.count = watchdog::CodeRangesOfImage(reinterpret_cast<const UInt8*>(base), readable, base,
-				                                      m.ranges, 4);
+				if (CopyOwn(base, headers, readable)) {
+					m.count = watchdog::CodeRangesOfImage(headers, readable, base, m.ranges, 4);
+				}
 			}
 			++g_moduleCount;
 		}
@@ -129,8 +142,10 @@ UInt16 ClassifyPage(UInt32 word) {
 }
 
 // A return address in another module's code: inside one of its executable
-// sections, the seven bytes before it in the same section and readable, and
-// a call there.
+// sections, the seven bytes before it in the same section copied out, and a
+// call there (core/StackScan.h ReturnInRanges). The ranges are this thread's
+// knowledge since the last dump; the module may have gone since, so its code
+// is only ever read through CopyOwn.
 bool IsOutsideReturn(UInt32 word) {
 	if (word < 0x10000u || IsEngineCode(word)) {
 		return false;
@@ -140,18 +155,10 @@ bool IsOutsideReturn(UInt32 word) {
 		return false;
 	}
 	const ModuleCode& m = g_modules[kind - 1];
-	bool inside = false;
-	for (UInt32 i = 0; i < m.count && !inside; ++i) {
-		inside = word >= m.ranges[i].begin + 7 && word < m.ranges[i].end;
-	}
-	if (!inside) {
-		return false;
-	}
-	++g_rows.probes;
-	if (IsBadReadPtr(reinterpret_cast<const void*>(word - 7), 7) != 0) {
-		return false;
-	}
-	return watchdog::FollowsCall(reinterpret_cast<const UInt8*>(word - 7));
+	return watchdog::ReturnInRanges(word, m.ranges, m.count, [](UInt32 address, UInt8* out, UInt32 bytes) {
+		++g_rows.probes;
+		return CopyOwn(address, out, bytes);
+	});
 }
 
 // One sample's time: from before the suspend to after the stack's words were

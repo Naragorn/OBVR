@@ -101,13 +101,13 @@ OBVR_IMPORT BOOL OBVR_STDCALL GetThreadContext(HANDLE thread, ThreadContext* con
 OBVR_IMPORT UInt32 OBVR_STDCALL VirtualQuery(const void* address, MemoryBasicInfo* info,
                                              UInt32 length);
 OBVR_IMPORT void OBVR_STDCALL OutputDebugStringA(const char* text);
-// The render sampler reads the code bytes before a stack word of another
-// module's (render/RenderSampler.cpp): a module unloaded since its range was
-// learned must not fault the read.
-OBVR_IMPORT BOOL OBVR_STDCALL IsBadReadPtr(const void* address, UInt32 bytes);
 // A remembered object's bytes are asked for by reading them (ReadOwnMemory
 // below, game/RefMemory.cpp): the system copies them out or fails, with no
 // exception raised in this process and no scan of the region around them.
+// The render sampler reads another module's code (render/RenderSampler.cpp)
+// and the grass settings their names (game/GrassSettings.cpp) the same way:
+// OBVR asks no IsBadReadPtr, whose caught fault the crash loggers' vectored
+// handlers see first (docs/flicker-inventory.md X-1).
 OBVR_IMPORT BOOL OBVR_STDCALL ReadProcessMemory(HANDLE process, const void* address, void* buffer, UInt32 bytes,
                                                 UInt32* bytesRead);
 OBVR_IMPORT DWORD OBVR_STDCALL GetPrivateProfileStringA(const char* section, const char* key, const char* defaultValue, char* buffer, DWORD size, const char* fileName);
