@@ -87,5 +87,19 @@ void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const v
 	}
 }
 
+void SayStandIn(TabletLinesState& s, bool standIn, UInt32 serial) {
+	if (standIn && !s.standIn && s.standLines > 0) {
+		--s.standLines;
+		OBVR_LOG("Tablet: the eyes missed it at the tablet's frame %u - the overlay stands in this same frame, with the "
+		         "menus' picture it was handed all along",
+		         serial);
+	}
+	if (!standIn && s.standIn && s.standLines > 0) {
+		--s.standLines;
+		OBVR_LOG("Tablet: the overlay stood in for %u frame(s), up to the tablet's frame %u", s.standFrames, serial);
+	}
+	s.standFrames = standIn ? s.standFrames + 1 : 0;
+	s.standIn = standIn;
+}
 
 }  // namespace obvr::camera::hands

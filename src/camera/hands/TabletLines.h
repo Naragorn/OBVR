@@ -4,6 +4,7 @@
 // session (docs/flicker-inventory.md) - what a headset run reads to see each
 // happen:
 // - its state as it changes (moved out of camera/hands/ControlsOut.cpp)
+// - the overlay standing in the frame the eyes miss the tablet (NEW-1)
 
 #include "core/Types.h"
 #include "vr/HandMode.h"
@@ -18,6 +19,10 @@ struct TabletLinesState {
 	bool wasRight = false;
 	bool wasUp = false;
 	UInt32 refusalLines = 40;
+	// The overlay standing in for the eyes' tablet.
+	bool standIn = false;
+	UInt32 standFrames = 0;
+	UInt32 standLines = 12;
 };
 
 // The tablet as it changes: the tab chosen, the scroll's refusals and its
@@ -26,5 +31,8 @@ struct TabletLinesState {
 void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const vr::HandModeFrame& frame, bool inScene,
                     bool rolesSwapped);
 
+// The overlay standing in for a tablet the eyes missed (`standIn`), at the
+// tablet's frame `serial`: its start and how long.
+void SayStandIn(TabletLinesState& s, bool standIn, UInt32 serial);
 
 }  // namespace obvr::camera::hands

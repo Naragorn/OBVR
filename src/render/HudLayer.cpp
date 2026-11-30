@@ -315,6 +315,7 @@ void HudLayer::SetTabletPlacement(UInt32 deviceIndex, const vr::openvr::HmdMatri
 	m_tabletSet = true;
 	m_tabletBounds = bounds;
 	m_tabletHidden = hidden;
+	m_feedHidden = hidden;
 }
 
 void HudLayer::AnchorAt(const vr::openvr::HmdMatrix34& pose, bool keepTilt) {
@@ -428,19 +429,21 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 	m_lastFed = false;
 	m_lastPrimed = false;
 
-	if (!haveCapture || (m_wristSet && m_tabletSet && m_tabletHidden)) {
-		if (m_overlayVisible && m_overlay != vr::openvr::kOverlayHandleInvalid) {
-			backend.HideOverlay(m_overlay);
-			m_overlayVisible = false;
-		}
+	// Kept off for the eyes' tablet the picture is still handed over, hidden,
+	// so the overlay can stand in at once (DecideHudSubmit, NEW-1); hidden
+	// before it is placed there, so nothing shown moves first.
+	const bool tabletHidden = m_wristSet && m_tabletSet && m_tabletHidden;
+	const HudSubmitAction action = DecideHudSubmit(haveCapture, tabletHidden, m_feedHidden, m_prime);
+	if (!action.show) {
+		HideNow(backend);
+	}
+	if (!action.feed || !EnsureOverlay(backend, distanceMetres, widthMetres)) {
 		return;
 	}
 
-	if (!EnsureOverlay(backend, distanceMetres, widthMetres)) {
-		return;
-	}
-
-	PlaceOverlay(backend, distanceMetres, widthMetres, anchorWorld);
+	// The width's line as before: said when the overlay is placed to be seen
+	// or primed, not on the frames it is only kept up to date for the eyes.
+	PlaceOverlay(backend, distanceMetres, widthMetres, anchorWorld, !tabletHidden);
 
 	if (!m_vulkanChecked) {
 		m_vulkanChecked = true;
@@ -451,7 +454,7 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 	}
 
 	if (probeSquare) {
-		Probe(gameDevice, true);
+		Probe(gameDevice, action.show);
 	}
 
 	// The same bracket the eyes go through, because the requirement is the
@@ -486,11 +489,8 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 	}
 	m_lastFed = true;
 
-	if (!ShowUnlessPrimed(backend)) {
-		return;
-	}
-
-	if (!m_liveReported) {
+	ShowAfterFeed(backend, action.show, action.spendPrime);
+	if (action.show && !m_liveReported) {
 		m_liveReported = true;
 		OBVR_LOG("Hud: live - the 2D layer hangs %.2f m ahead, %.2f m wide",
 		         static_cast<double>(distanceMetres), static_cast<double>(widthMetres));
@@ -522,31 +522,36 @@ void HudLayer::Probe(void* gameDevice, bool shown) {
 	}
 }
 
-bool HudLayer::ShowUnlessPrimed(vr::OpenVRBackend& backend) {
+void HudLayer::HideNow(vr::OpenVRBackend& backend) {
+	if (m_overlayVisible && m_overlay != vr::openvr::kOverlayHandleInvalid) {
+		backend.HideOverlay(m_overlay);
+		m_overlayVisible = false;
+	}
+}
+
+void HudLayer::ShowAfterFeed(vr::OpenVRBackend& backend, bool show, bool spendPrime) {
 	// Primed: the picture is the compositor's now, nothing shown this frame
 	// (vr::StepOverlayReturn) - it shows from the next submit.
-	if (m_prime) {
+	if (spendPrime) {
 		m_prime = false;
 		m_lastPrimed = true;
-		if (m_overlayVisible) {
-			backend.HideOverlay(m_overlay);
-			m_overlayVisible = false;
-		}
 		if (m_primeLines > 0) {
 			--m_primeLines;
 			OBVR_LOG("Hud: back after the tablet - this frame's picture handed over, the overlay shown from the next");
 		}
-		return false;
+	}
+	if (!show) {
+		HideNow(backend);
+		return;
 	}
 	if (!m_overlayVisible) {
 		backend.ShowOverlay(m_overlay);
 		m_overlayVisible = true;
 	}
-	return true;
 }
 
 void HudLayer::PlaceOverlay(vr::OpenVRBackend& backend, float distanceMetres, float widthMetres,
-                            bool anchorWorld) {
+                            bool anchorWorld, bool sayWidth) {
 	// The tablet's cut of the layer while it is held, the layer's own bounds
 	// again once it is put down - decided from what the compositor was last
 	// given (render/HudPlacementLogic.h).
@@ -564,7 +569,7 @@ void HudLayer::PlaceOverlay(vr::OpenVRBackend& backend, float distanceMetres, fl
 	const HudWidthStep width = StepHudWidth(m_widthState, m_wristSet, m_wristWidth, widthMetres);
 	if (width.send) {
 		backend.SetOverlayWidthInMetres(m_overlay, width.width);
-		if (m_widthLinesLeft > 0) {
+		if (sayWidth && m_widthLinesLeft > 0) {
 			--m_widthLinesLeft;
 			OBVR_LOG("Hud: the overlay %.2f m wide - %s", static_cast<double>(width.width),
 			         m_wristSet ? (m_tabletSet ? "the tablet" : "on the wrist")

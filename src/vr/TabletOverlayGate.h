@@ -66,9 +66,14 @@ struct OverlayReturnState {
 };
 
 // `held`: the overlay is kept off for the tablet this frame. True: prime it -
-// the picture handed over, nothing shown.
-inline bool StepOverlayReturn(OverlayReturnState& s, bool held) {
-	const bool prime = s.heldLast && !held;
+// the picture handed over, nothing shown. `standIn`: it shows the tablet the
+// eyes missed this frame (TabletOnOverlay, drawn into the eyes): never
+// primed - it is the tablet, not the room's panel, and it was handed the
+// layer's picture on every frame it was kept off for the eyes (render::
+// DecideHudSubmit). Primed, that stand-in came a frame late and a one-frame
+// miss got none (docs/flicker-inventory.md NEW-1).
+inline bool StepOverlayReturn(OverlayReturnState& s, bool held, bool standIn = false) {
+	const bool prime = s.heldLast && !held && !standIn;
 	s.heldLast = held;
 	return prime;
 }

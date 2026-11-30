@@ -2963,6 +2963,14 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_trace COMMAND tablet_trace_test)
 
+# The overlay standing in the frame the eyes miss the tablet, through the frame's pipeline (NEW-1): pure.
+add_executable(tablet_stand_in_test TabletStandInTest.cpp)
+target_include_directories(tablet_stand_in_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_stand_in_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_stand_in COMMAND tablet_stand_in_test)
+
 # The texts beside the tablet's page, shown above it (vr/TabletTexts.h): pure.
 add_executable(tablet_texts_test TabletTextsTest.cpp)
 target_include_directories(tablet_texts_test PRIVATE ../src)

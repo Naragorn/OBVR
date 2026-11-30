@@ -103,4 +103,31 @@ inline HudWidthStep StepHudWidth(HudWidthState& s, bool wrist, float wristWidth,
 	return step;
 }
 
+// What a frame's submit does with the layer's picture (docs/flicker-inventory.md
+// NEW-1): `captured` - the 2D pass drew it this frame; `tabletHidden` - the
+// overlay kept off at the tablet's place; `feedHidden` - kept off because the
+// eyes draw the tablet (not its menus' close or the gesture's hold), so it may
+// have to stand in on any frame they miss it; `primed` - its first frame back
+// after the tablet (vr::StepOverlayReturn). Kept off for the eyes, the picture
+// is still handed over, hidden: on the frame the eyes miss the tablet the
+// overlay shows at once with a picture the compositor already has, never one
+// from before the tablet - section 31.1 of the tablet's spec left open which
+// picture the compositor shows on a frame it is handed one and shown. Primed:
+// handed over, hidden this once. No picture, or kept off for the close or the
+// gesture: hidden, nothing handed over, as before. A prime is spent by the
+// first picture handed over.
+struct HudSubmitAction {
+	bool feed = false;   // hand the frame's picture to the compositor
+	bool show = false;   // and show the overlay
+	bool spendPrime = false;
+};
+
+inline HudSubmitAction DecideHudSubmit(bool captured, bool tabletHidden, bool feedHidden, bool primed) {
+	HudSubmitAction a;
+	a.feed = captured && (!tabletHidden || feedHidden);
+	a.show = a.feed && !tabletHidden && !primed;
+	a.spendPrime = a.feed && primed;
+	return a;
+}
+
 }  // namespace obvr::render

@@ -419,22 +419,25 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 }
 
 // The layer's overlay this frame: the tablet's on the holding controller
-// (hidden while the eyes draw it), kept off through its menus' close and the
-// gesture's start, a wrist, or the room's panel - primed for a frame as it
-// comes back after the tablet (vr::StepOverlayReturn).
+// (hidden while the eyes draw it, standing in the frame they miss it), kept
+// off through its menus' close and the gesture's start, a wrist, or the
+// room's panel - primed for a frame as it comes back after the tablet
+// (vr::StepOverlayReturn).
 void PlaceLayerOverlay(ControlsOutState& state, const Config& config, vr::OpenVRBackend& backend,
                        const vr::HandModeResult& hand, const vr::HandModeFrame& frame, const ControlsOutLinks& links,
                        const LayerFrame& layer) {
 	const float textureWidth = static_cast<float>(links.hudLayer.CaptureWidth());
 	const float textureHeight = static_cast<float>(links.hudLayer.CaptureHeight());
 	const bool onTablet = hand.menuOnTablet && textureWidth > 0.0f && textureHeight > 0.0f;
-	// On the controller only for a whole tablet the eyes missed; nothing of the
-	// gesture's menus before the tablet has them (vr/TabletOverlayGate.h).
+	// On the controller only for a whole tablet the eyes missed this frame
+	// (vr/TabletOverlayGate.h): at once, not primed a frame late (NEW-1).
 	const bool tabletHidden =
 		!vr::TabletOnOverlay(config.hands.tablet.inScene, state.tabletDrawnShare, layer.drawnBoth, layer.lastFull);
-	if (vr::StepOverlayReturn(state.overlayReturn, layer.closing || layer.holds || (onTablet && tabletHidden))) {
+	const bool standIn = config.hands.tablet.inScene && onTablet && !tabletHidden;
+	if (vr::StepOverlayReturn(state.overlayReturn, layer.closing || layer.holds || (onTablet && tabletHidden), standIn)) {
 		links.hudLayer.PrimeNextSubmit();
 	}
+	SayStandIn(state.tabletLines, standIn, layer.serial);
 	if (onTablet) {
 		const vr::openvr::VRTextureBounds bounds{frame.tablet.crop.left / textureWidth, frame.tablet.crop.top / textureHeight,
 		                                         frame.tablet.crop.right / textureWidth,
