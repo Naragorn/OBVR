@@ -977,6 +977,7 @@ struct MenuPlaceResult {
 	bool tabletRolledUp = false;     // the scroll rolled it up or back, its close sent: nothing to show
 	bool tabletRollingBack = false;  // rolling up by itself, its close not yet sent (vr/TabletScroll.h)
 	bool tabletSpansHands = false;   // the scroll's tablet between the hands, not in the keeper's hand
+	bool tabletHandedOver = false;   // the free hand took it at its free end this frame (vr/TabletScroll.h)
 	UInt8 tabletRefusal = 0;         // both grips closed and the scroll not begun: why (vr::TabletScrollRefusal)
 	float tabletRefusedBy = 0.0f;    // and the measure that refused it
 	// For the handover's gate (vr/GripClaim.h): the hands where the scroll can

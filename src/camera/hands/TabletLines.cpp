@@ -67,6 +67,13 @@ void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const v
 		OBVR_LOG("Tablet: %s", between ? "unrolling between the hands" : "no longer between the hands");
 	}
 	s.wasBetween = between;
+	// Taken by the free hand at its free end (vr/TabletScroll.h): in that hand now.
+	if (hand.tabletHandedOver) {
+		OBVR_LOG("Tablet: handed over - the %s hand's grip took its free end, in that hand now (on the %s controller), "
+		         "the other points and taps",
+		         hand.tabletHolderRight ? "weapon" : "off",
+		         vr::PhysicalLeftOf(!hand.tabletHolderRight, rolesSwapped) ? "left" : "right");
+	}
 	// The hand that kept its grip as the other let go holds it (vr/TabletHolder.h):
 	// said when that is the weapon hand, with its controller.
 	if (hand.tabletHolderRight != s.wasRight) {

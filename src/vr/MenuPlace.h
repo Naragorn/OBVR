@@ -250,6 +250,7 @@ inline MenuTarget PlaceMenu(const HandModeFrame& f, const HandSettings& s, bool 
 	r.tabletRolledUp = rolled.rolledUp;
 	r.tabletRollingBack = rolled.phase == TabletScrollPhase::RollingBack;
 	r.tabletSpansHands = rolled.spansHands;
+	r.tabletHandedOver = rolled.handedOver;
 	if (tablet.valid && f.right.valid && rolled.spansHands) {
 		tablet = PlaceBetweenHands(tablet, f, s);
 	} else if (tablet.valid && f.right.valid && rolled.holderRight && ScrollInKeepersHand(rolled.phase, rolled.spansHands)) {

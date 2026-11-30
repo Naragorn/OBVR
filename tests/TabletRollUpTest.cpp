@@ -362,9 +362,29 @@ void TestFreeEnd(Clock clock) {
 		      near == 1 ? "  the palms as close as where it began: still fully open that frame"
 		                : "  the palms 0.30 apart: still fully open that frame, not where the scroll began");
 		if (near == 1) {
-			const RollWatch w = WatchRoll(s, t, apart, true, false, seen.share);
-			Check(w.smooth && w.keySent && w.keyAtNothing && w.stayedDown,
-			      "  then it rolls up by itself, the close once rolled up");
+			// Taken there it is handed to that hand and stays open (Nadi, 2026-11-30:
+			// the grip at the free end hands it over); before, it rolled up by itself
+			// at once. Rolled up by the hands 10 cm closer (handRollMetres).
+			bool open = true;
+			for (int frame = 0; frame < 60; ++frame) {
+				seen = Step(s, Hands(apart, true, false, t.Next()));
+				open = open && seen.share == 1.0f && !seen.key;
+			}
+			Check(open, "  then it stays open in the hand that took it, the grip kept (handed over, not closed)");
+			bool smooth = true;
+			bool key = false;
+			bool keyEarly = false;
+			float hands = apart;
+			for (int frame = 0; frame < 300 && !key; ++frame) {
+				hands = hands > apart - 0.095f ? hands - 0.005f : hands;
+				const float dt = t.Next();
+				const float last = seen.share;
+				seen = Step(s, Hands(hands, true, false, dt));
+				smooth = smooth && seen.share >= last - 0.005f / 0.10f - dt / kTabletUnrollSeconds - kEps;
+				key = seen.key;
+				keyEarly = keyEarly || (key && last > 0.005f / 0.10f + dt / kTabletUnrollSeconds + kEps);
+			}
+			Check(smooth && key && !keyEarly, "  brought 10 cm closer: rolled up without a jump, the close once rolled up");
 			continue;
 		}
 		// Brought together 5 mm a frame: 0.028 of the share between 0.30 and 0.12 apart.

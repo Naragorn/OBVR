@@ -6,8 +6,12 @@
 // die an den stow spot koppeln"), both grips closed - pulling them apart unrolls the tablet between them, by the
 // measured distance; fully open, letting go with one hand leaves it in the
 // hand that keeps its grip, both at once in the off hand (vr/TabletHolder.h;
-// Nadi, 2026-11-28). Held, the other hand's grip closed at its free end rolls
-// it up as the hands come together. Let go short of fully open, or brought
+// Nadi, 2026-11-28). Held, the other hand's grip closed at its free end
+// takes it: in that hand from that frame, the hand that held it free to point
+// and tap (Nadi, 2026-11-30: "wenn ich mit der freien hand die freie seite
+// des tablets grip mache dann wechselt es rüber"); that grip kept and the
+// hands brought together, it rolls up in it - asked the same day: the
+// handover and the roll-up both. Let go short of fully open, or brought
 // back to nothing by the hands, it rolls up by itself from where it is, at
 // the unroll's own pace, and the menus close only once it is rolled up (Nadi,
 // 2026-11-30: "nein es soll sich einrollen" - it vanished at once before,
@@ -59,9 +63,12 @@ struct TabletScrollLimits {
 	// is (as a lost controller's pose is held, vr::kHandDropoutHoldSeconds);
 	// longer, it rolls up by itself (unrolling) or opens again (rolling up).
 	float untrackedHoldSeconds = 0.5f;
-	// The free end taken with the palms less than this further apart than where
-	// the scroll began: nothing left for the hands to roll, it rolls up by itself.
-	float rollRangeLeast = 0.04f;
+	// Taken at the free end, it rolls up as the palms come this much closer at
+	// least - or, from further apart, down to where the scroll began. Held at
+	// its middle in the palm (24.4) the free end is half the page's width off,
+	// the palms about 0.17 m apart, closer than a scroll begins (0.24): taking
+	// it there rolled it up by itself at once before.
+	float handRollMetres = 0.10f;
 };
 
 // The unrolling of a tablet opened by the left B: in the hand by itself, over
@@ -140,6 +147,7 @@ struct TabletScrollResult {
 	float amount = 0.0f;       // 0 rolled up .. 1 fully open
 	bool holderRight = false;  // held by the right hand (the left points and taps)
 	bool holderTop = false;    // the hand that keeps it was the upper one
+	bool handedOver = false;   // the free hand took it at its free end this frame: in that hand now
 	bool gesture = false;      // the scroll owns the frame: unrolling or rolling up
 	// Rolled up or back and its close sent: nothing of it to show while the
 	// menus are still up (vr::TabletDrawnShare).
@@ -288,10 +296,12 @@ inline float TogetherMetres(const TabletScrollState& s, const TabletScrollLimits
 	return s.together >= 0.0f ? s.together : l.togetherPalmMetres;
 }
 
-// Rolling up by the free hand: from the share shown where it took the free end
-// down to nothing with the palms as close as where the scroll began.
+// Rolling up by the hand that took the free end: from the share shown where it
+// took it down to nothing with the palms as close as where the scroll began,
+// or handRollMetres closer than they were, whichever is the closer.
 inline float RollUpShare(const TabletScrollState& s, float apart, const TabletScrollLimits& l) {
-	const float together = TogetherMetres(s, l);
+	const float least = s.rollFrom - l.handRollMetres;
+	const float together = TogetherMetres(s, l) < least ? TogetherMetres(s, l) : least;
 	const float range = s.rollFrom - together;
 	if (!(range > 0.0f)) {
 		return 0.0f;
@@ -320,25 +330,28 @@ inline bool LastBitRollsBack(TabletScrollState& s, float shown, const TabletScro
 	return BeginRollBack(s);
 }
 
-// The free end taken at the share shown (no jump); with the palms already as
-// close as where it began, it rolls up by itself. Held at its middle in the
-// palm (24.4) the free end is half its width from the holding palm, so the
-// palms stand about as close as together when it is taken.
-inline void TakeFreeEnd(TabletScrollState& s, float apart, const TabletScrollLimits& l) {
+// The free end taken: in the hand that took it from this frame, at the share
+// shown (no jump), held by the edge it took - up and down the other one; it
+// rolls up in that hand while that grip stays closed and the hands come
+// together (RollUpShare).
+inline void TakeFreeEnd(TabletScrollState& s, float apart, TabletScrollResult& r) {
+	s.holderRight = !s.holderRight;
+	s.holderTop = !s.holderTop;
+	r.handedOver = true;
 	s.rollFrom = apart;
 	s.rollShare = s.amount;
 	s.untracked = 0.0f;
-	s.phase = apart - TogetherMetres(s, l) >= l.rollRangeLeast ? TabletScrollPhase::RollingUp
-	                                                            : TabletScrollPhase::RollingBack;
+	s.phase = TabletScrollPhase::RollingUp;
 }
 
 // Held: opening again by itself after a roll-up let go of; the free hand's
-// grip closed near it takes the free end. Rolling up, it follows the hands
-// until they are back where the scroll began (the rest by itself) or the grip
-// opens (held, opening again by itself); a moment untracked keeps it as it is.
-// False when it is to close at once.
+// grip closed near its free end takes it into that hand. Rolling up, it
+// follows the hands until they are back where the scroll began (the rest by
+// itself) or the grip that took it opens (held by that hand, opening again by
+// itself); a moment untracked keeps it as it is. False when it is to close at
+// once.
 inline bool StepHeld(TabletScrollState& s, const TabletScrollFrame& f, const TabletScrollLimits& l,
-                     const bool (&down)[2], float apart, float dt) {
+                     const bool (&down)[2], float apart, float dt, TabletScrollResult& r) {
 	const int free = s.holderRight ? 0 : 1;
 	if (s.phase == TabletScrollPhase::Held) {
 		s.amount = s.amount + dt / kTabletUnrollSeconds < 1.0f ? s.amount + dt / kTabletUnrollSeconds : 1.0f;
@@ -346,7 +359,7 @@ inline bool StepHeld(TabletScrollState& s, const TabletScrollFrame& f, const Tab
 			s.phase = TabletScrollPhase::AwaitRelease;  // the menus closed another way
 		} else if (f.tracked && down[free] && f.freeEndValid &&
 		           Distance(free == 0 ? f.left : f.right, f.freeEnd) <= l.freeEndReachMetres) {
-			TakeFreeEnd(s, apart, l);
+			TakeFreeEnd(s, apart, r);
 		}
 		return true;
 	}
@@ -354,7 +367,8 @@ inline bool StepHeld(TabletScrollState& s, const TabletScrollFrame& f, const Tab
 	if (!f.tracked && s.untracked <= l.untrackedHoldSeconds) {
 		return true;  // kept as it is
 	}
-	if (!f.tracked || !f.grip[free]) {
+	const int taker = s.holderRight ? 1 : 0;  // the hand that took the free end holds it now
+	if (!f.tracked || !f.grip[taker]) {
 		s.phase = TabletScrollPhase::Held;  // let go: it opens again from where it is
 		return true;
 	}
@@ -405,7 +419,7 @@ inline bool StepUnrolling(TabletScrollState& s, const TabletScrollFrame& f, cons
 // pressed again (in the keeper's hand), take it up where it is. The menus
 // gone another way meanwhile (the B), there is nothing left to show.
 inline bool StepRollingBack(TabletScrollState& s, const TabletScrollFrame& f, const TabletScrollLimits& l,
-                            const bool (&down)[2], float apart, float dt) {
+                            const bool (&down)[2], float apart, float dt, TabletScrollResult& r) {
 	if (!f.allowed || (!f.menuMode && !s.menuSent)) {
 		return false;
 	}
@@ -418,10 +432,8 @@ inline bool StepRollingBack(TabletScrollState& s, const TabletScrollFrame& f, co
 		return true;
 	}
 	if (f.tracked && s.amount > 0.0f && !s.spansHands && down[free]) {
-		TakeFreeEnd(s, apart, l);
-		if (s.phase == TabletScrollPhase::RollingUp) {
-			return true;
-		}
+		TakeFreeEnd(s, apart, r);
+		return true;
 	}
 	s.amount -= dt / kTabletUnrollSeconds;
 	if (s.amount > 0.0f) {
@@ -496,12 +508,12 @@ inline TabletScrollResult StepTabletScroll(TabletScrollState& s, const TabletScr
 		break;
 	case TabletScrollPhase::Held:
 	case TabletScrollPhase::RollingUp:
-		if (!StepHeld(s, f, l, down, apart, dt)) {
+		if (!StepHeld(s, f, l, down, apart, dt, r)) {
 			close();
 		}
 		break;
 	case TabletScrollPhase::RollingBack:
-		if (!StepRollingBack(s, f, l, down, apart, dt)) {
+		if (!StepRollingBack(s, f, l, down, apart, dt, r)) {
 			close();
 		}
 		break;
