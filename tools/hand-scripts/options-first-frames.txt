@@ -1,0 +1,50 @@
+# The Options menu's first frames with VR Options (docs/flicker-inventory.md
+# OB-7): opened from the pause menu by xOBSE's ClickMenuButton (id 7 of the
+# pause menu, type 1013) two frames after the mark "open", then a mark every
+# frame (f01 to f12), each with the 2D layer as OBVR-Layer-<mark>.bmp - how
+# many frames show the menu without its VR Options row, or the frame taller
+# and the row not yet in place. [Debug] NativeMenuTrace adds a line for each
+# of the menu's first eight frames as drawn ("Options menu trace: its frame
+# N as drawn"). Before the fix the row was asked for through the next frame's
+# console queue; now it is put in and laid out on the frame the menu is first
+# seen.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/options-first-frames.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Onboarding OptionsButtons=1
+ini Debug LayerDump=1
+ini Debug NativeMenuTrace=1
+console-at ready CloseAllMenus
+console-at open ClickMenuButton "#7" 1013
+
+expect HandScript: finished
+expect Options menu: VR Options
+expect Options menu: the rows as they stand
+reject HandScript: WARNING
+reject CRASH
+
+wait 12
+right pos 0.15 -0.25 -0.35
+wait 1
+mark ready
+wait 1
+key 0x1B 1
+wait 0.2
+key 0x1B 0
+wait 2
+mark open
+mark f01
+mark f02
+mark f03
+mark f04
+mark f05
+mark f06
+mark f07
+mark f08
+mark f09
+mark f10
+mark f11
+mark f12
+wait 2
+mark settled
+wait 1

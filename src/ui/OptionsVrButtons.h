@@ -110,6 +110,46 @@ inline OptionsVrStep StepOptionsVrButtons(OptionsVrState& s, const OptionsVrInpu
 	return step;
 }
 
+// --- When the rows come in -----------------------------------------------
+//
+// OBVR sees an Options menu only after its first frame was drawn (the frame's
+// end, render/StageHost.cpp). The rows were asked for through the next
+// frame's console queue, put in by it, laid out at that frame's end: the
+// menu's second frame drew the taller frame with VR Options at its prefab's
+// place - on another mod's row (LINK's "Mods") - and its text off its middle,
+// for the game knows a new text's width only once it has been drawn (the
+// prefab, button_floating_2.xml, centres the text by that width). Measured
+// 2026-11-30 (options-first-frames.txt, the 2D layer frame by frame;
+// docs/flicker-inventory.md OB-7). So: put in at once, hidden, on the frame
+// the menu is first seen; the frame's height, the rows' places and the rows
+// themselves together on the next; the menu changes once, from its third
+// frame. Its first frame stays the game's own - drawn before OBVR sees it.
+struct OptionsRowsState {
+	UInt32 revealFor = 0;  // the menu whose rows came in hidden on the frame before
+};
+
+enum class OptionsRowsStep : UInt8 {
+	Nothing,      // no rows of OBVR's in this menu
+	PutInHidden,  // run the insert now, the rows hidden; nothing else changes this frame
+	Reveal,       // the frame's height, the rows' places, the rows shown - all now
+	KeepPlaced,   // the rows stand: keep them where the layout wants them
+};
+
+// One frame. `menuTile`: the Options menu's tile (0: none); `insertNow`: the
+// buttons' step asks for the rows this frame; `inserted`: they are in it.
+inline OptionsRowsStep StepOptionsRows(OptionsRowsState& r, UInt32 menuTile, bool insertNow, bool inserted) {
+	if (insertNow) {
+		r.revealFor = menuTile;
+		return OptionsRowsStep::PutInHidden;
+	}
+	const bool reveal = r.revealFor != 0 && r.revealFor == menuTile;
+	r.revealFor = 0;  // revealed now, or that menu went before it could be
+	if (reveal) {
+		return OptionsRowsStep::Reveal;
+	}
+	return inserted && menuTile != 0 ? OptionsRowsStep::KeepPlaced : OptionsRowsStep::Nothing;
+}
+
 // --- Where the rows stand -------------------------------------------------
 //
 // Making the frame taller moves the game's rows: their top is the menu's own
