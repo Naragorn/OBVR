@@ -6,6 +6,7 @@
 
 #include <cstdio>
 
+#include "vr/HandDropoutLogic.h"
 #include "vr/MenuPlace.h"
 #include "vr/TabletTabStrip.h"
 
@@ -932,9 +933,60 @@ void TestScroll() {
 	      "his palms read: over 20 cm apart; the controllers handed over as they are, 12 cm");
 }
 
+// The off hand's controller lost for a moment with the tablet up
+// (docs/flicker-inventory.md TAB-14), frame by frame at 90 and 30 Hz: its
+// last pose held (vr/HandDropoutLogic.h, the body's fix of 2026-11-29) keeps
+// the tablet placed in it through a loss up to kHandDropoutHoldSeconds; a
+// longer loss puts the menus on the room's panel once the hold lets go, as
+// before. Without the hold (the code the inventory read at 3fca204) every
+// lost frame put them there.
+void TestOffHandLost() {
+	std::printf("The off hand lost for a moment\n");
+	const HandSettings s = PlainSettings();
+	const float rates[2] = {1.0f / 90.0f, 1.0f / 30.0f};
+	for (const float dt : rates) {
+		for (int longLoss = 0; longLoss < 2; ++longLoss) {
+			const int lostFrames = static_cast<int>((longLoss == 1 ? 0.7f : 0.4f) / dt);
+			HandDropoutState drop;
+			int placed = 0;
+			int placedOld = 0;
+			int placedFirst = 0;  // of the frames within the hold
+			const int withinHold = static_cast<int>(kHandDropoutHoldSeconds / dt) - 1;
+			for (int n = 0; n < 5 + lostFrames + 5; ++n) {
+				HandModeFrame f = TabletFrameUp();
+				const bool lost = n >= 5 && n < 5 + lostFrames;
+				f.left.valid = !lost;
+				const HandModeFrame old = f;
+				StepHandDropout(drop, f.left, dt);
+				MenuPlaceResult r;
+				PlaceMenu(f, s, true, r);
+				MenuPlaceResult ro;
+				PlaceMenu(old, s, true, ro);
+				if (lost) {
+					placed += r.menuOnTablet ? 1 : 0;
+					placedOld += ro.menuOnTablet ? 1 : 0;
+					placedFirst += r.menuOnTablet && n - 5 < withinHold ? 1 : 0;
+				} else if (n >= 5) {
+					Check(r.menuOnTablet, "  tracked again: in the hand");
+					break;
+				}
+			}
+			if (longLoss == 0) {
+				Check(placed == lostFrames, dt < 0.02f ? "  90 Hz, lost 0.4 s: in the hand on every lost frame"
+				                                       : "  30 Hz, lost 0.4 s: in the hand on every lost frame");
+			} else {
+				Check(placedFirst == withinHold && placed < lostFrames,
+				      "  lost 0.7 s: in the hand through the hold, then the menus' panel - a controller put down");
+			}
+			Check(placedOld == 0, "  (without the hold: on the room's panel every lost frame - red)");
+		}
+	}
+}
+
 }  // namespace
 
 int main() {
+	TestOffHandLost();
 	TestPlace();
 	TestPixels();
 	TestInHandMode();
