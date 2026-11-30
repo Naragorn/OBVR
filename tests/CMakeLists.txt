@@ -3688,6 +3688,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME swim_stroke COMMAND swim_stroke_test)
 
+# The swimmer's log: a stroke from the catch to the let go, a closed grip
+# that holds no water, the summary on leaving the water (vr/SwimLog.h).
+add_executable(swim_log_test SwimLogTest.cpp)
+target_include_directories(swim_log_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(swim_log_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME swim_log COMMAND swim_log_test)
+
 # What the strokes keep quiet - the swings, the fists, the grab, the arm-swing
 # run, the tablet's unroll - through the hand mode (vr/SwimQuiet.h).
 add_executable(swim_quiet_test

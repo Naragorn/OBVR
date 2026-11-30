@@ -2,6 +2,7 @@
 
 #include "core/Types.h"
 #include "game/NiMath.h"
+#include "vr/SwimLog.h"
 
 namespace obvr::game {
 
@@ -32,6 +33,11 @@ void RequestSwimVelocity(const NiPoint3& worldUnitsPerSecond);
 // together with what is there to the longer of the two (vr::CombineSwimStep).
 // False, step untouched, when no stroke is asked.
 bool AddSwimStep(const void* self, float dt, float* step);
+
+// The steps AddSwimStep saw since the last take, for the swimmer's log
+// (vr::SwimMoveTotals: the arms' asked, the game's own, the one applied, and
+// the Move calls), then zero. Sums only: nothing logged from the Move wrap.
+vr::SwimMoveTotals TakeSwimMoveTotals();
 
 // The game's swim walk speed for the player, game units a second; 0 when the
 // getter's bytes are not the ones read or there is no player.

@@ -1,5 +1,6 @@
 #include "game/SwimStep.h"
 
+#include "core/MathFns.h"
 #include "core/Memory.h"
 #include "game/GameAddresses.h"
 #include "vr/RoomFollowLogic.h"
@@ -21,7 +22,10 @@ struct SwimRequest {
 	NiPoint3 velocity{0.0f, 0.0f, 0.0f};
 	float secondsLeft = 0.0f;
 	int speedGetter = 0;  // 0 not looked at, 1 the game's, 2 not
+	vr::SwimMoveTotals totals;
 };
+
+float StepLength(float x, float y, float z) { return math::Sqrt(x * x + y * y + z * z); }
 
 SwimRequest& Request() {
 	static SwimRequest request;
@@ -39,7 +43,14 @@ void RequestSwimVelocity(const NiPoint3& worldUnitsPerSecond) {
 
 bool AddSwimStep(const void* self, float dt, float* step) {
 	SwimRequest& r = Request();
-	if (!(r.secondsLeft > 0.0f) || step == nullptr || !(dt > 0.0f)) {
+	if (step == nullptr || !(dt > 0.0f)) {
+		return false;
+	}
+	const float engine = StepLength(step[0], step[1], step[2]);
+	r.totals.engine += engine;
+	++r.totals.moves;
+	if (!(r.secondsLeft > 0.0f)) {
+		r.totals.applied += engine;
 		return false;
 	}
 	r.secondsLeft -= dt;
@@ -50,7 +61,16 @@ bool AddSwimStep(const void* self, float dt, float* step) {
 	step[0] = total.x;
 	step[1] = total.y;
 	step[2] = total.z;
+	r.totals.arms += StepLength(arms.x, arms.y, arms.z);
+	r.totals.applied += StepLength(total.x, total.y, total.z);
 	return true;
+}
+
+vr::SwimMoveTotals TakeSwimMoveTotals() {
+	SwimRequest& r = Request();
+	const vr::SwimMoveTotals taken = r.totals;
+	r.totals = vr::SwimMoveTotals{};
+	return taken;
 }
 
 float PlayerSwimSpeed() {

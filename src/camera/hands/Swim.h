@@ -9,6 +9,7 @@
 // its swimming and counts the player as moving; the step itself is the arms'.
 
 #include "camera/hands/HandStep.h"
+#include "camera/hands/SwimLog.h"
 #include "game/AnalogWalk.h"
 #include "vr/SwimStroke.h"
 
@@ -23,6 +24,7 @@ struct SwimArmsState {
 	float buzzClock = 0.0f;       // seconds until the next buzz
 	float swum = 0.0f;            // game units carried by the strokes since the water was entered, for the log
 	UInt32 lines = 24;
+	SwimLogPrint log;  // a line a stroke, a closed grip that holds no water, the summary (camera/hands/SwimLog.h)
 };
 
 // The push that shows the game a swimmer: a stick's amount past nothing, so its

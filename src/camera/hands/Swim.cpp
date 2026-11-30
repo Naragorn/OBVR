@@ -139,10 +139,11 @@ void StepSwimArms(SwimArmsState& state, const HandStep& step, const HandShared& 
 	in.dt = deltaSeconds;
 	vr::SwimVerdict verdict;
 	float swimSpeed = 0.0f;
+	vr::SwimBusyInput busy;
 	if (swimming) {
 		swimSpeed = game::PlayerSwimSpeed();
 		in.swimSpeed = swimSpeed;
-		const vr::SwimBusyInput busy = BusyNow(hand);
+		busy = BusyNow(hand);
 		const NiMatrix33& camera = shared.cyclopeanCamera.rot;
 		in.hand[0] = HandNow(hand.rightHandValid, hand.rightHold, hand.rightVelocity, headInHeadFrame, camera,
 		                     vr::SwimHandBusy(busy, false));
@@ -176,6 +177,7 @@ void StepSwimArms(SwimArmsState& state, const HandStep& step, const HandShared& 
 		state.swum = 0.0f;
 	}
 	LogSwim(state, verdict, swimming, swimSpeed, controllerState);
+	LogSwimFrame(state.log, swimming, in, busy, state.stroke, verdict, step.config.tracker.unitsPerMetre);
 	state.wasSwimming = swimming;
 	state.wasHolding = verdict.holding;
 }

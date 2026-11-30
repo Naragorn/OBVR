@@ -77,6 +77,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Lockpick.cpp
 	src/camera/hands/Locomotion.cpp
 	src/camera/hands/Swim.cpp
+	src/camera/hands/SwimLog.cpp
 	src/camera/hands/ReachRing.cpp
 	src/camera/hands/Rings.cpp
 	src/camera/hands/SlapTap.cpp

@@ -144,6 +144,8 @@ struct SwimVerdict {
 	bool pulling = false;                 // a stroke counted this frame
 	bool caughtNow[2] = {false, false};   // a hand's catch began this frame: the pulse
 	float effort = 0.0f;                  // 0..1, the stroke against the full pull
+	float handSpeed = 0.0f;               // the held hands' mean against the head, m/s (0: none held)
+	float pullSpeed = 0.0f;               // the speed that mean asks (StrokeSpeed), units a second, counted or not
 };
 
 // Whether a hand is busy (SwimHand::busy): what is in it or where its grip is.
@@ -156,15 +158,28 @@ struct SwimBusyInput {
 	bool claimed[2] = {false, false};  // a hand's grip is the holster's (a reach)
 };
 
-inline bool SwimHandBusy(const SwimBusyInput& in, bool leftRole) {
+// Why a hand is busy, for the log; None: it may hold the water.
+enum class SwimBusyWhy : UInt8 { None, HolsterReach, HoldsThing, WeaponDrawn, TwoHanderOrBow, Torch };
+
+inline SwimBusyWhy SwimBusyReason(const SwimBusyInput& in, bool leftRole) {
 	const int side = leftRole ? 1 : 0;
-	if (in.claimed[side] || (in.grabHolds && in.grabWithLeft == leftRole)) {
-		return true;
+	if (in.claimed[side]) {
+		return SwimBusyWhy::HolsterReach;
+	}
+	if (in.grabHolds && in.grabWithLeft == leftRole) {
+		return SwimBusyWhy::HoldsThing;
 	}
 	if (!leftRole) {
-		return in.weaponDrawn;
+		return in.weaponDrawn ? SwimBusyWhy::WeaponDrawn : SwimBusyWhy::None;
 	}
-	return in.torchHeld || (in.weaponDrawn && in.twoHanderOrBow);
+	if (in.torchHeld) {
+		return SwimBusyWhy::Torch;
+	}
+	return in.weaponDrawn && in.twoHanderOrBow ? SwimBusyWhy::TwoHanderOrBow : SwimBusyWhy::None;
+}
+
+inline bool SwimHandBusy(const SwimBusyInput& in, bool leftRole) {
+	return SwimBusyReason(in, leftRole) != SwimBusyWhy::None;
 }
 
 namespace swim_detail {
@@ -243,6 +258,8 @@ inline SwimVerdict StepSwim(SwimState& s, const SwimSettings& settings, const Sw
 		// Counted only while it goes on away from where it started.
 		const bool onward = swim_detail::Dot(mean, s.reach) >= 0.0f;
 		const float speed = StrokeSpeed(handSpeed, in.swimSpeed, settings.strength);
+		v.handSpeed = handSpeed;
+		v.pullSpeed = speed;
 		if (onward && speed > 0.0f) {
 			const NiPoint3 way = mean * (-1.0f / handSpeed);
 			const float sweep = held == 2 ? swim_detail::Length(velocity[0] - velocity[1]) * 0.5f : 0.0f;

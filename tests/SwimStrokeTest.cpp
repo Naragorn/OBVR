@@ -336,6 +336,61 @@ void TestBusy() {
 	Check(vr::SwimHandBusy(reach, false), "either hand's");
 }
 
+// Why a hand is busy, for the log: every combination of what the hands hold,
+// the reason given exactly when SwimHandBusy says busy, and the first that
+// applies in the order the log names them.
+void TestBusyReasons() {
+	std::printf("Why a hand is busy\n");
+	bool agree = true;
+	for (int bits = 0; bits < 128; ++bits) {
+		vr::SwimBusyInput in;
+		in.weaponDrawn = (bits & 1) != 0;
+		in.twoHanderOrBow = (bits & 2) != 0;
+		in.torchHeld = (bits & 4) != 0;
+		in.grabHolds = (bits & 8) != 0;
+		in.grabWithLeft = (bits & 16) != 0;
+		in.claimed[0] = (bits & 32) != 0;
+		in.claimed[1] = (bits & 64) != 0;
+		for (int side = 0; side < 2; ++side) {
+			const bool busy = vr::SwimHandBusy(in, side == 1);
+			agree = agree && (busy == (vr::SwimBusyReason(in, side == 1) != vr::SwimBusyWhy::None));
+		}
+	}
+	Check(agree, "all 128 combinations: a reason exactly when the hand is busy");
+	vr::SwimBusyInput in;
+	Check(vr::SwimBusyReason(in, false) == vr::SwimBusyWhy::None, "nothing held: none");
+	in.weaponDrawn = true;
+	Check(vr::SwimBusyReason(in, false) == vr::SwimBusyWhy::WeaponDrawn, "the weapon hand: a weapon drawn");
+	Check(vr::SwimBusyReason(in, true) == vr::SwimBusyWhy::None, "the other hand: free beside a one-hander");
+	in.twoHanderOrBow = true;
+	Check(vr::SwimBusyReason(in, true) == vr::SwimBusyWhy::TwoHanderOrBow, "the other hand: a two-hander or a bow");
+	in.torchHeld = true;
+	Check(vr::SwimBusyReason(in, true) == vr::SwimBusyWhy::Torch, "a torch is named before the two-hander");
+	in.grabHolds = true;
+	in.grabWithLeft = true;
+	Check(vr::SwimBusyReason(in, true) == vr::SwimBusyWhy::HoldsThing, "a grabbed thing before the torch");
+	Check(vr::SwimBusyReason(in, false) == vr::SwimBusyWhy::WeaponDrawn, "the left's grab is not the right's");
+	in.claimed[0] = true;
+	Check(vr::SwimBusyReason(in, false) == vr::SwimBusyWhy::HolsterReach, "a holster's reach first of all");
+}
+
+// The verdict carries the held hands' speed and the pull it asks, for the
+// stroke's log line - also when the pull does not count (a recovery).
+void TestVerdictSpeeds() {
+	std::printf("The verdict's speeds\n");
+	vr::SwimState s;
+	const vr::SwimSettings settings;
+	vr::SwimInput in = Frame();
+	vr::SwimVerdict v = vr::StepSwim(s, settings, in);
+	Check(v.handSpeed == 0.0f && v.pullSpeed == 0.0f, "no hand held: both 0");
+	Hold(in, 0, NiPoint3{0.0f, -1.0f, 0.0f});
+	v = vr::StepSwim(s, settings, in);
+	Check(Near(v.handSpeed, 1.0f, 1e-4f) && Near(v.pullSpeed, 3.0f * kSwim, 0.01f), "one hand at 1 m/s: 1 m/s, 3 swim speeds");
+	Hold(in, 0, NiPoint3{0.0f, 0.05f, 0.0f});
+	v = vr::StepSwim(s, settings, in);
+	Check(Near(v.handSpeed, 0.05f, 1e-4f) && v.pullSpeed == 0.0f, "the wander under 0.15 m/s: its speed, no pull");
+}
+
 void TestGate() {
 	std::printf("When the arms swim\n");
 	vr::SwimSettings on;
@@ -416,6 +471,8 @@ int main() {
 	TestPushBack();
 	TestCombine();
 	TestBusy();
+	TestBusyReasons();
+	TestVerdictSpeeds();
 	TestGate();
 	TestNudge();
 	TestBadInput();
