@@ -14,6 +14,7 @@
 // g_weaponFrame.<name>). Harness: holster-places.txt, weapon-weight*.txt,
 // torch-*.txt, handover-shield.txt.
 
+#include "camera/hands/EquippedForBody.h"
 #include "camera/hands/HandStep.h"
 #include "camera/hands/Holster.h"
 #include "game/FlameStateLogic.h"
@@ -52,5 +53,13 @@ struct WeaponFrameLinks {
 // Fills the frame's weapon and off-hand fields.
 void StepWeaponFrame(WeaponFrameState& state, const HandStep& step, vr::HandModeFrame& frame,
                      const WeaponFrameLinks& links);
+
+// The weapon slot the body's frame is decided from, taken again as the world's
+// render begins (BeforeFirstScenePass), before the hips' copies and the game's
+// sheath are decided: a reach that equipped a place's weapon after the hands'
+// step read the slot at the last Present has the engine hang its model in this
+// frame (camera/hands/EquippedForBody.h; docs/flicker-inventory.md SCAN-5). A
+// line when it changed since that read, 12 a session.
+void RefreshEquippedForBody(WeaponFrameState& state);
 
 }  // namespace obvr::camera::hands

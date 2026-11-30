@@ -108,6 +108,23 @@ void WeighOffHand(WeaponFrameState& state, const Config& config, vr::HandModeFra
 
 }  // namespace
 
+void RefreshEquippedForBody(WeaponFrameState& state) {
+	const bool inWorld = game::PlayerInWorld();
+	SInt32 weaponType = 0;
+	UInt8* const weaponForm = inWorld ? game::EquippedWeaponForm(&weaponType) : nullptr;
+	const EquippedView present{state.equippedWeaponForm, state.equippedForBody};
+	const EquippedView used = EquippedForBodyFrame(present, EquippedViewOf(inWorld, weaponForm, weaponType));
+	static UInt32 s_lines = 12;
+	if (!SameEquipped(present, used) && s_lines > 0) {
+		--s_lines;
+		OBVR_LOG("Kept on body: the weapon slot changed since the hands' read at the last Present - %08X to %08X; the "
+		         "hips' copies and the game's sheath take the new one in the frame its model hangs",
+		         game::FormIdOf(present.form), game::FormIdOf(used.form));
+	}
+	state.equippedWeaponForm = used.form;
+	state.equippedForBody = used.kind;
+}
+
 void StepWeaponFrame(WeaponFrameState& state, const HandStep& step, vr::HandModeFrame& frame,
                      const WeaponFrameLinks& links) {
 	const Config& config = step.config;
@@ -120,10 +137,10 @@ void StepWeaponFrame(WeaponFrameState& state, const HandStep& step, vr::HandMode
 	{
 		SInt32 weaponType = 0;
 		UInt8* const weaponForm = frame.inWorld ? game::EquippedWeaponForm(&weaponType) : nullptr;
-		frame.equipped =
-			weaponForm == nullptr ? vr::EquippedKind::Nothing : vr::KindOfWeaponType(weaponType);
-		state.equippedForBody = frame.equipped;
-		state.equippedWeaponForm = frame.equipped != vr::EquippedKind::Nothing ? weaponForm : nullptr;
+		const EquippedView slot = EquippedViewOf(frame.inWorld, weaponForm, weaponType);
+		frame.equipped = slot.kind;
+		state.equippedForBody = slot.kind;
+		state.equippedWeaponForm = slot.form;
 		// A weapon equipped in the inventory and kept at no place goes to its
 		// kind's place on its side, or another free one (vr::PlaceForUnkept).
 		UInt32 (&places)[vr::kHolsterSlotCount] = game::HolsterSlotIds();

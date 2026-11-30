@@ -7302,6 +7302,7 @@ void BeforeFirstScenePass() {
 	// engine's animation just left them, body rotation and all.
 	const float armsBefore = tracing ? game::FirstPersonArmsWorldYaw() : 0.0f;
 
+	hands::RefreshEquippedForBody(g_weaponFrame);  // as drawn: a reach since the last Present may have equipped
 	hands::StepKeptOnBodyFrame(GetConfig(), g_weaponFrame.equippedWeaponForm, g_weaponFrame.equippedForBody);
 	// The body first: it moves the whole third-person skeleton, and the corrections below on Spine2 and Head want
 	// to sit on top of that. The menu question is asked again here because the camera pass does not run on menu
@@ -7346,8 +7347,7 @@ void BeforeFirstScenePass() {
 			// The near plane the frame is drawn with, for the step back under
 			// a bowed head (BodyPlacement.h, LookDownBackUnitsFor).
 			frame.cameraNearUnits = g_state.cameraNearUnits;
-			// The sheathed weapons on a left-hander's side (vr/SheathMirror.h):
-			// Full VR's places, so Full VR only.
+			// The sheathed weapons on a left-hander's side (vr/SheathMirror.h): Full VR's places, so Full VR only.
 			{
 				const Config& c = GetConfig();
 				const vr::SheathMirror sheaths =
