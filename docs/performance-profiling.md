@@ -12,7 +12,9 @@ tutorial dungeon; the slow ride to Anvil and Anvil itself were in no recording
 (Nadi's Windows session of 2026-11-12 22:32-22:48, read by OBNG,
 docs/performance-backlog.md there). The ring records without end and keeps the
 last `RingSeconds` (10-300, default 120). It is written to
-`OBVR-performance-N` beside OBVR.log:
+`OBVR-performance-N` beside OBVR.log (N counts the captures of one game from 1; when a
+folder of that name is there already, as in the live game folder, to
+`OBVR-performance-2026-11-29_21-38-07-N`, the local time of writing before N):
 
 - when the game ends (in the detaching thread: a writer thread would wait on
   the loader lock),

@@ -2,6 +2,8 @@
 
 #include <cstdio>
 
+#include "core/LogArchiveLogic.h"
+
 namespace obvr::perf {
 namespace {
 
@@ -92,10 +94,32 @@ UInt64 CaptureBytes(const ProfileSettings& settings) {
 	       static_cast<UInt64>(CompositorTimingCapacity(settings.maxRecords)) * sizeof(CompositorTimingRecord);
 }
 
-bool CaptureDirectoryCandidate(const char* base, UInt32 attempt, char* out, UInt32 size) {
-	if (base == nullptr || out == nullptr || size == 0) return false;
-	const int written = attempt == 0 ? std::snprintf(out, size, "%s", base)
-	                                 : std::snprintf(out, size, "%s-%u", base, attempt + 1);
+CaptureStamp CaptureStampFromFileTime(UInt64 localTicks) {
+	CaptureStamp stamp;
+	if (localTicks == 0) return stamp;
+	const obvr::log::CivilTime t = obvr::log::CivilFromFileTime(localTicks);
+	stamp.year = t.year; stamp.month = t.month; stamp.day = t.day;
+	stamp.hour = t.hour; stamp.minute = t.minute; stamp.second = t.second;
+	return stamp;
+}
+
+bool CaptureDirectoryCandidate(const char* folder, UInt64 sessionId, const CaptureStamp& stamp, UInt32 attempt,
+                               char* out, UInt32 size) {
+	if (folder == nullptr || out == nullptr || size == 0) return false;
+	const unsigned long long id = static_cast<unsigned long long>(sessionId);
+	int written = 0;
+	if (attempt == 0) {
+		written = std::snprintf(out, size, "%s%s%llu", folder, kCaptureFolderPrefix, id);
+	} else if (stamp.year == 0) {
+		written = std::snprintf(out, size, "%s%s%llu-%u", folder, kCaptureFolderPrefix, id, attempt + 1);
+	} else if (attempt == 1) {
+		written = std::snprintf(out, size, "%s%s%04u-%02u-%02u_%02u-%02u-%02u-%llu", folder, kCaptureFolderPrefix,
+		                        stamp.year, stamp.month, stamp.day, stamp.hour, stamp.minute, stamp.second, id);
+	} else {
+		written = std::snprintf(out, size, "%s%s%04u-%02u-%02u_%02u-%02u-%02u-%llu-%u", folder, kCaptureFolderPrefix,
+		                        stamp.year, stamp.month, stamp.day, stamp.hour, stamp.minute, stamp.second, id,
+		                        attempt);
+	}
 	if (written < 0 || static_cast<UInt32>(written) >= size) {
 		out[0] = '\0';
 		return false;

@@ -134,19 +134,46 @@ void TestBudget() {
 void TestDirectory() {
 	using namespace obvr::perf;
 	char name[64] = {};
-	Check(CaptureDirectoryCandidate("C:\\Game\\OBVR-performance-1", 0, name, sizeof(name)) &&
+	const CaptureStamp stamp{2026, 11, 29, 21, 38, 7};
+	const CaptureStamp noClock{};
+	Check(CaptureDirectoryCandidate("C:\\Game\\", 1, stamp, 0, name, sizeof(name)) &&
 	          std::strcmp(name, "C:\\Game\\OBVR-performance-1") == 0,
-	      "the first try is the session's own name");
-	Check(CaptureDirectoryCandidate("C:\\Game\\OBVR-performance-1", 1, name, sizeof(name)) &&
+	      "the first try is the session's own name - what a harness run's fresh folder gets, and its tools read");
+	// The live game folder keeps every capture: counting on from the name ran
+	// out at "-64", and from 2026-11-28 22:05 five sessions lost their first
+	// capture ("every free name tried").
+	Check(CaptureDirectoryCandidate("C:\\Game\\", 1, stamp, 1, name, sizeof(name)) &&
+	          std::strcmp(name, "C:\\Game\\OBVR-performance-2026-11-29_21-38-07-1") == 0,
+	      "a taken name sends to one with the time of writing before the capture's number - sortable, as the logs' archive");
+	Check(CaptureDirectoryCandidate("", 12, stamp, 1, name, sizeof(name)) &&
+	          std::strcmp(name, "OBVR-performance-2026-11-29_21-38-07-12") == 0,
+	      "whatever the capture's number, and without a folder in front");
+	Check(CaptureDirectoryCandidate("", 2, stamp, 2, name, sizeof(name)) &&
+	          std::strcmp(name, "OBVR-performance-2026-11-29_21-38-07-2-2") == 0,
+	      "two games writing the same capture in the same second count on from the timed name");
+	Check(CaptureDirectoryCandidate("", 2, stamp, 5, name, sizeof(name)) &&
+	          std::strcmp(name, "OBVR-performance-2026-11-29_21-38-07-2-5") == 0,
+	      "and keep counting");
+	Check(CaptureDirectoryCandidate("C:\\Game\\", 1, noClock, 1, name, sizeof(name)) &&
 	          std::strcmp(name, "C:\\Game\\OBVR-performance-1-2") == 0,
-	      "the second try counts on from it");
-	Check(CaptureDirectoryCandidate("OBVR-performance-1", 11, name, sizeof(name)) &&
+	      "without a clock the second try counts on from the session's name, as before");
+	Check(CaptureDirectoryCandidate("", 1, noClock, 11, name, sizeof(name)) &&
 	          std::strcmp(name, "OBVR-performance-1-12") == 0,
 	      "and keeps counting");
-	char tiny[8] = {};
-	Check(!CaptureDirectoryCandidate("OBVR-performance-1", 0, tiny, sizeof(tiny)), "a name that does not fit is refused");
-	Check(!CaptureDirectoryCandidate("OBVR-perf", 1, tiny, sizeof(tiny)), "and its suffix too");
-	Check(!CaptureDirectoryCandidate(nullptr, 0, name, sizeof(name)), "no base is no name");
+	char tiny[20] = {};
+	Check(!CaptureDirectoryCandidate("C:\\Game\\", 1, stamp, 0, tiny, sizeof(tiny)), "a name that does not fit is refused");
+	Check(tiny[0] == '\0', "and left empty");
+	Check(CaptureDirectoryCandidate("", 1, stamp, 0, tiny, sizeof(tiny)), "the session's name fits where");
+	Check(!CaptureDirectoryCandidate("", 1, stamp, 1, tiny, sizeof(tiny)), "its timed name does not");
+	Check(!CaptureDirectoryCandidate("", 1, noClock, 9, tiny, sizeof(tiny)), "nor its counted one");
+	Check(!CaptureDirectoryCandidate(nullptr, 1, stamp, 0, name, sizeof(name)), "no folder is no name");
+	Check(!CaptureDirectoryCandidate("", 1, stamp, 0, nullptr, 0), "and no room is none");
+	// The stamp from the clock's ticks (a FILETIME in local time).
+	const CaptureStamp fromTicks = CaptureStampFromFileTime(134404618870000000ull);
+	Check(fromTicks.year == 2026 && fromTicks.month == 11 && fromTicks.day == 29 && fromTicks.hour == 21 &&
+	          fromTicks.minute == 38 && fromTicks.second == 7,
+	      "the clock's ticks give the calendar time of the name");
+	Check(CaptureStampFromFileTime(0).year == 0, "no ticks (the clock could not be read) are no stamp");
 	Check(NextDirectoryStep(true, false, 0) == DirectoryStep::Write, "a created folder is written");
 	Check(NextDirectoryStep(true, false, 5) == DirectoryStep::Write, "on any try");
 	Check(NextDirectoryStep(false, true, 0) == DirectoryStep::TryNext, "an existing one sends to the next name");

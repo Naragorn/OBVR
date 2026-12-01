@@ -10,10 +10,7 @@ tracking, and your menus in the headset. (Not for the Remastered edition.)
 - **How you play it:** sitting down, with mouse and keyboard or a gamepad.
 
 **Want to play standing, with motion controllers?** That is "Full VR". It is in a
-closed beta, and you only get it on our Discord:
-
-1. Join the Discord: https://discord.gg/dc7QVES3Mj
-2. Open the OBVR thread. The beta is there: https://discord.com/channels/747967102895390741/1547539304786436228
+closed beta, and you only get it on our Discord: https://discord.gg/8uZC5sxmSZ
 
 The Discord is also the place for questions, bug reports and screenshots.
 
@@ -306,9 +303,7 @@ Some useful ones:
 
 ## Found a bug?
 
-Tell us on Discord ([join](https://discord.gg/dc7QVES3Mj) first, then post in the
-[OBVR thread](https://discord.com/channels/747967102895390741/1547539304786436228)),
-or open an issue here on GitHub. Please send:
+Tell us on [Discord](https://discord.gg/8uZC5sxmSZ) or open an issue here on GitHub. Please send:
 
 - **`OBVR.log` and `OBVR.log.prev`** from your Oblivion folder. We need them to fix
   things. They only show your install folder, nothing else personal. Older logs

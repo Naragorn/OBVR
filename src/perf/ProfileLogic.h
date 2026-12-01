@@ -317,11 +317,32 @@ UInt64 CaptureBytes(const ProfileSettings& settings);
 // The folder a capture is written to. Session ids start at 1 with every
 // game, so a folder an earlier game left (a live session's capture the
 // harness runner does not move) refused the export of 2026-10-24 08:45. The
-// writer tries the session's own name, then "-2", "-3" ... after it.
+// writer tries the session's own name first - a harness run's fresh folder
+// gets it, and its tools read "OBVR-performance-1". When the name is taken
+// it takes one with the time of writing before the capture's number
+// ("OBVR-performance-2026-11-29_21-38-07-1", sortable, as the logs'
+// archive). It counted "-2", "-3" ... on from the name before, up to
+// kMaxDirectoryAttempts: the live game folder keeps every capture, the names
+// of capture 1 ran out at "-64", and from 2026-11-28 22:05 five sessions lost
+// their first capture ("every free name tried"). The count is still there
+// for a name taken twice (two games in one second) and for a game without a
+// clock, where it runs on from the session's name as it did.
+constexpr const char* kCaptureFolderPrefix = "OBVR-performance-";
 constexpr UInt32 kMaxDirectoryAttempts = 64;
-// Attempt 0 is base itself, attempt n base + "-" + (n + 1). False when the
-// name does not fit size or base is missing.
-bool CaptureDirectoryCandidate(const char* base, UInt32 attempt, char* out, UInt32 size);
+// The local time a capture is written at; year 0 is "no clock".
+struct CaptureStamp {
+	UInt32 year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
+};
+// From a FILETIME's ticks in local time; 0 ticks (the clock could not be
+// read) give no stamp.
+CaptureStamp CaptureStampFromFileTime(UInt64 localTicks);
+// folder is the game's folder with its separator at the end ("" for the
+// working directory). Attempt 0 is the session's name; attempt 1 the timed
+// name, attempt n after it the timed name + "-" + n; without a clock attempt
+// n is the session's name + "-" + (n + 1). False when the name does not fit
+// size (out is then empty) or folder is missing.
+bool CaptureDirectoryCandidate(const char* folder, UInt64 sessionId, const CaptureStamp& stamp, UInt32 attempt,
+                               char* out, UInt32 size);
 enum class DirectoryStep : UInt8 { Write, TryNext, GiveUp };
 // After one CreateDirectory try: created, or refused because the name
 // exists (then the next name, up to kMaxDirectoryAttempts tries), or refused

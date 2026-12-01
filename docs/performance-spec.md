@@ -2383,3 +2383,58 @@ in 90hz usw war übrigens nun flawless". The evening before, with the DLL of mai
   Mirror tab was up (docs/mirror-spec.md 12.9 and 13), nothing while it was not.
 - Not read: the capture `OBVR-performance-2-8` (frame times, the worst frames). It is the
   baseline to compare the next build against if a later run feels worse.
+
+## Nadi's Windows runs of 2026-11-27 to -29 read (2026-11-30)
+
+Thirteen sessions and 23 captures since the read of 2026-11-26, all at 90 Hz with
+`LatePoseWait=1`. Marks: [M] measured or read, [D] derived, [G] guessed. World time is
+[D] from the log's "actor shadow maps drawn 600 times" lines at 90 renders a second.
+
+- [M log] Frames at SteamVR's half rate a world minute: 9 on 2026-11-26; nine of the new
+  sessions between 0 and 61 (2309 frames in 117 minutes); three far above - 2026-11-28
+  14:56 547 (3648 frames in 6.7 minutes), 2026-11-28 23:07 328 (3530 in 10.8), 2026-11-29
+  21:39 231 (2672 in 11.6).
+- [M] The two evening sessions are Anvil's harbour (cells AnvilBayEast01 0000AC28, AnvilBay
+  0000AC27, AnvilDockGate 00005699): 3507 of the 3530 frames, and all 2672 after the load
+  into it. The same cells carried the half rate of the sessions of 2026-11-14 to -20.
+- [M `OBVR-performance-2-12`] The harbour is short of CPU time: 1683 missed beats in 108 s
+  of world, the work a frame 11.8 ms at the median and 19.5 at the 99th percentile against
+  the period's 11.1. A frame of 15.7 ms there is 6.7 scene pass (1.9 indoors the same
+  evening, `2-11`), 1.2 present callback, 2.1 pose wait and [D] about 5.5 of the engine
+  outside its pass (about 1.8 indoors). 3798 to 3923 draw calls an engine render [M log].
+  The sampler, in ms a frame: in the pass the engine 2.9, D3D9 1.65, OBNG.dll 1.36,
+  OBVR.dll 0.47; outside it the engine 3.8, OBVR.dll 0.54, OBNG.dll 0.34. OBVR's own
+  work is about 1 ms a frame, so the lever is the engine's (OBNG: its
+  docs/performance-backlog.md has the harbour's read of the same day - the wander
+  package's reference search, the occlusion culler's mode 2). The mix inside the pass is
+  that of the good captures, only more of it; the mirror was not up there.
+- [M] Not separated: CPU from GPU at the harbour (`GpuTiming=0`; SteamVR's
+  total_render_gpu_ms was 7.0 at the median and 14.5 at the 90th percentile, which at a
+  missed beat also counts the wait).
+- [M log] 2026-11-28 14:56 is the Mirror tab at the sewer exit's lake
+  (ICPrisonSewerExit01, with the water capture's lines): two mirror passes a frame at 0.7
+  to 1.4 ms CPU each, and in `2-9` the live-menu frames show SteamVR's GPU number at 7.4 ms
+  against 4.6 for world frames. Mirror against menu is not separated. Elsewhere the mirror
+  cost no half rate.
+- [M log] **The lake is fine with the evening builds.** The sessions of 2026-11-28 20:35
+  and 22:05 stood at the same sewer exit (0x00005E3D) with the Mirror tab up and the water
+  in the mirror's render ("Water reflection in the mirror's render", 53 and 57 mirror
+  lines of 90 frames): two half-rate episodes in each stretch, of about 4 and 5 minutes of
+  world [D]. The builds of 12:28 to 14:56 logged a "Water capture" line on nearly every
+  frame (7327, 19323, 12628 lines in the three sessions), the evening ones once. Which
+  change of that afternoon took the cost away is not read [G: the mirror's water handling
+  of that day].
+- [M log] The late pose wait's prediction: 0.2 to 0.9 mm off at the median, 1.0 to 2.7 at
+  the 90th percentile, in every session that was more than a start.
+- [M log] **A profiler bug, fixed 2026-11-30:** from 2026-11-28 22:05 every session
+  logged "export partial (output directory unavailable: ...OBVR-performance-1-64, every
+  free name tried)" and lost its first capture - five sessions. The live game folder
+  keeps every capture (98 folders, 1.7 GB), the writer counted "-2", "-3" ... on from the
+  session's name and gave up after 64. It now takes the session's name when it is free (a
+  harness run's fresh folder, whose tools read `OBVR-performance-1`) and otherwise a name
+  with the time of writing, `OBVR-performance-2026-11-29_21-38-07-1`
+  (`CaptureDirectoryCandidate`, perf/ProfileLogic.h; flows in tests/ProfileLogicTest.cpp).
+  Not run in the game yet: the name is covered by the unit flows, the folder's creation
+  under it by the same loop as before.
+- The scripts of this read are kept outside the repository
+  (OBVR-artifacts/perf-winrun-scripts on the machine it was read on).
