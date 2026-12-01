@@ -752,3 +752,11 @@ Nadi posts.
 > - Handing your weapon to the other hand, the grip toggle.
 > - Jumping on the spot, looking down at yourself, sitting down and getting up.
 > - Quest: fists by the trigger, and whether empty hands still knock things over.
+>
+> Also from me, if you like this kind of thing: Oblivion Walkers, an early zombie mod for the same
+> game, and a few Blade & Sorcery mods like Slam Disarm and Throat Balls - all free on my GitHub:
+> https://github.com/Naragorn
+
+The last paragraph (added 2026-12-01 at Nadi's "say in one sentence also something about the walkers mod and
+the BAS mods"): only the repositories known public are named (Walkers v0.1.0, Slam-Disarm, Throat-Balls 0.7.0);
+DMCS and Achilles Tendon are left out until their links are confirmed. The same sentence closes the Reddit post.
