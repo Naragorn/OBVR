@@ -174,6 +174,7 @@ UInt32 ReadFightersHealth(const NiPoint3& eyes, float unitsPerMetre, float range
 		s.fighting = fighting;
 		s.dead = dead;
 		s.fraction = dead ? 0.0f : haveHealth ? EnemyHealthFraction(now, base) : 1.0f;
+		s.fractionRead = dead || haveHealth;
 		s.metres = metres;
 		const EnemyHealthAnchor anchor = AnchorOf(actor, aboveUnits);
 		s.at = anchor.bar;

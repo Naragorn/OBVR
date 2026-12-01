@@ -9,6 +9,7 @@
 #include "camera/HeldNameRow.h"
 #include "game/HeldNameLogic.h"
 #include "game/PickHold.h"
+#include "game/RefFingerprint.h"
 
 using namespace obvr;
 using namespace obvr::game;
@@ -410,7 +411,176 @@ void TestGivenGone() {
 	Check(never, "frame by frame through the take: read while there, never after");
 }
 
+namespace {
+
+// The hook's frame as game/HeldNameHook.cpp runs it - OBVR_PickInfoCall (the
+// print, the call's step) and later HeldNameGiven and the row
+// (camera/HeldNameRowStep.cpp) - over a simulated heap: two addresses, each
+// holding a reference's form id or a deleted one, and the world counter a
+// load steps. The element shows at once what the call was given.
+constexpr UInt32 kSlotA = 0x8A000100;
+constexpr UInt32 kSlotB = 0x8A000200;
+constexpr UInt32 kRefVtable = 0x00A46C44;
+
+struct HookSim {
+	UInt32 world = 1;
+	UInt32 formAt[2] = {0, 0};  // the form id at kSlotA, kSlotB; 0 deleted
+	RefFingerprint print;
+	InfoCallState call;
+	HeldRowState row;
+	UInt32 given = 0;
+	UInt32 goneSaid = 0;  // frames HeldNameGiven says "is gone"
+
+	UInt32& Form(UInt32 ref) { return formAt[ref == kSlotB ? 1 : 0]; }
+	RefFingerprint Take(UInt32 ref) { return RefFingerprint{ref, kRefVtable, Form(ref), world}; }
+	bool StillThere(const RefFingerprint& fp) {
+		return fp.ref != 0 && RefFromWorld(fp, world) &&
+		       RefFingerprintMatches(fp, kRefVtable, Form(fp.ref), Form(fp.ref) == 0 ? kRefGoneFlags : 0u);
+	}
+};
+
+struct HookOut {
+	InfoCallArgs args;
+	UInt32 rowGiven = 0;
+	HeldRowMode mode = HeldRowMode::None;
+};
+
+// Later in the frame: HeldNameGiven, then the row with the element on `infoRef`.
+void RowStep(HookSim& sim, UInt32 infoRef, HookOut& out) {
+	out.rowGiven = 0;
+	if (sim.given != 0) {
+		out.rowGiven = HeldNameGivenNow(sim.given, sim.print.ref, sim.StillThere(sim.print));
+		if (out.rowGiven == 0) {
+			++sim.goneSaid;
+			sim.given = 0;
+		}
+	}
+	HeldRowInput row;
+	row.heldNameRef = out.rowGiven;
+	row.infoRef = infoRef;
+	row.infoUp = infoRef != 0;
+	row.haveBound = out.rowGiven != 0;
+	row.centre = NiPoint3{0.0f, 0.0f, 100.0f};
+	row.radius = 5.0f;
+	out.mode = StepHeldRow(sim.row, row).mode;
+}
+
+HookOut HookFrame(HookSim& sim, bool holding, UInt32 heldRef, UInt32 pickRef, float dt = kDt) {
+	const HeldNameVerdict verdict = holding && heldRef != 0 ? HeldNameVerdict::Shown : HeldNameVerdict::NotHolding;
+	if (HeldPrintTakenNow(verdict, heldRef, sim.print.ref, RefFromWorld(sim.print, sim.world), sim.call.lastHeld)) {
+		sim.print = sim.Take(heldRef);
+	}
+	InfoCallFrame f;
+	f.verdict = verdict;
+	f.heldRef = heldRef;
+	f.lastHeldThere = sim.call.lastHeld != 0 && sim.print.ref == sim.call.lastHeld && sim.StillThere(sim.print);
+	f.pickRef = pickRef;
+	f.dt = dt;
+	HookOut out;
+	out.args = StepInfoCall(sim.call, f);
+	sim.given = out.args.source != InfoCallSource::Pick ? out.args.ref : 0;
+	RowStep(sim, out.args.ref, out);
+	return out;
+}
+
+// Frames of a hold whose row is not under the held thing, listed for the log.
+UInt32 HoldFrames(HookSim& sim, UInt32 ref, int first, int frames, const char* what) {
+	UInt32 notHeld = 0;
+	std::printf("    %s:", what);
+	for (int i = first; i < first + frames; ++i) {
+		if (HookFrame(sim, true, ref, ref).mode != HeldRowMode::Held) {
+			++notHeld;
+			if (notHeld <= 6) {
+				std::printf(" %d", i);
+			}
+		}
+	}
+	std::printf("%s\n", notHeld == 0 ? " every frame under it" : (notHeld > 6 ? " ... not under it" : " not under it"));
+	return notHeld;
+}
+
+// The let-go's grace in seconds: the info call kept on the thing let go of.
+float LetGoSeconds(HookSim& sim, UInt32 ref) {
+	float kept = 0.0f;
+	for (int i = 0; i < 40; ++i) {
+		const float dt = (i % 2) == 0 ? 1.0f / 30.0f : 1.0f / 144.0f;  // an uneven frame rate
+		const HookOut o = HookFrame(sim, false, 0, 0, dt);
+		if (o.args.source == InfoCallSource::LetGo && o.args.ref == ref) {
+			kept += dt;
+		}
+	}
+	return kept;
+}
+
+void TestPrintAtEachHold() {
+	std::printf("Frame by frame: a print taken at each hold, the address reused\n");
+	HookSim sim;
+	sim.Form(kSlotA) = 0x0001C6CD;  // a dagger at A
+	for (int i = 0; i < 10; ++i) {
+		HookFrame(sim, false, 0, kSlotA);
+	}
+	Check(HoldFrames(sim, kSlotA, 10, 30, "the dagger held, frames 10-39") == 0, "the dagger held: its row under it");
+	sim.Form(kSlotA) = 0;  // taken into the inventory: deleted, the grab ends
+	for (int i = 0; i < 20; ++i) {
+		HookFrame(sim, false, 0, 0);
+	}
+	sim.Form(kSlotA) = 0x00033689;  // an apple dropped from the inventory, made in the dagger's memory
+	for (int i = 0; i < 10; ++i) {
+		HookFrame(sim, false, 0, kSlotA);
+	}
+	const UInt32 goneBefore = sim.goneSaid;
+	Check(HoldFrames(sim, kSlotA, 70, 40, "the apple held at the same address, frames 70-109") == 0,
+	      "the apple held where the dagger was: its row under it on every frame");
+	HookOut gap;
+	RowStep(sim, kSlotA, gap);  // a frame the pick does not run: the row reads what the last call was given
+	Check(gap.mode == HeldRowMode::Held, "a frame without the pick's call: still under it");
+	Check(HoldFrames(sim, kSlotA, 111, 5, "held on after the gap, frames 111-115") == 0, "... and after it");
+	Check(sim.goneSaid == goneBefore, "... and never said to be gone while held");
+	const float kept = LetGoSeconds(sim, kSlotA);
+	Check(kept >= kPickHoldGraceSeconds - 1.0f / 30.0f,
+	      "let go with nothing under the pick, at an uneven rate: the name kept through the grace, no fade out and in");
+	std::printf("    the grace held %.3f s (wanted %.2f s)\n", static_cast<double>(kept),
+	            static_cast<double>(kPickHoldGraceSeconds));
+}
+
+void TestPrintAcrossLoad() {
+	std::printf("Frame by frame: the same reference held before and after a load\n");
+	HookSim sim;
+	sim.Form(kSlotB) = 0x000A8E1B;  // a persistent quest item, at the same address after the load
+	HoldFrames(sim, kSlotB, 0, 20, "held before the load, frames 0-19");
+	LetGoSeconds(sim, kSlotB);
+	++sim.world;  // a load
+	Check(HoldFrames(sim, kSlotB, 60, 20, "held after the load, frames 60-79") == 0,
+	      "held again after a load: its row under it on every frame");
+}
+
+void TestPrintKeptThroughHold() {
+	std::printf("Frame by frame: deleted mid-hold (the take of 2026-11-29), and spam\n");
+	HookSim sim;
+	sim.Form(kSlotA) = 0x0001C6CD;
+	HoldFrames(sim, kSlotA, 0, 10, "held, frames 0-9");
+	sim.Form(kSlotA) = 0x00033689;  // taken and its memory reused at once, the grab still naming it a frame
+	const HookOut a = HookFrame(sim, true, kSlotA, 0);
+	const HookOut b = HookFrame(sim, false, 0, 0);
+	Check(a.rowGiven == 0 && b.rowGiven == 0, "deleted under the hold: the row reads nothing of it, never the new one");
+	Check(sim.goneSaid == 1, "... said once");
+	HookSim spam;
+	spam.Form(kSlotA) = 0x00033689;
+	UInt32 wrong = 0;
+	for (int i = 0; i < 60; ++i) {
+		const bool holding = (i / 2) % 2 == 0;  // grabbed and let go every two frames
+		const HookOut o = HookFrame(spam, holding, holding ? kSlotA : 0, kSlotA);
+		wrong += holding && o.mode != HeldRowMode::Held ? 1u : 0u;
+	}
+	Check(wrong == 0 && spam.goneSaid == 0, "grab and let go every two frames: Held on every held frame, never gone");
+}
+
+}  // namespace
+
 int main() {
+	TestPrintAtEachHold();
+	TestPrintAcrossLoad();
+	TestPrintKeptThroughHold();
 	TestGivenGone();
 	TestVerdict();
 	TestInfoCall();

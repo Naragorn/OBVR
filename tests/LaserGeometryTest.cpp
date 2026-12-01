@@ -162,6 +162,59 @@ void TestReach() {
 	      "no reach takes nothing, not even what the hand is in");
 }
 
+// The ring frame by frame as camera/hands/ReachRing.cpp steps it: shown on
+// the thing when a hand is within the ring's reach of it, that reach taken
+// with the ring's state of the frame before. Returns how often it came or went.
+int RingChanges(const float* handUnits, int frames, float reachUnits, float perMetre, bool& shownAtEnd) {
+	bool shown = false;
+	int changes = 0;
+	for (int f = 0; f < frames; ++f) {
+		const bool now =
+			WithinReach(NiPoint3{0.0f, 0.0f, 0.0f}, NiPoint3{handUnits[f], 0.0f, 0.0f},
+			            RingReachUnits(reachUnits, shown, perMetre));
+		changes += now != shown ? 1 : 0;
+		shown = now;
+	}
+	shownAtEnd = shown;
+	return changes;
+}
+
+void TestRingEdge() {
+	std::printf("The reach ring at its reach's edge, frame by frame\n");
+	const float perMetre = 69.99125f;
+	const float reach = 1.0f * perMetre;  // Nadi's ReachMarkerMetres
+	// A hand held at the edge, as Nadi's OBVR.log.prev of 2026-11-29 has it
+	// (lines 5593-5622: the ring on 8B125EC4 came and went at 69 to 76 units
+	// from the nearer hand): a tremor of a unit or two, one jolt of six.
+	const float tremor[] = {72.0f, 69.0f, 71.0f, 70.0f, 72.0f, 69.5f, 71.0f, 70.5f, 76.0f, 70.0f,
+	                        71.0f, 69.0f, 72.0f, 70.0f, 71.5f, 69.8f, 70.6f, 73.0f, 69.9f, 71.0f};
+	bool shown = false;
+	const int tremorChanges = RingChanges(tremor, 20, reach, perMetre, shown);
+	std::printf("    a hand trembling at the reach: %d change(s) in 20 frames\n", tremorChanges);
+	Check(tremorChanges == 1 && shown, "a hand trembling at the reach: the ring comes once and stays");
+	// Moved away steadily and back: one going, one coming.
+	float away[40];
+	for (int f = 0; f < 20; ++f) {
+		away[f] = 60.0f + 1.5f * static_cast<float>(f);        // 60 to 88.5 units
+		away[20 + f] = 88.5f - 1.5f * static_cast<float>(f);  // and back to 60
+	}
+	const int awayChanges = RingChanges(away, 40, reach, perMetre, shown);
+	Check(awayChanges == 3 && shown, "moved out past the reach and back: on, off once, on again");
+	// Where it lets go: kRingLetGoMetres past the reach, not before.
+	const float justIn[] = {69.0f, reach + kRingLetGoMetres * perMetre - 0.5f};
+	Check(RingChanges(justIn, 2, reach, perMetre, shown) == 1 && shown,
+	      "on, the hand half a unit short of the let-go: still on");
+	const float justOut[] = {69.0f, reach + kRingLetGoMetres * perMetre + 0.5f};
+	Check(RingChanges(justOut, 2, reach, perMetre, shown) == 2 && !shown, "half a unit past it: off");
+	// Not on it yet: the margin is the ring's own, a thing comes in at the reach itself.
+	const float approach[] = {80.0f, 75.0f, 71.0f, 69.5f};
+	Check(RingChanges(approach, 4, reach, perMetre, shown) == 1 && shown,
+	      "coming in: at the reach itself, not before");
+	Check(RingReachUnits(reach, true, perMetre) > reach && RingReachUnits(reach, false, perMetre) == reach,
+	      "the margin only for the thing the ring is on");
+	Check(RingReachUnits(0.0f, true, perMetre) == 0.0f, "no reach set: none, margin or not");
+}
+
 void TestParts() {
 	std::printf("Beam and dot on their own switches\n");
 	for (unsigned mask = 0; mask < 32; ++mask) {
@@ -264,6 +317,7 @@ int main() {
 	TestWorldInTracking();
 	TestParts();
 	TestReach();
+	TestRingEdge();
 	TestBeam();
 	TestPoint();
 	TestWorldRay();

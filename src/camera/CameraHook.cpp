@@ -2,6 +2,7 @@
 #include "camera/BodyYawHandOver.h"
 
 #include "camera/FreeAimLogic.h"
+#include "camera/DialogBase.h"
 #include "camera/HeldNameRowStep.h"
 #include "camera/TargetRowLog.h"
 #include "camera/hands/Dismember.h"
@@ -1812,12 +1813,8 @@ bool g_dialogBaseHeld = false;
 NiPoint3 g_dialogBasePos{0.0f, 0.0f, 0.0f};
 UInt32 g_dialogBaseLines = 8;
 // The base of the last two passes outside a conversation: [0] the last,
-// [1] the one before.
-struct DialogBaseSample {
-	bool valid = false;
-	NiPoint3 pos{0.0f, 0.0f, 0.0f};
-};
-DialogBaseSample g_dialogBaseHistory[2];
+// [1] the one before (camera/DialogBase.h).
+camera::DialogBaseSample g_dialogBaseHistory[2];
 
 
 // A hand script's `head face 1`: the synthetic head turned to face the
@@ -7301,6 +7298,7 @@ void BeforeFirstScenePass() {
 	// engine's animation just left them, body rotation and all.
 	const float armsBefore = tracing ? game::FirstPersonArmsWorldYaw() : 0.0f;
 
+	hands::RefreshEquippedForBody(g_weaponFrame);  // as drawn: a reach since the last Present may have equipped
 	hands::StepKeptOnBodyFrame(GetConfig(), g_weaponFrame.equippedWeaponForm, g_weaponFrame.equippedForBody);
 	// The body first: it moves the whole third-person skeleton, and the corrections below on Spine2 and Head want
 	// to sit on top of that. The menu question is asked again here because the camera pass does not run on menu
@@ -7345,8 +7343,7 @@ void BeforeFirstScenePass() {
 			// The near plane the frame is drawn with, for the step back under
 			// a bowed head (BodyPlacement.h, LookDownBackUnitsFor).
 			frame.cameraNearUnits = g_state.cameraNearUnits;
-			// The sheathed weapons on a left-hander's side (vr/SheathMirror.h):
-			// Full VR's places, so Full VR only.
+			// The sheathed weapons on a left-hander's side (vr/SheathMirror.h): Full VR's places, so Full VR only.
 			{
 				const Config& c = GetConfig();
 				const vr::SheathMirror sheaths =
@@ -10349,9 +10346,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		if (talking && !g_dialogBaseHeld) {
 			g_dialogBaseHeld = true;
 			const NiPoint3 now = cameraNode->localTransform.pos;
-			g_dialogBasePos = g_dialogBaseHistory[1].valid ? g_dialogBaseHistory[1].pos
-			                  : g_dialogBaseHistory[0].valid ? g_dialogBaseHistory[0].pos
-			                                                 : now;
+			g_dialogBasePos = camera::DialogBaseFor(now, isThirdPerson, g_dialogBaseHistory);  // never a chase camera's
 			if (g_dialogBaseLines > 0) {
 				--g_dialogBaseLines;
 				OBVR_LOG("Dialogue view: the camera's base held at %.1f %.1f %.1f for the conversation (this pass's "
@@ -10366,8 +10361,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		} else if (!talking) {
 			g_dialogBaseHeld = false;
 			g_dialogBaseHistory[1] = g_dialogBaseHistory[0];
-			g_dialogBaseHistory[0].valid = true;
-			g_dialogBaseHistory[0].pos = cameraNode->localTransform.pos;
+			g_dialogBaseHistory[0] = camera::DialogBaseSample{true, cameraNode->localTransform.pos, isThirdPerson};
 		}
 		if (g_dialogBaseHeld) {
 			cameraNode->localTransform.pos = g_dialogBasePos;
@@ -10933,7 +10927,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 			in.reach = game::ActiveSpellReach();
 			const NiPoint3 handWorld = eyes + finalRotation * g_hand.leftHandOffsetUnits;
 			in.raised = vr::CastingHandRaised((handWorld - eyes) * (1.0f / perMetre), ForwardOf(finalRotation),
-			                                  spell.raiseBelowEyesMetres, spell.raiseAheadMetres);
+			                                  spell.raiseBelowEyesMetres, spell.raiseAheadMetres, g_spellAim.raised);
 			float pitch = 0.0f;
 			float yaw = 0.0f;
 			LaserAnglesFor(GetConfig().hands, true, pitch, yaw);

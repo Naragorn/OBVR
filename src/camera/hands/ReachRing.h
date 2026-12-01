@@ -37,6 +37,10 @@ struct ReachRingState {
 	// was on and the lines left for its changes.
 	UInt32 ringRef = 0;
 	UInt32 ringLines = 40;
+	// Last frame's ring kept on its thing by its own reach past the plain one
+	// (vr::RingReachUnits), and the lines left to say it.
+	bool ringHeld = false;
+	UInt32 ringHeldLines = 12;
 };
 
 // What the ring reads of the rest of the frame.

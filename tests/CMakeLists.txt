@@ -3446,6 +3446,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME kept_on_body COMMAND kept_on_body_test)
 
+# The weapon slot the body's sheath and the hips' copies are decided from, frame by frame
+# through a reach's equip (camera/hands/EquippedForBody.h): pure.
+add_executable(equipped_for_body_test EquippedForBodyTest.cpp)
+target_include_directories(equipped_for_body_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(equipped_for_body_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME equipped_for_body COMMAND equipped_for_body_test)
+
 add_executable(place_near_test PlaceNearTest.cpp)
 target_include_directories(place_near_test PRIVATE ../src)
 if(NOT MSVC)
@@ -3724,3 +3733,11 @@ if(NOT MSVC)
 	target_compile_options(swim_quiet_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME swim_quiet COMMAND swim_quiet_test)
+
+# The camera base held through a conversation (camera/DialogBase.h): pure.
+add_executable(dialog_base_test DialogBaseTest.cpp)
+target_include_directories(dialog_base_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(dialog_base_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME dialog_base COMMAND dialog_base_test)

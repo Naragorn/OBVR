@@ -548,10 +548,37 @@ void TestSlots() {
 	seen.erase(seen.begin() + 9);  // 0x109 gone from the list
 	v = StepEnemyHealthBars(s, seen.data(), 9, 0.02f);
 	Check(v.started == 0 && v.shown == kEnemyHealthBarsMax && s.bar[0].actor == 0x109, "gone: its bar lingers, no slot free");
+	const UInt32 lastRevision = s.bar[0].revision;  // 0x109's, painted on the slot's canvas
 	v = StepEnemyHealthBars(s, seen.data(), 9, kEnemyHealthLingerSeconds);
 	Check(v.ended == 1 && v.started == 1 && s.bar[0].actor == 0x101,
 	      "the linger over: the slot freed and given to the nearest without a bar (0x101)");
+	// The slot's canvas repaints only on a new revision (ui/CanvasOverlay.cpp):
+	// the new fighter's first must differ from the last one painted there, or
+	// its bar shows 0x109's fraction (docs/flicker-inventory.md SCAN-22).
+	Check(s.bar[0].revision != lastRevision, "the new fighter's bar a revision of its own: painted anew on its slot");
 	Check(v.shown == kEnemyHealthBarsMax, "eight shown again");
+}
+
+void TestFailedRead() {
+	std::printf("A frame whose health read fails (SCAN-23)\n");
+	EnemyHealthState s;
+	EnemyHealthSeen hurt = Fighter(0x200, 0.5f, 5.0f);
+	StepEnemyHealthBars(s, &hurt, 1, 0.02f);
+	StepEnemyHealthBars(s, &hurt, 1, 1.0f);
+	const SInt32 slot = EnemyHealthBarOf(s, 0x200);
+	const UInt32 revision = s.bar[slot].revision;
+	const float since = s.bar[slot].sinceChange;
+	EnemyHealthSeen failed = hurt;
+	failed.fraction = 1.0f;  // what the reader hands over when it cannot read the health
+	failed.fractionRead = false;
+	StepEnemyHealthBars(s, &failed, 1, 0.02f);
+	const float duringFail = s.bar[slot].fraction;
+	const UInt32 revisionDuring = s.bar[slot].revision;
+	StepEnemyHealthBars(s, &hurt, 1, 0.02f);
+	Check(duringFail == 0.5f && revisionDuring == revision,
+	      "the failed frame: the bar keeps its half, nothing painted - no frame of a full bar");
+	Check(s.bar[slot].sinceChange > since && s.bar[slot].revision == revision,
+	      "and after it: no move counted, its time not started again");
 }
 
 void TestPainter() {
@@ -808,6 +835,7 @@ int main() {
 	TestSightBlocker();
 	TestBarFlows();
 	TestSlots();
+	TestFailedRead();
 	TestPainter();
 	TestTextureLookup();
 	if (g_failures != 0) {

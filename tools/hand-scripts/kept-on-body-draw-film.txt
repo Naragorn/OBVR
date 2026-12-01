@@ -1,0 +1,52 @@
+# The frame a reach equips a place's weapon, filmed at the hips (docs/flicker-inventory.md SCAN-5):
+# kept-on-body.txt's swords - the Iron Longsword equipped and hung at the right hip, the Elven one
+# kept at the left as OBVR's copy - and the Elven sword drawn at the left hip with the head looking
+# down at the hips all through. Before 2026-11-30 the frame after the reach decided the hips from the
+# slot read before it: the Elven sword's own model at the right hip (the sheath still mirrored for
+# the Iron one) beside its copy at the left, the Iron sword nowhere - one frame ("Sheath trace: f<n>
+# mirror 10" on the reach's first traced frame, "Kept on body: the right hip's ... taken off" a
+# frame late). With the fix the first traced frame reads "mirror 00" and "Kept on body: the weapon
+# slot changed since the hands' read at the last Present" comes in that frame.
+# Read with: the "Sheath trace: f" lines after "Holster: reach for the one-handed weapon", and
+# tools/film-flicker.py <run> --gate reach (one frame flashed at the right hip before the fix).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/kept-on-body-draw-film.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll [--record 2]
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands ShowKeptWeapons=1
+# The reach opens the hand after a draw: WeaponHold (2026-10-24) would drop it.
+ini Hands WeaponHold=0
+ini Body Visible=1
+# The films: the lower half of the eye, where the hips are.
+ini Debug RecordCropTop=0.4
+console player.additem 00000C0C 1
+console-at settle CloseAllMenus
+console-at settle set timescale to 0
+console-at settle set gamehour to 12
+console-at settle player.equipitem 00000C0C
+expect HandScript: finished
+expect Kept on body: the left hip shows
+expect Kept on body: the right hip shows 00000C0C
+expect Holster: reach for the one-handed weapon
+expect Sheath trace: a child changed
+reject HandScript: WARNING
+reject draw given up
+wait 20
+mark settle
+wait 3
+right rot 0 0 0
+right pos 0.25 -0.20 -0.45
+head pitch -80
+head yaw -15
+wait 2
+# The left hip: the right hand reaches there and closes - the Elven sword equipped and drawn.
+mark reach
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right grip 0
+right pos 0.25 -0.20 -0.45
+wait 2
+mark drawn
+wait 1
+dump

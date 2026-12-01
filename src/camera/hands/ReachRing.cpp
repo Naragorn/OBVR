@@ -8,6 +8,22 @@
 #include "vr/LaserGeometry.h"
 
 namespace obvr::camera::hands {
+namespace {
+
+// The first frame the ring's own reach keeps it on a thing the plain reach
+// would have dropped (vr::RingReachUnits) - a run's word on the margin, 12 a
+// session. `heldNow` is this frame's; the state keeps last frame's.
+void SayRingHeld(ReachRingState& state, bool heldNow, UInt32 ref, float plainReach, float ringReach) {
+	if (heldNow && !state.ringHeld && state.ringHeldLines > 0) {
+		--state.ringHeldLines;
+		OBVR_LOG("Reach: the ring kept on %08X past its reach of %.0f units - the nearer hand within %.0f, the ring's "
+		         "own reach for the thing it is on",
+		         ref, static_cast<double>(plainReach), static_cast<double>(ringReach));
+	}
+	state.ringHeld = heldNow;
+}
+
+}  // namespace
 
 void StepReachRing(ReachRingState& state, const HandStep& step, const HandShared& shared, const ReachRingLinks& links) {
 	const Config& config = step.config;
@@ -39,17 +55,17 @@ void StepReachRing(ReachRingState& state, const HandStep& step, const HandShared
 			hit = state.ringAnchor.point;
 		}
 		hit = game::StepAnchor(state.ringAnchor, shownRef, hit, dt, game::kAnchorSeconds, game::kAnchorGlideSeconds);
-		const float reachUnits = config.hands.reachMarkerMetres * config.tracker.unitsPerMetre;
+		// The ring on this thing already reaches a little further: a hand at
+		// the reach's edge does not blink it with its tremor (vr::RingReachUnits).
+		const float plainReach = config.hands.reachMarkerMetres * config.tracker.unitsPerMetre;
+		const bool ringOnIt = state.ringRef != 0 && state.ringRef == shownRef;
+		const float reachUnits = vr::RingReachUnits(plainReach, ringOnIt, config.tracker.unitsPerMetre);
 		const NiMatrix33& camRot = shared.cyclopeanCamera.rot;
 		const NiPoint3& camPos = shared.cyclopeanCamera.pos;
-		const bool nearRight =
-			hand.rightHandValid &&
-			vr::WithinReach(camPos + camRot * hand.rightHandOffsetUnits, hit,
-			                reachUnits);
-		const bool nearLeft =
-			hand.leftHandValid &&
-			vr::WithinReach(camPos + camRot * hand.leftHandOffsetUnits, hit,
-			                reachUnits);
+		const NiPoint3 rightAt = camPos + camRot * hand.rightHandOffsetUnits;
+		const NiPoint3 leftAt = camPos + camRot * hand.leftHandOffsetUnits;
+		const bool nearRight = hand.rightHandValid && vr::WithinReach(rightAt, hit, reachUnits);
+		const bool nearLeft = hand.leftHandValid && vr::WithinReach(leftAt, hit, reachUnits);
 		if (game::ReachMarkerWanted(shownRef != 0, game::RefBaseFormType(shownRef), nearRight, nearLeft)) {
 			markerShown = true;
 			markerRef = shownRef;
@@ -57,6 +73,9 @@ void StepReachRing(ReachRingState& state, const HandStep& step, const HandShared
 				head, vr::WorldPointInTracking(head, camRot, camPos, hit,
 				                               config.tracker.unitsPerMetre));
 		}
+		const bool plainNear = (hand.rightHandValid && vr::WithinReach(rightAt, hit, plainReach)) ||
+		                       (hand.leftHandValid && vr::WithinReach(leftAt, hit, plainReach));
+		SayRingHeld(state, markerShown && ringOnIt && !plainNear, shownRef, plainReach, reachUnits);
 		// When the ring comes and goes, and at a hand script's mark: how far
 		// the thing is from the eyes and from the nearer hand - next to the
 		// Info element's lines, whether the name comes with the ring (Nadi,

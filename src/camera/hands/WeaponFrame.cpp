@@ -21,6 +21,14 @@
 namespace obvr::camera::hands {
 namespace {
 
+// The items the places keep, for a weapon kept at none (PlaceUnkept).
+void PlacesItems(vr::SlotItem (&kept)[vr::kHolsterSlotCount]) {
+	const UInt32 (&places)[vr::kHolsterSlotCount] = game::HolsterSlotIds();
+	for (UInt32 i = 1; i < vr::kHolsterSlotCount; ++i) {
+		kept[i] = game::SlotItemOfForm(game::HolsterSlotForm(places[i]));
+	}
+}
+
 // The drawn weapon hand's weight, for its lag (vr/HeldItemWeight.h): a swung
 // weapon's own or a staff's - not the fists', which have no form, not a bow's,
 // which weighs in the other hand. Logged once per draw, with the lag it makes
@@ -108,6 +116,33 @@ void WeighOffHand(WeaponFrameState& state, const Config& config, vr::HandModeFra
 
 }  // namespace
 
+void RefreshEquippedForBody(WeaponFrameState& state) {
+	const Config& config = GetConfig();
+	const bool inWorld = game::PlayerInWorld();
+	SInt32 weaponType = 0;
+	UInt8* const weaponForm = inWorld ? game::EquippedWeaponForm(&weaponType) : nullptr;
+	const EquippedView present{state.equippedWeaponForm, state.equippedForBody};
+	const EquippedView now = EquippedViewOf(inWorld, weaponForm, weaponType);
+	// Full VR's places only: the hands' step gives them, and it runs only there.
+	UInt32 noPlaces[vr::kHolsterSlotCount] = {};
+	vr::HolsterSlot placed = vr::HolsterSlot::None;
+	const EquippedView used =
+		BodyFrameSlot(present, now, config.fullVrMode ? game::FormIdOf(now.form) : 0u,
+		              config.fullVrMode ? game::HolsterSlotIds() : noPlaces, PlacesItems, config.hands.holster,
+		              config.hands.leftHanded, placed);
+	static UInt32 s_lines = 12;
+	if ((!SameEquipped(present, used) || placed != vr::HolsterSlot::None) && s_lines > 0) {
+		--s_lines;
+		OBVR_LOG("Kept on body: the weapon slot changed since the hands' read at the last Present - %08X to %08X%s%s; the "
+		         "hips' copies and the game's sheath take it in the frame its model hangs",
+		         game::FormIdOf(present.form), game::FormIdOf(used.form),
+		         placed != vr::HolsterSlot::None ? ", kept at no place, now kept at " : "",
+		         placed != vr::HolsterSlot::None ? vr::SlotWords(placed) : "");
+	}
+	state.equippedWeaponForm = used.form;
+	state.equippedForBody = used.kind;
+}
+
 void StepWeaponFrame(WeaponFrameState& state, const HandStep& step, vr::HandModeFrame& frame,
                      const WeaponFrameLinks& links) {
 	const Config& config = step.config;
@@ -120,31 +155,22 @@ void StepWeaponFrame(WeaponFrameState& state, const HandStep& step, vr::HandMode
 	{
 		SInt32 weaponType = 0;
 		UInt8* const weaponForm = frame.inWorld ? game::EquippedWeaponForm(&weaponType) : nullptr;
-		frame.equipped =
-			weaponForm == nullptr ? vr::EquippedKind::Nothing : vr::KindOfWeaponType(weaponType);
-		state.equippedForBody = frame.equipped;
-		state.equippedWeaponForm = frame.equipped != vr::EquippedKind::Nothing ? weaponForm : nullptr;
+		const EquippedView slot = EquippedViewOf(frame.inWorld, weaponForm, weaponType);
+		frame.equipped = slot.kind;
+		state.equippedForBody = slot.kind;
+		state.equippedWeaponForm = slot.form;
 		// A weapon equipped in the inventory and kept at no place goes to its
-		// kind's place on its side, or another free one (vr::PlaceForUnkept).
+		// kind's place on its side, or another free one (vr::PlaceForUnkept) -
+		// mostly given already as the render began (RefreshEquippedForBody).
 		UInt32 (&places)[vr::kHolsterSlotCount] = game::HolsterSlotIds();
 		const UInt32 weaponId = game::FormIdOf(state.equippedWeaponForm);
-		if (frame.inWorld && weaponId != 0 && game::SlotKeeping(places, weaponId) == vr::HolsterSlot::None) {
-			vr::SlotItem kept[vr::kHolsterSlotCount] = {};
-			for (UInt32 i = 1; i < vr::kHolsterSlotCount; ++i) {
-				kept[i] = game::SlotItemOfForm(game::HolsterSlotForm(places[i]));
-			}
-			const vr::SlotItem item = vr::SlotItemOf(frame.equipped);
-			const vr::HolsterSlot home = vr::PlaceForUnkept(
-				item, vr::DefaultSlotFor(item, config.hands.holster, config.hands.leftHanded), kept);
-			if (home != vr::HolsterSlot::None) {
-				game::KeepAtSlot(places, home, weaponId);
-				if (links.holster.linesLeft > 0) {
-					--links.holster.linesLeft;
-					char name[64] = "?";
-					game::ReadFormFullName(reinterpret_cast<UInt32>(state.equippedWeaponForm), name, sizeof(name));
-					OBVR_LOG("Holster: the %s, equipped and kept at no place, is kept at %s", name, vr::SlotWords(home));
-				}
-			}
+		const vr::HolsterSlot home = PlaceUnkept(weaponId, frame.equipped, places, PlacesItems, config.hands.holster,
+		                                         config.hands.leftHanded);
+		if (home != vr::HolsterSlot::None && links.holster.linesLeft > 0) {
+			--links.holster.linesLeft;
+			char name[64] = "?";
+			game::ReadFormFullName(reinterpret_cast<UInt32>(state.equippedWeaponForm), name, sizeof(name));
+			OBVR_LOG("Holster: the %s, equipped and kept at no place, is kept at %s", name, vr::SlotWords(home));
 		}
 		frame.equippedSlot = game::SlotKeeping(places, weaponId);
 		// A torch may join a drawn two-handed blade or blunt (TorchKeep), not a
