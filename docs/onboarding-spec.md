@@ -1127,6 +1127,21 @@ without a gap; Nadi: "go so wie du vorschlägst").
     four degrees high): options-vr-buttons-game/20261116-155408 PASS.
 - **Owed:** the headset; Windows; a UI mod's Options menu (DarkUI, NorthernUI: expected "is not laid out as
   the game's" when the names differ, not seen). The live INIs still hold the dead line `MainMenuButton=1`.
+- **Bug, Windows headset 2026-12-01 (DLL 841f0bb6, test5-1201-win), fixed:** Nadi: "die erste Return Zeile wird
+  überschrieben vom nä eintrag" - from the pause menu, Return stood up under the "Paused" line. Log: "its frame
+  400 -> 464 high" at the insert, then "the game's rows from -2 (they stood from 62), another mod's row in the
+  Downloads place", a second later "user1 464; options_return_button y -2 ... options_downloads_button y 318,
+  obvr_vr_options y 382". Cause: since c589a9b (rows put in hidden, shown a frame later) the frame's height was
+  taken at the insert (400: LINK's script had not run yet in this menu) and written as is at the reveal a frame
+  later - over LINK's +64 made in between. The frame lacked a row; the layout, which ends the rows 18 over the
+  frame's end, pushed all of them a row up: Return from 62 to -2, under the "Paused" line (the game's own rows
+  start under it, at 62: options_menu.xml's `_top_button_y` adds the pause line for user0 - read in DarNified
+  UI's copy, the vanilla file not read, its 62 measured). The Linux harness
+  never saw it: there LINK had run before OBVR's first look (insert read 464). Fix: the height is read on the
+  reveal's frame and raised by OBVR's rows (`ui::OptionsFrameHeight`); nothing is decided at the insert.
+  options_vr_buttons_test models the first frames with LINK's row never, before the insert, between insert and
+  reveal, after the reveal, from both menus and on later opens: red before (Return at -2 from the pause menu, -44
+  from the main menu, 6 checks), green after (Return at 62 / 20 on every frame from the reveal on). Headset owed.
 
 **A "VR" button in the main menu, and how the settings open (built 2026-11-16; the button itself replaced the same day, above).** Nadi:
 "wir brauchen einen VR button im hauptmenü. dieser startet dann einfach wieder das onboarding. außerdem im

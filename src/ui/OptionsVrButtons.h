@@ -60,7 +60,6 @@ struct OptionsVrState {
 struct OptionsVrInput {
 	UInt32 optionsTile = 0;     // the loaded Options menu's tile, 0 without one (or with the buttons switched off)
 	bool frameFound = false;    // its frame and its Controls button are there by the game's names
-	float frameHeight = 0.0f;   // the frame's height as it stands (its user1)
 	bool optionsOnTop = false;  // the Options menu is the menu on top
 	bool fromMainMenu = false;  // the main menu is loaded under it
 	bool guideShowing = false;  // the start guide is up already
@@ -73,7 +72,6 @@ struct OptionsVrInput {
 struct OptionsVrStep {
 	bool insertOptions = false;  // ask MenuQue to put "VR Options" into the menu now
 	bool insertGuide = false;    // and "VR Guide"
-	float frameHeight = 0.0f;    // the frame's new height; 0: left as it is
 	bool foreignLayout = false;  // this menu is not laid out as the game's: nothing put in (said once a menu)
 	bool openSettings = false;   // VR Options clicked: OBVR's menu
 	bool startGuide = false;     // VR Guide clicked: the menu's Return, then the start guide
@@ -97,7 +95,6 @@ inline OptionsVrStep StepOptionsVrButtons(OptionsVrState& s, const OptionsVrInpu
 		}
 		step.insertOptions = true;
 		step.insertGuide = in.fromMainMenu;
-		step.frameHeight = in.frameHeight + kOptionsButtonHeight * (in.fromMainMenu ? 2.0f : 1.0f);
 		return step;  // nothing to click before they are there
 	}
 	if (!s.inserted || !in.optionsOnTop || in.settingsOpen) {
@@ -148,6 +145,21 @@ inline OptionsRowsStep StepOptionsRows(OptionsRowsState& r, UInt32 menuTile, boo
 		return OptionsRowsStep::Reveal;
 	}
 	return inserted && menuTile != 0 ? OptionsRowsStep::KeepPlaced : OptionsRowsStep::Nothing;
+}
+
+// The frame's height (its user1) written at the reveal: the height as it
+// stands on that frame, a row taller for each of OBVR's rows. Read on the
+// reveal's frame, never at the insert a frame before: another mod's update
+// script may make the frame taller in between (LINK: its "Mods" row, +64),
+// and a height taken at the insert and written at the reveal drops that row
+// from the frame - the layout, which ends the rows over the frame's end,
+// then pushed the game's rows a row up, Return from the pause menu's 62 to
+// -2, under its "Paused" line (OBVR.log 2026-12-01: "its frame 400 -> 464
+// high" at the insert, "the game's rows from -2" at the reveal). Written once
+// a menu, added to what stands, so another mod's own row stays whether it
+// comes before OBVR's or after.
+inline float OptionsFrameHeight(float standing, UInt32 ownRows) {
+	return standing + kOptionsButtonHeight * static_cast<float>(ownRows);
 }
 
 // --- Where the rows stand -------------------------------------------------

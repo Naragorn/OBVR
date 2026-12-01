@@ -42,7 +42,6 @@ struct ButtonState {
 	UInt32 tracedFor = 0;    // [Debug] NativeMenuTrace: the menu whose first frames are traced
 	UInt32 traceFrames = 0;  // and how many were
 	ui::OptionsRowsState rows;  // when OBVR's rows come in (ui::StepOptionsRows)
-	float revealHeight = 0.0f;  // the frame's height, written as they are shown
 };
 ButtonState& State() {
 	static ButtonState s_state;
@@ -218,7 +217,6 @@ void StepOptionsVrButtons(bool enabled) {
 	ui::OptionsRows rows;
 	const void* tiles[ui::kOptionsGameRows] = {};
 	in.frameFound = frame != nullptr && ReadRows(frame, rows, tiles);
-	in.frameHeight = rows.frameHeight;
 	in.optionsOnTop = TopVisibleMenu() == kMenuIdOptions;
 	in.fromMainMenu = mainLoaded;
 	in.guideShowing = StartGuideShowing();
@@ -245,16 +243,19 @@ void StepOptionsVrButtons(bool enabled) {
 		const bool options = RunConsoleLineNow(ui::kVrOptionsInsertLine);
 		const bool guide = !step.insertGuide || RunConsoleLineNow(ui::kVrGuideInsertLine);
 		ShowOwnRows(frame, s.ownRows, false);
-		s.revealHeight = step.frameHeight;
 		OBVR_LOG("Options menu: VR Options%s %s the Options menu %08X (MenuQue's InsertXML, OBVR\\options_vr_*.xml), "
-		         "opened from the %s; its frame %.0f -> %.0f high, %.0f under its last row, shown from its next frame",
+		         "opened from the %s; its frame %.0f high, %.0f under its last row, shown from its next frame",
 		         step.insertGuide ? " and VR Guide" : "", options && guide ? "put into" : "could NOT be put into",
-		         in.optionsTile, in.fromMainMenu ? "main menu" : "game", static_cast<double>(in.frameHeight),
-		         static_cast<double>(step.frameHeight), static_cast<double>(s.bottomMargin));
+		         in.optionsTile, in.fromMainMenu ? "main menu" : "game", static_cast<double>(rows.frameHeight),
+		         static_cast<double>(s.bottomMargin));
 	}
 	const ui::OptionsRowsStep rowsStep = ui::StepOptionsRows(s.rows, in.optionsTile, step.insertOptions, s.buttons.inserted);
-	if (rowsStep == ui::OptionsRowsStep::Reveal) {
-		WriteTile(frame, kTraitUser1, s.revealHeight);
+	if (rowsStep == ui::OptionsRowsStep::Reveal && in.frameFound) {
+		// The height as it stands now: another mod may have made the frame taller since the insert (ui::OptionsFrameHeight).
+		const float height = ui::OptionsFrameHeight(rows.frameHeight, s.ownRows);
+		WriteTile(frame, kTraitUser1, height);
+		OBVR_LOG("Options menu: its frame %.0f -> %.0f high as OBVR's rows are shown", static_cast<double>(rows.frameHeight),
+		         static_cast<double>(height));
 	}
 	if (rowsStep == ui::OptionsRowsStep::Reveal || rowsStep == ui::OptionsRowsStep::KeepPlaced) {
 		PlaceRows(s, frame);
