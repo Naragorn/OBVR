@@ -342,6 +342,29 @@ vr::TabletFrame ReadBookAlone(TabletMenuState& state, const UInt32* stack, UInt3
 	return frame;
 }
 
+// A book or a letter read from the inventory, over the F1-F4 pages: the left B
+// closes it alone (vr::TabletKeys), and its look - as a book read alone has it
+// - is what the finger and the stick work on (vr::TabletLookOf): a book's
+// pages turn, a letter scrolls, the F1-F4 page under it stays. Said as it
+// comes, changes its look and goes.
+void ReadBookOver(TabletMenuState& state, const UInt32* stack, UInt32 count, vr::TabletFrame& frame) {
+	frame.bookOver = InStack(stack, count, kMenuIdBook);
+	frame.bookScroll = frame.bookOver && BookMenuScrollLook();
+	const UInt8 look = frame.bookOver ? (frame.bookScroll ? 2 : 1) : 0;
+	if (look == state.loggedBookOver) {
+		return;
+	}
+	state.loggedBookOver = look;
+	if (look == 0) {
+		OBVR_LOG("Tablet: the book over the pages gone - the finger on the pages again");
+		return;
+	}
+	OBVR_LOG("Tablet: a %s over the pages, read from the inventory - the finger %s and taps its buttons, the "
+	         "F1-F4 page under it stays",
+	         look == 2 ? "letter (the book menu's scroll look)" : "book (the book menu's book look)",
+	         look == 2 ? "scrolls it" : "turns its pages");
+}
+
 // A frame with none of the four pages read under the F1-F4 entry: the last
 // page held for a moment (vr/TabletPageHold.h), each hold's end said. True:
 // `frame` is the page held.
@@ -375,6 +398,7 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 		state.figureAge = 0;
 		state.figureSteady = vr::FigureSteadyState{};
 		state.loggedPage = kMenuIdNone;
+		state.loggedBookOver = 0;
 		state.loggedMissing = false;
 		state.pageHold = vr::PageHoldState{};
 		PutBackBoxes(state, stack, count, nullptr, 0);
@@ -385,6 +409,7 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 	const float screenWidth = vr::kHudUiHeightUnits * layerPixelsWidth / layerPixelsHeight;
 	if (!InStack(stack, count, kMenuIdBigFour)) {
 		state.pageHold = vr::PageHoldState{};
+		state.loggedBookOver = 0;
 		frame = ReadBookAlone(state, stack, count, screenWidth, layerPixelsHeight, vr::BoxesOnPage(inScene, mode));
 		frame.menusUp = true;
 		frame.bookWaits = !frame.up;  // its pictures not readable yet (vr::StepBookWait)
@@ -417,7 +442,7 @@ vr::TabletFrame ReadNow(TabletMenuState& state, bool wanted, float layerPixelsWi
 	LogInfoBox(state.itemInfoSeen, state.itemInfoLines, itemInfo, "the item info (MagicPopup)", rects);
 	const vr::UiRect figure = ReadFigure(state, screenWidth, layerPixelsWidth / layerPixelsHeight);
 	FillFrame(frame, rects, pageId, layerPixelsHeight);
-	frame.bookOver = InStack(stack, count, kMenuIdBook);  // a book from the inventory: the left B closes it alone
+	ReadBookOver(state, stack, count, frame);
 	// [Tablet] Figure, drawn into the eyes: on a page of its own beside the
 	// page - not while a popup is up, which the game draws where that page
 	// would stand - or behind a tab (the page shown while a box is up). The

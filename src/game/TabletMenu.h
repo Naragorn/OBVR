@@ -34,6 +34,7 @@ struct TabletMovedBox {
 struct TabletMenuState {
 	UInt32 loggedPage = 0;
 	bool loggedBookScroll = false;  // the look of the book read alone, as last said
+	UInt8 loggedBookOver = 0;       // a book over the pages as last said: 0 none, 1 a book, 2 a letter
 	SInt32 loggedCrop[4] = {};
 	UInt32 loggedPopups = 0;
 	bool loggedMissing = false;
