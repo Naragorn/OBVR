@@ -551,7 +551,7 @@ void TestTabletMirror() {
 	LoadFrom("ConfigTestTabletMirror.ini", "[Tablet]\nMirrorBudgetMs=500\n", huge);
 	Check(huge.hands.tablet.mirrorBudgetMs == 20.0f, "MirrorBudgetMs above 20: 20");
 
-	// The mouth following the voice (docs/mirror-spec.md 16): off until the
+	// The mouth following the voice (docs/mirror-spec.md 19): off until the
 	// player turns the microphone on; the harness's fixed opening in [Debug].
 	Check(!untouched.hands.tablet.mirrorMouth, "the mouth in the mirror defaults off (no microphone)");
 	Check(untouched.mirrorMouthTest == 0u, "no fixed opening by default: the microphone");

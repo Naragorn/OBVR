@@ -3112,7 +3112,7 @@ if(NOT MSVC)
 endif()
 add_test(NAME mirror_head COMMAND mirror_head_test)
 
-# The mouth in the mirror following the voice (docs/mirror-spec.md 16): the voice's loudness
+# The mouth in the mirror following the voice (docs/mirror-spec.md 19): the voice's loudness
 # made into the mouth's opening (game/MouthEnvelopeLogic.h), the microphone's formats, levels
 # and opening times (platform/MicLevelLogic.h), and what the mirror writes into the face, with
 # every refusal (game/MirrorMouthLogic.h). Pure.

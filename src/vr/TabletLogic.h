@@ -116,7 +116,7 @@ struct TabletSettings {
 	bool mirrorDepth = true;
 	float mirrorBudgetMs = 2.5f;
 	// The mouth in the mirror moving with the voice, from the microphone while
-	// the mirror is up (docs/mirror-spec.md 16). Off by default: the player
+	// the mirror is up (docs/mirror-spec.md 19). Off by default: the player
 	// turns the microphone on.
 	bool mirrorMouth = false;
 	TabletFigure figure = TabletFigure::Tab;  // Nadi, 2026-11-18: the tab by default

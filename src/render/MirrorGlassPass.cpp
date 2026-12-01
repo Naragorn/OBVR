@@ -849,7 +849,7 @@ void StepBudget(MirrorState& s, const MirrorFrame& f, const MirrorFrameResult& r
 	}
 }
 
-// The mouth in the mirror (game/MirrorMouth.h, docs/mirror-spec.md 16): the
+// The mouth in the mirror (game/MirrorMouth.h, docs/mirror-spec.md 19): the
 // microphone wanted while the page is up with the mouth on ([Debug]
 // MirrorMouthTest's fixed opening in its place), the frame's opening handed
 // on for the renders, the mouth shut when the page goes or the setting does.

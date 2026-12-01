@@ -1,6 +1,6 @@
 #pragma once
 
-// The mouth in the mirror follows the player's voice (docs/mirror-spec.md 16):
+// The mouth in the mirror follows the player's voice (docs/mirror-spec.md 19):
 // the microphone's loudness, block by block, made into how far the mouth
 // opens, 0 shut to 1 wide. Runs on the microphone's thread
 // (platform/MicLevel.cpp), once for each block the device hands over (about

@@ -1,7 +1,7 @@
 #pragma once
 
 // The player's mouth in the mirror moving with the voice (game/MirrorMouthLogic.h
-// for what is written and why; docs/mirror-spec.md 16). Called from the
+// for what is written and why; docs/mirror-spec.md 19). Called from the
 // mirror's pass (render/MirrorGlassPass.cpp) on the game's thread; nothing here
 // runs while the mirror is not up.
 

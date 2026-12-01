@@ -1,6 +1,6 @@
 #pragma once
 
-// The microphone for the mouth in the mirror (docs/mirror-spec.md 16).
+// The microphone for the mouth in the mirror (docs/mirror-spec.md 19).
 //
 // Windows' default recording device, opened through WASAPI in shared mode on
 // a thread of its own, only while the mirror wants it (and five seconds after,

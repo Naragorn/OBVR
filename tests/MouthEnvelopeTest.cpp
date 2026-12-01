@@ -1,5 +1,5 @@
 // Checks the voice's loudness made into the mouth's opening
-// (game/MouthEnvelopeLogic.h, docs/mirror-spec.md 16): the room's noise
+// (game/MouthEnvelopeLogic.h, docs/mirror-spec.md 19): the room's noise
 // followed as a floor (down fast, up slowly, within its bounds), the opening
 // between the gate and full, the attack and release, a first block taken as
 // the room, the clamps on the level and the block's length, and a voice's

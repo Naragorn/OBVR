@@ -1,4 +1,4 @@
-# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16; the head turned with the headset and the glass steadied in the room, section 17; the face made the headset's frame, section 18; the mouth following the voice, section 16)
+# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16; the head turned with the headset and the glass steadied in the room, section 17; the face made the headset's frame, section 18; the mouth following the voice, section 19)
 
 The wish (Nadi, 2026-11-28): "neues feature: im inv egal wie eingestellt, gibts oben am ende ein
 neuen tab: spiegel, das gibt mir ein echtes spiegel erlebnis und ich kann mich selber ansehen und
@@ -1796,13 +1796,13 @@ choice, neither built:
   meeting needs the face at least 0.01 into the glass (89.4 degrees). The log budgets: eight face lines a
   session, as `NoteRefusal`'s pattern.
 
-## 16. The mouth follows the voice (2026-11-30, branch claude/mirror-mode-mouth-animation-5fwphw)
+## 19. The mouth follows the voice (2026-11-30, branch claude/mirror-mode-mouth-animation-5fwphw)
 
 The wish, passed on by Nadi (2026-11-30, "Füge das hinzu beim Mirror mode"): "It would be cool to
 have your mouth move when you talk. I know some content creators would like that." Built and
-unit-tested, the DLL built by MSVC in CI; **not run in the game** (16.6).
+unit-tested, the DLL built by MSVC in CI; **not run in the game** (19.6).
 
-### 16.1 What the player gets
+### 19.1 What the player gets
 
 - A setting, "Mouth moves when you talk" ("Your mouth in the mirror moves as you speak. Listens to
   your microphone only while the mirror is up"), on the settings page after "Mirror depth";
@@ -1819,7 +1819,7 @@ unit-tested, the DLL built by MSVC in CI; **not run in the game** (16.6).
 - It needs the live mirror (`MirrorWorld=1`) and the head in it (section 13); with `[Body]
   Visible=0` there is no face to move.
 
-### 16.2 How it runs
+### 19.2 How it runs
 
 | Where | What | Unit |
 | --- | --- | --- |
@@ -1836,7 +1836,7 @@ a second over a fan: 0.98 open at the first syllable, 0.83 after ten seconds, 0.
 The phonemes: Aah carries the first half of the opening, BigAah the second, crossing so the two
 never add past one (`MouthPhonemesFor`: 0.25 is Aah 0.5; 0.5 Aah 1; 0.75 both 0.5; 1 BigAah 1).
 
-### 16.3 The engine side: what was read and what was derived
+### 19.3 The engine side: what was read and what was derived
 
 | Fact | Source | Mark |
 | --- | --- | --- |
@@ -1860,7 +1860,7 @@ The write is made at every mirror render while the mouth is open, after the head
 carries the face's old weights into the parts is not read - written after it, it does not matter.
 A shut mouth over a shut mouth writes nothing.
 
-### 16.4 The checks, and the refusals
+### 19.4 The checks, and the refusals
 
 Before the first write and whenever what they check changes (`MirrorMouthRefusalFor`, in order):
 the face's object read (else it waits: loading, no body yet); its table's +0x68 and +0x6C inside
@@ -1877,7 +1877,7 @@ The microphone: a missing device, a format it cannot read or a device that refus
 ("Microphone: none to listen to - <why> (<code>)") and tried again while the mirror is up, after 1,
 2, 5, then 10 seconds; a device that fails while listening (unplugged) is closed and opened again.
 
-### 16.5 The cost
+### 19.5 The cost
 
 - **Per frame on the game thread**, the mirror's page down: two comparisons and a branch (no clock
   read once the microphone is closed). Page up with the setting on: a clock read, an atomic store
@@ -1893,7 +1893,7 @@ The microphone: a missing device, a format it cannot read or a device that refus
 - **On events**: the thread's start (CreateThread on the game thread) when the microphone opens;
   everything else of the device on its own thread, which sleeps 10 ms between looks.
 
-### 16.6 Tests, and what ran
+### 19.6 Tests, and what ran
 
 | Test | Checks |
 | --- | --- |
@@ -1917,7 +1917,7 @@ among them.
 Scenario `tools/hand-scripts/tablet-mirror-mouth.txt` (the mouth wide, half, shut at fixed
 openings, then the microphone, then the tablet put away), **written, not run**.
 
-### 16.7 Not verified, and what settles each
+### 19.7 Not verified, and what settles each
 
 - **That +0x6C writes a phoneme's weight and +0x68 reads it.** The first-write line ("Aah ... BigAah
   ... written, ... read back") and the scenario's `mouth-wide` eye dump.
@@ -1937,9 +1937,9 @@ openings, then the microphone, then the tablet put away), **written, not run**.
 - **The cost**: the cost line's mean and worst, and the frame's worst with the mouth moving against
   shut (the profiler, `--exclusive`).
 
-### 16.8 For OBNG
+### 19.8 For OBNG
 
-The derived map of `BSFaceGenAnimationData`'s read/write pairs (16.3: expressions 0x15/0x16,
+The derived map of `BSFaceGenAnimationData`'s read/write pairs (19.3: expressions 0x15/0x16,
 modifiers 0x17/0x19, phonemes 0x1A/0x1B at +0x68/+0x6C, custom 0x1C/0x1D) belongs in
 `../OBNG/knowledge/actor-head-tracking.md` as [D], with the first run's read-back as its check. Not
 written there from the session that built this: its copy of OBNG was read-only.

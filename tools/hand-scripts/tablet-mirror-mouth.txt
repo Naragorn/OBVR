@@ -1,4 +1,4 @@
-# The mouth in the mirror moving with the voice (docs/mirror-spec.md 16): the
+# The mouth in the mirror moving with the voice (docs/mirror-spec.md 19): the
 # inventory opened, the Mirror tab pressed (Figure=tab, the third tab), the
 # tablet raised to the face as tablet-mirror-world.txt's mirror-head mark holds
 # it, and the mouth on (MirrorMouth=1). The harness has no voice, so the
@@ -6,7 +6,7 @@
 # while it is set): wide open, half, shut, then the microphone itself (0) and
 # the tablet put away.
 #
-# What each mark settles (section 16.6):
+# What each mark settles (section 19.6):
 # - mouth-wide: the glass's eye dump shows the face with the jaw dropped
 #   (BigAah); the eyes' own dumps still show no head; the log's first-write
 #   line reads the weights back as written ("1.000 read back") with the face's

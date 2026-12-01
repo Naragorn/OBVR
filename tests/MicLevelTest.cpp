@@ -1,5 +1,5 @@
 // Checks the microphone's side of the mouth in the mirror
-// (platform/MicLevelLogic.h, docs/mirror-spec.md 16): the device's format
+// (platform/MicLevelLogic.h, docs/mirror-spec.md 19): the device's format
 // read from its bytes (plain and extensible, float and 16, 24 and 32 bit,
 // every refusal), a block's level for each kind, the silent and unusable
 // blocks, the microphone kept open a while after the mirror, and the waits

@@ -1,7 +1,7 @@
 #pragma once
 
 // The microphone's side of the mouth in the mirror (platform/MicLevel.cpp,
-// docs/mirror-spec.md 16): what the device's sample format is, how loud a
+// docs/mirror-spec.md 19): what the device's sample format is, how loud a
 // block of its samples is, when the microphone is kept open and how long a
 // failed opening waits before the next try.
 //

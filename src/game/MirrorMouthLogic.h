@@ -1,7 +1,7 @@
 #pragma once
 
 // The player's mouth in the mirror moves with the player's voice
-// (docs/mirror-spec.md 16; the wish: "It would be cool to have your mouth move
+// (docs/mirror-spec.md 19; the wish: "It would be cool to have your mouth move
 // when you talk. I know some content creators would like that."). The
 // voice's opening (game/MouthEnvelopeLogic.h, from the microphone) is written
 // into the player's face as two of its speech shapes, right before each of

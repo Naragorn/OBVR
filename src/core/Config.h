@@ -92,7 +92,7 @@ struct Config {
 
 	// [Debug] MirrorMouthTest: the mouth in the mirror at a fixed opening, 1 to
 	// 100 percent, in place of the microphone (which stays closed) - for the
-	// harness, which has no voice. 0: the microphone (docs/mirror-spec.md 16).
+	// harness, which has no voice. 0: the microphone (docs/mirror-spec.md 19).
 	UInt32 mirrorMouthTest = 0;
 
 	// Renders the right eye first and the left eye second, swapping the whole
