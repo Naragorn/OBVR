@@ -839,6 +839,13 @@ if(NOT MSVC)
 endif()
 add_test(NAME grip_trace COMMAND grip_trace_test)
 
+add_executable(stick_turn_logic_test StickTurnLogicTest.cpp)
+target_include_directories(stick_turn_logic_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(stick_turn_logic_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME stick_turn_logic COMMAND stick_turn_logic_test)
+
 add_executable(grip_hold_test GripHoldTest.cpp)
 target_include_directories(grip_hold_test PRIVATE ../src)
 if(NOT MSVC)

@@ -3,6 +3,7 @@
 #include "core/Types.h"
 #include "game/InputRoute.h"
 #include "vr/HandInput.h"
+#include "vr/StickTurnLogic.h"
 
 namespace obvr::game {
 
@@ -49,11 +50,13 @@ void SetHandControlsRoute(const InputRouteStep& step);
 // physical key the game's bindings name whatever the keyboard layout. Into
 // the game's input the same keys are held by the same scan codes.
 //
-// The turn is a relative mouse movement, scaled by turnSpeed pixels per
-// frame at full deflection. A menu click is the left mouse button, which is
+// The turn is a relative mouse movement: turnSpeed is mouse pixels a frame at
+// 90 Hz at full deflection, and the pixels sent each frame follow the frame's
+// real time (deltaSeconds), with the part under a pixel carried in turnState
+// (vr/StickTurnLogic.h). A menu click is the left mouse button, which is
 // what the game's cursor clicks with.
 void ApplyHandControls(const vr::HandControlsWanted& wanted, const HandKeyMap& keys,
-                       float turnSpeed);
+                       float turnSpeed, float deltaSeconds, vr::StickTurnState& turnState);
 
 // Releases everything the mode is holding, on both routes. For switching the
 // mode off and for a lost controller - a key held by nobody is the worst

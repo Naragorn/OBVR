@@ -28,6 +28,7 @@
 #include "render/HudLayer.h"
 #include "render/VignetteLayer.h"
 #include "vr/MenuHaptics.h"
+#include "vr/StickTurnLogic.h"
 #include "vr/TabletClose.h"
 #include "vr/TabletOverlayGate.h"
 
@@ -41,6 +42,8 @@ struct ControlsOutState {
 	// Snap turning, stepped once per frame with the controls (camera/SnapTurn.h).
 	SnapTurnState snapTurn;
 	bool snapTurnReported = false;
+	// The right stick's smooth turn: the pixels under one, carried (vr/StickTurnLogic.h).
+	vr::StickTurnState stickTurn;
 	bool controlsHeld = false;  // the keys applied, to be released when the hands go
 	// The click's down-edge and the tile under the cursor as it went: what the
 	// SteamVR keyboard opens on (vr/VrKeyboard.h).

@@ -3792,6 +3792,13 @@ Substructure at 68 to 71 fps of a 72 Hz target, 45 to 48 ms latency):**
   Ours. Fix: the row (small); the turn in degrees a second through the camera's yaw as the snap turn
   does (medium). **Built 2026-10-18:** the row "Stick turn speed" under Hands: moving, 1 to 60
   (settings_list_test). The degrees-a-second turn stays open.
+  **2026-12-01, "drehen mit rechtem stick sorgt noch für slows":** the pixels were sent per frame
+  without the frame time, so at SteamVR's half rate (45 Hz) the turn halved and juddered. Now the
+  turn a frame = rate x the frame's real time (`vr/StickTurnLogic.h`, `stick_turn_logic_test`):
+  `TurnSpeed` keeps its number and means mouse pixels a frame at 90 Hz, so existing INIs turn
+  exactly as fast per second at 90 Hz as before, and at 45 Hz the same degrees a second. The
+  part under one pixel is carried to the next frame; a frame over 0.1 s counts as 0.1 s. Snap
+  turning is a separate path and unchanged. Headset check open.
 - *"left handed mode inverts hands to face the wrong direction"*: `LeftHanded=1` swaps the
   controllers' roles as a whole and the pin puts the game's right hand, with the right hand's
   calibration, on the left controller - a mirror image. Known as a limitation (section 4; the body

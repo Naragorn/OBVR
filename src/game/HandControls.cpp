@@ -135,7 +135,7 @@ void TapKey(UInt32 virtualKey, bool shift, bool down) {
 }
 
 void ApplyHandControls(const vr::HandControlsWanted& wanted, const HandKeyMap& keys,
-                       float turnSpeed) {
+                       float turnSpeed, float deltaSeconds, vr::StickTurnState& turnState) {
 	SetKey(keys.attack, wanted.attack || wanted.menuClick);
 	SetKey(keys.block, wanted.block);
 	SetKey(keys.cast, wanted.cast);
@@ -167,11 +167,10 @@ void ApplyHandControls(const vr::HandControlsWanted& wanted, const HandKeyMap& k
 	SetKey(keys.left, wanted.move.left);
 	SetKey(keys.right, wanted.move.right);
 
-	if (wanted.turn > 0.1f || wanted.turn < -0.1f) {
-		const int dx = static_cast<int>(wanted.turn * turnSpeed);
-		if (dx != 0) {
-			MoveMouseBy(dx, 0);
-		}
+	// The turn in time, not per frame (vr/StickTurnLogic.h).
+	const int dx = vr::StepStickTurn(turnState, wanted.turn, turnSpeed, deltaSeconds);
+	if (dx != 0) {
+		MoveMouseBy(dx, 0);
 	}
 }
 
