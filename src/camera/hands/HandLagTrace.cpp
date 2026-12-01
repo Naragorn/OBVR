@@ -1,11 +1,13 @@
 #include "camera/hands/HandLagTrace.h"
 
+#include <cstdio>
 #include <cstring>
 
 #include "core/Config.h"
 #include "core/Log.h"
 #include "game/BonePin.h"
 #include "game/FirstPersonHide.h"
+#include "game/BodyIkLogic.h"
 #include "game/HandBodies.h"
 #include "test/HandScriptRuntime.h"
 
@@ -30,6 +32,24 @@ NiPoint3 BoneTarget(bool right, const vr::HandSettings& hands, const NiMatrix33&
 NiPoint3 NodeAt(const char* name) {
 	const NiAVObject* const node = game::FindFirstPersonNode(name);
 	return node != nullptr ? node->worldTransform.pos : NiPoint3{0.0f, 0.0f, 0.0f};
+}
+
+// A bone in the camera's frame for the view trace: its place and its turn's rows.
+int ViewOf(char* out, size_t size, const char* tag, const char* name, const NiTransform& camera) {
+	const NiAVObject* const node = game::FindFirstPersonNode(name);
+	if (node == nullptr) {
+		return std::snprintf(out, size, " %s -", tag);
+	}
+	const NiMatrix33 back = game::ik::Transposed(camera.rot);
+	const NiPoint3 p = back * (node->worldTransform.pos - camera.pos);
+	const NiMatrix33 r = back * node->worldTransform.rot;
+	return std::snprintf(out, size, " %s %.3f %.3f %.3f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f", tag,
+	                     static_cast<double>(p.x), static_cast<double>(p.y), static_cast<double>(p.z),
+	                     static_cast<double>(r.data[0][0]), static_cast<double>(r.data[0][1]),
+	                     static_cast<double>(r.data[0][2]), static_cast<double>(r.data[1][0]),
+	                     static_cast<double>(r.data[1][1]), static_cast<double>(r.data[1][2]),
+	                     static_cast<double>(r.data[2][0]), static_cast<double>(r.data[2][1]),
+	                     static_cast<double>(r.data[2][2]));
 }
 
 }  // namespace
@@ -74,6 +94,30 @@ void TraceHandLag(const vr::HandModeResult& hand, const vr::HandSettings& hands,
 	         static_cast<double>(hand.weaponGapMetres), static_cast<double>(hand.weaponGapDegrees),
 	         static_cast<double>(lp.x), static_cast<double>(lp.y), static_cast<double>(lp.z),
 	         static_cast<double>(hand.offHandGapMetres), static_cast<double>(hand.offHandGapDegrees));
+}
+
+void TraceHandView(const NiTransform& camera, bool cameraValid) {
+	static UInt32 s_left = 0;
+	static UInt32 s_frame = 0;
+	const UInt32 frames = GetConfig().handLagTraceFrames;
+	if (frames > 0 && test::HandScriptMarkedThisFrame()) {
+		s_left = frames;
+		s_frame = 0;
+	}
+	if (s_left == 0 || !cameraValid) {
+		return;
+	}
+	--s_left;
+	const vr::HandSettings& hands = GetConfig().hands;
+	const char* const names[6] = {hands.rightHandBone, "Bip01 R Forearm", "Bip01 R ForearmTwist",
+	                              hands.leftHandBone,  "Bip01 L Forearm", "Bip01 L ForearmTwist"};
+	const char* const tags[6] = {"RH", "RF", "RT", "LH", "LF", "LT"};
+	char line[1024];
+	int used = 0;
+	for (int i = 0; i < 6 && used >= 0 && used < static_cast<int>(sizeof(line)); ++i) {
+		used += ViewOf(line + used, sizeof(line) - static_cast<size_t>(used), tags[i], names[i], camera);
+	}
+	OBVR_LOG("View trace: %u%s", s_frame++, line);
 }
 
 }  // namespace obvr::camera::hands

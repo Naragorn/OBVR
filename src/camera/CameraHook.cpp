@@ -6,6 +6,7 @@
 #include "camera/HeldNameRowStep.h"
 #include "camera/TargetRowLog.h"
 #include "camera/hands/Dismember.h"
+#include "camera/hands/HandLagTrace.h"
 #include "camera/hands/Doors.h"
 #include "camera/hands/HandStep.h"
 #include "camera/hands/HandsInMenus.h"
@@ -7418,10 +7419,8 @@ void BeforeFirstScenePass() {
 		game::BeginHandPins();
 		game::RestoreFirstPersonArmWrites(bodyArmsMayFollow);
 		game::PlaceFirstPersonArms(g_hand.armsRotation, g_hand.armsOffsetUnits, skeletonMirrored);
-		// After the arms, so the bones' parents carry this frame's placement:
-		// the hand bones go where the controllers are, animation or not.
-		// Relative to the head the hands were measured from: the camera the
-		// camera pass wrote, cyclopean, snapshotted above.
+		// After the arms, so the bones' parents carry this frame's placement: the hand bones go where the controllers are, animation or not.
+		// Relative to the head the hands were measured from: the camera the camera pass wrote, cyclopean, snapshotted above.
 		const vr::HandSettings& hands = GetConfig().hands;
 		if (hands.pinHands && g_cyclopeanCameraWorldValid) {
 			const NiMatrix33& cameraRot = g_cyclopeanCameraWorldTransform.rot;
@@ -7741,6 +7740,7 @@ void BeforeFirstScenePass() {
 			               : NiPoint3{0.0f, 0.0f, 0.0f});
 	}
 	game::ProbeFlameTimes("at the end of the hands' work before the first render", false);
+	hands::TraceHandView(g_cyclopeanCameraWorldTransform, g_cyclopeanCameraWorldValid);  // [Debug] HandLagTrace
 }
 
 // Single-pass stereo: what the second pass would move the camera by.

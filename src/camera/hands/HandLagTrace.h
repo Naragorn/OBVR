@@ -32,4 +32,13 @@ void TraceHandLag(const vr::HandModeResult& hand, const vr::HandSettings& hands,
                   const NiPoint3& cameraPos, const NiPoint3& sharedGripMetres, float perMetre, float dtSeconds,
                   bool mirrored);
 
+// With [Debug] HandLagTrace on, also a "View trace:" line a frame from the
+// same mark, called as the world's render begins after every write to the
+// arms (the pins, the body's arms, the fingers): each first-person hand,
+// forearm and forearm twist bone (ForearmTwist) in the cyclopean camera's frame - its place
+// in units and its turn as the three rows of its matrix. What the eyes are
+// shown of the hands, against the head: a hand that trembles on a still
+// controller shows here as a second difference above the rounding.
+void TraceHandView(const NiTransform& camera, bool cameraValid);
+
 }  // namespace obvr::camera::hands
