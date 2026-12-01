@@ -56,7 +56,18 @@ void SayPress(HeldBookReadState& s, const vr::HeldReadVerdict& v, const vr::Held
 	         HandWords(in.holdLeft), in.heldRef, formId, vr::HeldReadRefusalWords(v.refused));
 }
 
-void SayEvents(HeldBookReadState& s, const vr::HeldReadVerdict& v, UInt32 ref) {
+const char* ReturnEndWords(vr::HeldReadReturnEnd end) {
+	switch (end) {
+	case vr::HeldReadReturnEnd::Gripped: return "the grip closed in the grace: the hand's own hold has it now";
+	case vr::HeldReadReturnEnd::GraceHeld: return "the grace over, the grip closed: the hand's own hold has it";
+	case vr::HeldReadReturnEnd::GraceDropped: return "the grace over, the grip open: let go, it falls";
+	case vr::HeldReadReturnEnd::EngineLetGo: return "the engine let go of it";
+	case vr::HeldReadReturnEnd::None: break;
+	}
+	return "?";
+}
+
+void SayEvents(HeldBookReadState& s, const vr::HeldReadVerdict& v, UInt32 ref, bool gripClosed) {
 	if (v.menuSeen && Say(s)) {
 		OBVR_LOG("Held book: the book menu up %u frame(s) after the A - the grab kept under it for the %s hand",
 		         v.frames, HandWords(v.keepLeft));
@@ -67,7 +78,7 @@ void SayEvents(HeldBookReadState& s, const vr::HeldReadVerdict& v, UInt32 ref) {
 	}
 	if (v.closed && Say(s)) {
 		OBVR_LOG("Held book: the menus closed %u frame(s) after the A - %08X %s", v.frames, ref,
-		         game::GrabbedRef() == ref ? "still in the grab, held as before" : "no longer in the grab");
+		         game::GrabbedRef() == ref ? "still in the grab" : "no longer in the grab");
 	}
 	if (v.gaveUp && Say(s)) {
 		OBVR_LOG("Held book: no book menu %u frame(s) after the A - its own script answered the activation", v.frames);
@@ -85,12 +96,14 @@ void SayEvents(HeldBookReadState& s, const vr::HeldReadVerdict& v, UInt32 ref) {
 		         HandWords(v.keepLeft), v.frames, ref);
 	}
 	if (v.returned && Say(s)) {
-		OBVR_LOG("Held book: closed with the %s hand's grip open - %08X back in that hand, kept until its grip closes",
-		         HandWords(v.keepLeft), ref);
+		OBVR_LOG("Held book: closed with the %s hand's grip %s - %08X back in that hand, kept %.1f s: a grip in that time "
+		         "holds it as ever, else it falls",
+		         HandWords(v.keepLeft), gripClosed ? "closed" : "open", ref,
+		         static_cast<double>(vr::HeldReadLimits{}.returnGraceSeconds));
 	}
-	if (v.returnEnded && Say(s)) {
-		OBVR_LOG("Held book: %08X no longer kept after the close - %s", ref,
-		         game::GrabbedRef() == ref ? "the hand's own hold has it now" : "the engine let go of it");
+	if (v.returnEnd != vr::HeldReadReturnEnd::None && Say(s)) {
+		OBVR_LOG("Held book: %08X no longer kept, %u frame(s) after the A - %s", ref, v.frames,
+		         ReturnEndWords(v.returnEnd));
 	}
 }
 
@@ -180,10 +193,15 @@ void StepHeldBookRead(vr::HandModeResult& hand, bool active, bool menuIsUp, floa
 	const bool idle = s.logic.phase == vr::HeldReadPhase::Idle;
 	// The holding hand: the grab's this frame while idle; the read's own once
 	// it began (the other hand's grip, closed to roll the page up, makes the
-	// hand mode name the right hand the grabbing one). Its hold: the grip's
-	// click, which the grab itself goes by, or the hold (the grip toggle's).
+	// hand mode name the right hand the grabbing one). Its hold: what the grab
+	// itself goes by this frame, before this step keeps it - the grip's click
+	// (the hand mode's controls.grab, the grip toggle's taking included), or an
+	// inventory item's hold (KeepOwnGrabs ran before). Not the hold by the
+	// grip's pull (HandModeResult::leftHold): fingers resting on the grip read
+	// closed there while the grab lets go (the run of 2026-12-01: the close took
+	// that for a hold and the book fell the next frame).
 	in.holdLeft = idle ? hand.grabWithLeftHand : s.logic.left;
-	in.holdClosed = in.holdLeft ? (hand.leftGripDown || hand.leftHold) : (hand.rightGripDown || hand.rightHold);
+	in.holdClosed = vr::HeldReadGrabHolds(hand.grabWanted, hand.grabWithLeftHand, in.holdLeft);
 	in.dt = dt;
 	// What the held thing is, and the game's rules, only on a frame its A is down.
 	UInt32 formId = 0;
@@ -220,7 +238,7 @@ void StepHeldBookRead(vr::HandModeResult& hand, bool active, bool menuIsUp, floa
 		}
 		SayPress(s, v, in, formId, opened);
 	}
-	SayEvents(s, v, ref);
+	SayEvents(s, v, ref, in.holdClosed);
 	ApplyHidden(s, v, ref);
 	if (v.take != 0) {
 		TakeAfterLetGo(s, v.take);

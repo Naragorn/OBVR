@@ -27,9 +27,13 @@
 //   other hand (the free hand's grip at the page's free end, vr/TabletScroll.h)
 //   the book goes with it: the grab is that hand's.
 // - Closed (Exit, the left B, rolled up): the page goes and the book is back in
-//   the hand that held the page, on the frame the page is gone. That hand's
-//   grip closed then, it holds it as before; open, the book stays in it until
-//   that grip closes (from then the grip's own hold, let go as it opens).
+//   the hand that held the page, on the frame the page is gone. It stays at
+//   that hand for a grace (kHeldBookGraceSeconds from the close; Nadi,
+//   2026-12-01: "hold grace period"), whatever the grip did at the close: the
+//   grip closing within it holds it as normal (the grip's own hold from then,
+//   let go as it opens); at its end a closed grip holds it, an open one lets
+//   it go and it falls. Before 2026-12-01 a grip read closed at the close
+//   handed it straight to the grip, and an open one kept it with no end.
 // - Take: the book menu's Take (id 32) is caught for the held book (a hook on
 //   the menu's click); the menu closes as Exit does, the grab lets go, and
 //   once the engine has let go the book is taken as Take takes it. The hand
@@ -43,8 +47,8 @@
 
 namespace obvr::vr {
 
-// Returned: closed with the grip open - the book kept in the hand that held the
-// page until that hand's hold closes.
+// Returned: closed - the book kept at the hand that held the page for the grace
+// after the close (HeldReadLimits::returnGraceSeconds).
 enum class HeldReadPhase : UInt8 { Idle, Opening, Reading, TakeOwed, AwaitOpen, Returned };
 
 // How the menu is opened.
@@ -60,7 +64,7 @@ struct HeldReadInput {
 	bool aDown[2] = {false, false};  // each role's A: 0 the off hand, 1 the weapon hand
 	UInt32 heldRef = 0;       // what the engine's grab holds, 0 nothing
 	bool holdLeft = false;    // the role that holds it is the off hand
-	bool holdClosed = false;  // and that hand's hold is still closed
+	bool holdClosed = false;  // and the grab holds it there by its own rules (HeldReadGrabHolds)
 	bool isBook = false;      // heldRef's base form is a BOOK
 	bool enchanted = false;   // a magic scroll: the scroll flag and an enchantment
 	bool inCombat = false;    // the player is in combat
@@ -74,13 +78,39 @@ struct HeldReadInput {
 	float dt = 0.0f;
 };
 
+// The grace after the close: the book kept at the hand this long with its grip
+// open (Nadi, 2026-12-01: "hold grace period"). 1.5 s is a guess, not measured:
+// long enough to close the hand again after reading, short enough that a book
+// let go of falls soon. To be felt in the headset.
+inline constexpr float kHeldBookGraceSeconds = 1.5f;
+
 struct HeldReadLimits {
 	// The book menu this soon after the A, or the opening is given up (a book's
 	// own script may answer its activation without the menu).
 	float openWaitSeconds = 1.0f;
 	// After Take, the engine this soon lets go of the grab, or nothing is taken.
 	float releaseWaitSeconds = 1.0f;
+	// After the close, kept at the hand this long (Returned).
+	float returnGraceSeconds = kHeldBookGraceSeconds;
 };
+
+// How Returned ended, for the log and the tests.
+enum class HeldReadReturnEnd : UInt8 {
+	None,
+	Gripped,       // the grip closed in the grace: the grab's own hold from then
+	GraceHeld,     // the grace over with the grip closed: the grab's own hold
+	GraceDropped,  // the grace over with the grip open: let go, it falls
+	EngineLetGo,   // the engine's grab no longer holds it
+};
+
+// Whether the engine's grab holds the book in that hand by its own rules this
+// frame, before this feature keeps it: the grab wanted (the grip's click, or an
+// item taken from the inventory kept by its hold - camera/hands/GrabKeep.cpp)
+// and for that hand. Not the hand's hold by the grip's pull (vr/GripHold.h):
+// the grab does not go by it, and fingers resting on the grip read closed there.
+inline bool HeldReadGrabHolds(bool grabWanted, bool grabWithLeftHand, bool holdLeft) {
+	return grabWanted && grabWithLeftHand == holdLeft;
+}
 
 struct HeldReadState {
 	HeldReadPhase phase = HeldReadPhase::Idle;
@@ -92,7 +122,7 @@ struct HeldReadState {
 	bool lostSaid = false;
 	UInt32 frames = 0;   // frames since the A that opened it
 	bool hidden = false;   // the world's book hidden: from the page's first frame until it is gone
-	bool holdWas = false;  // Returned: the hold of the hand it is kept for, last frame
+	bool holdWas = false;  // Returned: the hold of the hand it is kept for, last frame (from the close)
 };
 
 struct HeldReadVerdict {
@@ -117,8 +147,8 @@ struct HeldReadVerdict {
 	bool takeOwed = false;   // Take pressed: the grab lets go first
 	bool takeGaveUp = false; // the engine kept holding it: nothing taken
 	bool handSwitched = false;  // the page went to the other hand, the book with it
-	bool returned = false;   // closed with that hand's grip open: the book kept in it (Returned)
-	bool returnEnded = false;   // Returned over: the hand's own hold, or the engine let go
+	bool returned = false;   // closed: the book kept at that hand for the grace (Returned)
+	HeldReadReturnEnd returnEnd = HeldReadReturnEnd::None;  // Returned over, and how
 	UInt32 frames = 0;       // frames since the A
 };
 
@@ -219,13 +249,16 @@ inline void KeepWhileRead(HeldReadState& s, const HeldReadInput& in, HeldReadVer
 	}
 }
 
-// The menus closed: the grip of the hand that holds the page open, the book
-// stays in that hand (Returned); else the grip holds it as before.
+// The menus closed: the book stays at the hand that holds the page for the
+// grace (Returned), whatever its grip does now - the grip at the close is the
+// page's, not a hold the player chose (the run of 2026-12-01: closed with the
+// grip's hold read closed, opened a frame later, the book fell at once).
 inline void Close(HeldReadState& s, const HeldReadInput& in, HeldReadVerdict& v) {
 	v.closed = true;
-	if (in.heldRef == s.ref && !in.holdClosed) {
+	if (in.heldRef == s.ref) {
 		s.phase = HeldReadPhase::Returned;
-		s.holdWas = false;
+		s.holdWas = in.holdClosed;
+		s.waited = 0.0f;
 		v.returned = true;
 		v.keepGrab = true;
 		v.keepLeft = s.left;
@@ -234,10 +267,33 @@ inline void Close(HeldReadState& s, const HeldReadInput& in, HeldReadVerdict& v)
 	}
 }
 
-// Returned: kept in the hand until its hold closes (from then the hold's own)
-// or the engine lets go; its A meanwhile reads it again.
-inline void StepReturned(HeldReadState& s, const HeldReadInput& in, const bool (&rising)[2], HeldReadVerdict& v) {
-	const bool ends = in.heldRef != s.ref || (in.holdClosed && !s.holdWas);
+// How Returned ends this frame, if it does: the engine let go; the grip closed
+// (an opening and a closing within the grace - a grip closed at the close and
+// never opened is no closing); the grace over, the grip closed or open.
+inline HeldReadReturnEnd ReturnEndOf(const HeldReadState& s, const HeldReadInput& in, float graceSeconds) {
+	if (in.heldRef != s.ref) {
+		return HeldReadReturnEnd::EngineLetGo;
+	}
+	if (in.holdClosed && !s.holdWas) {
+		return HeldReadReturnEnd::Gripped;
+	}
+	if (s.waited >= graceSeconds) {
+		return in.holdClosed ? HeldReadReturnEnd::GraceHeld : HeldReadReturnEnd::GraceDropped;
+	}
+	return HeldReadReturnEnd::None;
+}
+
+// Returned: kept at the hand through the grace, counted from the close. Its
+// grip closing within it holds it as normal (from then the grab's own hold,
+// let go as it opens); the grace over, the grab's own hold has it if the grip
+// is closed, else it is let go and falls. Its A meanwhile reads it again. On
+// the frame it ends the grab's own step decides: kept up to that frame, never
+// a frame between.
+inline void StepReturned(HeldReadState& s, const HeldReadInput& in, const bool (&rising)[2], float dt,
+                         float graceSeconds, HeldReadVerdict& v) {
+	s.waited += dt;
+	const HeldReadReturnEnd end = ReturnEndOf(s, in, graceSeconds);
+	const bool ends = end != HeldReadReturnEnd::None;
 	if (!ends && !rising[s.left ? 0 : 1]) {
 		s.holdWas = in.holdClosed;
 		v.keepGrab = true;
@@ -246,7 +302,7 @@ inline void StepReturned(HeldReadState& s, const HeldReadInput& in, const bool (
 	}
 	HeldReadInput held = in;
 	if (ends) {
-		v.returnEnded = true;
+		v.returnEnd = end;
 	} else {
 		held.holdClosed = true;  // its A while kept: as held
 		held.holdLeft = s.left;
@@ -328,7 +384,7 @@ inline HeldReadVerdict StepHeldRead(HeldReadState& s, const HeldReadInput& in,
 		KeepWhileRead(s, in, v);
 		break;
 	case HeldReadPhase::Returned:
-		StepReturned(s, in, rising, v);
+		StepReturned(s, in, rising, dt, l.returnGraceSeconds, v);
 		break;
 	case HeldReadPhase::TakeOwed:
 		v.dropGrab = true;

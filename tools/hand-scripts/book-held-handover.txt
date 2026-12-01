@@ -12,7 +12,9 @@
 # at the page's free end - about half the book's width (0.40 m) left of the
 # right palm, the place pinned as in tablet-roll-up.txt - takes it, the book
 # with it (handed); the left B closes it: the book back in the left hand, its
-# grip open (closed, still_held); the left grip closed and opened: let go.
+# grip open (closed, still_held - inside the 1.5 s grace after the close, spec
+# 38.1; before 2026-12-01 it was kept with no end and the marks were 1.5 s and
+# 3.5 s after the B); the left grip closed within the grace and opened: let go.
 # Before (beta 10, bafb602): the A is refused - MenuQue sits on the book
 # menu's click (OBVR.log: "is 79A50620, not 00595FC0") - and the activate
 # opens it by the game's own way, the page in the off hand, the book under it.
@@ -46,7 +48,7 @@ expect Tablet: handed over - the off hand's grip took its free end
 expect Held book: the page handed to the off hand
 expect Held book: closed with the off hand's grip open
 expect shown again - its page is gone
-expect the hand's own hold has it now
+expect the grip closed in the grace: the hand's own hold has it now
 reject not opened:
 reject NOT written
 reject HandScript: WARNING
@@ -88,9 +90,9 @@ wait 1
 left b 1
 wait 0.2
 left b 0
-wait 1.5
+wait 0.6
 mark closed
-wait 2
+wait 0.4
 mark still_held
 left grip 1
 wait 0.5

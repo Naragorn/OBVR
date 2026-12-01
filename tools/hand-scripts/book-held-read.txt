@@ -30,7 +30,8 @@ expect Held book: the book menu up
 expect Held book: the page first on the tablet at frame
 expect in the weapon hand (the menus up from frame
 expect Held book: the menus closed
-expect still in the grab, held as before
+expect still in the grab
+expect Held book: closed with the weapon hand's grip closed
 expect Held book: the menus gone at frame
 expect a magic scroll) - its book menu opened straight (0x0057B740 - its activation would take it)
 expect 0 frame(s) the book out of the grab

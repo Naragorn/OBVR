@@ -170,10 +170,10 @@ void TestGrabKeptFrameByFrame() {
 	HeldReadInput closing = Holding();
 	closing.menuUp = false;
 	v = StepHeldRead(s, closing);
-	Check(v.closed && !v.keepGrab && !v.dropGrab && !v.reading && s.phase == HeldReadPhase::Idle,
-	      "frame 200: the menus closed - idle, the grip holds it as before (not dropped)");
+	Check(v.closed && v.returned && v.keepGrab && !v.dropGrab && !v.reading && s.phase == HeldReadPhase::Returned,
+	      "frame 200: the menus closed - kept at the hand for the grace, the grip closed or not (not dropped)");
 	v = StepHeldRead(s, Holding());
-	Check(!v.closed && !v.keepGrab && !v.dropGrab, "frame 201: nothing more said");
+	Check(!v.closed && !v.returned && v.keepGrab && !v.dropGrab, "frame 201: nothing more said, still kept");
 
 	HeldReadState bookGone;
 	OpenToReading(bookGone);
@@ -380,23 +380,15 @@ void TestReturn() {
 	      "the menus gone with the off hand's grip open: the book back in the off hand, kept for it");
 	Check(v.keepGrab && v.keepLeft && !v.dropGrab && !v.hideBook, "the grab kept for the off hand, the book shown");
 	bool keptAll = true;
-	for (int frame = 0; frame < 180; ++frame) {
+	for (int frame = 0; frame < 90; ++frame) {
 		v = StepHeldRead(s, closed);
 		keptAll = keptAll && v.keepGrab && v.keepLeft && s.phase == HeldReadPhase::Returned;
 	}
-	Check(keptAll, "two seconds later: still in the off hand - held until its grip closes");
+	Check(keptAll, "a second later: still in the off hand (the grace)");
 	closed.holdClosed = true;
 	v = StepHeldRead(s, closed);
-	Check(!v.keepGrab && s.phase == HeldReadPhase::Idle && v.returnEnded,
-	      "the off hand's grip closes: its own hold from here, as any held thing (let go when it opens)");
-
-	HeldReadState gripped;
-	OpenToReading(gripped);
-	StepHeldRead(gripped, Shown(Holding(), 1));
-	HeldReadInput close = Holding();  // the weapon hand's grip still closed at the close
-	v = StepHeldRead(gripped, close);
-	Check(v.closed && !v.returned && gripped.phase == HeldReadPhase::Idle && !v.keepGrab,
-	      "closed with that hand's grip closed: idle at once, the grip holds it as before");
+	Check(!v.keepGrab && s.phase == HeldReadPhase::Idle && v.returnEnd == HeldReadReturnEnd::Gripped,
+	      "the off hand's grip closes in the grace: its own hold from here, as any held thing (let go when it opens)");
 
 	HeldReadState gone;
 	OpenToReading(gone);
@@ -406,7 +398,8 @@ void TestReturn() {
 	StepHeldRead(gone, closed);
 	closed.heldRef = 0;  // the engine let go meanwhile
 	v = StepHeldRead(gone, closed);
-	Check(!v.keepGrab && gone.phase == HeldReadPhase::Idle && v.returnEnded, "the engine let go: nothing kept");
+	Check(!v.keepGrab && gone.phase == HeldReadPhase::Idle && v.returnEnd == HeldReadReturnEnd::EngineLetGo,
+	      "the engine let go: nothing kept");
 
 	HeldReadState again;
 	OpenToReading(again);
@@ -417,6 +410,153 @@ void TestReturn() {
 	v = StepHeldRead(again, Pressed(closed));
 	Check(v.pressed && v.open == HeldReadOpen::Activate && again.phase == HeldReadPhase::Opening,
 	      "kept in the hand after the close, its A again: read again");
+	Check(v.keepGrab && v.reading && v.returnEnd == HeldReadReturnEnd::None, "  kept on, read in that hand, no end said");
+}
+
+// The grace after the close (Nadi, 2026-12-01: "wenn ich ein buch/schriftrolle
+// in hand halte und lese und dann close drücke fällt es sofort auf den boden da
+// man es in der regel nicht mehr hält. hier würde ich mir eine hold grace period
+// wünschen"). Frame by frame at 90 Hz, from the close.
+struct GraceRun {
+	int keptFrames = 0;     // frames from the close (the close's own included) with the grab kept
+	int endFrame = -1;      // the frame the grace ended, counted from the close
+	HeldReadReturnEnd end = HeldReadReturnEnd::None;
+	bool gapBeforeEnd = false;  // a frame with the grab not kept before the end: a drop for a frame
+	bool hiddenAfterClose = false;
+	bool keptAfterEnd = false;
+};
+
+// Read in the weapon hand, closed on `close`, then `grip(frame)` the grab's hold
+// on each frame after it, up to 3 s.
+template <class Grip>
+GraceRun RunGrace(const HeldReadInput& close, Grip grip, HeldReadState& s) {
+	OpenToReading(s);
+	StepHeldRead(s, Shown(Holding(), 1));
+	GraceRun run;
+	HeldReadVerdict v = StepHeldRead(s, close);
+	run.keptFrames = v.keepGrab ? 1 : 0;
+	run.gapBeforeEnd = !v.keepGrab;
+	run.hiddenAfterClose = v.hideBook;
+	for (int frame = 1; frame < 270; ++frame) {
+		HeldReadInput in = Holding();
+		in.holdClosed = grip(frame);
+		v = StepHeldRead(s, in);
+		run.hiddenAfterClose = run.hiddenAfterClose || v.hideBook;
+		if (run.endFrame < 0) {
+			if (v.returnEnd != HeldReadReturnEnd::None) {
+				run.endFrame = frame;
+				run.end = v.returnEnd;
+				run.keptAfterEnd = v.keepGrab;
+			} else if (v.keepGrab) {
+				++run.keptFrames;
+			} else {
+				run.gapBeforeEnd = true;
+			}
+		} else {
+			run.keptAfterEnd = run.keptAfterEnd || v.keepGrab;
+		}
+	}
+	return run;
+}
+
+void TestGrace() {
+	std::printf("The grace after the close, frame by frame:\n");
+	Check(kHeldBookGraceSeconds == 1.5f && HeldReadLimits{}.returnGraceSeconds == kHeldBookGraceSeconds,
+	      "the grace: 1.5 s by default (a guess, to be felt in the headset)");
+	const int graceFrames = 135;  // 1.5 s at 90 Hz
+
+	HeldReadState open;
+	HeldReadInput close = Holding();
+	close.holdClosed = false;
+	GraceRun run = RunGrace(close, [](int) { return false; }, open);
+	Check(!run.gapBeforeEnd && run.keptFrames >= graceFrames - 1 && run.keptFrames <= graceFrames + 1,
+	      "closed with the grip open, left open: kept on every frame for 1.5 s - no frame it falls early");
+	Check(run.end == HeldReadReturnEnd::GraceDropped && !run.keptAfterEnd && open.phase == HeldReadPhase::Idle,
+	      "  then let go: it falls, as a thing let go of falls (Nadi: \"nach einer weile\")");
+	Check(!run.hiddenAfterClose, "  the book shown on every frame from the close (the page gone)");
+
+	// The run of 2026-12-01 (OBVR.log 7890-7892): the grip closed at the close,
+	// opened the frame after - it fell at once. Now kept: the grace is the
+	// close's, whatever the grip did then.
+	HeldReadState opened;
+	close.holdClosed = true;
+	run = RunGrace(close, [](int) { return false; }, opened);
+	Check(!run.gapBeforeEnd && run.keptFrames >= graceFrames - 1 && run.keptFrames <= graceFrames + 1,
+	      "closed with the grip closed, opened the next frame: kept, the grace counted from the close");
+	Check(run.end == HeldReadReturnEnd::GraceDropped && !run.keptAfterEnd, "  let go at the grace's end");
+
+	HeldReadState held;
+	run = RunGrace(close, [](int) { return true; }, held);
+	Check(!run.gapBeforeEnd && run.end == HeldReadReturnEnd::GraceHeld && !run.keptAfterEnd &&
+	          run.endFrame >= graceFrames - 1 && run.endFrame <= graceFrames + 1,
+	      "the grip closed at the close and on: at the grace's end the grip's own hold, no frame without one");
+
+	HeldReadState regrip;
+	close.holdClosed = false;
+	run = RunGrace(close, [](int frame) { return frame >= 45; }, regrip);
+	Check(!run.gapBeforeEnd && run.end == HeldReadReturnEnd::Gripped && run.endFrame == 45 && !run.keptAfterEnd,
+	      "the grip closed 0.5 s after the close: held as normal from that frame");
+
+	HeldReadState again;
+	close.holdClosed = true;
+	run = RunGrace(close, [](int frame) { return frame >= 54; }, again);
+	Check(!run.gapBeforeEnd && run.end == HeldReadReturnEnd::Gripped && run.endFrame == 54,
+	      "closed at the close, opened, closed again 0.6 s later: held as normal from then");
+
+	HeldReadState flutter;
+	close.holdClosed = false;
+	run = RunGrace(close, [](int frame) { return frame >= 10 && frame < 12; }, flutter);
+	Check(run.end == HeldReadReturnEnd::Gripped && run.endFrame == 10,
+	      "a grip of two frames in the grace: held as normal - and let go as it opens (the grip's own)");
+
+	// A long frame (a hitch) does not eat the grace: as the other waits, a frame
+	// of a quarter second or more counts nothing.
+	HeldReadState hitch;
+	OpenToReading(hitch);
+	StepHeldRead(hitch, Shown(Holding(), 1));
+	close.holdClosed = false;
+	StepHeldRead(hitch, close);
+	HeldReadInput slow = close;
+	slow.dt = 0.5f;
+	HeldReadVerdict v = StepHeldRead(hitch, slow);
+	v = StepHeldRead(hitch, slow);
+	Check(v.keepGrab && hitch.phase == HeldReadPhase::Returned, "two half-second frames: still kept (counted nothing)");
+
+	// The left hand after a hand-over keeps the same grace.
+	HeldReadState left;
+	OpenToReading(left);
+	StepHeldRead(left, Shown(Holding(), 1));
+	HeldReadInput handed = Shown(Holding(), 0);
+	handed.holdClosed = false;
+	StepHeldRead(left, handed);
+	HeldReadInput leftClose = Holding(true);
+	leftClose.holdClosed = false;
+	v = StepHeldRead(left, leftClose);
+	bool keptLeft = v.keepGrab && v.keepLeft;
+	for (int frame = 1; frame < 130; ++frame) {
+		v = StepHeldRead(left, leftClose);
+		keptLeft = keptLeft && v.keepGrab && v.keepLeft;
+	}
+	Check(keptLeft, "handed to the off hand and closed there: kept for the off hand through the grace");
+
+	// Take is pressed in the menu: the book goes to the inventory, no grace.
+	HeldReadState take;
+	OpenToReading(take);
+	HeldReadInput in = UnderBook(Holding());
+	in.takeClicked = true;
+	v = StepHeldRead(take, in);
+	Check(v.takeOwed && !v.keepGrab && !v.returned, "Take: no grace - the grab lets go for the take");
+}
+
+// What the grab holds by itself this frame, before this feature keeps it: its
+// wish (the grip's click, an inventory item's hold) for that very hand.
+void TestGrabHolds() {
+	std::printf("The hold the close goes by is the grab's own:\n");
+	Check(HeldReadGrabHolds(true, true, true), "the grab wanted in the off hand, the book there: held");
+	Check(!HeldReadGrabHolds(false, true, true),
+	      "the grab not wanted (the click open - fingers resting on the grip count nothing): not held");
+	Check(!HeldReadGrabHolds(true, false, true), "the grab wanted for the other hand: not this hand's hold");
+	Check(HeldReadGrabHolds(true, false, false), "the weapon hand: the same");
 }
 
 void TestTakeHidden() {
@@ -528,6 +668,8 @@ int main() {
 	TestHidden();
 	TestHandSwitch();
 	TestReturn();
+	TestGrace();
+	TestGrabHolds();
 	TestTakeHidden();
 	TestLeftHand();
 	TestTrace();
