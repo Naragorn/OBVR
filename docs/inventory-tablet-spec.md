@@ -1973,7 +1973,9 @@ run in the game: no harness run, no headset.
   0.15-0.8 as `WidthMetres` (`vr::TabletPaperWidthMetres`).
 - **The look**: `game::BookMenuScrollLook` reads the menu's user0 each frame
   (the root and one trait, no walk of its tiles); `vr::TabletLookOf` makes
-  the tablet's look Pages, Book or Letter.
+  the tablet's look Pages, Book or Letter. Until 2026-12-01 only for a book
+  read alone: one from the inventory over the pages was the Pages look, its
+  swipes turned the F1-F4 page - see 38.2.
 - **Swipes** (25.4.4): `vr::TabletTouchInput::turns` and `scrolls`: a book
   turns and does not scroll, a letter scrolls and does not turn. A turn on a
   book sends one wheel notch (`vr::TabletTurnFor`): the finger moved left
@@ -3427,7 +3429,8 @@ in the log or the code, [M] measured in the harness, [D] derived, [G] guessed.
 - **Handed over** (37.3): the page in the other hand, the book follows it - the grab is that hand's
   (`FollowPage`, the hand mode's grab hand from `frame.grabHand`). The log: "Held book: the page
   handed to the off hand ... - <ref> goes with it".
-- **Closed** (Exit, the left B, rolled up): the page goes as before, and the book is back in the hand
+- **Closed** (Exit, the left B, rolled up) - changed 2026-12-01, see 38.1 (a grace of 1.5 s after
+  every close): the page goes as before, and the book is back in the hand
   that held the page. That hand's grip closed then: held by it as before. Open: kept in that hand
   (`HeldReadPhase::Returned`) until its grip closes - from then the grip's own hold, let go as it
   opens; its A meanwhile reads it again; the engine letting go ends it. Log: "Held book: closed with
@@ -3501,3 +3504,106 @@ in the log or the code, [M] measured in the harness, [D] derived, [G] guessed.
   Take on a hidden book and a magic scroll ran in unit tests only; what MenuQue's own click events
   make of a Take passed on as Exit [G]; the HUD's row with a held thing's name under the hidden book
   (the HUD info is not shown under a menu [G], not looked at).
+
+## 38. A held book's grace after the close; a book from the inventory under the finger (Nadi, 2026-12-01)
+
+Nadi, headset, 2026-12-01: "wenn ich ein buch/schriftrolle/lesbares-zeug in hand halte und lese und
+dann close drücke fällt es sofort auf den boden da man es in der regel nicht mehr hält. hier würde ich
+mir eine hold grace period wünschen" and "buch/lesbares-zeug im inventar geöffnet ist nicht mit touch
+interagierbar". Log: his Windows OBVR.log of that day (copy in OBVR-run-logs/2026-12-01-anvil). Marks
+as in 37.
+
+### 38.1 The grace after the close
+
+- [R, OBVR.log 7867-7892] The page handed to the off hand at 7867-7870 ("the page handed to the off
+  hand 93 frame(s) after the A"; the hand-over goes by the click or a pull over 0.7,
+  `ScrollFrameOf`), the left grip's click logged closed only at 7873 and open again at 7877 ("Hands:
+  left grip open"), not closed again before the close; then at 7890 "the menus closed 241 frame(s)
+  after the A - 80C76B6C still in the grab, held as before" and at 7892 "Hands: grab - grip open, the
+  object let go". No "closed with the off hand's grip open" line: the close did not keep it.
+- [R, code] The close (`Close`, vr/HeldBookRead.h) kept the book only when the hand's hold read
+  open; the caller read that hold as `leftGripDown || leftHold`. `leftHold` is the hold by the grip's
+  pull (vr/GripHold.h: closed from 0.8, open again only below 0.4). The engine's grab goes by the
+  click instead (`controls.grab`, vr/HandInput.h; the grip toggle keeps only weapons, bows and
+  torches - loose things stay on the click). [D] With the click open (the log line above) the only
+  term that can have read closed is the pull's: fingers resting on the grip. So the close handed the
+  book to "the grip's own hold", the grab's own step saw no click, and it fell the next frame.
+- **Changed, the hold** (camera/hands/HeldBookRead.cpp, `vr::HeldReadGrabHolds`): the read's hold is
+  what the grab itself goes by on that frame, before this feature keeps it - the grab wanted
+  (`HandModeResult::grabWanted`: the click, and an item taken from the inventory kept by its hold,
+  KeepOwnGrabs running first) for that hand. The A on a held book and the wait after Take go by the
+  same now.
+- **Changed, the grace** (`HeldReadPhase::Returned`, `ReturnEndOf`): after every close, while the
+  engine still holds the book, it stays at the hand that held the page for
+  `kHeldBookGraceSeconds` (1.5 s [G] - a guess, a named constant, not an INI key), whatever the grip
+  does:
+  - the grip closing within it (opened and closed - a grip closed at the close and never opened is
+    no closing): held as normal from that frame - the grip's own hold, let go as it opens;
+  - the grace over with the grip closed: the grip's own hold;
+  - the grace over with the grip open: let go, it falls as any thing let go of (Returned had no end
+    before: "kept until its grip closes");
+  - the engine letting go meanwhile ends it; its A in the grace reads it again (as before);
+  - Take: no grace - the book goes to the inventory (TakeOwed, unchanged);
+  - grip toggle players: the same rules - the toggle does not keep a book, it is on the click.
+- **Counted from the close, not from the grip's opening.** The grip at the close is the page's, not a
+  hold the player chose (the hand held the page, the grip was free to be anything). One window from
+  the close keeps the rule simple to feel: after a read the book is safe for 1.5 s, then it is the
+  grip's. Counted from the opening, a grip held 1.4 s and opened would get 1.5 s more, one held 1.6 s
+  none - a step the player cannot see. A frame of a quarter second or more counts nothing, as the
+  other waits here.
+- **No frame between**: up to the frame the grace ends the grab is kept; on that frame the grab's
+  own step decides (held by the grip, or let go). The book is shown on every frame from the page's
+  going (`StepHidden`, unchanged). Tested frame by frame.
+- **The log**: "Held book: closed with the off hand's grip open - <ref> back in that hand, kept 1.5 s:
+  a grip in that time holds it as ever, else it falls" (or "grip closed"), then one of "Held book:
+  <ref> no longer kept, <n> frame(s) after the A - the grip closed in the grace: the hand's own hold
+  has it now" / "the grace over, the grip closed: the hand's own hold has it" / "the grace over, the
+  grip open: let go, it falls" / "the engine let go of it". The close's line says "still in the grab"
+  (no longer "held as before").
+- Tests: held_book_read_test - 8 red before (the close with the grip closed, the grace frame by frame
+  with the grip open, closed then opened, closed throughout, closed again), 130 of 130 green after,
+  `TestGrace` and `TestGrabHolds` new.
+- Scenarios changed, not run: book-held-handover.txt (the left grip now closes 1.0 s after the B,
+  inside the grace), book-held-read.txt (the close's line).
+
+### 38.2 A book from the inventory under the finger
+
+- [R, OBVR.log 6737-6975] The inventory up, "Guide_to_Anvil" clicked by the laser: "Tablet: the Book
+  box moved onto the page's middle", "Menu trace: a menu just changed - Book (0x402)". Then every
+  sideways swipe: "Tablet: the finger turns the page right from Inventory" (the F1-F4 page's key);
+  a stroke down: "the finger's scroll moved the list 3 notch(es) up". No tap was tried (no "tapped"
+  line). The laser's clicks reached the book ("click sent to the Book menu ... book_next").
+- [R, code] `TabletFrame::bookOver` was set (game/TabletMenu.cpp, the book menu in the stack under
+  the F1-F4 entry) and read by the left B (`vr::TabletKeys`) and the roll-up (`ScrollFrameOf`), but
+  not by `vr::TabletLookOf`, which looked at the page shown alone: over the pages that is the
+  inventory, so the look was Pages - swipes turned the F1-F4 page, strokes scrolled the list, the
+  stick sent the page key. `bookScroll` was read only for a book read alone.
+- **Changed**: `TabletLookOf` gives Book or Letter for a book over the pages too; game/TabletMenu.cpp
+  (`ReadBookOver`) reads its look (`BookMenuScrollLook`) with it. So over the pages, as alone: a
+  sideways swipe or the stick's flick turns a book's page (a wheel notch) and never the F1-F4 page; up
+  and down do nothing on a book; a letter scrolls and does not turn; a tap clicks where it went down
+  (Prev, Next, Take, Exit). The width stays the page's (`TabletPaperWidthMetres` goes by the page
+  shown, unchanged) - the face does not change size under the book.
+- Unchanged and checked: the left B clicks the book's Exit, the pages stay (32.3); the hands do not
+  roll the page up while a book lies over it (`ScrollFrameOf().bookUp`).
+- The log: "Tablet: a book (the book menu's book look) over the pages, read from the inventory - the
+  finger turns its pages and taps its buttons, the F1-F4 page under it stays" (or a letter's), and
+  "Tablet: the book over the pages gone - the finger on the pages again"; a turn says "Tablet: the
+  finger turns the book's page on - a wheel notch down sent".
+- Tests: tablet_book_test - 8 red before (the look over the pages, its turn, in the hand mode: a book
+  drawn down, a letter sideways - each for both hands), 86 of 86 green after.
+- Scenario changed, not run: tablet-book-b-close.txt (the stick's flick on the book over the
+  inventory: the book's page, no F1-F4 key).
+
+### 38.3 Not verified
+
+- Nothing of this ran in the game: no harness run, no headset (the task forbade starting them).
+- [G] 1.5 s is a guess; whether it feels right is the headset's question.
+- [D] A tap on a book over the pages clicks it: the tap's path has no look in it, the laser's clicks
+  on the same face reached the book, and the unit test taps it; not seen in the game (the log has no
+  tap).
+- [D] The pull's hold read closed at that close - the only term left once the click was open; the
+  pull's values were not logged.
+- With both grips: the engine has one grab, any grip holds it (vr/HandInput.h). The other hand's grip
+  closing in the grace ends it as a closing would, and the grab then follows the hand mode's grab
+  hand - as for any held thing with both grips down, unchanged.
