@@ -444,7 +444,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Bool, "Render", "StableDistantTrees", stableDistantTrees),
 	OBVR_KEY(Bool, "Render", "LoadingStage", loadingStage), OBVR_KEY(Bool, "Render", "MainMenuDome", mainMenuDome),
 	OBVR_STEP(ReadLoadingStageLook, "Render", "LoadingStageLook"),
-	OBVR_KEY(Bool, "Render", "StableWaterReflections", stableWaterReflections),
+	OBVR_KEY(Bool, "Render", "StableWaterReflections", stableWaterReflections), OBVR_KEY(Bool, "Render", "BloomFilter", bloomFilter),
 	OBVR_KEY(Bool, "Render", "SinglePassStereo", singlePassStereo),
 	OBVR_KEY(Bool, "Render", "DynamicResolution", dynamicResolution),
 	OBVR_KEY(Float, "Render", "DynamicResolutionMin", dynamicResolutionMin),

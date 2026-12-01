@@ -7,6 +7,7 @@
 #include "game/BillboardTime.h"
 #include "game/GameTypes.h"
 #include "game/ParticlesAfterPins.h"
+#include "render/BloomFilter.h"
 
 namespace obvr::render {
 namespace {
@@ -101,6 +102,7 @@ void InstallFirstPersonEffectHooks(const Config& config) {
 	game::InstallBillboardTime(config.keepBillboardTime);
 	game::InstallParticlesAfterPins(config.firstPersonParticlesAfterPins);
 	InstallShapeTurnHook();
+	InstallBloomFilter();  // not first-person, but installed with the other render hooks
 }
 
 ShapeTurn CurrentShapeTurn() {

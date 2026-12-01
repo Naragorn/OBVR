@@ -363,6 +363,9 @@ struct Config {
 	// textures, or OBVR's dark one (stage/DomeLook.h).
 	stage::DomeLook loadingStageLook = stage::kDomeLookDefault;
 	bool stableWaterReflections = true;
+	// Render.BloomFilter: the bloom's first pass reads every pixel of the frame
+	// (render/BloomFilterLogic.h) instead of one tap a buffer texel.
+	bool bloomFilter = true;
 	// [Render] SinglePassStereo: the world in one pass through OBNG.dll's
 	// stereo draw route when OBNG offers it (render/ObngStereoLogic.h); off, or
 	// without OBNG, the dual pass. On by default since OBVR ships OBNG.dll

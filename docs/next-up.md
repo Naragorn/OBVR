@@ -1180,6 +1180,34 @@ scenario with eye dumps or a film, docs/hand-script-harness.md) before a fix is 
 - **First step:** one scenario, the head still, a wall and a floor in view, eye dumps
   in a row, run with HDR on/off, bloom on/off, dynamic resolution on/off, anisotropy
   16/off: the second difference between frames says which switch carries it.
+- **Found and fixed 2026-12-01 (Windows harness, branch shimmer-1201): the bloom's first
+  pass.** Nadi: the brightness shimmers only while the head turns, mostly outdoors by
+  day, since OBVR's beginning. [R] The bloom (Oblivion.ini `bUseBlurShader=1`, his
+  Windows game; HDR off) shrinks the frame to a 256 x 256 buffer (`iBlurTexSize`) in one
+  draw with ONE bilinear tap a buffer texel (tes4decomp BlurShader_P20::Render
+  0x007E9DB0, ISBLUR2000.pso). On the side-by-side frame (8072 x 3376) a tap stands for
+  31.5 x 13.2 pixels and reads 4 of them: the glow is made from about 1 % of the picture,
+  a different 1 % every frame the view moves. [M] Films of the right eye (1024 wide) under
+  a steady 0.4-degree-a-frame yaw sweep, the second temporal difference of 64 x 64 block
+  means (`d2_64`, grey levels; `tools` of D:\Modding\OBVR-run-logs\2026-12-01-shimmer,
+  shimmer.py and mc.py): head still 0.01 to 0.05 everywhere (the floor); turning, the
+  harbour by day 1.39, the meadow at noon 0.81, an interior 0.36; with the bloom off
+  0.56 / 0.40 / 0.24. The fine detail (4 x 4 blocks, `d2_4`) did not change with the
+  bloom (harbour 16.4 with, 15.2 without; meadow 12.3 / 12.2) - that part is plain
+  aliasing; the bloom carries the brightness.
+- **The fix** (render/BloomFilterLogic.h, render/BloomFilter.cpp, `[Render] BloomFilter=1`,
+  default on): the same draw with the engine's own shader into a target half the frame's
+  size, its taps on the corners of 2 x 2 blocks, then halved by linear copies to the
+  buffer - every pixel reaches the glow. Measured in one game with the setting switched at
+  marks (ab-toggle.txt, run 20261201-182343): harbour sweep `d2_64` 1.29 -> 0.73, the
+  whole picture's brightness jitter 0.140 -> 0.062; meadow 0.71 -> 0.43, 0.066 -> 0.032;
+  the head still unchanged at the floor; the harbour's still picture as bright as before
+  (mean 131.4 against 131.8). Of the shimmer the bloom adds, 75 to 80 % is gone (harbour
+  and meadow, against the bloom-off runs); the rest is the 256 buffer's coarse grid.
+  Frame cost: not separable from run-to-run noise at the harbour (median frame GPU 11.99 ms
+  without, 11.88 with; render thread 5.66 / 5.45 ms) [M], derived well under 0.1 ms (about
+  9 Mpx of plain fill). Not covered: HDR on (the HDR route has its own blur, not touched),
+  Linux (bloom off there), the headset itself.
 
 **Cost of the first step for all three:** small each (a scenario and a measuring script in
 the mould of `tools/water-far-flicker.py`), Linux harness. The fixes cannot be costed
