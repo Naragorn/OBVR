@@ -1,5 +1,7 @@
 #include "render/DynamicResolution.h"
 
+#include <cstdio>
+
 #include "camera/CameraHook.h"
 #include "core/Config.h"
 #include "core/Log.h"
@@ -15,6 +17,19 @@ namespace obvr::render {
 
 namespace {
 
+// How the last world render into the back buffer was drawn: the layout its
+// port was set from (FrameLayoutFor), the frame's half and height it is a part
+// of, and the scene call. What every reader of that picture takes - the eye
+// copies' crops and the eye rectangle - so they read what was drawn, on any
+// path and at any moment of the frame (DR-1 in docs/flicker-inventory.md).
+struct Drawn {
+	dynres::Layout layout;
+	std::uint32_t half = 0;
+	std::uint32_t height = 0;
+	UInt32 sceneCall = 0;
+	bool singlePass = false;  // a single-pass frame's render: drawn at the scale
+};
+
 // The one owner of the state (the size ratchet allows this file no globals).
 struct DynamicResolutionState {
 	bool configured = false;
@@ -22,6 +37,8 @@ struct DynamicResolutionState {
 	dynres::State state;
 	std::uint32_t moves = 0;
 	std::uint32_t linesLeft = 40;  // moves logged in full; after them one line in twenty
+	Drawn drawn;
+	std::uint32_t switchLinesLeft = 12;  // the drawn layout changing between scaled and whole
 };
 
 DynamicResolutionState& Owner() {
@@ -46,7 +63,9 @@ void ConfigureOnce() {
 
 // The compositor's GPU time of the frame finished one back (preSubmitGpuMs:
 // the work between WaitGetPoses and the submits) against the headset's
-// period moves the scale (DynamicResolutionLogic.h Update); a move is logged.
+// period moves the scale - taken only when the world render before was drawn
+// at the scale, a single-pass frame (DynamicResolutionLogic.h
+// UpdateFromFrame); a move is logged.
 void AdvanceFromCompositor() {
 	DynamicResolutionState& d = Owner();
 	if (!d.settings.enabled) {
@@ -59,7 +78,7 @@ void AdvanceFromCompositor() {
 	}
 	const float periodMs = static_cast<float>(PeriodMsFromDisplayHz(backend.DisplayFrequencyHz()));
 	const float before = d.state.scale;
-	const dynres::Move move = dynres::Update(d.state, d.settings, last.preSubmitGpuMs, periodMs);
+	const dynres::Move move = dynres::UpdateFromFrame(d.state, d.settings, last.preSubmitGpuMs, periodMs, d.drawn.singlePass);
 	if (move == dynres::Move::kNone) {
 		return;
 	}
@@ -77,16 +96,33 @@ void AdvanceFromCompositor() {
 	}
 }
 
+// A world render drawn with `layout`: kept for the readers, and said when it
+// turns from the scale to the whole half or back (a path switch with the
+// scale below one), 12 lines a session.
+void NoteDrawn(const dynres::Layout& layout, std::uint32_t half, std::uint32_t height, bool singlePass) {
+	DynamicResolutionState& d = Owner();
+	const bool wasScaled = !d.drawn.layout.full;
+	d.drawn.layout = layout;
+	d.drawn.half = half;
+	d.drawn.height = height;
+	d.drawn.sceneCall = CurrentSceneCall();
+	d.drawn.singlePass = singlePass;
+	if (wasScaled == !layout.full || !d.settings.enabled || d.switchLinesLeft == 0) {
+		return;
+	}
+	--d.switchLinesLeft;
+	if (layout.full) {
+		OBVR_LOG("Dynamic resolution: the world drawn whole into the eye's half from scene call %u (not a single-pass "
+		         "frame: port and crops whole together; the scale %.3f waits for the single pass)",
+		         d.drawn.sceneCall, static_cast<double>(d.state.scale));
+	} else {
+		OBVR_LOG("Dynamic resolution: the world drawn at %.3f from scene call %u (a single-pass frame: %ux%u of the "
+		         "%ux%u half, port, eyes and crops from that one layout)",
+		         static_cast<double>(d.state.scale), d.drawn.sceneCall, layout.width, layout.height, half, height);
+	}
+}
+
 }  // namespace
-
-bool DynamicResolutionActive() {
-	const DynamicResolutionState& d = Owner();
-	return d.settings.enabled && d.state.scale < dynres::kMaxScale;
-}
-
-dynres::Layout DynamicResolutionLayout(std::uint32_t frameWidth, std::uint32_t frameHeight) {
-	return dynres::LayoutFor(frameWidth, frameHeight, DynamicResolutionScale());
-}
 
 float DynamicResolutionScale() {
 	const DynamicResolutionState& d = Owner();
@@ -96,26 +132,55 @@ float DynamicResolutionScale() {
 ObngEyes DynamicResolutionEyes(std::uint32_t frameWidth, std::uint32_t frameHeight, const float offset[3]) {
 	ConfigureOnce();
 	AdvanceFromCompositor();
-	const dynres::Layout layout = DynamicResolutionLayout(frameWidth, frameHeight);
+	// The eyes are handed over only for a frame that is to be drawn once
+	// through OBNG: the single pass's layout. A refusal makes it a dual
+	// frame, which the port then draws whole (DynamicResolutionWorldPort).
+	const dynres::Layout layout = dynres::FrameLayoutFor(true, frameWidth, frameHeight, DynamicResolutionScale());
 	return layout.full ? EyesFor(frameWidth, frameHeight, offset) : EyesFor(frameWidth, frameHeight, offset, layout.width, layout.height);
 }
 
 CameraPort DynamicResolutionWorldPort() {
 	UInt32 frameWidth = 0;
 	UInt32 frameHeight = 0;
-	if (!DynamicResolutionActive() || !WasDeviceCreated(frameWidth, frameHeight)) {
+	const bool singlePass = IsSinglePassFrame();
+	if (!WasDeviceCreated(frameWidth, frameHeight)) {
+		NoteDrawn(dynres::Layout{}, 0, 0, singlePass);
 		return WorldPortFor(true);
 	}
-	const dynres::Layout layout = DynamicResolutionLayout(frameWidth, frameHeight);
+	const dynres::Layout layout = dynres::FrameLayoutFor(singlePass, frameWidth, frameHeight, DynamicResolutionScale());
+	NoteDrawn(layout, WorldPictureWidth(frameWidth, true), frameHeight, singlePass);
 	return layout.full ? WorldPortFor(true) : WorldPortCut(layout.portRight, layout.portBottom);
 }
 
-d3d9::Rect DynamicResolutionCrop(const d3d9::Rect& crop, UInt32 frameWidth, UInt32 frameHeight) {
-	if (!IsSinglePassFrame() || !DynamicResolutionActive()) {
-		return crop;
+void NoteWorldDrawnWhole() {
+	NoteDrawn(dynres::Layout{}, 0, 0, false);
+}
+
+void DescribeDrawnWorld(char* out, std::uint32_t size) {
+	const Drawn& d = Owner().drawn;
+	if (d.layout.full) {
+		std::snprintf(out, size, "whole (scene call %u)", d.sceneCall);
+		return;
 	}
-	const dynres::Layout layout = DynamicResolutionLayout(frameWidth, frameHeight);
-	return layout.full ? crop : dynres::CroppedTo(crop, layout);
+	std::snprintf(out, size, "at %ux%u of the %ux%u half (scene call %u)", d.layout.width, d.layout.height, d.half,
+	              d.height, d.sceneCall);
+}
+
+d3d9::Rect DynamicResolutionCrop(const d3d9::Rect& crop, SInt32 originX) {
+	const Drawn& drawn = Owner().drawn;
+	return dynres::ScaledCrop(crop, originX, drawn.half, drawn.height, drawn.layout);
+}
+
+bool DynamicResolutionEyeRect(int eyeIndex, bool singlePassFrame, EyeRect& out) {
+	UInt32 frameWidth = 0;
+	UInt32 frameHeight = 0;
+	if (!WasDeviceCreated(frameWidth, frameHeight)) {
+		return false;
+	}
+	const Drawn& drawn = Owner().drawn;
+	const bool scaled = !drawn.layout.full && drawn.half == WorldPictureWidth(frameWidth, true) && drawn.height == frameHeight;
+	return scaled ? EyeRectFor(eyeIndex, singlePassFrame, frameWidth, frameHeight, drawn.layout.width, drawn.layout.height, out)
+	              : EyeRectFor(eyeIndex, singlePassFrame, frameWidth, frameHeight, out);
 }
 
 }  // namespace obvr::render

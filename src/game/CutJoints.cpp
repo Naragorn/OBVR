@@ -72,6 +72,36 @@ void CollectBodies(const NiAVObject* node, PartBodies& out, UInt32 depth) {
 // The wrapper of a joint's entity (its +0x0C), 0 when it has none.
 UInt32 WrapperOfEntity(UInt32 entity) { return LooksLikeObject(entity) ? Read(entity + kEntityWrapper) : 0; }
 
+// The joints in the part's body's list that hold the part to a body outside
+// it (ReleasesPartJoint): the list node of the first, 0 when there is none,
+// and how many there are - with `inWorld`, how many of them are in the Havok
+// world (the instance's owner set). Inside the Havok lock.
+UInt32 PartJointNode(UInt32 wrapper, const PartBodies& inPart, UInt32& count, UInt32& inWorld) {
+	count = 0;
+	inWorld = 0;
+	UInt32 first = 0;
+	UInt32 node = wrapper + kBodyConstraintList;
+	for (UInt32 i = 0; i < 32 && node != 0; ++i) {
+		const UInt32 item = Read(node);
+		if (LooksLikeObject(item) && LooksLikeObject(Read(item)) &&
+		    Read(Read(item) + kConstraintRemoveSlot) == kConstraintRemove) {
+			const UInt32 instance = Read(item + kConstraintInstance);
+			if (LooksLikeObject(instance)) {
+				const UInt32 aw = WrapperOfEntity(Read(instance + kInstanceEntityA));
+				const UInt32 bw = WrapperOfEntity(Read(instance + kInstanceEntityB));
+				if (ReleasesPartJoint(wrapper, aw, bw, inPart.Has(aw), inPart.Has(bw))) {
+					first = first == 0 ? node : first;
+					++count;
+					inWorld += Read(instance + kInstanceOwner) != 0 ? 1u : 0u;
+				}
+			}
+		}
+		const UInt32 next = Read(node + 4);
+		node = LooksLikeObject(next) ? next : 0;
+	}
+	return first;
+}
+
 }  // namespace
 
 bool CutJointsVerified() {
@@ -106,25 +136,9 @@ UInt32 ReleasePartJoints(const NiAVObject* part) {
 	UInt32 released = 0;
 	reinterpret_cast<LockFn>(kHavokLockEnter)(lock);
 	for (UInt32 pass = 0; pass < 8; ++pass) {
-		UInt32 node = wrapper + kBodyConstraintList;
-		UInt32 hit = 0;
-		for (UInt32 i = 0; i < 32 && node != 0; ++i) {
-			const UInt32 item = Read(node);
-			if (LooksLikeObject(item) && LooksLikeObject(Read(item)) &&
-			    Read(Read(item) + kConstraintRemoveSlot) == kConstraintRemove) {
-				const UInt32 instance = Read(item + kConstraintInstance);
-				if (LooksLikeObject(instance)) {
-					const UInt32 aw = WrapperOfEntity(Read(instance + kInstanceEntityA));
-					const UInt32 bw = WrapperOfEntity(Read(instance + kInstanceEntityB));
-					if (ReleasesPartJoint(wrapper, aw, bw, inPart.Has(aw), inPart.Has(bw))) {
-						hit = node;
-						break;
-					}
-				}
-			}
-			const UInt32 next = Read(node + 4);
-			node = LooksLikeObject(next) ? next : 0;
-		}
+		UInt32 count = 0;
+		UInt32 inWorld = 0;
+		const UInt32 hit = PartJointNode(wrapper, inPart, count, inWorld);
 		if (hit == 0) {
 			break;
 		}
@@ -139,6 +153,23 @@ UInt32 ReleasePartJoints(const NiAVObject* part) {
 	}
 	reinterpret_cast<LockFn>(kHavokLockLeave)(lock);
 	return released;
+}
+
+UInt32 PartJointsInWorld(const NiAVObject* part) {
+	const UInt32 wrapper = CutBodyOf(part);
+	if (!LooksLikeObject(wrapper)) {
+		return 0;
+	}
+	PartBodies inPart;
+	CollectBodies(part, inPart, 0);
+	using LockFn = void(__thiscall*)(void* lock);
+	void* const lock = reinterpret_cast<void*>(kHavokLock);
+	UInt32 count = 0;
+	UInt32 inWorld = 0;
+	reinterpret_cast<LockFn>(kHavokLockEnter)(lock);
+	PartJointNode(wrapper, inPart, count, inWorld);
+	reinterpret_cast<LockFn>(kHavokLockLeave)(lock);
+	return inWorld;
 }
 
 }  // namespace obvr::game

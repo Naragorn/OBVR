@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <initializer_list>
 #include <vector>
@@ -136,6 +137,99 @@ void TestCodeRanges() {
 	      "in a range: from its begin up to before its end");
 }
 
+// A module's code as the render sampler meets it after it learned the ranges
+// (render/RenderSampler.cpp IsOutsideReturn): there, gone before the probe
+// (the ranges are kept until the next dump), or gone between two reads. Each
+// read of its bytes is counted; a read of bytes that are gone either raises a
+// fault some handler catches (IsBadReadPtr's own - but a vectored handler
+// sees it first, which is how CrashLogger wrote Nadi's run of 2026-11-29 down
+// as a crash) or, with no handler around it, faults the process.
+struct ModelModule {
+	UInt32 base = 0x13FE0000u;
+	std::vector<UInt8> code = std::vector<UInt8>(0x1000, 0x90);
+	int goneAfterReads = -1;  // the module unloads after this many reads (-1: never)
+	int reads = 0;
+	int raised = 0;   // faults raised and caught (seen by vectored handlers)
+	int crashed = 0;  // faults with no handler
+
+	bool There() {
+		++reads;
+		return goneAfterReads < 0 || reads <= goneAfterReads;
+	}
+};
+
+// The rule before 2026-11-30: IsBadReadPtr on the seven bytes (a read under a
+// handler), then FollowsCall straight on the module's memory.
+bool OldCheckThenRead(ModelModule& m, UInt32 address, UInt8* out, UInt32 bytes) {
+	if (!m.There()) {
+		++m.raised;
+		return false;
+	}
+	if (!m.There()) {
+		++m.crashed;
+		return false;
+	}
+	std::memcpy(out, &m.code[address - m.base], bytes);
+	return true;
+}
+
+// The rule since: one copy by the system's read, which fails and raises nothing.
+bool CopyOnce(ModelModule& m, UInt32 address, UInt8* out, UInt32 bytes) {
+	if (!m.There()) {
+		return false;
+	}
+	std::memcpy(out, &m.code[address - m.base], bytes);
+	return true;
+}
+
+// The sampler's question for one word, read by `reader` (one of the two above).
+using Reader = bool (*)(ModelModule&, UInt32, UInt8*, UInt32);
+bool Probe(ModelModule& m, Reader reader, UInt32 word) {
+	const CodeRange range{m.base + 0x100, m.base + 0x800};
+	return ReturnInRanges(word, &range, 1,
+	                      [&](UInt32 address, UInt8* out, UInt32 bytes) { return reader(m, address, out, bytes); });
+}
+
+void TestReturnThroughCopy(Reader reader) {
+	std::printf("A return address in another module, its bytes read through a copy\n");
+	const UInt32 word = 0x13FE0405u;  // after a call rel32 at 0x13FE0400
+	ModelModule there;
+	there.code[0x400] = 0xE8;
+	Check(Probe(there, reader, word) && there.raised == 0 && there.crashed == 0,
+	      "the module there: a return address, nothing raised");
+	ModelModule noCall;
+	Check(!Probe(noCall, reader, word) && noCall.raised == 0 && noCall.crashed == 0, "no call before it: not one");
+
+	ModelModule gone;
+	gone.code[0x400] = 0xE8;
+	gone.goneAfterReads = 0;
+	Check(!Probe(gone, reader, word),
+	      "the module gone before the probe (its ranges kept from before): not a return address");
+	Check(gone.raised == 0, "  and no fault raised for a vectored handler to see (the crash log of 2026-11-29)");
+	Check(gone.crashed == 0, "  and none that faults the process");
+
+	ModelModule between;
+	between.code[0x400] = 0xE8;
+	between.goneAfterReads = 1;
+	Probe(between, reader, word);
+	Check(between.crashed == 0 && between.raised == 0,
+	      "the module gone between the check and the read: no fault (read once, or not at all)");
+
+	ModelModule outside;
+	outside.code[0x400] = 0xE8;
+	Check(!Probe(outside, reader, outside.base + 0x900) && outside.reads == 0, "a word past its code: not read at all");
+	Check(!Probe(outside, reader, outside.base + 0x104) && outside.reads == 0,
+	      "a word fewer than seven bytes into its code: not read at all");
+	Check(!Probe(outside, reader, 0x00000005u) && outside.reads == 0, "a word far below its code: not read at all");
+	const CodeRange top{0xFFFFFFFCu, 0xFFFFFFFFu};
+	Check(!ReturnInRanges(0xFFFFFFFEu, &top, 1,
+	                      [](UInt32, UInt8* out, UInt32) {
+		                      out[2] = 0xE8;  // a call rel32, were it read
+		                      return true;
+	                      }),
+	      "a range at the top of the address space: its begin plus seven does not wrap round to let a word in");
+}
+
 }  // namespace
 
 int main() {
@@ -143,6 +237,10 @@ int main() {
 	TestCollectCodeWords();
 	TestFollowsCall();
 	TestCodeRanges();
+	// OldCheckThenRead is the rule before 2026-11-30, kept to show what the
+	// test catches: STACK_SCAN_OLD_RULE=1 runs the flows with it, and they fail.
+	const char* const old = std::getenv("STACK_SCAN_OLD_RULE");
+	TestReturnThroughCopy(old != nullptr && old[0] == '1' ? &OldCheckThenRead : &CopyOnce);
 
 	if (g_failures != 0) {
 		std::printf("%d check(s) FAILED\n", g_failures);

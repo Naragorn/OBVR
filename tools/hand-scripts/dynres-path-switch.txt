@@ -1,0 +1,64 @@
+# Dynamic resolution across a switch of the stereo path (DR-1, DR-2, SP-5 in
+# docs/flicker-inventory.md): the scale held under one by a GPU time its budget
+# cannot meet, the world drawn through OBNG's single pass, then the dual pass
+# for a while (SinglePassStereo=0 from the mark "dual": HandOverEyes reads it
+# every frame, the frame stays side by side), then the single pass again.
+# Before 2026-11-30 the dual frames drew the world into the corner the scale
+# leaves (the port) while the eye copies read the whole half (the crop): the
+# world shrunk into the top left with old pixels around it; and the
+# single-pass frames' crops took half the drawn width from their own corner:
+# the view stretched sideways. Since, port, eyes, crops and the eye rectangle
+# read one decision a frame, and the dual frames draw whole.
+# The stand-in's GPU time is the run's --env OBVR_MOCK_GPU_MS (8 ms: over a
+# budget of 0.3 of the 72 Hz period, 4.2 ms, and still on time); the path
+# trace ([Debug] StereoPathTrace) logs 240 renders from each mark, the hot
+# reload every 10 frames so the switch follows its mark closely. A DLL from
+# before the trace (the "before" film) fails the trace's expects.
+# Run with (films of the right eye, before against after):
+#   tools/hand-script-run.py tools/hand-scripts/dynres-path-switch.txt --headless --no-steamvr --parallel \
+#     --plugin build-linux-clangcl/OBVR.dll --env OBVR_MOCK_GPU_MS=8 --record 3
+
+ini Hands Enabled=1
+ini Performance Enabled=0
+ini Debug ReloadEveryFrames=10
+ini Render SinglePassStereo=1
+ini Render DynamicResolution=1
+ini Render DynamicResolutionMin=0.5
+ini Render DynamicResolutionTarget=0.3
+ini Debug StereoPathTrace=240
+ini-at dual Render SinglePassStereo=0
+ini-at back Render SinglePassStereo=1
+console-at ready CloseAllMenus
+console-at ready tgm
+
+expect HandScript: finished
+expect Single-pass stereo: OBNG took the eyes ok (0)
+expect Dynamic resolution: scale
+expect Stereo path at the mark "single"
+expect Dynamic resolution: the world drawn whole into the eye's half
+expect Stereo path at the mark "dual_on"
+expect - dual; OBNG not asked; the world drawn whole
+expect Stereo path at the mark "back_on"
+reject HandScript: WARNING
+reject CRASH
+
+wait 12
+mark ready
+wait 4
+mark single
+wait 2
+mark dual
+# The setting reaches the game seconds after its mark (the runner sees the
+# mark, writes OBVR-test.ini, the reload reads it): 6-12 s in the first run
+# (20261130-120527-slot3), 15-17 s in the second (-121245-slot4: the dual pass
+# from scene call 2488, 17 s after the mark, the single pass again from 3668).
+# So the dual stretch is read and filmed from dual_on, the single pass again
+# from back_on, each well after its switch.
+wait 24
+mark dual_on
+wait 4
+mark back
+wait 24
+mark back_on
+wait 4
+mark end

@@ -108,6 +108,7 @@ struct Waiting {
 	UInt32 id = 0;
 	UInt32 root = 0;
 	float seconds = 0.0f;
+	UInt32 frames = 0;  // frames the 3D has stood, for the redo's line
 	bool tried = false;
 };
 Waiting g_waiting[kCutMemoryMost];
@@ -777,8 +778,16 @@ void ForgetRaised(UInt32 id) {
 	OBVR_LOG("Dismember: %08X raised again alive - its %u remembered cut(s) forgotten, its 3D whole", id, gone);
 }
 
-// The heads to stay off (g_memory) whose actor's 3D is there and not cut:
-// cut again once it has stood kRedoAfterSeconds (the ragdoll built).
+// Whether the part's ragdoll holds a joint the cut releases in the Havok world
+// (CutJoints.h PartJointsInWorld): what a remembered cut waits for (RedoDue).
+bool PartReadyToCut(UInt32 root, CutPart part) {
+	const NiAVObject* const bone = PartBoneOf(root, part);
+	return bone != nullptr && PartJointsInWorld(bone) > 0;
+}
+
+// The heads to stay off (g_memory) whose actor's 3D is there and not cut: cut
+// again the first frame the part's ragdoll holds its joint, at the latest once
+// the 3D has stood kRedoAfterSeconds (DismemberLogic.h RedoFor).
 void RedoCuts(float dtSeconds) {
 	for (UInt32 i = 0; i < g_memory.count && i < kCutMemoryMost; ++i) {
 		const UInt32 id = g_memory.ids[i];
@@ -788,34 +797,24 @@ void RedoCuts(float dtSeconds) {
 			w = Waiting{};
 			w.id = id;
 		}
-		if (CutStands(id, part)) {
-			w.root = 0;
-			w.seconds = 0.0f;
-			w.tried = false;
-			continue;
-		}
-		const UInt32 actor = reinterpret_cast<LookupFn>(kLookupFormById)(id);
+		const UInt32 actor = CutStands(id, part) ? 0 : reinterpret_cast<LookupFn>(kLookupFormById)(id);
 		const UInt32 root = LooksLikeObject(actor) ? Read(actor + addr::kRefNiNodeOffset) : 0;
-		if (!LooksLikeObject(root)) {
-			w.root = 0;
-			w.seconds = 0.0f;
-			w.tried = false;
-			continue;
+		if (!LooksLikeObject(root) || root != w.root) {
+			w = Waiting{};  // standing cut, no 3D, or a 3D new since: the wait starts again
+			w.id = id;
+			w.root = LooksLikeObject(root) ? root : 0;
 		}
-		if (root != w.root) {
-			w.root = root;
-			w.seconds = 0.0f;
-			w.tried = false;
-		}
-		if (w.tried) {
+		if (w.root == 0 || w.tried) {
 			continue;
 		}
 		if (dtSeconds > 0.0f && dtSeconds < 1.0f) {
 			w.seconds += dtSeconds;
 		}
+		++w.frames;
 		bool dead = false;
 		const bool loaded = ActorInWorld(actor, dead);
-		const RedoStep step = RedoFor(loaded, dead, w.seconds);
+		const bool partReady = loaded && dead && PartReadyToCut(root, part);
+		const RedoStep step = RedoFor(loaded, dead, w.seconds, partReady);
 		if (step == RedoStep::Forget) {
 			ForgetRaised(id);
 			return;  // the memory moved under the loop: the rest next frame
@@ -828,8 +827,10 @@ void RedoCuts(float dtSeconds) {
 		const bool cut = CutPartOff(actor, part, NiPoint3{0.0f, 0.0f, 0.0f}, why, sizeof(why), true);
 		if (g_redoLines > 0) {
 			--g_redoLines;
-			OBVR_LOG("Dismember: %08X's %s cut again after its 3D came back (a load, the cell again) - %s", id, CutPartName(part),
-			         cut ? "off again" : why);
+			OBVR_LOG("Dismember: %08X's %s cut again after its 3D came back (a load, the cell again) - %s (its 3D stood %u "
+			         "frame(s), %.2f s: %s)",
+			         id, CutPartName(part), cut ? "off again" : why, w.frames, static_cast<double>(w.seconds),
+			         partReady ? "the part's joint in the Havok world" : "no joint of the part's in the world - the second's wait");
 		}
 	}
 }

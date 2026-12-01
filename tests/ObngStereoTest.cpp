@@ -153,6 +153,36 @@ void TestEyeViewForDrawing() {
 	EyePositionFor(1, false, base, shift, out);
 	Check(out[0] == 10.0f && out[1] == 20.0f && out[2] == 30.0f,
 	      "dual pass, the right eye: the camera (its own pass already moved it)");
+	Check(EyeRectFor(1, true, 5136, 2568, 1926, 1926, rect) && rect.x == 2568 && rect.y == 0 && rect.width == 1926 &&
+	          rect.height == 1926,
+	      "single pass at a scale: the drawn part of the right half, from its corner (DR-1)");
+	Check(!EyeRectFor(0, false, 5136, 2568, 1926, 1926, rect), "dual pass at a scale: no rectangle either");
+}
+
+// What the render left of the port OBVR wrote (spec A3; SP-2), and the path
+// trace's count from a mark (SP-5), render by render.
+void TestPortAfterAndTrace() {
+	std::printf("The port after the render, and the path trace from a mark\n");
+	const CameraPort written{0.0f, 0.375f, 1.0f, 0.25f};
+	Check(EnginePortAfter(written, written) == EnginePort::AsWritten, "the port as OBVR wrote it");
+	Check(EnginePortAfter(kFullPort, written) == EnginePort::PutBackWhole, "the engine's reset after image space");
+	Check(EnginePortAfter(CameraPort{0.0f, 0.5f, 0.75f, 0.0f}, written) == EnginePort::OwnPort,
+	      "anything else: the engine's own port (a texture of another size)");
+	Check(std::strcmp(EnginePortName(EnginePort::OwnPort), "the engine's own (a texture of another size)") == 0,
+	      "its name for the log");
+
+	StereoPathTrace t;
+	// Renders 0..9: a mark seen on renders 2 and 3 (one frame, two renders),
+	// a second mark on render 7; three renders traced from each.
+	const bool marked[10] = {false, false, true, true, false, false, false, true, false, false};
+	const bool want[10] = {false, false, true, true, true, false, false, true, true, true};
+	int wrong = 0;
+	for (int i = 0; i < 10; ++i) {
+		wrong += PathTraceThisRender(t, marked[i], 3) == want[i] ? 0 : 1;
+	}
+	Check(wrong == 0, "three renders from each mark; a mark seen twice starts once; a new mark starts again");
+	StereoPathTrace off;
+	Check(!PathTraceThisRender(off, true, 0) && !PathTraceThisRender(off, false, 0), "0: no trace");
 }
 
 void TestNames() {
@@ -241,6 +271,7 @@ int main() {
 	TestEyes();
 	TestEyeCrops();
 	TestEyeViewForDrawing();
+	TestPortAfterAndTrace();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

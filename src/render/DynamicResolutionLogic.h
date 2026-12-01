@@ -38,11 +38,23 @@ inline constexpr float kScaleStep = 1.0f / 32.0f;
 inline constexpr float kMaxScale = 1.0f;
 inline constexpr float kMinScaleFloor = 0.25f;  // below this the picture is not worth showing; the setting is clamped to it
 // Down at once, by as much as the GPU time asks for (pixels scale with the
-// square of the scale) but at most this much a frame; up one step after this
-// many frames under three quarters of the budget.
+// square of the scale) - in steps of one kScaleStep a frame while the GPU
+// still makes the headset's period (over the budget, the frames on time: no
+// hurry, and a step of a 32nd a frame changes the sharpness by no more than
+// the controller's own resolution), and up to kMaxDownPerFrame a frame once
+// it takes longer than the period (frames are being missed: fewer pixels
+// fast). Until 2026-11-30 every move down took up to an eighth in one frame
+// (DR-2 in docs/flicker-inventory.md). Up one step after kUpHoldFrames
+// frames under three quarters of the budget.
 inline constexpr float kMaxDownPerFrame = 0.125f;
+inline constexpr float kOnTimeDownPerFrame = kScaleStep;
 inline constexpr unsigned kUpHoldFrames = 15;
 inline constexpr float kUpBelowShare = 0.75f;
+
+// The most the scale may go down this frame for a GPU time against the period.
+inline float MostDownPerFrame(float gpuMs, float periodMs) {
+	return gpuMs > periodMs ? kMaxDownPerFrame : kOnTimeDownPerFrame;
+}
 
 inline float ClampMinScale(float minScale) {
 	if (!(minScale > kMinScaleFloor)) {
@@ -137,7 +149,7 @@ inline Move Decide(State& state, const Settings& settings, float gpuMs, float pe
 	if (gpuMs > budget) {
 		// Pixels, and with them the GPU's time, go with the square of the scale.
 		const float wanted = state.scale * std::sqrt(budget / gpuMs);
-		const float floor = state.scale - kMaxDownPerFrame;
+		const float floor = state.scale - MostDownPerFrame(gpuMs, periodMs);
 		state.scale = Quantize(wanted > floor ? wanted : floor, settings.minScale);
 		state.underBudgetFrames = 0;
 		// A scale already at its floor cannot go down: no move.
@@ -161,6 +173,20 @@ inline Move Update(State& state, const Settings& settings, float gpuMs, float pe
 		Feed(state, gpuMs, periodMs);
 	}
 	return Decide(state, settings, settings.enabled ? MedianGpuMs(state) : 0.0f, periodMs);
+}
+
+// One frame, its reading taken only when it is of a frame drawn at the scale
+// (`lastAtScale`: the world render before this one was a single-pass frame).
+// A dual or plain frame draws the whole half whatever the scale (DR-1), so its
+// GPU time says nothing about the scale: fed in, a stretch of dual frames
+// (OBNG refusing the eyes) would carry the scale down to its minimum while no
+// frame used it, and the single pass would come back that much softer. Such a
+// reading leaves the scale and the readings as they were.
+inline Move UpdateFromFrame(State& state, const Settings& settings, float gpuMs, float periodMs, bool lastAtScale) {
+	if (settings.enabled && !lastAtScale) {
+		return Move::kNone;
+	}
+	return Update(state, settings, gpuMs, periodMs);
 }
 
 // Where the world lands in the frame at a scale: the eye's extents in pixels
@@ -211,13 +237,52 @@ inline std::uint32_t EngineExtent(float portSpan, std::uint32_t full) {
 	return product <= 0.0f ? 0u : static_cast<std::uint32_t>(product);
 }
 
-// A crop (RECT order: left, top, right, bottom) cut to the layout's extents,
-// its top-left corner kept - the part of the eye's half the world was drawn into.
+// The frame's one scale decision (docs/flicker-inventory.md DR-1): the layout
+// every reader takes - the world camera's port, the eyes handed to OBNG, both
+// eye copies' crops and the eye rectangle OBVR draws its own things into. Only
+// a single-pass frame draws the world at the scale; every other world render
+// (the dual pass, OBNG refusing the eyes, a plain render under a menu) draws
+// and is read as the whole half. Before 2026-11-30 the port took the scale on
+// every side-by-side world render and the crop only on single-pass frames: a
+// dual or menu frame under a scale below one drew the world into the half's
+// top-left corner and showed it there, shrunk, with old pixels around it.
+inline Layout FrameLayoutFor(bool singlePassFrame, std::uint32_t frameWidth, std::uint32_t frameHeight, float scale) {
+	return LayoutFor(frameWidth, frameHeight, singlePassFrame ? scale : kMaxScale);
+}
+
+// An edge of the whole half moved into the part of it the world was drawn
+// into: its distance from the half's top-left corner times the drawn extent
+// over the whole extent, rounded to the pixel.
+inline std::int32_t ScaledEdge(std::int32_t edge, std::int32_t origin, std::uint32_t drawn, std::uint32_t whole) {
+	if (whole == 0) {
+		return edge;
+	}
+	const double from = static_cast<double>(edge - origin) * static_cast<double>(drawn) / static_cast<double>(whole);
+	return origin + static_cast<std::int32_t>(std::floor(from + 0.5));
+}
+
+// An eye's crop (RECT order: left, top, right, bottom) of the whole half, as
+// it lies in the part the world was drawn into at `layout`: every edge moved
+// toward the half's top-left corner (`originX`, the half's left edge in the
+// frame: 0, or the half's width for the right eye of a single pass; the top
+// is 0) in the share the drawn extents have of the whole half (`half` wide,
+// `height` high). So the crop shows the same view it shows at the full scale,
+// from fewer pixels - the eyes' crops are not the whole half (each eye's is
+// cut at the opposite side, render/EyeMirror.cpp), so cutting the crop to the
+// drawn extents from its own corner (CroppedTo before 2026-11-30) showed
+// another part of the view, and the crop's extents were taken from half the
+// half's width. The full layout leaves the crop as it is.
 template <typename Rect>
-Rect CroppedTo(const Rect& crop, const Layout& layout) {
+Rect ScaledCrop(const Rect& crop, std::int32_t originX, std::uint32_t half, std::uint32_t height, const Layout& layout) {
+	if (layout.full || half == 0 || height == 0) {
+		return crop;
+	}
+	using Edge = decltype(crop.left);
 	Rect cut = crop;
-	cut.right = crop.left + static_cast<decltype(crop.right)>(layout.width);
-	cut.bottom = crop.top + static_cast<decltype(crop.bottom)>(layout.height);
+	cut.left = static_cast<Edge>(ScaledEdge(static_cast<std::int32_t>(crop.left), originX, layout.width, half));
+	cut.right = static_cast<Edge>(ScaledEdge(static_cast<std::int32_t>(crop.right), originX, layout.width, half));
+	cut.top = static_cast<Edge>(ScaledEdge(static_cast<std::int32_t>(crop.top), 0, layout.height, height));
+	cut.bottom = static_cast<Edge>(ScaledEdge(static_cast<std::int32_t>(crop.bottom), 0, layout.height, height));
 	return cut;
 }
 

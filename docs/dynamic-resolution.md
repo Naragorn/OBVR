@@ -10,22 +10,35 @@ is late.
 
 ## What it does
 
-- Once per frame, in `HeadsetRenderer::BeginFrame`, the compositor's GPU
-  time of the frame finished one back (`Compositor_FrameTiming.preSubmitGpuMs`,
-  "gpu work submitted between WaitGetPoses and second Submit", openvr.h) is
-  read. Readings under 0.5 ms (an empty frame) or over three periods (a
-  hitch) are left out; the median of the last five decides against the
-  budget `DynamicResolutionTarget` x the headset's period. Over the budget:
-  the scale goes down by the square root of the overrun (pixels go with the
-  square of the scale), at most an eighth a frame. Under three quarters of
-  the budget for fifteen frames: up one step of 1/32. Never below
+- Once per frame that may go through the single pass, before its eyes are
+  handed to OBNG (`DynamicResolutionEyes`, from `HandOverEyes` in
+  SceneRenderHook.cpp - not `HeadsetRenderer::BeginFrame`, as this page said
+  until 2026-11-30), the compositor's GPU time of the frame finished one back
+  (`Compositor_FrameTiming.preSubmitGpuMs`, "gpu work submitted between
+  WaitGetPoses and second Submit", openvr.h) is read - only when the world
+  render before was a single-pass frame, drawn at the scale
+  (`UpdateFromFrame`): a dual frame's time says nothing about the scale.
+  Readings under 0.5 ms (an empty frame) or over three periods (a hitch) are
+  left out; the median of the last five decides against the budget
+  `DynamicResolutionTarget` x the headset's period. Over the budget: the
+  scale goes down by the square root of the overrun (pixels go with the
+  square of the scale), one step of 1/32 a frame while the GPU still makes
+  the period, up to an eighth a frame once it does not (DR-2, 2026-11-30;
+  before, up to an eighth a frame always). Under three quarters of the
+  budget for fifteen frames: up one step of 1/32. Never below
   `DynamicResolutionMin`, never above 1 (render/DynamicResolutionLogic.h,
   every flow in tests/DynamicResolutionLogicTest.cpp).
-- The scale takes effect in three places that read one layout
-  (`DynamicResolutionLayout`): the world camera's port
-  (SceneRenderHook.cpp `WorldPortScope`), the eye viewports handed to OBNG
-  (`EyesFor` with the layout's extents) and the eye copy's source crop
-  (`EyeMirror::CopyBackBuffer`), which StretchRect spreads over the eye's
+- One decision a frame, read by every reader (DR-1, 2026-11-30,
+  `FrameLayoutFor`): the scale on a single-pass frame, the whole half on any
+  other world render - the dual pass, OBNG refusing the eyes, a plain render
+  under a menu. The readers: the world camera's port (SceneRenderHook.cpp
+  `WorldPortScope`, which also notes the layout the render was drawn with),
+  the eye viewports handed to OBNG (`EyesFor` with the layout's extents), the
+  eye copies' source crops (`EyeMirror::CopyBackBuffer` through
+  `DynamicResolutionCrop`: each edge of the eye's crop moved into the drawn
+  part in the share the drawn extents have of the half, `ScaledCrop`) and
+  the eye rectangle the controllers and the tablet are drawn into
+  (`DynamicResolutionEyeRect`). StretchRect spreads the crop over the eye's
   whole picture. Nothing downstream changes: the submit, the HUD layer, the
   held eyes, the menus and the hands stay at full resolution.
 - The port's right and bottom edges are put half a pixel past the wanted
@@ -64,11 +77,18 @@ Gold Road's 7 ms of GPU cannot meet, so the scale had to move:
   compositor's distortion resample on top of the stretch shows. A later
   variant hands the compositor texture bounds instead of stretching (one
   resample less).
-- The controllers drawn into the world (`ControllerModels::DrawIntoWorld`)
-  read the device's viewport at the eye capture; with a scaled viewport
-  `UseEyeRect` may refuse and the fallback draws them on top of the picture
-  (unverified; the hands are the game's own and unaffected).
-- The dual pass gets nothing (the scale applies to single-pass frames only).
+- The controllers and the tablet drawn into the world
+  (`ControllerModels::DrawIntoWorld`, `TabletQuad`) take the eye rectangle
+  on a single-pass frame, since 2026-11-30 the drawn part of the half
+  (`DynamicResolutionEyeRect`), so they are stretched with the world; on a
+  dual frame the device's viewport, the whole half. Unit-tested
+  (obng_stereo_test, dynamic_resolution_logic_test); not seen - the harness
+  has no controller models, the headset is the test.
+- The dual pass gets nothing (the scale applies to single-pass frames only),
+  so the sharpness changes in one frame where the path switches with the
+  scale under one (a menu, OBNG refusing the eyes). Drawing the dual pass at
+  the scale too would keep it; a decision for Nadi (docs/flicker-inventory.md,
+  "What flicker-render-1130 fixed").
 
 ## State-change audit (2026-11-28)
 

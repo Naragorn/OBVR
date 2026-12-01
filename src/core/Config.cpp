@@ -592,7 +592,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(UInt, "Performance", "AutoSaveMax", performance.autoSaveMax),
 	OBVR_STEP(NormalizePerformance, "", ""),
 	OBVR_KEY(UInt, "Debug", "DualPassProbe", dualPassProbe),
-	OBVR_KEY(Bool, "Debug", "SwapEyeOrder", swapEyeOrder),
+	OBVR_KEY(Bool, "Debug", "SwapEyeOrder", swapEyeOrder), OBVR_KEY(UInt, "Debug", "StereoPathTrace", stereoPathTrace),
 	OBVR_KEY(Bool, "Debug", "HudProbe", hudProbe),
 	OBVR_KEY(Bool, "Debug", "PoolWriteFingerprints", poolWriteFingerprints),
 	OBVR_KEY(Bool, "Debug", "FrameClockTrace", frameClockTrace),

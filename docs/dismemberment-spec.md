@@ -1376,3 +1376,40 @@ Not verified:
 - Nothing run. No film-flicker or per-frame log over a cut, over a load with cut corpses in
   view, or over gear put on a cut corpse, so findings 1 and 2 are not measured.
 - Not stressed: many cuts in one frame (several limbs off in one swing), and a load during a cut's first frames.
+
+### 2026-11-30: the redo as soon as the part's joint is there (DIS-1), gear after a cut (DIS-2)
+
+docs/flicker-inventory.md DIS-1 and DIS-2, branch flicker-render-1130. R = read, M = measured, D =
+derived, G = guessed.
+
+- **DIS-1, seen in play** [R]: Nadi's Windows log of 2026-11-29 (the game folder's OBVR.log) has
+  two redos in play - FF00C1EE's and FF00C1FB's heads "cut again after its 3D came back" at
+  log:17011 and log:17019, 2274 lines after the last load's end (log:14737), amid a fight. The
+  other 35 redos of the three logs of 2026-11-28/29 (37 in all) ran during a loading screen. So a 3D built in
+  play does show the wait; whether those two corpses were in view is not in the log.
+- **Cause** [R]: `RedoFor` waited `kRedoAfterSeconds` (1.0 s) of the new 3D whatever came first -
+  a stand-in for "the ragdoll built".
+- **Fix**: the redo comes the first frame the part's ragdoll holds a joint the cut releases in the
+  Havok world (`PartJointsInWorld`, game/CutJoints.h; the constraint instance's owner set), the
+  second staying the latest wait for a part without such a joint (a goblin's head has none,
+  2026-11-26). The redo's line says after how many frames and which rule fired.
+- **Measured, Linux harness, 2026-11-30** [M]:
+  - dismember-rebuild-in-view.txt (new: the cut corpse given new 3D in view with xOBSE's
+    `{actor}.update3d`; disable/enable after a `prid` on its own line moved nothing - a prid does
+    not carry to the next console line): "3D changed - its cut forgotten", then "cut again ...
+    (its 3D stood 1 frame(s), 0.01 s: the part's joint in the Havok world)", PASS
+    20261130-121701-slot2.
+  - dismember-save-load: made again on its 3D's first frame during the load (0.20 s, the load's
+    long frame), the caps' facing 0.90 as the second's redos read 0.90-0.98 in Nadi's log, PASS
+    20261130-122232-slot3; dismember-load-same-cell PASS 20261130-121556-slot4.
+  - The caps after an Update3D read their facing 0.27-0.28 whether the cut is made on the first
+    frame (121701-slot2) or after the second (a build that waited for the head bone to stand
+    where its parent's world transform and its local one put it, -122307-slot4: the head 0.00
+    units but 0.497 of a matrix element turned off that place on every one of the 72 frames - the
+    ragdoll turns the bone in the world, not through its local transform). So the facing is the
+    rebuilt ragdoll's pose, not the moment of the cut; that check is not in the code.
+- **DIS-2, not seen** [R]: none of the three logs of 2026-11-28/29 has a "skinned shape(s) drawn
+  since the cut redirected" line - the rescan never found a shape drawn after a cut. Catching one
+  the frame it appears needs a per-frame look at each standing cut's tree (the rescan's walk
+  without its skin reads, every frame; not timed) or the engine's equip, an unknown address.
+  Left open: S3, never seen; first step, time the walk.
