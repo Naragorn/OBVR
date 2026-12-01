@@ -144,6 +144,20 @@ bool HandHudLayer::EnsureOverlay(vr::OpenVRBackend& backend, UInt32 element) {
 	return true;
 }
 
+void HandHudLayer::FailedFrame(vr::OpenVRBackend& backend) {
+	const bool hide = vr::StepOverlayHold(m_hold, false);
+	for (UInt32 e = 0; hide && e < vr::kHudElementCount; ++e) {
+		if (m_overlayVisible[e]) {
+			backend.HideOverlay(m_overlay[e]);
+			m_overlayVisible[e] = false;
+		}
+	}
+	if (hide && m_hold.failed == vr::kOverlayHoldFrames + 1) {
+		OBVR_LOG("Hand HUD: no picture could be handed over for %u frames - the quads are hidden until one can",
+		         vr::kOverlayHoldFrames + 1);
+	}
+}
+
 void HandHudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool visible,
                           const Placement* placements) {
 	bool anyToShow = false;
@@ -172,16 +186,20 @@ void HandHudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool vis
 		m_vulkanUsable = GetVulkanContext(gameDevice, m_vulkan);
 	}
 	if (!m_vulkanUsable || !ReadImageInfo(m_interop, m_image)) {
+		FailedFrame(backend);
 		return;
 	}
 	// One bracket for every quad: they all show the same image.
 	if (!m_bracket.Begin(gameDevice, BracketOwner::HandHud)) {
+		FailedFrame(backend);
 		return;
 	}
 	if (!m_bracket.ToTransferSrc(m_interop, m_image.layout)) {
 		m_bracket.Release();
+		FailedFrame(backend);
 		return;
 	}
+	vr::StepOverlayHold(m_hold, true);
 	dxvk::VRVulkanTextureData data{};
 	DescribeForOpenVR(m_image, m_vulkan, data);
 
@@ -217,7 +235,8 @@ void HandHudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool vis
 			backend.SetOverlayTransformAbsolute(m_overlay[e], p.pose);
 		}
 		backend.SetOverlayWidthInMetres(m_overlay[e], p.widthMetres);
-		backend.SetOverlayAlpha(m_overlay[e], p.alpha > 1.0f ? 1.0f : p.alpha);
+		m_alphaSent[e] = p.alpha > 1.0f ? 1.0f : p.alpha;
+		backend.SetOverlayAlpha(m_overlay[e], m_alphaSent[e]);
 		const int error = backend.SetOverlayTexture(m_overlay[e], &data);
 		if (error != vr::openvr::kOverlayErrorNone) {
 			if (!m_failureReported) {

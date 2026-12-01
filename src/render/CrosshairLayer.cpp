@@ -475,7 +475,7 @@ void CrosshairLayer::Place(vr::OpenVRBackend& backend, float distanceMetres,
 	backend.SetOverlayWidthInMetres(m_overlay, widthMetres);
 }
 
-void CrosshairLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool visible,
+void CrosshairLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool visible, float fadeScale,
                             float distanceMetres, float widthMetres) {
 	// Consumed either way: the next frame lifts it again or it is not shown.
 	const bool taken = m_takenFromHud;
@@ -513,6 +513,10 @@ void CrosshairLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool v
 	}
 	m_handed = true;
 
+	// Before it is shown, so no frame is composed at the last one's opacity.
+	if (vr::StepOverlayAlpha(m_alpha, fadeScale)) {
+		backend.SetOverlayAlpha(m_overlay, m_alpha.sent);
+	}
 	if (!m_overlayVisible) {
 		backend.ShowOverlay(m_overlay);
 		m_overlayVisible = true;
@@ -613,6 +617,7 @@ void CrosshairLayer::Destroy() {
 	m_overlay = vr::openvr::kOverlayHandleInvalid;
 	m_overlayTried = false;
 	m_overlayVisible = false;
+	m_alpha = vr::OverlayAlphaState{};
 	m_placed = false;
 	m_vulkanChecked = false;
 	m_vulkanUsable = false;

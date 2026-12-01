@@ -185,7 +185,7 @@ void UpdateQuickMenu(RingsState& state, const HandStep& step, const HandShared& 
 	}
 	if (v.visible) {
 		state.quickMenuLayer.Show(backend, render::GetGameDevice(), state.quickMenuPose,
-		                      ui::QuickMenuWidthMetres(config.hands.quickMenu.ringMetres),
+		                      ui::QuickMenuWidthMetres(config.hands.quickMenu.ringMetres), 1.0f,
 		                      state.quickMenuRevision, ui::PaintQuickMenuFor, &state.quickMenuView);
 	} else {
 		state.quickMenuLayer.Hide(backend);
@@ -349,7 +349,7 @@ void UpdateSpellRing(RingsState& state, const HandStep& step, const HandShared& 
 	if (v.visible) {
 		RefreshSpellRingView(state, config, v.highlighted);
 		state.spellRingLayer.Show(backend, render::GetGameDevice(), state.spellRingPose,
-		                      ui::QuickMenuWidthMetres(config.hands.quickMenu.ringMetres), state.spellRingRevision,
+		                      ui::QuickMenuWidthMetres(config.hands.quickMenu.ringMetres), 1.0f, state.spellRingRevision,
 		                      ui::PaintQuickMenuFor, &state.spellRingView);
 	} else {
 		state.spellRingLayer.Hide(backend);

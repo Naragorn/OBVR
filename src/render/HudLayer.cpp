@@ -67,6 +67,24 @@ bool DescribeBackBuffer(void* gameDevice, d3d9::SurfaceDesc& out) {
 	return ok;
 }
 
+// The probe: an opaque red square, 256 pixels, dead centre, painted after
+// everything the game drew. If it shows in the headset, the overlay path
+// is fine and the layer's own alpha is what never arrived; if it does
+// not, the display path itself is at fault and the alpha was never the
+// question.
+void PaintProbeSquare(void* gameDevice, void* surface, UInt32 width, UInt32 height, bool wanted) {
+	if (!wanted || width <= 512 || height <= 512) {
+		return;
+	}
+	auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
+	if (colorFill != nullptr) {
+		const SInt32 cx = static_cast<SInt32>(width) / 2;
+		const SInt32 cy = static_cast<SInt32>(height) / 2;
+		const d3d9::Rect square{cx - 128, cy - 128, cx + 128, cy + 128};
+		colorFill(gameDevice, surface, &square, 0xFFFF0000u);
+	}
+}
+
 }  // namespace
 
 bool HudLayer::EnsureTexture(void* gameDevice) {
@@ -132,6 +150,44 @@ bool HudLayer::EnsureTexture(void* gameDevice) {
 	return true;
 }
 
+// The clear the way the eyes' is done, not a ColorFill on the whole layer: DXVK defers a
+// whole-surface ColorFill until the image is next used by DXVK, and a frame whose 2D pass draws
+// nothing never uses it - the compositor then reads the picture of an earlier frame (measured for
+// the eyes, EyeMirror::BlackOut: the main menu in the room twice). A blit is recorded in order.
+// docs/flicker-inventory.md HUD-1; that the layer is affected the same way is derived, not shown -
+// only a compositor capture of a frame that draws nothing would show it.
+bool HudLayer::ClearByBlit(void* gameDevice) {
+	auto stretchRect = d3d9::Method<d3d9::StretchRectFn>(gameDevice, d3d9::kDeviceStretchRect);
+	if (stretchRect == nullptr) {
+		return false;
+	}
+	if (m_clearSurface == nullptr) {
+		if (m_clearTried) {
+			return false;
+		}
+		m_clearTried = true;
+		auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
+		auto createTexture = d3d9::Method<d3d9::CreateTextureFn>(gameDevice, d3d9::kDeviceCreateTexture);
+		d3d9::GetSurfaceLevelFn getSurfaceLevel = nullptr;
+		if (colorFill != nullptr && createTexture != nullptr &&
+		    !d3d11::Failed(createTexture(gameDevice, 4, 4, 1, d3d9::kUsageRenderTarget, d3d9::kFormatA8R8G8B8,
+		                                 d3d9::kPoolDefault, &m_clearTexture, nullptr)) &&
+		    m_clearTexture != nullptr) {
+			getSurfaceLevel = d3d9::Method<d3d9::GetSurfaceLevelFn>(m_clearTexture, d3d9::kTextureGetSurfaceLevel);
+		}
+		if (getSurfaceLevel == nullptr || d3d11::Failed(getSurfaceLevel(m_clearTexture, 0, &m_clearSurface)) ||
+		    m_clearSurface == nullptr || d3d11::Failed(colorFill(gameDevice, m_clearSurface, nullptr, kTransparentBlack))) {
+			d3d11::Release(m_clearSurface);
+			d3d11::Release(m_clearTexture);
+			m_clearSurface = nullptr;
+			m_clearTexture = nullptr;
+			return false;
+		}
+	}
+	return !d3d11::Failed(
+		stretchRect(gameDevice, m_clearSurface, nullptr, m_surface, nullptr, d3d9::kTexFilterPoint));
+}
+
 void* HudLayer::BeginCapture(void* gameDevice, UInt32 frameNumber) {
 	if (!EnsureTexture(gameDevice)) {
 		m_captured = false;
@@ -148,10 +204,16 @@ void* HudLayer::BeginCapture(void* gameDevice, UInt32 frameNumber) {
 	if (!m_everCleared || m_lastClearFrame != frameNumber) {
 		auto colorFill =
 			d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
-		if (colorFill == nullptr ||
-		    d3d11::Failed(colorFill(gameDevice, m_surface, nullptr, kTransparentBlack))) {
-			m_captured = false;
-			return nullptr;
+		if (!ClearByBlit(gameDevice)) {
+			if (!m_clearByFill) {
+				m_clearByFill = true;
+				OBVR_LOG("Hud: the layer could not be cleared by a blit - it is filled instead");
+			}
+			if (colorFill == nullptr ||
+			    d3d11::Failed(colorFill(gameDevice, m_surface, nullptr, kTransparentBlack))) {
+				m_captured = false;
+				return nullptr;
+			}
 		}
 		m_everCleared = true;
 		m_lastClearFrame = frameNumber;
@@ -415,7 +477,7 @@ bool HudLayer::QuadInTracking(const vr::OpenVRBackend& backend, vr::openvr::HmdM
 	return true;
 }
 
-void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured,
+void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured, float fadeScale,
                       float distanceMetres, float widthMetres, bool anchorWorld,
                       bool probeSquare) {
 	m_lastDistance = distanceMetres;
@@ -489,6 +551,13 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 	}
 	m_lastFed = true;
 
+	// The opacity before the overlay is shown, so no frame is composed at the
+	// last one's (the view's fade: docs/flicker-inventory.md HUD-3). Stepped on
+	// every frame the picture is handed over, shown or kept hidden for the
+	// eyes' tablet, so the overlay's first shown frame is at the fade's own.
+	if (vr::StepOverlayAlpha(m_alpha, fadeScale)) {
+		backend.SetOverlayAlpha(m_overlay, m_alpha.sent);
+	}
 	ShowAfterFeed(backend, action.show, action.spendPrime);
 	if (action.show && !m_liveReported) {
 		m_liveReported = true;
@@ -505,21 +574,9 @@ void HudLayer::Probe(void* gameDevice, bool shown) {
 		DumpContentOnce(gameDevice);
 	}
 
-	// The probe: an opaque red square, 256 pixels, dead centre, painted after
-	// everything the game drew. If it shows in the headset, the overlay path
-	// is fine and the layer's own alpha is what never arrived; if it does
-	// not, the display path itself is at fault and the alpha was never the
-	// question. Not on a picture handed over hidden: the eyes' tablet draws
-	// the same texture.
-	if (shown && m_width > 512 && m_height > 512) {
-		auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
-		if (colorFill != nullptr) {
-			const SInt32 cx = static_cast<SInt32>(m_width) / 2;
-			const SInt32 cy = static_cast<SInt32>(m_height) / 2;
-			const d3d9::Rect square{cx - 128, cy - 128, cx + 128, cy + 128};
-			colorFill(gameDevice, m_surface, &square, 0xFFFF0000u);
-		}
-	}
+	// The red square (PaintProbeSquare) - not on a picture handed over hidden:
+	// the eyes' tablet draws the same texture.
+	PaintProbeSquare(gameDevice, m_surface, m_width, m_height, shown);
 }
 
 void HudLayer::HideNow(vr::OpenVRBackend& backend) {
@@ -699,9 +756,14 @@ void HudLayer::Destroy() {
 	d3d11::Release(m_interop);
 	d3d11::Release(m_surface);
 	d3d11::Release(m_texture);
+	d3d11::Release(m_clearSurface);
+	d3d11::Release(m_clearTexture);
 	m_interop = nullptr;
 	m_surface = nullptr;
 	m_texture = nullptr;
+	m_clearSurface = nullptr;
+	m_clearTexture = nullptr;
+	m_clearTried = false;
 	m_image = BackBufferImage{};
 	m_width = 0;
 	m_height = 0;
@@ -721,6 +783,7 @@ void HudLayer::Destroy() {
 	m_boundsState = HudBoundsState{};
 	m_anchorDirty = false;
 	m_overlayVisible = false;
+	m_alpha = vr::OverlayAlphaState{};
 	m_vulkanChecked = false;
 	m_vulkanUsable = false;
 }

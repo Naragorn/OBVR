@@ -29,6 +29,7 @@ struct Orb {
 	NiAVObject* node = nullptr;  // OBVR's copy, with a reference of its own
 	char path[260] = {};         // the model it is a copy of
 	bool wanted = false;
+	bool prepare = false;  // the model to be ready, hidden (WantSpellOrb)
 	float scale = 0.0f;
 	UInt32 frame = 0;
 	UInt32 wantedAt = 0;
@@ -99,13 +100,25 @@ bool Ensure(Orb& o, NiAVObject* holder, const char* path) {
 	return true;
 }
 
+// The copy made and hung on the bone, culled, while the trigger is held and the charge is not yet
+// shown: the first frame the orb shows then finds it made, and loads nothing
+// (docs/flicker-inventory.md HO-7).
+void PrepareOrb(Orb& o, const char* modelPath) {
+	NiAVObject* const holder = FindFirstPersonNode(kHandBone);
+	if (holder != nullptr && FindFirstPersonNode(kKnuckleBone) != nullptr && modelPath != nullptr &&
+	    modelPath[0] != '\0' && Ensure(o, holder, modelPath)) {
+		Hide(o);
+	}
+}
+
 }  // namespace
 
 bool IsSpellOrbNode(const NiAVObject* node) { return node != nullptr && node == State().node; }
 
-void WantSpellOrb(bool shown, float scale, bool full) {
+void WantSpellOrb(bool shown, float scale, bool full, bool prepare) {
 	Orb& o = State();
 	o.wanted = shown;
+	o.prepare = prepare || shown;
 	o.scale = scale;
 	o.full = full;
 	o.wantedAt = o.frame;
@@ -114,7 +127,8 @@ void WantSpellOrb(bool shown, float scale, bool full) {
 void StepSpellOrb(const char* modelPath) {
 	Orb& o = State();
 	++o.frame;
-	const bool shown = o.wanted && o.frame <= o.wantedAt + kLapseFrames;
+	const bool lapsed = o.frame > o.wantedAt + kLapseFrames;
+	const bool shown = o.wanted && !lapsed;
 	if (!shown) {
 		if (o.shownWas) {
 			Say(o, "gone from the hand", o.path);
@@ -122,6 +136,9 @@ void StepSpellOrb(const char* modelPath) {
 		o.shownWas = false;
 		o.fullSaid = false;
 		Hide(o);
+		if (o.prepare && !lapsed) {
+			PrepareOrb(o, modelPath);
+		}
 		return;
 	}
 	// On the casting hand's bone, at its palm: the pins move the bone just before the draw
