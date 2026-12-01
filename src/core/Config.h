@@ -530,6 +530,12 @@ struct Config {
 	// handed for menus and the HUD as OBVR-Layer-<mark>.bmp - where a VR
 	// frame draws the inventory's paperdoll, which the eye pictures never show.
 	bool layerDump = false;
+	// Debug.NativeMenuTrace: OBVR's native windows frame by frame around each
+	// open, close, hand-over and page turn - the top menu, the generic window
+	// and its fade, OBVR's window, the interface's mode, the main menu's
+	// visibility - a line at the host's tick and one at the frame's end, 30
+	// frames a change, 24 changes a session (game/NativeMenuTrace.h).
+	bool nativeMenuTrace = false;
 	// Debug.WaterCaptureTrace: a line per water capture with the headings
 	// of the capture camera, the engine camera at the hook's entry and the
 	// live camera, and a line per frame of an EyeDumpFrames run - which of

@@ -1,0 +1,57 @@
+# The right B over a window of OBVR's (docs/flicker-inventory.md NM-3): in a
+# menu the right B is Escape, and the game's Escape over a generic menu opens
+# its pause menu on top of it (controls-card.txt, 2026-10-15). Over OBVR's own
+# window it is now that window's back: its close tile, taken as a close from
+# outside - here the controls card, asked for by the script's door - and the
+# game gets no Escape. Then a message box over the card (a mod's notice; the
+# new check of 2026-11-30): it stands over the card and, answered, leaves the
+# card up. The card's first frames have a picture each (c01 to c04, [Debug]
+# LayerDump): whether its first drawn frame already has its words (NM-2: the
+# window is shown and filled by console lines in one tick of the host).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/window-escape.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Render MirrorMenusToMonitor=1
+ini Debug NativeMenuTrace=1
+ini Debug LayerDump=1
+console-at settle CloseAllMenus
+console-at box MessageBox "OBVR harness: a box over the card"
+console-at answer ClickMenuButton "#4" 1001
+
+expect HandScript: finished
+expect Native menus: controls card - open executed=1
+expect Native menus: Escape over OBVR's window
+expect Native menus: controls card closed from outside
+reject Hands: menu Pause (0x3F5)
+reject HandScript: WARNING
+
+wait 12
+mark settle
+wait 2
+action controls-card
+mark c01
+mark c02
+mark c03
+mark c04
+wait 2
+mark card
+right b 1
+wait 0.2
+right b 0
+wait 2
+mark escaped
+action controls-card
+wait 2
+mark card_again
+wait 0.5
+mark box
+wait 2
+mark box_up
+wait 0.5
+mark answer
+wait 2
+mark card_after_box
+action menu-secondary
+wait 2
+mark closed
+wait 1

@@ -1,0 +1,23 @@
+# The title music when the start guide does not come within six seconds of the
+# main menu (docs/flicker-inventory.md OB-5; ui::StepGuideAhead): held silent
+# from the game's start while a guide is due, then given back. Here the
+# walkthrough's "how do you play" window stands in front of the main menu, so
+# the guide waits behind it and the six seconds run out. Given back where it
+# had got to, the track came in mid-phrase at full level; now it starts again
+# from its beginning, as at the guide's end.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/guide-music-late.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+start main-menu
+ini Render MainMenuDome=0
+ini Hands Enabled=1
+ini Onboarding StartGuide=1
+ini Onboarding ShowAtStart=1
+
+expect HandScript: finished
+expect Guide stage: the title music held silent ahead of the guide
+expect Guide stage: no guide came - the title music given back its volume, from its beginning
+reject HandScript: WARNING
+
+wait 10
+mark given_back
+wait 1

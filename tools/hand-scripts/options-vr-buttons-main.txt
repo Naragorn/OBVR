@@ -18,10 +18,8 @@ ini Onboarding StartGuide=0
 ini Onboarding OptionsButtons=1
 ini Debug LayerDump=1
 expect HandScript: finished
-expect Options menu: VR Options and VR Guide asked into the Options menu
+expect Options menu: VR Options and VR Guide put into the Options menu
 expect opened from the main menu
-expect Console line: "InsertXML "OBVR\options_vr_options.xml@options_background" 1015" run (the interface answered 1)
-expect Console line: "InsertXML "OBVR\options_vr_guide.xml@options_background" 1015" run (the interface answered 1)
 expect Options menu: the rows as they stand
 expect the game's menu under the cursor Options, the tile "obvr_vr_options"
 expect Options menu: VR Options clicked (a hand's click) - OBVR's menu asked for

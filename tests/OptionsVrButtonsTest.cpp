@@ -299,7 +299,93 @@ void TestLayout() {
 
 }  // namespace
 
+// When OBVR's rows come into an Options menu (StepOptionsRows;
+// docs/flicker-inventory.md OB-7), frame by frame: each frame draws what the
+// host's step left at the end of the frame before (the host runs at the
+// frame's end); the menu's first frame is the game's own. A row put in exists
+// in the menu's tiles from then on; its text's width is known only after a
+// frame drew it - hidden or shown - and before that its text stands off its
+// middle. The taller frame without its rows' places puts OBVR's row on the
+// last of the game's rows (another mod's "Mods").
+struct RowsDraw {
+	int changes = 0;          // drawn frames that differ from the frame before
+	int rowOffMiddle = 0;     // drawn with OBVR's row shown, its text off its middle
+	int rowOnAnother = 0;     // drawn with the frame taller and the rows not yet placed
+	int finalFrom = -1;       // the first frame drawn final
+};
+
+RowsDraw DrawRows(int closeAt) {
+	OptionsRowsState r;
+	bool exists = false, shown = false, taller = false, placed = false, drawnOnce = false;
+	RowsDraw d;
+	int last = -1;
+	for (int frame = 1; frame <= 8; ++frame) {
+		const bool menuUp = frame < closeAt;
+		// The frame drawn: 0 vanilla, 1 the final layout, 2 anything else.
+		int now = 0;
+		if (menuUp) {
+			const bool offMiddle = shown && !drawnOnce;
+			d.rowOffMiddle += offMiddle ? 1 : 0;
+			d.rowOnAnother += taller && !placed ? 1 : 0;
+			now = !taller && !shown ? 0 : (taller && placed && shown && !offMiddle ? 1 : 2);
+			if (now == 1 && d.finalFrom < 0) {
+				d.finalFrom = frame;
+			}
+			if (last >= 0 && now != last) {
+				++d.changes;
+			}
+			last = now;
+			drawnOnce = drawnOnce || exists;
+		}
+		// The host at the frame's end.
+		const bool insertNow = menuUp && frame == 1;
+		const bool inserted = menuUp && (exists || insertNow);
+		exists = exists || insertNow;  // the insert lines run whatever the step says
+		switch (StepOptionsRows(r, menuUp ? 0x1000 : 0, insertNow, inserted)) {
+		case OptionsRowsStep::PutInHidden:
+			shown = false;
+			break;
+		case OptionsRowsStep::Reveal:
+			taller = placed = shown = true;
+			break;
+		case OptionsRowsStep::KeepPlaced:
+			placed = true;
+			break;
+		case OptionsRowsStep::Nothing:
+			break;
+		}
+		if (!menuUp) {
+			exists = shown = taller = placed = drawnOnce = false;
+		}
+	}
+	return d;
+}
+
+void TestRowsFrameByFrame() {
+	std::printf("OBVR's rows coming into the Options menu, frame by frame\n");
+	const RowsDraw d = DrawRows(99);
+	std::printf("    %d change(s) after the first frame, the final layout from frame %d, %d frame(s) with the row's text "
+	            "off its middle, %d with the row on another's\n",
+	            d.changes, d.finalFrom, d.rowOffMiddle, d.rowOnAnother);
+	Check(d.rowOffMiddle == 0, "no frame draws OBVR's row with its text off its middle");
+	Check(d.rowOnAnother == 0, "no frame draws the taller frame with the rows not yet in their places");
+	Check(d.changes == 1, "the menu changes once: from the game's own layout to the final one");
+	Check(d.finalFrom == 3, "the final layout from the menu's third frame (its first is drawn before OBVR sees it)");
+	// Closed before the rows were shown: nothing is left waiting for another menu.
+	OptionsRowsState r;
+	Check(StepOptionsRows(r, 0x1000, true, false) == OptionsRowsStep::PutInHidden, "put in, hidden");
+	Check(StepOptionsRows(r, 0, false, false) == OptionsRowsStep::Nothing, "the menu gone before its rows were shown");
+	Check(StepOptionsRows(r, 0x2000, false, false) == OptionsRowsStep::Nothing && r.revealFor == 0,
+	      "another menu: no reveal left over from the first");
+	Check(StepOptionsRows(r, 0x2000, true, false) == OptionsRowsStep::PutInHidden &&
+	          StepOptionsRows(r, 0x2000, false, true) == OptionsRowsStep::Reveal &&
+	          StepOptionsRows(r, 0x2000, false, true) == OptionsRowsStep::KeepPlaced,
+	      "its own rows: put in hidden, shown with their layout, kept in place");
+	Check(StepOptionsRows(r, 0x2000, false, false) == OptionsRowsStep::Nothing, "a menu the rows did not go into: nothing");
+}
+
 int main() {
+	TestRowsFrameByFrame();
 	TestBottomMargin();
 	TestLayout();
 	TestNames();

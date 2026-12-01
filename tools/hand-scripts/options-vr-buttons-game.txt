@@ -14,16 +14,15 @@ ini Debug LayerDump=1
 console-at ready CloseAllMenus
 console-at paused ClickMenuButton "#7" 1013
 expect HandScript: finished
-expect Options menu: VR Options asked into the Options menu
+expect Options menu: VR Options put into the Options menu
 expect opened from the game
-expect Console line: "InsertXML "OBVR\options_vr_options.xml@options_background" 1015" run (the interface answered 1)
 expect Options menu: the rows as they stand
 expect obvr_vr_guide none
 expect the game's menu under the cursor Options, the tile "obvr_vr_options"
 expect Options menu: VR Options clicked (a hand's click) - OBVR's menu asked for
 expect Native settings: opened
 expect Native settings: closed
-reject VR Options and VR Guide asked
+reject VR Options and VR Guide put
 reject options_vr_guide.xml
 reject could NOT be
 reject is not laid out as the game's

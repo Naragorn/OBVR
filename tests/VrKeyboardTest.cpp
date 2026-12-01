@@ -170,6 +170,82 @@ void TestRuntimeCloseStaysShut() {
 	      "and the text edit menu again: opens");
 }
 
+// A message box over the spellmaking menu while a name is typed
+// (docs/flicker-inventory.md KEY-3), frame by frame with the host's queue as
+// camera/CameraHook.cpp steps it: "abc" typed, the box comes after the first
+// key went down; while it stands no key goes into it, the keyboard is hidden;
+// answered, the keyboard is back and "b" and "c" go into the name. Then the
+// spellmaking menu closed under a box: the kept keys go with it.
+void TestCoveredByAnotherMenu() {
+	std::printf("Covered by another menu while typing\n");
+	KeyboardSession s;
+	KeyTapQueue q;
+	Check(StepKeyboardSession(s, true, kMenuIdSpellmaking, "spell_name_text", false, true) == KeyboardStep::Open,
+	      "a click on the spell's name: opens");
+	QueueTypedText(q, "abc", false, kMenuIdSpellmaking);
+	const UInt32 kMessage = 0x3E9;
+	int shown = 1;
+	int downsIntoBox = 0;
+	int typed = 0;
+	bool keyDown = false;
+	for (int frame = 0; frame < 20; ++frame) {
+		const UInt32 top = frame >= 1 && frame < 8 ? kMessage : kMenuIdSpellmaking;  // the box over it, frames 1-7
+		const KeyboardStep step = StepKeyboardSession(s, true, top, nullptr, false, true);
+		if (step == KeyboardStep::Cover) {
+			--shown;  // hidden, the keys kept
+		} else if (step == KeyboardStep::Open) {
+			++shown;
+		} else if (step == KeyboardStep::Close || step == KeyboardStep::Drop) {
+			--shown;
+			q.DropPending();
+		}
+		const KeyTapAction tap = q.Step(s.covered);
+		if (tap.any && tap.down) {
+			if (top == kMessage) {
+				++downsIntoBox;
+			} else {
+				++typed;
+			}
+		}
+		keyDown = tap.any ? tap.down : keyDown;
+	}
+	std::printf("    %d key(s) typed into the name, %d into the box, the keyboard %s at the end\n", typed,
+	            downsIntoBox, shown == 1 ? "up" : "not up");
+	Check(downsIntoBox == 0, "no key goes down into the box");
+	Check(typed == 3, "all three keys reach the name: the one down as the box came, and the two kept");
+	Check(shown == 1 && s.open && !s.covered, "the keyboard back once the spellmaking menu is on top again");
+	Check(!keyDown, "no key left held down");
+	// The menu closed under the box: the kept keys go, nothing opens again.
+	QueueTypedText(q, "de", false, kMenuIdSpellmaking);
+	Check(StepKeyboardSession(s, true, kMessage, nullptr, false, true) == KeyboardStep::Cover && s.covered,
+	      "a second box: covered again");
+	Check(StepKeyboardSession(s, true, kMessage, nullptr, true, true) == KeyboardStep::Nothing && s.covered,
+	      "the hidden keyboard's own close while covered: no answer");
+	Check(StepKeyboardSession(s, true, kMessage, nullptr, false, false) == KeyboardStep::Drop && !s.covered && !s.open,
+	      "the spellmaking menu gone under the box: its kept keys dropped");
+	Check(StepKeyboardSession(s, true, kMenuIdSpellmaking, nullptr, false, true) == KeyboardStep::Nothing && !s.open,
+	      "a later spellmaking menu: no keyboard until its name is clicked, as ever");
+}
+
+// The menu closed a frame after a key went down (the race menu's Done with
+// the name's last letter still in its tap): the queue's rest goes, but the
+// key's up is still sent - cleared mid-tap the game held the key on, and a
+// "w" held walks the player on in the world.
+void TestCloseMidTap() {
+	std::printf("A menu closed in the middle of a key's tap\n");
+	KeyTapQueue q;
+	QueueTypedText(q, "wx", false, kMenuIdRaceSex);
+	const KeyTapAction down = q.Step();
+	Check(down.any && down.down && down.vk == 'W', "the w goes down");
+	q.DropPending();  // the menu closed (KeyboardStep::Close, or the world's frame)
+	const KeyTapAction up = q.Step();
+	Check(up.any && !up.down && up.vk == 'W', "its up still goes the next frame");
+	Check(!q.Step().any && q.Idle(), "and the rest of the name is dropped");
+	QueueTypedText(q, "ab", false, kMenuIdRaceSex);
+	q.DropPending();
+	Check(q.Idle() && !q.Step().any, "dropped between taps: nothing at all goes");
+}
+
 }  // namespace
 
 int main() {
@@ -179,6 +255,8 @@ int main() {
 	TestNewInput();
 	TestSession();
 	TestRuntimeCloseStaysShut();
+	TestCoveredByAnotherMenu();
+	TestCloseMidTap();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

@@ -126,6 +126,12 @@ inline GuideAhead StepGuideAhead(GuideAheadState& st, bool guideDue, bool stageO
 	return GuideAhead::None;
 }
 
+// Whether the title music comes back from its beginning: when no guide came
+// (GuideAhead::GiveBack) as at the guide's end (the plan's restoreTitle).
+// Given back where it had got to, it came in mid-phrase at full level after
+// the silent seconds (docs/flicker-inventory.md OB-5).
+inline bool GuideAheadRestartsTitle(GuideAhead a) { return a == GuideAhead::GiveBack; }
+
 // The volume at this moment: silent before the delay, then a straight ramp
 // over the fade to the set volume. A fade of zero (or less) jumps.
 inline float GuideTrackVolume(const GuideStageSettings& s, float secondsUp) {

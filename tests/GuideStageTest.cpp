@@ -298,6 +298,10 @@ int main() {
 		}
 		Check(a == GuideAhead::GiveBack && held > 500 && held < 560, "the guide does not come within six seconds of the main menu: given back");
 		Check(StepGuideAhead(late, true, false, true, 0.011f) == GuideAhead::None, "once");
+		Check(GuideAheadRestartsTitle(GuideAhead::GiveBack),
+		      "given back: from its beginning, as at the guide's end - not mid-phrase at full level (OB-5)");
+		Check(!GuideAheadRestartsTitle(GuideAhead::Hold) && !GuideAheadRestartsTitle(GuideAhead::None),
+		      "held, or nothing to do: never restarted");
 		GuideAheadState films;
 		for (int i = 0; i < 5000; ++i) {
 			a = StepGuideAhead(films, true, false, false, 0.011f);
