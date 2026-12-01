@@ -838,7 +838,7 @@ try {
 			("IPD {0} mm" -f $expectedIpd.ToString("F1", $invariant)))
 		$missing = @($wanted | Where-Object { $w = $_; -not ($runLog | Where-Object { $_.Contains($w) }) })
 		if ($missing.Count -gt 0) {
-			$problems += "the stand-in's headset is not the one asked for - missing in the log: $(($missing | ForEach-Object { "`"$_`"" }) -join ', ')"
+			$problems += "the stand-in's headset is not the one asked for - missing in the log: $(($missing | ForEach-Object { [char]34 + $_ + [char]34 }) -join ', ')"
 		}
 	}
 	if ($problems.Count -eq 0) { $verdict = "PASS" }
