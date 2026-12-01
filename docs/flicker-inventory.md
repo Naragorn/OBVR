@@ -193,7 +193,7 @@ These stay listed; nothing was changed in their code.
 | NEW-8 | The left B's close: the page goes with the menu key in one frame (24.2); since 2026-11-30 the gesture's close rolls up, the B's does not. R. | S3 | Decision: roll it up on the B too (the B opens it unrolling by time) - small now, the roll-up is built |
 | NEW-9 | The engine shows the game's cursor sprite again by itself ("Menu cursor: the engine showed the sprite again since the last frame", OBVR.log of 2026-11-28 line 320, .prev line 302; said once a session). If that happens before a menu's 2D pass, that frame's layer has the sprite - on the tablet's first eye too. R the line; G how often and on which frames. | S3? | Open: say each re-show (bounded, with the menu) and look in a run; out of the tablet's code (game/MenuType.cpp) |
 | NEW-10 | Every change on the tablet's page (a box, a page turn, the cursor) shows in the eye captured after the 2D pass one frame before the other, which draws the layer as the last pass left it. | R: the eye series of tablet-box-first-frames (2026-11-30): the box in the right eye from f04, in the left from f05, both on the page; `camera/CameraHook.cpp` captures the first eye before the 2D pass | S2 | Open, not this round's: capture the first eye after the pass, or run the pass before both captures (the render order). Medium-large, Opus 5.5 high: the render path and the pass's cost |
-| NEW-11 | A new box wider than the page (a message, the tutorial's help) is cut to the page's width for its first frame in the eye captured after the 2D pass; from the next frame its parts beyond the page's edges show. | R: the eye series of tablet-box-first-frames after TAB-6's fix (2026-11-30, 20261130-123359-slot1): the right eye's f04 to f05 differ in two strips at the box's side edges; the quad that eye draws was set at the last Present, before the box joined the face | S3 | Open, decision (see "Decisions for Nadi"): add the moved box's piece to the quad at the pass's entry. Medium, Opus 5.5 high |
+| NEW-11 | A new box wider than the page (a message, the tutorial's help) is cut to the page's width for its first frame in the eye captured after the 2D pass; from the next frame its parts beyond the page's edges show. | R: the eye series of tablet-box-first-frames after TAB-6's fix (2026-11-30, 20261130-134401-slot1): the right eye's f04 to f05 differ in two strips at the box's side edges; the quad that eye draws was set at the last Present, before the box joined the face | S3 | Open, decision (see "Decisions for Nadi"): add the moved box's piece to the quad at the pass's entry. Medium, Opus 5.5 high |
 
 ## What flicker-1129 fixed
 
@@ -396,9 +396,11 @@ The tablet's rows (and MM-3, NEW-1), second round, branch flicker-tab-1130 from 
 db418f6. Each fix: a pure decision tested frame by frame at 90 Hz, 30 Hz and a jittering frame
 time where time matters, the old rule run against the same frames (red), a bounded log line at
 the transition, and the `[Debug] TabletTrace` frames around it. Harness runs on Linux, headless,
-the mock runtime, `--parallel` (the slots' OBNG.dll f5714a8d since 11:22); "before" is
-OBVR-before-bafb602.dll (sha256 138cd776), "after" this branch's build (81fcfa7b unless said).
-Nothing here was seen in a headset.
+the mock runtime, `--parallel` (the slots' OBNG.dll f5714a8d since 11:22); "before" is bafb602's
+DLL (sha256 138cd776), "after" this branch's build (574901d1 unless said), each put in as
+OBVR.dll. A plugin under another file name is copied beside the slot's own OBVR.dll - two OBVRs on
+the same hooks - so the 13 runs made that way are dropped (marked in the table below) and were
+made again. Nothing here was seen in a headset.
 
 ### The frame order, read (what NEW-1 and the trace rest on)
 
@@ -558,12 +560,16 @@ Nadi's decision, 2026-11-30: "nein es soll sich einrollen".
   rolled up", then "rolled up by itself in N frame(s) (T ms) - only now the menus' close sent" or
   "taken again at S open after N frame(s) of rolling up - on from there, no jump", 24 a session;
   the trace prints the share each frame.
-- **Harness.** tablet-roll-up.txt - before (20261130-121523-slot1): let go at 0.65, "the scroll
-  sends the menu key (the menus close)" in the same step, no roll-up line. After (81fcfa7b,
-  20261130-123749-slot1): let go at 0.65, rolled up in 17 frames (about 240 ms), the share down 0.04 a frame,
-  the close after it; taken again at 0.37-0.42 after 7-8 frames, then kept by the weapon hand;
-  the free end taken in the hand and brought back, the last 0.10 by itself in 3 frames; the grip
-  spammed - taken again after 1-2 frames, rolled up in 15 frames; 0 frames wrong.
+- **Harness.** tablet-roll-up.txt - before (20261130-134355-slot2): let go at 0.65, "the scroll
+  sends the menu key (the menus close)" in the same step, no roll-up line; taken again likewise,
+  and the grip that would have taken it was the inventory's grab. After (20261130-134125-slot4):
+  let go at 0.65, rolled up in 17 frames (0.23 s on the scroll's clock), the share down 0.04 a
+  frame, the close after it; taken again at 0.41 after 7 frames, then kept by the weapon hand; the
+  free end taken in the hand and brought back, the last 0.10 by itself in 3 frames; the grip
+  spammed - taken again after 1-2 frames, rolled up in 16 frames; 0 of 2323 frames wrong. The
+  line's milliseconds come from another clock than the scroll's (ControlsOut's `deltaSeconds`,
+  the scroll the hand frame's `dtSeconds`): the same 17 frames of 0.04 read 63 ms in this run and
+  242 ms in 20261130-121237-slot1 [R]; why the two differ in the harness is not traced.
   tablet-close-flash.txt and tablet-scroll.txt PASS after (see "Scenarios put right" below).
 - **Changed for the player:** letting go short of open, or rolling it up, the page rolls up in
   about a third of a second instead of vanishing; grabbing it on the way takes it up where it is.
@@ -585,8 +591,8 @@ Nadi's decision, 2026-11-30: "nein es soll sich einrollen".
   entry are drawn in that pass. tablet-box-first-frames.txt (a MessageBox at the mark, 24 frames
   of each eye): before (this branch without the move, 20261130-120845-slot1) the right eye's f04
   and the left eye's f05 show the box at the game's place, off the page, and the next frame on
-  its middle; after (81fcfa7b, 20261130-123359-slot1) the box's first frame in each eye (right
-  f04, left f05) is on the page's middle. Strips: films-1130/tab/box-first-frames-before.png and
+  its middle; after (20261130-134401-slot1) the box's first frame in each eye (right f04, left
+  f05) is on the page's middle. Strips: films-1130/tab/box-first-frames-before.png and
   -after.png.
 - **Test.** tablet_box_pass_test (21 checks): a frame's order (update, first eye, pass entry,
   pass, second eye, Present) with one box, boxes made and answered every other frame, one answered
@@ -599,7 +605,7 @@ Nadi's decision, 2026-11-30: "nein es soll sich einrollen".
 - **Left over (NEW-11).** The box's first frame in the eye captured after the pass shows it cut
   to the page's width: the quad that eye draws was set at the last Present, before the box joined
   the face; from the next frame its parts beyond the page's edges show (the after run's right eye,
-  f04 to f05: two strips at the box's side edges, 6729 pixels; the left eye's first frame is
+  f04 to f05: two strips at the box's side edges, 6728 pixels; the left eye's first frame is
   whole). And NEW-10: every change on the page shows a frame earlier in that eye than in the other.
 
 ### MM-3: the game's cursor sprite stays hidden while the menu is up
@@ -657,18 +663,24 @@ Spec 4.5 now says 0.35 s (`vr::kTabletUnrollSeconds`) and describes the gesture'
 
 ### Scenarios put right, and what is not ours
 
-- **tablet-scroll.txt and tablet-close-flash.txt** failed before and after alike (20261130-122410
-  and -122454 before, -121744 and -121941 after): the free hand closed 34 cm from the holding palm,
-  where the page's free end was before it was held at its middle (24.4, 17 cm), so the grip was
-  the inventory's grab ("Inventory grab: the other hand closed on "Empty Canteen" ... - take 3")
-  and the inventory closed by it. The free hand now closes 17 cm out. Then tablet-scroll PASSES
-  after (20261130-123359-slot2: rolled to 0.10 by the hands, the rest by itself in 3 frames; let go
-  at 0.56, rolled up in 15 frames, 209 ms), and before (20261130-123739-slot2: the menus closed in the step the hands came together, nothing rolled); tablet-close-flash PASSES before
-  (20261130-123555-slot2: the close sent in the step the hands came together) and after
-  (20261130-123609-slot1: 1.00 to 0.10 with the hands, then 0.06, 0.02, the close; 0 of 1879
-  frames wrong). tablet-close-flash now runs the trace and rejects a wrong frame.
-- **book-held-read.txt** (and tablet-trace-book's held-book lines) fail before and after alike
-  (20261130-122622-slot1 before, -121857-slot2 after): "Held book: the book menu's click (its
+- **tablet-scroll.txt and tablet-close-flash.txt** failed before and after alike (as they were at
+  db418f6: 20261130-134812-slot2 and -134627-slot3 before, -121744-slot1 and -121941-slot1
+  after): the free hand closed 34 cm from the holding palm, where the page's free end was before
+  it was held at its middle (24.4, 17 cm), so the grip was the inventory's grab ("Inventory grab:
+  the other hand closed on "Empty Canteen" ... - take 3") and the inventory closed by it. The free
+  hand now closes 17 cm out. Then tablet-scroll PASSES after (20261130-135257-slot1: rolled to 0.10
+  by the hands, the rest by itself in 3 frames; let go at 0.56, rolled up in 15 frames) and before
+  (20261130-134551-slot2: the menus closed in the step the hands came together, nothing rolled).
+  One after-run (20261130-134615-slot1) FAILED: the scroll's second open key went out and the game
+  never opened the inventory ("menu 0" at the next two marks, no "a menu just opened"), so its
+  roll-up ended as "the menus closed another way" with no close key to count; the rerun passed.
+  The key's path is not this branch's; not traced further [G: a one-frame key the game missed].
+  tablet-close-flash PASSES before (20261130-134504-slot3: the close sent in the step the hands
+  came together) and after (20261130-134325-slot3: 1.00 to 0.10 with the hands, then 0.06, 0.02,
+  the close; 0 of 1871 frames wrong). tablet-close-flash now runs the trace and rejects a wrong
+  frame.
+- **book-held-read.txt** (and tablet-trace-book's held-book lines) fail after
+  (20261130-121857-slot2; the before-run was one of the dropped): "Held book: the book menu's click (its
   vtable +0x0C at 00A6B340) is 79A50620, not 00595FC0 - another mod's; a held book is not read by
   A". MenuQue sits on that slot (found by the bookhand-1130 session, which owns the held-book
   read): A on a held book has not opened it since 2bea841 - not OBNG, and not this branch's.
@@ -684,25 +696,38 @@ Spec 4.5 now says 0.35 s (`vr::kTabletUnrollSeconds`) and describes the gesture'
 | tablet-box-first-frames | after 2d418b0f | PASS (the box a frame at the game's place - the before picture) | 20261130-120845-slot1 |
 | tablet-roll-up | after 2d418b0f | PASS | 20261130-121237-slot1 |
 | tablet-pages | after 2d418b0f | PASS | 20261130-121523-slot3 |
-| tablet-roll-up | before | FAIL (no roll-up: closed at once) | 20261130-121523-slot1 |
+| tablet-roll-up | before | dropped (plugin not named OBVR.dll) | 20261130-121523-slot1 |
 | tablet-close | after 2d418b0f | PASS | 20261130-121730-slot3 |
 | tablet-scroll | after 2d418b0f | FAIL (the free hand 34 cm out) | 20261130-121744-slot1 |
 | book-held-read | after 2d418b0f | FAIL (held-book click) | 20261130-121857-slot2 |
-| tablet-box-first-frames | TAB-6 build a3c76d0d | PASS | 20261130-121902-slot3 |
+| tablet-box-first-frames | TAB-6 build a3c76d0d | dropped (plugin not named OBVR.dll) | 20261130-121902-slot3 |
 | tablet-close-flash | after 2d418b0f | FAIL (the free hand 34 cm out) | 20261130-121941-slot1 |
 | tablet-message | after 2d418b0f | PASS | 20261130-122049-slot2 |
 | tablet-gesture-held-start | after 2d418b0f | PASS | 20261130-122120-slot1 |
 | tablet-walk-torch + trace | after 2d418b0f | PASS, 0 wrong | 20261130-122153-slot2 |
 | tablet-sword + trace | after 2d418b0f | PASS, 0 wrong | 20261130-122234-slot1 |
-| tablet-scroll | before | FAIL (the free hand 34 cm out) | 20261130-122410-slot1 |
-| tablet-close-flash | before | FAIL (the free hand 34 cm out) | 20261130-122454-slot4 |
-| book-held-read | before | FAIL (held-book click) | 20261130-122622-slot1 |
-| tablet-scroll, fixed | after 81fcfa7b | PASS | 20261130-123359-slot2 |
-| tablet-box-first-frames | after 81fcfa7b | PASS | 20261130-123359-slot1 |
-| tablet-close-flash, fixed | before | PASS | 20261130-123555-slot2 |
-| tablet-close-flash, fixed | after 81fcfa7b | PASS, 0 wrong | 20261130-123609-slot1 |
-| tablet-scroll, fixed | before | PASS (no roll-up: closed in the step the hands came together) | 20261130-123739-slot2 |
-| tablet-roll-up | after 81fcfa7b | PASS, 0 of 2336 wrong | 20261130-123749-slot1 |
+| tablet-scroll | before | dropped (plugin not named OBVR.dll) | 20261130-122410-slot1 |
+| tablet-close-flash | before | dropped (plugin not named OBVR.dll) | 20261130-122454-slot4 |
+| book-held-read | before | dropped (plugin not named OBVR.dll) | 20261130-122622-slot1 |
+| tablet-scroll, fixed | after 81fcfa7b | dropped (plugin not named OBVR.dll) | 20261130-123359-slot2 |
+| tablet-box-first-frames | after 81fcfa7b | dropped (plugin not named OBVR.dll) | 20261130-123359-slot1 |
+| tablet-close-flash, fixed | before | dropped (plugin not named OBVR.dll) | 20261130-123555-slot2 |
+| tablet-close-flash, fixed | after 81fcfa7b | dropped (plugin not named OBVR.dll) | 20261130-123609-slot1 |
+| tablet-scroll, fixed | before | dropped (plugin not named OBVR.dll) | 20261130-123739-slot2 |
+| tablet-roll-up | after 81fcfa7b | dropped (plugin not named OBVR.dll) | 20261130-123749-slot1 |
+| tablet-close-flash, fixed | after 574901d1 | dropped (plugin not named OBVR.dll) | 20261130-124909-slot1 |
+| tablet-pages | after 574901d1 | dropped (plugin not named OBVR.dll) | 20261130-124909-slot2 |
+| tablet-roll-up | after 574901d1 | PASS, 0 of 2323 wrong | 20261130-134125-slot4 |
+| tablet-close-flash, fixed | after 574901d1 | PASS, 0 of 1871 wrong | 20261130-134325-slot3 |
+| tablet-roll-up | before | FAIL (no roll-up: closed at once) | 20261130-134355-slot2 |
+| tablet-box-first-frames | after 574901d1 | PASS (on the page from its first frame) | 20261130-134401-slot1 |
+| tablet-close-flash, fixed | before | PASS (no roll-up: closed at once) | 20261130-134504-slot3 |
+| tablet-scroll, fixed | before | PASS (no roll-up: closed at once) | 20261130-134551-slot2 |
+| tablet-scroll, fixed | after 574901d1 | FAIL (the second open key did not open the inventory) | 20261130-134615-slot1 |
+| tablet-close-flash as at db418f6 | before | FAIL (the free hand 34 cm out) | 20261130-134627-slot3 |
+| tablet-scroll as at db418f6 | before | FAIL (the free hand 34 cm out) | 20261130-134812-slot2 |
+| tablet-pages | after 574901d1 | PASS | 20261130-134910-slot3 |
+| tablet-scroll, fixed | after 574901d1 | PASS (rerun) | 20261130-135257-slot1 |
 
 No run showed geometry missing or popping, or an NPC frozen, in the frames looked at (the eye
 pictures at the marks and the box's eye series).
