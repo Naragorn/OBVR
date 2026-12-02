@@ -89,6 +89,12 @@ bridge make laser input converge to the engine cursor. Clicks use TapKey 256.
 Queued packets reject changed menu IDs/GenericMenu roots. The render thread never
 executes menu scripts. [xOBSE input commands](https://github.com/llde/xOBSE/blob/master/obse/obse/Commands_Input.cpp).
 
+**Superseded (2026-11-30, docs/flicker-inventory.md NM-5):** the stick
+navigation below is not in `src/` any more - no reference to the engine's XML
+navigation handler 0x580BA0, no stick-driven selection (grep, 2026-11-30). The
+laser is the only way through the game's menus with the controllers; the
+paragraph is kept as the record of what was built then.
+
 Both sticks now navigate entries, without also scrolling the mouse wheel. Moving
 the laser resumes pointing; otherwise the trigger confirms the keyboard selection.
 Owned onboarding explicitly selects its two XML buttons. Other menus use the
@@ -151,8 +157,11 @@ User documentation, INI comments, UI architecture notes and HANDOFF are synchron
 
 ## Controller follow-up, 2026-09-11
 
-Native menu input now forwards Tab as well as Escape/accept. The pointing stick
-scrolls a hit world-menu list; the other stick navigates. Startup menus retain stick
+(Superseded in part, 2026-11-30: the other stick's navigation is not in `src/`
+any more, see "Superseded" above; the right B over OBVR's own windows is their
+own back since NM-3, docs/flicker-inventory.md.) Native menu input now forwards
+Tab as well as Escape/accept. The pointing stick scrolls a hit world-menu list;
+the other stick navigates. Startup menus retain stick
 navigation. Ray and beam share SteamVR `/pose/tip`. `[Hands] TouchMenus=1` is an
 experimental controller-tip contact proxy, with release-to-click and drag-to-scroll;
 visible character-finger alignment remains unfinished. See
