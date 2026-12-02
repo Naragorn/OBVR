@@ -1173,6 +1173,32 @@ if(NOT MSVC)
 endif()
 add_test(NAME water_reflection COMMAND water_reflection_test)
 
+add_executable(water_reflection_msaa_test WaterReflectionMsaaTest.cpp)
+target_include_directories(water_reflection_msaa_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(water_reflection_msaa_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME water_reflection_msaa COMMAND water_reflection_msaa_test)
+
+# The stand-in on a real Direct3D 9 device (d3d9.h, VirtualProtect): Windows
+# only. Exit code 77 says the machine has no device to run it on.
+if(WIN32)
+	add_executable(water_reflection_standin_test
+		WaterReflectionStandInTest.cpp
+		../src/render/WaterReflectionStandIn.cpp
+		../src/core/Memory.cpp
+		../src/core/Log.cpp
+		../src/platform/PluginPath.cpp
+	)
+	target_include_directories(water_reflection_standin_test PRIVATE ../src)
+	target_link_libraries(water_reflection_standin_test PRIVATE d3d9)
+	if(NOT MSVC)
+		target_compile_options(water_reflection_standin_test PRIVATE -Wall -Wextra)
+	endif()
+	add_test(NAME water_reflection_standin COMMAND water_reflection_standin_test)
+	set_tests_properties(water_reflection_standin PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
 add_executable(water_reprojection_test
 	WaterReprojectionTest.cpp
 	../src/core/Rotation.cpp

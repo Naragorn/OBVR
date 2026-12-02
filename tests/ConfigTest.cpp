@@ -169,6 +169,11 @@ void TestWaterReflectionMapSizeSetting() {
 	Check(defaults.waterReflectionMapSize == 1024u,
 	      "the reflection map defaults to 1024 texels a side");
 	Check(defaults.eyeDumpFrames == 0u, "no frames in a row after a mark by default");
+	Check(defaults.waterReflectionSamples == 0u, "the reflection keeps the engine's one sample a texel by default");
+	obvr::Config sampled;
+	Check(LoadFrom("config-water-samples.ini", "[Render]\nWaterReflectionSamples=4\n", sampled) &&
+	          sampled.waterReflectionSamples == 4u && sampled.waterReflectionMapSize == 1024u,
+	      "four samples a texel read, the map's size untouched");
 	obvr::Config engine;
 	Check(LoadFrom("config-water-map-engine.ini", "[Render]\nWaterReflectionMapSize=0\n", engine) &&
 	          engine.waterReflectionMapSize == 0u,

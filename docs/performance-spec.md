@@ -2485,3 +2485,7 @@ Read:
 Not done: more pairs (five in turn would bound the cost), the same on a weaker card, and whether the
 session's slower Anvil came from the map - the runs fit it and do not prove it. The default stays
 1024 until the cost is bounded; the README names 2048 as the setting against the crawl.
+
+Built the same day against the crawl at 1024: `[Render] WaterReflectionSamples` (the map rendered with
+several samples a texel; docs/controls-spec.md, "Several samples a texel for the reflection map").
+Its cost is not measured: `perf-anvil-water-1024-samples4.txt` is the third file of this set.
