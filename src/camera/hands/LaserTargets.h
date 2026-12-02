@@ -67,6 +67,10 @@ struct LaserTargetsLinks {
 	const ui::SettingsMenuLayer& settingsMenuLayer;
 };
 
+// At the 2D pass's entry: a box new over the tablet's page moved onto it
+// before the pass draws it the first time (game::MoveBoxesBeforePass, TAB-6).
+void MoveTabletBoxesBeforePass(LaserTargetsState& state, const render::HudLayer& hud);
+
 void FillLaserTargets(LaserTargetsState& state, const HandStep& step, vr::HandModeFrame& frame,
                       const LaserTargetsLinks& links);
 

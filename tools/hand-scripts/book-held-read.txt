@@ -1,0 +1,106 @@
+# A book picked up by hand and read with that hand's A (docs/inventory-
+# tablet-spec.md section 36; Nadi, 2026-11-29: "wenn ich bücher einfach so in
+# die hand nehme dann a drücken kann und über dem buch kommt die bücher lese
+# ansicht"). "The Pig Children" (00024590) dropped at the feet as in
+# stow.txt, grabbed by the right grip, then the right A: the book menu opens by
+# the book's own activation, its page in the right (weapon) hand - the hand
+# that holds it - and the book stays in the grab under the menu. The left B
+# closes it; the book still in the hand. A second A reads it again with the
+# grip never opened (the tablet's AwaitRelease case). Then a magic scroll,
+# 000C7668 "Superior Convalescence" (read in Oblivion.esm 2026-11-29: the
+# scroll flag and an enchantment, no text), the same way: the book menu
+# straight, nothing cast (no cast line from the game, the scroll still held).
+# Written 2026-11-29, NOT RUN: no harness run was possible from that session.
+# [G] The grab poses are stow.txt's (the item dropped at the feet, the hand
+# lowered to it). [G] Take on the face is not tapped here: its place on the
+# face comes from book-sweep.txt's run; Take is unit-tested
+# (held_book_read_test) and needs a scenario once the face is measured.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/book-held-read.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands StowAtBody=1
+ini Tablet Enabled=1
+ini Render MonitorMenusOnly=0
+
+expect HandScript: finished
+expect Held book: the book menu's Take is caught for a held book
+expect Held book: the weapon hand's A on the held
+expect its book menu opened by its own activation (0x004DD260)
+expect Held book: the book menu up
+expect Held book: the page first on the tablet at frame
+expect in the weapon hand (the menus up from frame
+expect Held book: the menus closed
+expect still in the grab
+expect Held book: closed with the weapon hand's grip closed
+expect Held book: the menus gone at frame
+expect a magic scroll) - its book menu opened straight (0x0057B740 - its activation would take it)
+expect 0 frame(s) the book out of the grab
+reject Held book: no book menu
+reject the call answered NO
+reject not opened:
+reject HandScript: WARNING
+
+console player.additem 00024590 1
+console player.drop 00024590 1
+
+wait 10
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+wait 1
+mark near
+right grip 1
+wait 1.5
+mark held
+head pitch 0
+right pos 0.15 -0.30 -0.35
+wait 1
+right a 1
+wait 0.2
+right a 0
+wait 2
+mark reading
+dump
+left b 1
+wait 0.2
+left b 0
+wait 1.5
+mark closed
+dump
+right a 1
+wait 0.2
+right a 0
+wait 2
+mark reading-again
+left b 1
+wait 0.2
+left b 0
+wait 1.5
+mark closed-again
+right grip 0
+wait 2
+console player.additem 000C7668 1
+console player.drop 000C7668 1
+wait 2
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+wait 1
+right grip 1
+wait 1.5
+mark scroll-held
+head pitch 0
+right pos 0.15 -0.30 -0.35
+wait 1
+right a 1
+wait 0.2
+right a 0
+wait 2
+mark scroll-reading
+left b 1
+wait 0.2
+left b 0
+wait 1.5
+mark scroll-closed
+right grip 0
+wait 1

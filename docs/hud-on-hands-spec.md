@@ -89,6 +89,10 @@ NorthernUI rewrites parts of HUDMainMenu, for example the compass icon alpha (ht
 - **They always follow the current view.** Each one is placed in the middle of the headset's view at the moment it appears, not at the room anchor. Once the player has turned away from the recenter point, a room anchor would put them somewhere else entirely.
 - **Proposal:** a message stays where it appeared while it is shown, rather than being locked to the head. A head-locked text makes some people sick. `HudTextFollow` could offer "where it appeared" or "locked to the head".
 - **Glides after the head (built 2026-10-28, Nadi: "go b"; headset open).** Before, a row turned more than `ViewFollowDegrees` (30) away jumped back to the middle in one frame. Now it glides: `vr::StepViewAnchor` turns its heading and moves its place a share `dt / (ViewFollowSeconds + dt)` of the way each frame, level, until within `kViewSettledDegrees` (2) of the head's heading, where it stands again. Defaults `ViewFollowDegrees=20`, `ViewFollowSeconds=0.4` (about a second from 40 degrees off; both first guesses), `ViewFollowSeconds=0` jumps as before; the settings menu has "Text follow time". Meta's design guide asks for this rather than head-locked text: "Anchor information and digital content to a space, or loosely follow the user using smoothing animation" (https://developers.meta.com/vr/design/mr-design-guideline/), and its VRC.Quest.Functional.10 calls head-locked menus and status information "generally uncomfortable". hand_hud_test covers it (appears at once, under the threshold stays, glides a little a frame, settles and stands, a small turn after leaves it, the place glides level, straight up and no time held, dropped mid-glide, a half turn, 0 seconds jumps, locked every frame). Not run in the harness: the quads need a head pose and the overlays a headset.
+- **The rows follow the view's pitch too (built 2026-11-28, Nadi in the headset: the notices, e.g. Basic Primary Needs' "you drink water", could not be read looking down; headset open).** Read in the code before: `StepViewAnchor` took the full head pose when a row appeared, but `CompassPose` flattened it to the heading, the start of a glide looked at the heading only (`HeadingApartDegrees`) and a glide ended in a level pose (`LevelHeadingPose`), so a row always hung 15 degrees (top) or 20 (bottom) over or under the horizon, whatever the head's pitch. Now, with `[HandHud] ViewFollowsPitch=1` (default; 0 is the old level behaviour): the anchor keeps the view's pitch (`vr/ViewAnchor.h`, moved there out of `HandHud.h` with `HeadingApartDegrees`, `LevelHeadingPose` and `HeadPitchDegrees`); a glide starts when the angle between the view direction and the anchor's (great circle, a turn and a nod together: `ViewDirectionApartDegrees`) is more than `ViewFollowDegrees`, glides with `ViewFollowSeconds` in heading, pitch and place, and ends within `kViewSettledDegrees` of the view; `ViewLockedToHead` takes the pitch every frame; 0 seconds jumps. `PlaceHandHud` hangs the row `ViewTopDegrees` above or `ViewBottomDegrees` below where the anchor looks (`ViewRowElevationDegrees`, no further than straight up or down); the row's x axis stays level, no roll. A view straight up or down has no heading: the anchor keeps its own, or takes the head's, and the pitch glides on, so nothing jumps and nothing divides by zero (`math::Asin` stops at 89.19 degrees, so the anchor's pitch never quite reaches 90). `MenuFacing` calls `StepViewAnchor` without the pitch flag: its quad stays level and heading-only, `menu_facing_test` untouched.
+  - **Does the 20-degree threshold keep a row in view when pitch is what differs? (derived from measured values.)** A row's middle is at most its own elevation plus the pitch the view may be away before the glide starts: top 15 + 20 = 35 degrees, bottom 20 + 20 = 40. Measured: the headset's raw projection in `OBVR.log` (2026-11-28 20:35, Pimax Dream Air) is t -1.0913 / b 1.0913 per eye, a vertical field of 95.0 degrees, so 47.5 each side. Both rows' middles are inside (12.5 and 7.5 degrees to spare); a one-line row is 45 units x 0.0008 m at 1.2 m, half a height of 0.86 degrees. The existing threshold therefore works for the pitch and is reused, no value of its own. The edge case is a row of several lines on the bottom (7.5 degrees spare), and a headset with a smaller vertical field than 95 degrees (the field is read per run from the log line `Render: left eye fov`): lower `ViewFollowDegrees`. `view_anchor_pitch_test` holds the numbers (47.5, 35, 40, 0.86).
+  - **Log.** At most 8 lines a session, one each time a row starts to glide: `HandHud: the top row starts to glide after the view (a nod, ...): X deg apart, heading H, pitch P (the row at A, the view at B), from 20 deg` (`camera/ViewAnchorStep.cpp`). A headset run proves the feature with one look down: a "nod" line for the top or bottom row.
+  - **Covered:** `tests/ViewAnchorPitchTest.cpp` (appear at the view's pitch, pitch only below and above the threshold, 17 degrees across and up stays, heading only, both, straight down, straight up and up to down, a rolled head, 0 seconds, the old behaviour, locked, no head, dropped, no time, `ViewFollowDegrees` 0, the place, the rows' height with and without the switch, the zenith and nadir, the threshold against the field). **Not run:** the headset (the feel of the glide in pitch with the same 0.4 s, which is a guess like the yaw's), a harness scenario (none written).
 
 **The crosshair and tooltips** already have their own layers and do not change.
 
@@ -780,3 +784,164 @@ Not verified (needs a per-frame log or the headset):
   which the harness does not have (section 3 above).
 - Both eyes: the HUD is an overlay the compositor draws for both; the faders'
   compositor fade darkens both. Not checked per eye.
+
+## 13. The fringes on the letters (2026-11-28; harness and headset open)
+
+Nadi: in the world, bits of the texts stayed in the view instead of going
+with them - Ultimate Leveling's line among them - "Fransen an den
+Buchstaben".
+
+- **Cause (derived from the code, not yet measured).** A text element was
+  cut at its tiles' box exactly: a text tile's width and height are its
+  string's measured box (Ultimate Leveling's line 544 x 24 units for the start
+  message, section 10), and the letters are drawn past it - the font's
+  flourishes and the filtered edge of each glyph at about 2.3 pixels a unit.
+  `HandHudLayer::Lift` erases only the rectangle, so those pixels stayed in
+  the main panel, and the copy on the hand lost them. The effects had the
+  same fault with their timer arcs (section 12), fixed by a margin.
+- **Fix.** `vr::PadHudElementRect` (vr/HudElement.h, split out of
+  vr/HandHud.h with the element list): the text elements - Region, Messages,
+  Subtitles, Info, XpText - keep `kHudTextMarginUnits` (4, a first guess, about
+  9 pixels) on every side; the effects keep their measured arc margin.
+  `HudElementBox` is the box without it, `HudElementRect` the box with it; the
+  tablet's texts (vr/TabletTexts.h) take the same rectangles. In vanilla's
+  layout the margin stays clear of the bars and the compass (the XP line's
+  bottom 836 against 845 and 847) and the region's name left of the compass;
+  the region's box already reaches 3 units into the covers over the weapon
+  and the spell and now 7 - those are lifted before it (`Lift` goes in the
+  elements' order), so with the default places nothing of them is erased
+  (hand_hud_test "The margins round the elements").
+- **Cost.** Four additions an element a frame; no read, no allocation. The boxes without the margin are converted only on a probe mark.
+- **The instrument.** At a hand script's mark with `[Debug] HudTileProbe`,
+  render/HandHudMarks.cpp reads the panel back at full size twice (a GPU
+  stall, on the mark's frame only) and logs per element, side by side, how
+  many rings of pixels next to the edge are drawn on (vr/HudFringe.h,
+  hud_fringe_test): before the cut "<element> drawn past its box" - the
+  overhang, what the cut without the margin left, the number the margin must
+  cover - and after it "<element> fringe" - 0 on every side is a clean cut.
+  A neighbour behind a clear ring does not count; one touching the box (the
+  region's name over the XP line) does.
+- **Harness.** `hand-hud-fringe.txt` (a notice; with Ultimate Leveling active
+  its line too) expects "fringe left 0 px, top 0 px, right 0 px, bottom 0 px"
+  at both marks. Written, not run: the change was made in a cloud session
+  without the game. If the overhang comes out above the margin, the margin
+  takes the measured number, as the effects' did.
+- **For OBNG (to write to `knowledge/`, derived, unverified):** a text tile's
+  width and height traits are the string's measured box, and the drawn glyphs
+  reach past it; a cut-out by the traits needs a margin or the text node's
+  drawn bound.
+
+
+## 14. The name of what you hold (2026-11-29; harness and headset open)
+
+Nadi: "sämtliche objekte die ich aufnehme bekommen den namen des objekts unter
+dem objekt angezeigt. bisher ist der ja nur beim draufzeigen nicht beim in der
+hand haben." And on top: "kein flickern!!!" - no frame where the name pops,
+jumps, doubles or blinks out.
+
+- **History.** On 2026-10-07 the pick was aimed from the holding hand at the
+  held thing (`heldRay`, holding-objects-spec), hoping the engine's pick would
+  name it. It did not, and why was never found. OBVR then painted the name
+  itself, and the tester had it removed the same day ("the vanilla font or
+  nothing").
+- **How the name comes now: the game's own element, given the held thing
+  [read].** The engine builds the info text in one function, 0x005A4980
+  (cdecl: ref, outOfReach, refresh). The world pick 0x005806D0 calls it once a
+  frame at 0x00580B60 (`push ecx; push esi; call 005A4980; add esp, 0Ch`,
+  bytes E8 1B 3E 02 00 read from Oblivion.exe) with whatever its ray hit.
+  `game/HeldNameHook.cpp` puts OBVR's call there: while a hand holds a thing,
+  it passes the held reference, in reach, instead. So the font, the owner line
+  and whatever a UI mod puts in the element all come along. The activation
+  target, InterfaceManager+0xC8, is written before that call and kept apart
+  (0x00579540 reads it for Activate and the grab key), so no button changes
+  what it acts on. The 60-frame refresh 0x005A5540 re-reads HUDInfoMenu+0x54
+  itself, which is then the held thing.
+- **Which objects.** Everything the engine's grab holds that is an item a hand
+  takes (`IsHandItemType`, the list 0x00671170 also puts into the
+  inventory): apparatus, armour, books and scrolls, clothing, ingredients,
+  misc clutter, weapons and ammo held as objects, soul gems, keys, potions,
+  sigil stones, and lights only when they can be carried (torches). Not a
+  body, a static (a training dummy's hanging part) or an activator (a hinged
+  sign): those are grabbed but not picked up. A reference whose flags carry
+  0x2000 is not given: 0x005A4980 hides such a one before building any text
+  [read; the bit's meaning unknown].
+- **Two hands.** The engine's grab holds one thing (player+0x578), so only one
+  hand ever holds a world object; there is never a second name to show.
+- **Pointing vs holding.** While a hand holds, OBVR aims the pick at the held
+  thing and the near-item search stands down, so no hand points at anything
+  else; the held name always wins during a hold. After letting go, pointing
+  wins at once: the moment the pick names anything, the element shows that.
+- **No flicker (pure logic, held_name_test, per frame).**
+  - Grabbing what you point at: the element already shows it, so the text
+    stays. The row keeps the same thing and eases (`StepAnchor`, the pointing
+    row's 0.08 s) from the pointing place to under the held thing.
+  - Under the held thing: `vr::TargetHangPoint` from the bound's middle, the
+    pointing row's own rule for a small thing. The bound's radius is taken
+    on the first frame and kept for the hold, so a bound that changes as the
+    object turns does not move the text. The ease filters the spring's
+    wobble: 2 units of shake each frame move the row under 0.3 units.
+  - The grab takes another thing than the one named: the old text fades out
+    where it was (the engine hides an old text before writing a new one).
+    Then the new name comes up and glides over, as the pointing row does
+    between two things. Never placed at the pick's stray hits.
+  - Letting go: the first frames' pick is not on the thing yet, and given
+    nothing the engine would fade the name out and back in. So for 0.15 s
+    (`kPickHoldGraceSeconds`, the pick's own grace) the call keeps the thing
+    let go of, as long as the pick names nothing and the thing still exists
+    (its fingerprint). Then the pointing row takes the same thing over
+    without a jump.
+  - Hidden until the first correct frame: the row under a held thing shows
+    only once HUDInfoMenu+0x54 is that thing and its bound was read.
+- **Setting.** HUD, "Name of what you hold" ("See the name of what's in your
+  hand, below it"), `[HandHud] HeldName=1`, on by default, Full VR only. Off
+  restores the old behaviour exactly: the call passes through untouched.
+- **Cost.** Per frame: four reads in the hook (grab mode, grabbed reference,
+  base form type, flags) and one world-bound read in the row. No allocation,
+  no file I/O. Log lines only on changes, 60 and 40 per session at most.
+- **Log lines a run shows.** "Held name: the pick's info call at 00580B60
+  goes through OBVR" once at start. "Held name: the game's info is given the
+  held thing ..." at each grab, "the thing just let go of" and "the pick's
+  own" at the release. "Held name: \"<name>\" (...) hangs under it - N units
+  below its middle ..." on the first frame under each held thing. "Held name:
+  the row ..." when the row changes mode. A refused hold says why
+  ("not something one picks up", "flag 0x2000").
+- **Size ratchet.** The Target row's three-frame log moved to
+  camera/TargetRowLog.cpp and [HandHud]'s per-element step to
+  core/ConfigHandHud.cpp, unchanged, to make room.
+- **Unverified.** Nothing of this has run in the game: no headset, no harness
+  (`held-name.txt` is written, not run). Open: whether the element's text
+  really appears for a grabbed reference given this way (the engine path is
+  read, not run); how the engine's own fade looks on the switch from one name
+  to another; whether the reticle quad now hovers over the held thing with
+  CrosshairPlace=target (it hangs over the element's thing, and that is the
+  held one now); whether Activate pressed during a hold makes the name blink,
+  since 0x00671620 clears the element on Activate and the next pick gives it
+  back.
+
+### 14.x Crash: a held weapon taken and readied (found and fixed 2026-11-29)
+
+Nadi, 2026-11-29 21:03, the DLL of beta 10 (2e305c38): "crash beim aufnehmen eines dolches".
+
+- [R, OBVR.log of that run, kept in D:\Modding\OBVR-run-logs\2026-11-29-crash] "Held name: the
+  game's info is given the held thing 80536B6C ("Steel Dagger", type 21)", "hangs under it";
+  then "Weapon grab: 80536B6C pulled to the hand and taken (taken) - equipping"; then "CRASH:
+  access violation reading 3F800020 at OBVR.dll+14BF4F", edx 3F800000.
+- [R, the build's map] OBVR.dll+14BF4F is game::RefWorldBound+0x2F, called from
+  camera::StepHeldNameRow+0x66 (MaybeSubmitOverlays). CrashLogger.log has the same three frames.
+- **Cause** [R code]: the row read the bound of game::HeldNameGiven(), the reference the info
+  call was last given. The grab took the dagger and readied it; a taken reference is deleted
+  and its memory reused. The row, later in that frame, read the old address: a float (1.0)
+  stood where the 3D node pointer had been. The same fault as 2026-10-10 (game/RefFingerprint.h).
+  The hook's own call was guarded by the fingerprint; what it handed out for later was not.
+- **Fixed**: game::HeldNameGiven() hands the reference out only while it is the one
+  fingerprinted and still there (game::HeldNameGivenNow, pure), and forgets it otherwise, with
+  a line "Held name: the thing given its name (...) is gone". And game::RefWorldBound, where
+  both crashes faulted, reads a node only through a live reference whose bytes are readable
+  (game::RefBoundMayBeRead: the game's vtable, neither deleted nor disabled) - for all twelve
+  callers, among them the crosshair quad's remembered row anchor. A refusal says "Bound: ... is
+  no live reference any more", twelve times a session at most.
+- Tests: held_name_test (the take frame by frame; 4 red on the old rule), ref_fingerprint_test
+  (the crash's bytes; 5 red on the old rule). Cost: one ReadProcessMemory more per bound read,
+  not measured.
+- **Headset, 2026-11-29 evening (DLL dafed7ec):** Nadi - "der crash fix ging! hab getestet."
+

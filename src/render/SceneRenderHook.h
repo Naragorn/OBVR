@@ -1,6 +1,7 @@
 #pragma once
 
 #include "render/D3D9Types.h"
+#include "render/ObngStereoLogic.h"
 
 #include "core/Types.h"
 
@@ -101,9 +102,17 @@ bool SceneRenderRunning();
 bool IsSinglePassFrame();
 
 // Dynamic resolution (render/DynamicResolution.cpp): an eye's source crop of
-// the back buffer cut to the part of the eye's half this frame's world was
-// drawn into; the crop as given on a dual frame or at the full scale.
-d3d9::Rect DynamicResolutionCrop(const d3d9::Rect& crop, UInt32 frameWidth, UInt32 frameHeight);
+// the back buffer moved into the part of the eye's half the last world render
+// was drawn into (its port's layout, DynamicResolutionLogic.h ScaledCrop);
+// `originX` is the half's left edge in the frame. The crop as given when that
+// render drew the whole half - every frame that is not a single pass.
+d3d9::Rect DynamicResolutionCrop(const d3d9::Rect& crop, SInt32 originX);
+
+// The eye's rectangle OBVR draws its own things into on a single-pass frame
+// (ObngStereoLogic.h EyeRectFor): the part of the eye's half the last world
+// render was drawn into. False on any other frame (the device's viewport is
+// right there) or before the device.
+bool DynamicResolutionEyeRect(int eyeIndex, bool singlePassFrame, EyeRect& out);
 
 // One self-initiated world render, for the menu-world probe: calls the
 // engine's render function - through the trampoline, so no second pass and

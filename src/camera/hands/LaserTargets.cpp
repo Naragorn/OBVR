@@ -44,12 +44,23 @@ void ReadTablet(LaserTargetsState& state, const HandStep& step, vr::HandModeFram
 	const vr::TabletSettings& t = step.config.hands.tablet;
 	frame.tablet = game::ReadTabletMenus(state.tabletMenu, step.active && t.enabled && frame.inWorld,
 	                                     frame.layerPixelsWidth, frame.layerPixelsHeight, t.inScene, t.figure, t.mirror,
-	                                     step.scriptMarked);
+	                                     step.scriptMarked, step.dt);
 	game::ReadTabletTexts(state.tabletTexts, frame.tablet, frame.layerPixelsHeight, t.textsOnTablet && t.inScene);
 	PalmsToTablet(state, frame.tablet);
 }
 
 }  // namespace
+
+void MoveTabletBoxesBeforePass(LaserTargetsState& state, const render::HudLayer& hud) {
+	const Config& config = GetConfig();
+	if (!config.fullVrMode || !config.hands.tablet.enabled) {
+		return;
+	}
+	float width = 0.0f;
+	float height = 0.0f;
+	hud.ShownPixels(width, height);
+	game::MoveBoxesBeforePass(state.tabletMenu, width, height, config.hands.tablet.inScene, config.hands.tablet.figure);
+}
 
 void FillLaserTargets(LaserTargetsState& state, const HandStep& step, vr::HandModeFrame& frame,
                       const LaserTargetsLinks& links) {

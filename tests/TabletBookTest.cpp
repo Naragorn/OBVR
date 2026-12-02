@@ -90,6 +90,21 @@ void TestLook() {
 	f.up = false;
 	Check(TabletLookOf(f) == TabletLook::Pages, "nothing up: no book");
 
+	// A book or a letter from the inventory lies over the F1-F4 pages: the page
+	// shown is still the inventory's, the book menu over it (TabletFrame::bookOver;
+	// Nadi, 2026-12-01: "buch/lesbares-zeug im inventar geöffnet ist nicht mit
+	// touch interagierbar").
+	TabletFrame over;
+	over.up = true;
+	over.page = game::kMenuIdInventory;
+	over.bookOver = true;
+	Check(TabletLookOf(over) == TabletLook::Book,
+	      "a book from the inventory over the pages: a book - the finger turns its pages, not the F1-F4 page");
+	over.bookScroll = true;
+	Check(TabletLookOf(over) == TabletLook::Letter, "a letter from the inventory over the pages: a letter");
+	over.up = false;
+	Check(TabletLookOf(over) == TabletLook::Pages, "the tablet down: no book");
+
 	Check(TabletTouchTurns(TabletLook::Pages) && TabletTouchScrolls(TabletLook::Pages),
 	      "the pages: a swipe turns, a drag scrolls");
 	Check(TabletTouchTurns(TabletLook::Book) && !TabletTouchScrolls(TabletLook::Book),
@@ -110,6 +125,15 @@ void TestTurn() {
 	Check(t.pageKey && t.wheel == 0, "the pages: the page key, as before");
 	t = TabletTurnFor(TabletLook::Book, 0);
 	Check(!t.pageKey && t.wheel == 0, "no step: nothing");
+	TabletFrame over;
+	over.up = true;
+	over.page = game::kMenuIdInventory;
+	over.bookOver = true;
+	t = TabletTurnFor(TabletLookOf(over), 1);
+	Check(!t.pageKey && t.wheel == -1, "a book over the pages, moved left: its page on (a notch down), no F1-F4 key");
+	over.bookScroll = true;
+	t = TabletTurnFor(TabletLookOf(over), 1);
+	Check(!t.pageKey && t.wheel == 0, "a letter over the pages: nothing, no F1-F4 key either");
 }
 
 void TestWidth() {
@@ -312,6 +336,24 @@ void TestInHandMode() {
 		w = Sweep(letter, s, 0.05f, 0.2f, -0.05f, 0.2f);
 		Check(w.pages == 0 && !w.clicked,
 		      leftHanded ? "left-handed: sideways on the letter, nothing" : "sideways on the letter: nothing");
+
+		// Opened from the inventory: the book menu over the F1-F4 pages.
+		HandModeFrame over = BookUp(false, leftHanded);
+		over.tablet.page = game::kMenuIdInventory;
+		over.tablet.bookOver = true;
+		Check(ScrollFrameOf(over, s, TabletPlace{}).bookUp, "a book over the pages: the hands do not roll it up (as before)");
+		w = Sweep(over, s, 0.05f, 0.2f, -0.05f, 0.2f);
+		Check(w.pages == 1 && w.wheel == 0 && !w.clicked, "a book over the pages: drawn left, one turn on");
+		w = Sweep(over, s, 0.0f, 0.22f, 0.0f, 0.14f);
+		Check(w.pages == 0 && w.wheel == 0 && !w.clicked,
+		      "a book over the pages, drawn down: nothing - the list under it does not scroll");
+		w = Sweep(over, s, 0.0f, 0.2f, 0.004f, 0.2f);
+		Check(w.clicked && w.pages == 0 && w.wheel == 0, "a book over the pages: a tap clicks (Take, Exit, Prev, Next)");
+		over.tablet.bookScroll = true;
+		w = Sweep(over, s, 0.05f, 0.2f, -0.05f, 0.2f);
+		Check(w.pages == 0 && !w.clicked, "a letter over the pages, sideways: nothing - no F1-F4 turn");
+		w = Sweep(over, s, 0.0f, 0.22f, 0.0f, 0.14f);
+		Check(w.wheel != 0 && w.pages == 0 && !w.clicked, "a letter over the pages, drawn down: it scrolls");
 	}
 
 	// The right stick: a flick to the side is a turn, as on the pages.

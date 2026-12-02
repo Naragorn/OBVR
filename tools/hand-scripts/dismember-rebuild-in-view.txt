@@ -1,0 +1,62 @@
+# A cut corpse's 3D built again during play, in view, with no loading screen
+# (DIS-1 in docs/flicker-inventory.md): dismember-load-same-cell.txt's bandit,
+# made at runtime, killed and cut by [Debug] TestCut, then given new 3D from
+# the console (xOBSE's Update3D on the corpse: Set3D(null) and the reference
+# queued with the model loader) - the engine builds its 3D and ragdoll anew
+# with the head on, the cut is forgotten ("3D changed"), and the co-save's
+# memory cuts it again
+# (game/Dismember.cpp RedoCuts). Nadi's Windows run of 2026-11-29 had two such
+# redos in play, long after the last load. Before 2026-11-30 the redo waited a
+# whole second of the new 3D: the corpse lay there with its head for a second,
+# then lost it in one frame. Since, it is made again the first frame the
+# head's joint is in the Havok world; the redo's line says after how many
+# frames. The command names its reference ({actor}.update3d): a prid on a
+# line of its own does not carry to the next line OBVR's console runs, so
+# disable/enable, update3d and positioncell/moveto after a prid moved nothing
+# (runs 20261130-120527-slot2, -121045-slot3, -121313-slot2). The loads in
+# dismember-load-same-cell.txt and
+# dismember-save-load.txt redo behind the loading screen, where nothing shows.
+# Film the mark "rebuilt" (the right eye, the head pitched at the corpse).
+# Run with: tools/hand-script-run.py tools/hand-scripts/dismember-rebuild-in-view.txt --headless --no-steamvr \
+#   --parallel --plugin build-linux-clangcl/OBVR.dll --record 3
+
+ini Hands Enabled=1
+ini Hands Dismemberment=1
+ini Debug TestCut=1
+ini Render MonitorMenusOnly=0
+ini Performance Enabled=0
+console-at ready CloseAllMenus
+console-at ready tgm
+console-at ready player.setangle z 0
+console-at placed player.placeatme 00069AD1 1 200 0
+console-at kill killall
+console-at rebuild {actor}.update3d
+
+expect HandScript: finished
+expect 's head cut - 1 neck joint(s) released
+expect 3D changed - its cut forgotten
+expect head cut again after its 3D came back (a load, the cell again) - off again
+reject CRASH
+reject HandScript: WARNING
+
+wait 12
+right pos 0.20 -0.40 -0.30
+left pos -0.20 -0.40 -0.30
+wait 1
+mark ready
+wait 0.5
+mark placed
+wait 1
+mark kill
+wait 3
+head pitch -25
+wait 0.5
+mark cut
+wait 2
+mark cut_done
+wait 2
+mark rebuild
+wait 0.2
+mark rebuilt
+wait 3
+mark after

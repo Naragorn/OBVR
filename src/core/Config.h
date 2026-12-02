@@ -11,6 +11,7 @@
 #include "vr/DialogPanel.h"
 #include "vr/HandMode.h"
 #include "vr/HeadTracker.h"
+#include "vr/SwimStroke.h"
 #include "test/RecordingPlan.h"
 
 namespace obvr {
@@ -89,6 +90,11 @@ struct Config {
 	// runs. Values above 2 behave like 0.
 	UInt32 dualPassProbe = 0;
 
+	// [Debug] MirrorMouthTest: the mouth in the mirror at a fixed opening, 1 to
+	// 100 percent, in place of the microphone (which stays closed) - for the
+	// harness, which has no voice. 0: the microphone (docs/mirror-spec.md 19).
+	UInt32 mirrorMouthTest = 0;
+
 	// Renders the right eye first and the left eye second, swapping the whole
 	// order of the dual pass.
 	//
@@ -102,6 +108,14 @@ struct Config {
 	//
 	// In [Debug] with the rest, so the hot reload can flip it mid-game.
 	bool swapEyeOrder = false;
+
+	// Debug.StereoPathTrace: a "Stereo path at the mark" line for each of
+	// this many world renders from every hand-script mark on - the path
+	// (single pass, dual, one plain render), OBNG's plan and answer, how the
+	// world was drawn into the eye's half and what the render left of the
+	// port (render/SceneRenderHook.cpp TracePath; SP-5 in
+	// docs/flicker-inventory.md). 0, the default: none.
+	UInt32 stereoPathTrace = 0;
 
 	// Runs the menu-world probe: on a handful of menu frames per episode,
 	// OBVR calls the engine's world render itself and logs how many draw
@@ -194,6 +208,10 @@ struct Config {
 	// hands and the blade (game/BodyGiveLogic.h). A prototype, off; here and
 	// not in vr::HandSettings, whose file may only shrink.
 	bool bodiesGive = false;
+	// [Hands] SwimStrokes, SwimStrength: the arms' strokes move the swimmer
+	// (vr/SwimStroke.h, docs/swimming-spec.md); here and not in
+	// vr::HandSettings, whose file may only shrink.
+	vr::SwimSettings swim;
 	game::HandKeyMap handKeys;
 	// [Hands] ArmorWearMult, WeaponWearMult, PlayerGearBreaksOff (game/GearWearLogic.h).
 	game::GearWearSettings gearWear;
@@ -345,6 +363,9 @@ struct Config {
 	// textures, or OBVR's dark one (stage/DomeLook.h).
 	stage::DomeLook loadingStageLook = stage::kDomeLookDefault;
 	bool stableWaterReflections = true;
+	// Render.BloomFilter: the bloom's first pass reads every pixel of the frame
+	// (render/BloomFilterLogic.h) instead of one tap a buffer texel.
+	bool bloomFilter = true;
 	// [Render] SinglePassStereo: the world in one pass through OBNG.dll's
 	// stereo draw route when OBNG offers it (render/ObngStereoLogic.h); off, or
 	// without OBNG, the dual pass. On by default since OBVR ships OBNG.dll
@@ -465,6 +486,10 @@ struct Config {
 	// - the harness's way to take a lit torch up (torch-drop-pickup.txt). 0 off.
 	float torchTakeBackSeconds = 0.0f;
 	bool flameTrace = false;  // [Debug] FlameTrace: who takes a torch's flames off (game/FlameTrace.h)
+	// [Debug] TabletTrace: each frame around a change of the tablet - where its
+	// menus were seen, eyes and overlay - with the frames the rule forbids
+	// marked WRONG (camera/hands/TabletTraceLog.h, vr/TabletTrace.h).
+	bool tabletTrace = false;
 	// [Debug] HandLagTrace: for this many frames after each hand-script mark,
 	// the hands and the weapon against where the controllers put them, a line
 	// a frame (camera/hands/HandLagTrace.h). 0 off.
@@ -521,6 +546,12 @@ struct Config {
 	// handed for menus and the HUD as OBVR-Layer-<mark>.bmp - where a VR
 	// frame draws the inventory's paperdoll, which the eye pictures never show.
 	bool layerDump = false;
+	// Debug.NativeMenuTrace: OBVR's native windows frame by frame around each
+	// open, close, hand-over and page turn - the top menu, the generic window
+	// and its fade, OBVR's window, the interface's mode, the main menu's
+	// visibility - a line at the host's tick and one at the frame's end, 30
+	// frames a change, 24 changes a session (game/NativeMenuTrace.h).
+	bool nativeMenuTrace = false;
 	// Debug.WaterCaptureTrace: a line per water capture with the headings
 	// of the capture camera, the engine camera at the hook's entry and the
 	// live camera, and a line per frame of an EyeDumpFrames run - which of

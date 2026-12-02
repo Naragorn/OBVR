@@ -492,9 +492,10 @@ inline bool CapEntryCallable(CapEntry e) { return e != CapEntry::Unknown; }
 // The heads cut, kept over a save and load and over a cell left and come back
 // to (docs/dismemberment-spec.md section 3): the engine rebuilds an actor's 3D
 // and its ragdoll with the head on, so OBVR keeps the cut actors' form ids
-// (in its co-save, 'OBCH') and cuts again once the actor's 3D has stood
-// kRedoAfterSeconds - the ragdoll built - with no push, no blood, no
-// message. The newest kCutMemoryMost are kept.
+// (in its co-save, 'OBCH') and cuts again once the part's ragdoll is there
+// (RedoDue) - with no push, no blood, no message. The newest kCutMemoryMost
+// are kept. kRedoAfterSeconds is the latest wait, for a part whose ragdoll
+// joint never shows.
 inline constexpr UInt32 kCutMemoryMost = 64;
 inline constexpr float kRedoAfterSeconds = 1.0f;
 
@@ -812,7 +813,19 @@ inline bool RememberCut(CutMemory& m, UInt32 id, CutPart part = CutPart::Head) {
 	return true;
 }
 
-inline bool RedoDue(float secondsWithThreeD) { return secondsWithThreeD >= kRedoAfterSeconds; }
+// Whether a remembered cut is due to be made again (DIS-1 in
+// docs/flicker-inventory.md): the first frame the part's ragdoll holds a
+// joint the cut releases in the Havok world (game/CutJoints.h
+// PartJointsInWorld: the ragdoll built, physics driving the bones the cut
+// reads) - the cut then releases the part as the first one did - and at the
+// latest once the 3D has stood kRedoAfterSeconds (a part with no joint of its
+// own, a ragdoll that never comes). Until 2026-11-30 it waited the whole
+// second whatever: after a 3D built during play (an exterior cell coming in,
+// a corpse disabled and enabled, a body the engine rebuilt) the corpse showed
+// the part for a second, then lost it in one frame.
+inline bool RedoDue(float secondsWithThreeD, bool partReady) {
+	return partReady || secondsWithThreeD >= kRedoAfterSeconds;
+}
 
 // Whether a cut made in world `cutWorld` (game/RefFingerprint.h
 // CurrentWorld, a new one on every frame a load runs) may be read in
@@ -851,14 +864,14 @@ inline CutWorldStep CutWorldFor(UInt32 cutWorld, UInt32 worldNow, UInt32 cutActo
 // actors (its state unread).
 enum class RedoStep { Wait, Redo, Forget };
 
-inline RedoStep RedoFor(bool loaded, bool dead, float secondsWithThreeD) {
+inline RedoStep RedoFor(bool loaded, bool dead, float secondsWithThreeD, bool partReady) {
 	if (!loaded) {
 		return RedoStep::Wait;
 	}
 	if (!dead) {
 		return RedoStep::Forget;
 	}
-	return RedoDue(secondsWithThreeD) ? RedoStep::Redo : RedoStep::Wait;
+	return RedoDue(secondsWithThreeD, partReady) ? RedoStep::Redo : RedoStep::Wait;
 }
 
 // Every remembered part of `id` forgotten; answers how many.

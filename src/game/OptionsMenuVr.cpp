@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "core/Config.h"
 #include "core/Log.h"
 #include "game/ConsoleLine.h"
 #include "game/GameAddresses.h"
@@ -13,6 +14,7 @@
 #include "game/HudTiles.h"
 #include "game/MenuPause.h"
 #include "game/MenuType.h"
+#include "game/NativeMenuHost.h"
 #include "game/NativeMenuPrototype.h"
 #include "ui/OptionsVrButtons.h"
 
@@ -37,6 +39,9 @@ struct ButtonState {
 	UInt32 saidLayoutFor = 0;  // the menu whose layout was said after the buttons came (0: none)
 	UInt32 framesSince = 0;
 	bool mainWasLoaded = false;
+	UInt32 tracedFor = 0;    // [Debug] NativeMenuTrace: the menu whose first frames are traced
+	UInt32 traceFrames = 0;  // and how many were
+	ui::OptionsRowsState rows;  // when OBVR's rows come in (ui::StepOptionsRows)
 };
 ButtonState& State() {
 	static ButtonState s_state;
@@ -61,6 +66,17 @@ float NumberOr(const void* tile, UInt16 trait, float otherwise) {
 void WriteTile(const void* tile, UInt16 trait, float value) {
 	using UpdateFloatFn = void(__thiscall*)(void* self, UInt32 trait, float value);
 	reinterpret_cast<UpdateFloatFn>(addr::kTileUpdateFloat)(const_cast<void*>(tile), trait, value);
+}
+
+// OBVR's rows shown or hidden (the menus' booleans: 2 true, 1 false).
+void ShowOwnRows(const void* frame, UInt32 ownRows, bool shown) {
+	const char* const names[2] = {ui::kVrOptionsTile, ui::kVrGuideTile};
+	for (UInt32 i = 0; i < ownRows && i < 2; ++i) {
+		const void* const tile = FindTileNamed(frame, names[i]);
+		if (tile != nullptr) {
+			WriteTile(tile, kTraitVisible, shown ? 2.0f : 1.0f);
+		}
+	}
 }
 
 // The menu's rows as they stand. False when one of the game's rows is not
@@ -142,6 +158,28 @@ void SayLayout(const void* frame) {
 	         static_cast<double>(NumberOr(frame, kTraitUser1, -1.0f)), rows);
 }
 
+// [Debug] NativeMenuTrace: the Options menu's first eight frames as drawn - its fade, its frame's height, VR Options
+// there or not and where, the game's Return - before the frame's step acts on them (docs/flicker-inventory.md OB-7).
+void TraceOptionsFrame(ButtonState& s, const void* menu, const void* frame) {
+	const UInt32 id = reinterpret_cast<UInt32>(menu);
+	if (s.tracedFor != id) {
+		s.tracedFor = id;
+		s.traceFrames = 0;
+	}
+	if (!GetConfig().nativeMenuTrace || s.traceFrames >= 8) {
+		return;
+	}
+	++s.traceFrames;
+	const void* const own = frame != nullptr ? FindTileNamed(frame, ui::kVrOptionsTile) : nullptr;
+	const void* const back = frame != nullptr ? FindTileNamed(frame, "options_return_button") : nullptr;
+	const bool ownShown = own != nullptr && NumberOr(own, kTraitVisible, 2.0f) == 2.0f;
+	OBVR_LOG("Options menu trace: its frame %u as drawn - menu state %u, the frame %.0f high, VR Options %s at y %.0f, "
+	         "the game's Return at y %.0f",
+	         s.traceFrames, native::GenericMenuState(menu), static_cast<double>(NumberOr(frame, kTraitUser1, -1.0f)),
+	         own == nullptr ? "not there" : (ownShown ? "shown" : "hidden"), static_cast<double>(NumberOr(own, kTraitY, -1.0f)),
+	         static_cast<double>(NumberOr(back, kTraitY, -1.0f)));
+}
+
 }  // namespace
 
 void RequestStartGuide() { State().guideAsked = true; }
@@ -175,10 +213,10 @@ void StepOptionsVrButtons(bool enabled) {
 		return;  // no Options menu: nothing more a frame
 	}
 	const void* const frame = FindTileNamed(menu, "options_background");
+	TraceOptionsFrame(s, menu, frame);
 	ui::OptionsRows rows;
 	const void* tiles[ui::kOptionsGameRows] = {};
 	in.frameFound = frame != nullptr && ReadRows(frame, rows, tiles);
-	in.frameHeight = rows.frameHeight;
 	in.optionsOnTop = TopVisibleMenu() == kMenuIdOptions;
 	in.fromMainMenu = mainLoaded;
 	in.guideShowing = StartGuideShowing();
@@ -198,17 +236,32 @@ void StepOptionsVrButtons(bool enabled) {
 		s.ownRows = step.insertGuide ? 2 : 1;
 		s.rowsMoved = 0;
 		s.framesSince = 0;
-		const bool options = RequestConsoleLine(ui::kVrOptionsInsertLine);
-		const bool guide = !step.insertGuide || RequestConsoleLine(ui::kVrGuideInsertLine);
-		WriteTile(frame, kTraitUser1, step.frameHeight);
+		// Run here, on the frame the menu is first seen, not queued for the next frame's task, and hidden for the
+		// frame the game lays the rows out in: a row's text drawn on its first frame stood off its middle (its width
+		// not known yet). The frame's height, the rows' places and the rows themselves come together on the next
+		// frame, so the menu changes once (docs/flicker-inventory.md OB-7).
+		const bool options = RunConsoleLineNow(ui::kVrOptionsInsertLine);
+		const bool guide = !step.insertGuide || RunConsoleLineNow(ui::kVrGuideInsertLine);
+		ShowOwnRows(frame, s.ownRows, false);
 		OBVR_LOG("Options menu: VR Options%s %s the Options menu %08X (MenuQue's InsertXML, OBVR\\options_vr_*.xml), "
-		         "opened from the %s; its frame %.0f -> %.0f high, %.0f under its last row",
-		         step.insertGuide ? " and VR Guide" : "", options && guide ? "asked into" : "could NOT be asked into",
-		         in.optionsTile, in.fromMainMenu ? "main menu" : "game", static_cast<double>(in.frameHeight),
-		         static_cast<double>(step.frameHeight), static_cast<double>(s.bottomMargin));
+		         "opened from the %s; its frame %.0f high, %.0f under its last row, shown from its next frame",
+		         step.insertGuide ? " and VR Guide" : "", options && guide ? "put into" : "could NOT be put into",
+		         in.optionsTile, in.fromMainMenu ? "main menu" : "game", static_cast<double>(rows.frameHeight),
+		         static_cast<double>(s.bottomMargin));
 	}
-	if (s.buttons.inserted) {
+	const ui::OptionsRowsStep rowsStep = ui::StepOptionsRows(s.rows, in.optionsTile, step.insertOptions, s.buttons.inserted);
+	if (rowsStep == ui::OptionsRowsStep::Reveal && in.frameFound) {
+		// The height as it stands now: another mod may have made the frame taller since the insert (ui::OptionsFrameHeight).
+		const float height = ui::OptionsFrameHeight(rows.frameHeight, s.ownRows);
+		WriteTile(frame, kTraitUser1, height);
+		OBVR_LOG("Options menu: its frame %.0f -> %.0f high as OBVR's rows are shown", static_cast<double>(rows.frameHeight),
+		         static_cast<double>(height));
+	}
+	if (rowsStep == ui::OptionsRowsStep::Reveal || rowsStep == ui::OptionsRowsStep::KeepPlaced) {
 		PlaceRows(s, frame);
+		if (rowsStep == ui::OptionsRowsStep::Reveal) {
+			ShowOwnRows(frame, s.ownRows, true);
+		}
 		// The layout a second after the ask: MenuQue's insert and another mod's own changes have settled.
 		if (s.saidLayoutFor != in.optionsTile && ++s.framesSince >= 60) {
 			s.saidLayoutFor = in.optionsTile;

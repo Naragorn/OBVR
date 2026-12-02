@@ -1,10 +1,11 @@
 // Checks the tablet as a scroll (vr/TabletScroll.h): both grips closed soon
 // after each other with the hands together at the inventory ring - the menus
 // opened, the tablet unrolled by how far the hands are pulled apart - let go
-// with one hand fully open (held by the other) or short of it (rolled back,
-// the menus closed), the free hand rolling it up, a close owed to menus not
-// yet open, the tablet opened by the left B, Nadi's five refused tries of
-// 2026-11-27, and what keeps the gesture away.
+// with one hand fully open (held by the other) or short of it (it rolls up by
+// itself, then the menus close: Nadi, 2026-11-30, TAB-10), the free hand
+// rolling it up, a close owed to menus not yet open, the tablet opened by the
+// left B, Nadi's five refused tries of 2026-11-27, and what keeps the gesture
+// away. Frame by frame at several frame rates: tablet_roll_up_test.
 
 #include <cstdio>
 
@@ -81,7 +82,8 @@ void TestOpen() {
 	      "the left's grip closed again (no free end in reach): still held by the right");
 	StepTabletScroll(s, InMenu(Hands(0.30f, false, false)));
 
-	// Rolled up by the free hand - the left - at the free end.
+	// Taken by the free hand - the left - at the free end: in the left from
+	// that frame (Nadi, 2026-11-30); rolled up by it as the hands come together.
 	TabletScrollFrame f = InMenu(Hands(0.30f, true, false));
 	f.freeEndValid = true;
 	f.freeEnd = NiPoint3{f.left.x + 0.30f, f.left.y, f.left.z};  // over the page, not the end
@@ -92,19 +94,26 @@ void TestOpen() {
 	f.freeEndValid = true;
 	f.freeEnd = NiPoint3{f.left.x + 0.05f, f.left.y, f.left.z};
 	r = StepTabletScroll(s, f);
-	Check(r.phase == TabletScrollPhase::RollingUp && r.betweenHands && Near(r.amount, 0.18f / 0.28f),
-	      "the free hand's grip at the free end: rolling up, from where the scroll began");
+	Check(r.phase == TabletScrollPhase::RollingUp && r.betweenHands && !r.spansHands && r.amount == 1.0f,
+	      "the free hand's grip at the free end: in that hand, rolling up as it takes it, from the share shown (no jump)");
+	Check(!r.holderRight && r.handedOver, "taken by the left: held by the left from this frame, the handover said");
 	r = StepTabletScroll(s, InMenu(Hands(0.30f, false, false)));
-	Check(r.phase == TabletScrollPhase::Held && r.amount == 1.0f && r.holderRight, "let go: held again by the right, open");
-	f = InMenu(Hands(0.30f, true, false));
+	Check(r.phase == TabletScrollPhase::Held && r.amount == 1.0f && !r.holderRight && !r.handedOver,
+	      "let go: held by the left, open - the hand that took it keeps it");
+	f = InMenu(Hands(0.30f, false, true));
 	f.freeEndValid = true;
-	f.freeEnd = f.left;
-	StepTabletScroll(s, f);
+	f.freeEnd = f.right;
+	r = StepTabletScroll(s, f);
+	Check(r.holderRight && r.handedOver, "the right takes the free end back: in the right again");
 	r = StepTabletScroll(s, InMenu(Hands(0.16f, true, true)));
-	Check(r.phase == TabletScrollPhase::RollingUp && !r.menuKey, "the hands coming together: still rolling up");
-	r = StepTabletScroll(s, InMenu(Hands(0.14f, true, true)));
-	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "back where it began: rolled up, the menus closed");
-	r = StepTabletScroll(s, Hands(0.14f, false, false));
+	Check(r.phase == TabletScrollPhase::RollingUp && !r.menuKey && Near(r.amount, 0.04f / 0.18f),
+	      "the hands coming together: still rolling up, by how far from where it was taken");
+	r = StepTabletScroll(s, InMenu(Hands(0.13f, true, true)));
+	Check(r.phase == TabletScrollPhase::RollingBack && !r.menuKey && r.amount > 0.0f,
+	      "back where it began: the rest rolls up by itself, the menus still up");
+	r = StepTabletScroll(s, InMenu(Hands(0.13f, true, true)));
+	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "rolled up: the menus closed");
+	r = StepTabletScroll(s, Hands(0.13f, false, false));
 	Check(r.phase == TabletScrollPhase::Idle, "both let go, the menus gone: idle");
 
 	// The other hand let go: the off hand that kept its grip holds it.
@@ -127,7 +136,16 @@ void TestShort() {
 	Begin(s, 0.12f);
 	StepTabletScroll(s, InMenu(Hands(0.25f, true, true)));
 	TabletScrollResult r = StepTabletScroll(s, InMenu(Hands(0.25f, true, false)));
-	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "one hand let go half open: rolled back, closed");
+	Check(r.phase == TabletScrollPhase::RollingBack && !r.menuKey && r.spansHands && Near(r.amount, 0.13f / 0.28f),
+	      "one hand let go half open: it rolls up by itself from there, between the hands, the menus still up");
+	int frames = 0;
+	while (r.phase == TabletScrollPhase::RollingBack && frames < 20) {
+		r = StepTabletScroll(s, InMenu(Hands(0.25f, true, false)));
+		++frames;
+	}
+	// 0.464 of the share at 0.05 s a frame and 0.35 s for all: four frames.
+	Check(frames == 4 && r.phase == TabletScrollPhase::AwaitRelease && r.menuKey,
+	      "rolled up after its share of the unroll's time: then the menus closed");
 	r = StepTabletScroll(s, Hands(0.25f, true, false));
 	Check(r.phase == TabletScrollPhase::AwaitRelease, "a grip still closed: waits for the release");
 
@@ -161,7 +179,10 @@ void TestShort() {
 	r = StepTabletScroll(back, InMenu(Hands(0.16f, true, true)));
 	Check(r.phase == TabletScrollPhase::Unrolling, "brought part of the way back: still unrolling");
 	r = StepTabletScroll(back, InMenu(Hands(0.14f, true, true)));
-	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "back where it began: rolled back, closed");
+	Check(r.phase == TabletScrollPhase::RollingBack && !r.menuKey, "back where it began: the rest rolls up by itself");
+	r = StepTabletScroll(back, InMenu(Hands(0.14f, true, true)));
+	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey,
+	      "both grips still closed, no new press: not taken again - rolled up, closed");
 	// Not yet pulled: a hand wobbling at the start closes nothing.
 	TabletScrollState wobble;
 	Begin(wobble, 0.12f);
@@ -268,10 +289,17 @@ void TestRefused() {
 	Check(r.phase == TabletScrollPhase::Idle && !r.menuKey, "the hands lost: nothing opens");
 	TabletScrollState lostMid;
 	Begin(lostMid, 0.12f);
+	StepTabletScroll(lostMid, InMenu(Hands(0.30f, true, true)));
 	f = InMenu(Hands(0.30f, true, true));
 	f.tracked = false;
 	r = StepTabletScroll(lostMid, f);
-	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "the hands lost while unrolling: closed");
+	Check(r.phase == TabletScrollPhase::Unrolling && !r.menuKey && Near(r.amount, 0.18f / 0.28f),
+	      "a hand or the head lost for a frame while unrolling: kept as it is (TAB-9)");
+	for (int i = 0; i < 10; ++i) {
+		r = StepTabletScroll(lostMid, f);
+	}
+	Check(r.phase == TabletScrollPhase::RollingBack && !r.menuKey,
+	      "lost past the hold (0.55 s): it rolls up by itself, the menus still up");
 	TabletScrollState offMid;
 	Begin(offMid, 0.12f);
 	f = InMenu(Hands(0.30f, true, true));
@@ -348,12 +376,15 @@ void TestByButton() {
 	f.freeEndValid = true;
 	f.freeEnd = f.right;
 	r = StepTabletScroll(b, f);
-	Check(r.phase == TabletScrollPhase::RollingUp && Near(r.amount, 0.10f / 0.16f),
-	      "opened by the B, the right takes its free end: rolling up towards the palms 0.24 m apart");
+	Check(r.phase == TabletScrollPhase::RollingUp && r.amount == 1.0f && r.holderRight,
+	      "opened by the B, the right takes its free end: in the right, rolling up towards the palms 0.24 m apart, "
+	      "from open");
 	r = StepTabletScroll(b, InMenu(Hands(0.26f, true, true)));
-	Check(r.phase == TabletScrollPhase::RollingUp, "not yet there");
-	r = StepTabletScroll(b, InMenu(Hands(0.25f, true, true)));
-	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "the palms 0.25 m apart: rolled up, closed");
+	Check(r.phase == TabletScrollPhase::RollingUp && Near(r.amount, 0.02f / 0.10f), "not yet there");
+	r = StepTabletScroll(b, InMenu(Hands(0.248f, true, true)));
+	Check(r.phase == TabletScrollPhase::RollingBack && !r.menuKey, "the palms 0.248 m apart: the rest by itself");
+	r = StepTabletScroll(b, InMenu(Hands(0.248f, true, true)));
+	Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "rolled up: closed");
 
 	Check(TabletUnrollShare(0.0f) == 0.0f && TabletUnrollShare(-1.0f) == 0.0f, "not up: rolled");
 	Check(Near(TabletUnrollShare(0.5f * kTabletUnrollSeconds), 0.5f), "half the time: half unrolled");
@@ -363,6 +394,185 @@ void TestByButton() {
 	Check(Near(UnrollAmount(0.30f, 0.12f, 0.40f, l), 0.18f / 0.28f), "open when the palms stand the tablet's width apart");
 	Check(Near(UnrollAmount(0.35f, 0.29f, 0.34f, l), 0.06f / 0.12f),
 	      "begun nearly the tablet's width apart: open after a pull of 12 cm");
+}
+
+// The free hand's grip at the page's free end hands it over (Nadi,
+// 2026-11-30: "das inv menu tablet soll ich auch an die andere hand geben
+// können wenn ich mit der freien hand die freie seite des tablets grip mache
+// dann wechselt es rüber"; asked the same day: the grip hands it over, and
+// rolling it up stays - that grip kept and the hands brought together).
+TabletScrollFrame TakeAt(float apart, bool leftTakes) {
+	TabletScrollFrame f = InMenu(Hands(apart, leftTakes, !leftTakes));
+	f.tabletUp = true;
+	f.freeEndValid = true;
+	f.freeEnd = leftTakes ? f.left : f.right;
+	return f;
+}
+
+void TestHandover() {
+	std::printf("Handed to the other hand by its grip at the free end:\n");
+	for (int near = 0; near < 2; ++near) {
+		// Far out as the old tests had it; or as it is held now, at its middle
+		// in the palm: the free end half the page's width off, the palms about
+		// 0.17 m apart - closer than where a scroll begins (0.24).
+		const float apart = near == 1 ? 0.17f : 0.34f;
+		TabletScrollState s;
+		TabletScrollFrame f = InMenu(Hands(apart, false, false));
+		f.tabletUp = true;
+		f.handsEmpty = false;
+		TabletScrollResult r = StepTabletScroll(s, f);
+		Check(r.phase == TabletScrollPhase::Held && !r.holderRight, near == 1 ? "near: held by the left (the B)"
+		                                                                       : "far: held by the left (the B)");
+		r = StepTabletScroll(s, TakeAt(apart, false));
+		Check(r.holderRight && r.handedOver && r.amount == 1.0f && !r.menuKey && r.phase == TabletScrollPhase::RollingUp,
+		      "  the right's grip at the free end: in the right that frame, fully open, nothing closed");
+		bool kept = true;
+		for (int i = 0; i < 40; ++i) {
+			r = StepTabletScroll(s, InMenu(Hands(apart, false, true)));
+			kept = kept && r.holderRight && r.amount == 1.0f && !r.menuKey && !r.handedOver;
+		}
+		Check(kept, "  the grip kept, the hands still for 2 s: in the right, open (taking it closes nothing)");
+		r = StepTabletScroll(s, InMenu(Hands(apart, false, false)));
+		Check(r.phase == TabletScrollPhase::Held && r.holderRight && r.amount == 1.0f, "  let go: held by the right");
+		r = StepTabletScroll(s, TakeAt(apart, true));
+		Check(!r.holderRight && r.handedOver, "  the left takes it back the same way");
+		r = StepTabletScroll(s, InMenu(Hands(apart, false, false)));
+		Check(!r.holderRight && r.phase == TabletScrollPhase::Held, "  and keeps it");
+		// Rolled up by the hand that took it: the hands brought together.
+		StepTabletScroll(s, TakeAt(apart, false));
+		const float to = near == 1 ? apart - 0.10f : 0.24f;  // at least 10 cm to roll, down to where a scroll begins
+		r = StepTabletScroll(s, InMenu(Hands(0.5f * (apart + to), false, true)));
+		Check(r.phase == TabletScrollPhase::RollingUp && Near(r.amount, 0.5f) && r.holderRight,
+		      near == 1 ? "  the right's grip kept, the hands 5 cm closer: half rolled up, in the right"
+		                : "  the right's grip kept, the hands halfway to 0.24 m: half rolled up, in the right");
+		r = StepTabletScroll(s, InMenu(Hands(to - 0.005f, false, true)));
+		Check(r.phase == TabletScrollPhase::RollingBack && !r.menuKey, "  together: the rest rolls up by itself");
+		r = StepTabletScroll(s, InMenu(Hands(to - 0.005f, false, true)));
+		Check(r.phase == TabletScrollPhase::AwaitRelease && r.menuKey, "  rolled up: the menus closed");
+	}
+
+	// Up and down: held at its bottom edge, the free end is its top - the hand
+	// that takes it holds the top.
+	TabletScrollState up;
+	TabletScrollFrame f = InMenu(Hands(0.30f, false, false));
+	f.tabletUp = true;
+	f.handsEmpty = false;
+	StepTabletScroll(up, f);
+	TabletScrollResult r = StepTabletScroll(up, TakeAt(0.30f, false));
+	Check(r.holderRight && r.holderTop, "up and down: taken at the top, held at the top");
+
+	// A book read from the hand that held it: handed over the same way, and
+	// not pulled back to the hand that held the book (the A's hand is read at
+	// the open only).
+	TabletScrollState book;
+	f = InMenu(Hands(0.30f, false, false));
+	f.tabletUp = true;
+	f.heldBook = 1;
+	r = StepTabletScroll(book, f);
+	Check(r.holderRight, "a book read from the right: in the right");
+	TabletScrollFrame take = TakeAt(0.30f, true);
+	take.heldBook = 1;
+	r = StepTabletScroll(book, take);
+	Check(!r.holderRight && r.handedOver, "the left takes it: in the left");
+	f.grip[0] = false;
+	bool stays = true;
+	for (int i = 0; i < 20; ++i) {
+		r = StepTabletScroll(book, f);
+		stays = stays && !r.holderRight;
+	}
+	Check(stays, "and stays there, the book's hand of the open notwithstanding");
+
+	// No free end known, or the grip over the page: no handover.
+	TabletScrollState page;
+	f = InMenu(Hands(0.30f, false, false));
+	f.tabletUp = true;
+	StepTabletScroll(page, f);
+	take = TakeAt(0.30f, false);
+	take.freeEnd = NiPoint3{take.right.x - 0.25f, take.right.y, take.right.z};
+	r = StepTabletScroll(page, take);
+	Check(!r.holderRight && !r.handedOver, "the grip over the page, not at its end: no handover");
+}
+
+// A book read from the hand that holds it (vr/HeldBookRead.h, spec section
+// 36), frame by frame: the page is placed in that hand on the very first
+// frame the menus are up - never in the off hand first and then moved (a
+// jump between the hands would be the flicker Nadi forbade, 2026-11-29).
+void TestHeldBook() {
+	std::printf("Opened by a book held in a hand:\n");
+	for (int heldBy = 0; heldBy < 2; ++heldBy) {
+		const bool weapon = heldBy == 1;
+		for (int swapped = 0; swapped < 2; ++swapped) {
+			TabletScrollState s;
+			TabletScrollFrame f = Hands(0.40f, weapon ? false : true, weapon ? true : false);
+			f.handsEmpty = false;
+			f.heldBook = static_cast<signed char>(heldBy);
+			f.rolesSwapped = swapped == 1;
+			// Frame 0: the A pressed, no menu yet.
+			TabletScrollResult r = StepTabletScroll(s, f);
+			Check(r.phase == TabletScrollPhase::Idle && !r.menuKey, "frame 0: the A, no menu yet - idle, no key sent");
+			// Frame 1: the book menu up and the tablet placed.
+			f = InMenu(f);
+			f.tabletUp = true;
+			r = StepTabletScroll(s, f);
+			Check(r.phase == TabletScrollPhase::Held && r.holderRight == weapon && !r.menuKey,
+			      weapon ? "frame 1: held by the weapon hand on its first frame up, no key sent"
+			             : "frame 1: held by the off hand on its first frame up, no key sent");
+			bool same = true;
+			for (int frame = 2; frame < 60; ++frame) {
+				r = StepTabletScroll(s, f);
+				same = same && r.phase == TabletScrollPhase::Held && r.holderRight == weapon && !r.menuKey;
+			}
+			Check(same, "frames 2-59: the same hand on every frame");
+			f.heldBook = -1;  // the held read ended (Take, or the hold opened) while the menus are still up
+			r = StepTabletScroll(s, f);
+			Check(r.holderRight == weapon, "the read's end under the menus: the holder stays - decided once");
+			f = Hands(0.40f, false, false);
+			r = StepTabletScroll(s, f);
+			Check(r.phase == TabletScrollPhase::AwaitRelease && !r.menuKey, "the menus closed: let go, no key sent");
+		}
+	}
+	TabletScrollState b;
+	TabletScrollFrame f = InMenu(Hands(0.40f, false, true));
+	f.handsEmpty = false;
+	f.tabletUp = true;
+	TabletScrollResult r = StepTabletScroll(b, f);
+	Check(!r.holderRight, "no held book (heldBook -1): the B's rule, the off hand, grips or not");
+
+	// Read twice without letting go: the first read's close leaves the scroll
+	// waiting for both grips to open (AwaitRelease) - the hand still holds the
+	// book. The second read's page must still be in that hand on its first frame.
+	TabletScrollState twice;
+	f = Hands(0.40f, false, true);
+	f.handsEmpty = false;
+	f.heldBook = 1;
+	StepTabletScroll(twice, f);
+	f = InMenu(f);
+	f.tabletUp = true;
+	StepTabletScroll(twice, f);  // the first read, held by the weapon hand
+	f = Hands(0.40f, false, true);
+	f.handsEmpty = false;
+	f.heldBook = 1;
+	r = StepTabletScroll(twice, f);  // closed, the grip still closed on the book
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "the first read closed, the grip closed: waiting for release");
+	f.heldBook = -1;
+	r = StepTabletScroll(twice, f);
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "the read over, the grip still closed: still waiting");
+	f.heldBook = 1;  // the A again
+	r = StepTabletScroll(twice, f);
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "the A again, no menu yet: waiting");
+	f = InMenu(f);
+	f.tabletUp = true;
+	r = StepTabletScroll(twice, f);
+	Check(r.phase == TabletScrollPhase::Held && r.holderRight && !r.menuKey,
+	      "the second read's first frame up: held by the weapon hand again, no key sent");
+	TabletScrollState waitB;
+	f = Hands(0.40f, false, true);
+	f.handsEmpty = false;
+	waitB.phase = TabletScrollPhase::AwaitRelease;
+	f = InMenu(f);
+	f.tabletUp = true;
+	r = StepTabletScroll(waitB, f);
+	Check(r.phase == TabletScrollPhase::AwaitRelease, "waiting, the menus up by the B (no held book): as before");
 }
 
 // Nadi's five tries of the Windows run of 2026-11-27 (OBVR.log 5815-5868):
@@ -510,18 +720,24 @@ void TestRolledUp() {
 	f.freeEndValid = true;
 	f.freeEnd = f.right;
 	StepTabletScroll(s, f);
-	r = StepTabletScroll(s, InMenu(Hands(0.14f, true, true)));
+	r = StepTabletScroll(s, InMenu(Hands(0.13f, true, true)));
+	Check(!r.menuKey && !r.rolledUp && r.amount > 0.0f, "back where it began: rolling up by itself, still shown");
+	r = StepTabletScroll(s, InMenu(Hands(0.13f, true, true)));
 	Check(r.menuKey && r.rolledUp, "rolled up and the key sent: rolled up, the same frame");
-	r = StepTabletScroll(s, InMenu(Hands(0.14f, true, true)));
+	r = StepTabletScroll(s, InMenu(Hands(0.13f, true, true)));
 	Check(r.rolledUp, "the menus still up (their fade): still rolled up");
-	r = StepTabletScroll(s, Hands(0.14f, true, true));
+	r = StepTabletScroll(s, Hands(0.13f, true, true));
 	Check(!r.rolledUp, "menu mode over: no longer");
 
 	TabletScrollState back;
 	Begin(back, 0.12f);
 	StepTabletScroll(back, InMenu(Hands(0.25f, true, true)));
 	r = StepTabletScroll(back, InMenu(Hands(0.25f, true, false)));
-	Check(r.rolledUp, "let go half open: rolled back, nothing shown");
+	Check(!r.rolledUp && r.betweenHands && r.amount > 0.4f, "let go half open: still shown, rolling up by itself");
+	for (int i = 0; i < 4; ++i) {
+		r = StepTabletScroll(back, InMenu(Hands(0.25f, true, false)));
+	}
+	Check(r.rolledUp && r.menuKey, "rolled up: the key sent, nothing shown");
 
 	TabletScrollState owed;
 	Begin(owed, 0.12f);
@@ -548,6 +764,8 @@ int main() {
 	TestRefused();
 	TestSaysWhy();
 	TestByButton();
+	TestHeldBook();
+	TestHandover();
 	TestHisTries();
 	TestZone();
 	TestSidesSwitched();

@@ -112,11 +112,54 @@ void TestWalkThroughFade() {
 	Check(TabletWalkFrame(false, closing, false), "as wired: the first closing frame walks");
 }
 
+// The two steps of the one close (docs/flicker-inventory.md TAB-3), frame by
+// frame as wired: the walk's (camera/hands/LaserTargets.cpp) with the page
+// read, the room panel's (camera/hands/ControlsOut.cpp) with the tablet
+// placed in a hand. On a close frame no page reads, so neither is placed and
+// the off hand's tracking that frame changes nothing; they part only when the
+// frame before the close had the page read and not placed - the off hand lost
+// past its pose's hold - and then the menus were on the room's panel already:
+// the panel fading them is their close where they are, the walk going on
+// through the fade the world's. One answer for both (the page read) would cut
+// the menus off the panel at once.
+void TestTwoSteps() {
+	std::printf("The walk's and the room panel's close, frame by frame\n");
+	struct Frame {
+		bool read;      // a page read (TabletFrame::up)
+		bool placed;    // and placed in a hand (menuOnTablet)
+		bool menusGone; // only the HUD's menus left
+	};
+	// The off hand lost on the close frame itself: nothing read, nothing placed either way.
+	const Frame lostAtClose[5] = {{true, true, false}, {true, true, false}, {false, false, true}, {false, false, true},
+	                              {false, false, false}};
+	TabletCloseState walk;
+	TabletCloseState room;
+	bool same = true;
+	for (const Frame& f : lostAtClose) {
+		same = same && StepTabletClose(walk, f.read, f.menusGone) == StepTabletClose(room, f.placed, f.menusGone);
+	}
+	Check(same, "the off hand lost on the close frame: both say closing on the same frames");
+	// Lost on the frame before the close (past the hold): the menus on the room's panel that frame.
+	const Frame lostBefore[5] = {{true, true, false}, {true, false, false}, {false, false, true}, {false, false, true},
+	                             {false, false, false}};
+	walk = TabletCloseState{};
+	room = TabletCloseState{};
+	bool walkCloses = false;
+	bool roomCloses = false;
+	for (const Frame& f : lostBefore) {
+		walkCloses = StepTabletClose(walk, f.read, f.menusGone) || walkCloses;
+		roomCloses = StepTabletClose(room, f.placed, f.menusGone) || roomCloses;
+	}
+	Check(walkCloses && !roomCloses,
+	      "lost the frame before: the walk goes on through the fade; the panel, showing the menus already, fades them");
+}
+
 }  // namespace
 
 int main() {
 	TestOnlyHudMenus();
 	TestClosing();
+	TestTwoSteps();
 	TestNotClosing();
 	TestPageBack();
 	TestWorldRunsThroughFade();

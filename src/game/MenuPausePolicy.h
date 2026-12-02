@@ -130,8 +130,13 @@ inline constexpr UInt32 kControlGrab = 28;
 // attack's own button (game/HandControls.cpp), and the player's input,
 // running, took it as a blow; the menu key, activate and the rest belong to
 // the menu while it is up. False: the control reads 0 to the player.
-inline bool PlayerControlReadUnderMenu(UInt32 control) {
+// `grabKept`: a book read from the hand that holds it (vr/HeldBookRead.h) -
+// the grab key passes too, or the grab's handler (0x00671170, in the
+// player's controls 0x00671620) would read it up and let the book go.
+inline bool PlayerControlReadUnderMenu(UInt32 control, bool grabKept = false) {
 	switch (control) {
+	case kControlGrab:
+		return grabKept;
 	case kControlForward:
 	case kControlBack:
 	case kControlSlideLeft:
@@ -219,6 +224,18 @@ inline UInt32 StablePauseMenuId(bool menuMode, UInt32 observed, UInt32 remembere
 		return kMenuIdNone;
 	}
 	return observed != kMenuIdNone ? observed : remembered;
+}
+
+// The menu the player's controls site answers by (game/MenuPause.cpp,
+// PlayerControlsPauseForMenu): the same remembered top as the world's sites,
+// kept in `remembered` with them. Asked of the raw top, a transient "none"
+// stopped the walk under a reached container's or the tablet's menus for that
+// frame, cleared the tablet's run so the fade after its close froze the world,
+// and stood the player still through a reached container's close fade while
+// the world ran on (docs/flicker-inventory.md TAB-4, CON-3).
+inline UInt32 ControlsSiteTop(bool menuMode, UInt32 observed, UInt32& remembered) {
+	remembered = StablePauseMenuId(menuMode, observed, remembered);
+	return remembered;
 }
 
 }  // namespace obvr::game

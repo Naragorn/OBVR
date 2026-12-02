@@ -56,6 +56,7 @@ enum class SettingAction {
 	ShowControls,  // the Full VR controls card, two pages by hand (ui/NativeControlsCard.h)
 	SavePoseRecording,  // the last minute of the headset and controllers saved as a replayable script (test/PoseRecorder.h)
 	ShowHintsAgain,  // the hints in play forgotten as learned and shown (camera/hands/Hints.h)
+	BackToFirstPerson,  // the view put into first person, when the rules allow (camera/hands/ViewBack.h)
 };
 
 struct SettingDefinition {

@@ -19,7 +19,7 @@ constexpr UInt8 kHeadTrackGetterBytes[] = {0x56, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0
                                            0x54, 0x01, 0x00, 0x00, 0x8B, 0xF1, 0x8B, 0xCF, 0xFF, 0xD2,
                                            0x85, 0xC0, 0x75, 0x0B, 0x5F, 0x89, 0x86, 0x5C, 0x01, 0x00, 0x00};
 constexpr UInt32 kProcessHeadTrackOffset = 0x15C;
-constexpr UInt32 kHeadTrackStopOffset = 0x1DA;
+constexpr UInt32 kHeadTrackStopOffset = kPlayerFaceStopOffset;
 
 HeadTrackState g_state;
 int g_verified = -1;  // -1 not yet looked at, 0 refused, 1 the game's own
@@ -57,6 +57,8 @@ UInt32 PlayerHeadTrackObject() {
 }
 
 }  // namespace
+
+UInt32 PlayerFaceAnimation() { return Verified() ? PlayerHeadTrackObject() : 0; }
 
 void StepPlayerHeadTracking(bool wanted, bool bodyShown, bool atMark) {
 	if (!Verified()) {

@@ -199,8 +199,7 @@ def copy_files(sources: List[Path], target: Path, whole_tree: bool = False) -> N
     """cp with reflinks where the file system has them (btrfs: no data copied)."""
     if not sources:
         return
-    command = ["cp", "--reflink=auto"] + (["-a"] if whole_tree else ["-L", "-p"])
-    done = subprocess.run(command + ["-t", str(target)] + [str(s) for s in sources], capture_output=True, text=True)
+    done = subprocess.run(logic.copy_command(sources, target, whole_tree), capture_output=True, text=True)
     if done.returncode != 0:
         raise RuntimeError(f"copying into {target} failed: {done.stderr.strip()[:300]}")
 

@@ -17,15 +17,20 @@ struct Setting {
 
 Setting* SettingAt(UInt32 address) { return reinterpret_cast<Setting*>(address); }
 
-// Whether the object at `address` carries `expected` as its name. The name's
-// pointer is checked for reading first: on another build of the EXE these
-// addresses hold something else.
+// Whether the object at `address` carries `expected` as its name. The object
+// and its name are copied out by the system's read (ReadOwnMemory), which
+// fails instead of faulting: on another build of the EXE these addresses hold
+// something else, and the name's pointer may point nowhere. Until 2026-11-30
+// they were asked of IsBadReadPtr, whose caught fault the crash loggers'
+// vectored handlers would have written down as a crash (X-1 in
+// docs/flicker-inventory.md); on 1.2.0.416 neither read can fail.
 bool Named(UInt32 address, const char* expected, UInt32 length) {
-	if (IsBadReadPtr(SettingAt(address), sizeof(Setting)) != 0) {
+	Setting setting{};
+	char name[64] = {};
+	if (length + 1 > sizeof(name) || !ReadOwnMemory(SettingAt(address), &setting, sizeof(Setting))) {
 		return false;
 	}
-	const char* const name = SettingAt(address)->name;
-	return name != nullptr && IsBadReadPtr(name, length + 1) == 0 && SettingNameIs(name, expected);
+	return setting.name != nullptr && ReadOwnMemory(setting.name, name, length + 1) && SettingNameIs(name, expected);
 }
 
 GrassNow ReadNow() {
@@ -46,10 +51,11 @@ bool Believe(GrassSettingsState& state) {
 	if (state.trust != GrassTrust::Unread) {
 		return state.trust == GrassTrust::Believed;
 	}
+	UInt8 buffers[12] = {};
 	const bool named = Named(kGrassStartFadeSetting, kGrassStartFadeName, sizeof(kGrassStartFadeName) - 1) &&
 	                   Named(kGrassEndSetting, kGrassEndName, sizeof(kGrassEndName) - 1) &&
 	                   Named(kGrassMinSizeSetting, kGrassMinSizeName, sizeof(kGrassMinSizeName) - 1) &&
-	                   IsBadReadPtr(reinterpret_cast<const void*>(kGrassCellBuffer), 12) == 0;
+	                   ReadOwnMemory(reinterpret_cast<const void*>(kGrassCellBuffer), buffers, sizeof(buffers));
 	if (!named) {
 		state.trust = GrassTrust::Refused;
 		OBVR_LOG("Grass settings: the game's [Grass] settings are not where they were read (%08X, %08X, %08X) - "

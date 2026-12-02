@@ -236,12 +236,78 @@ inline bool EyeRectFor(int eyeIndex, bool singlePassFrame, std::uint32_t frameWi
 	return true;
 }
 
+// The same with the world drawn into `width` x `height` of each half (dynamic
+// resolution, render/DynamicResolutionLogic.h FrameLayoutFor): the part of the
+// eye's half the world is in, from its top-left corner, so what OBVR draws
+// into the eye lands on the world as it was drawn and is stretched with it.
+inline bool EyeRectFor(int eyeIndex, bool singlePassFrame, std::uint32_t frameWidth, std::uint32_t frameHeight,
+                       std::uint32_t width, std::uint32_t height, EyeRect& out) {
+	if (!EyeRectFor(eyeIndex, singlePassFrame, frameWidth, frameHeight, out)) {
+		return false;
+	}
+	out.width = width;
+	out.height = height;
+	return true;
+}
+
 inline void EyePositionFor(int eyeIndex, bool singlePassFrame, const float camera[3], const float shift[3],
                            float out[3]) {
 	const bool moved = singlePassFrame && eyeIndex == 1;
 	for (int i = 0; i < 3; ++i) {
 		out[i] = camera[i] + (moved ? shift[i] : 0.0f);
 	}
+}
+
+// The world camera's port as the render left it, against what OBVR wrote
+// before it (spec A3, single-pass-stereo-spec.md; SP-2 in
+// docs/flicker-inventory.md): RenderScene puts back the full port after image
+// space (0x0040CF93), and writes a port of its own only for a target texture
+// of another size than the frame (0x0040CBEF) - then the engine's viewport is
+// not eye 0's half, OBNG drew eye 1 into a half the world did not fill, and
+// the right eye of that frame is a frame old or empty. Never seen; said when
+// it happens.
+enum class EnginePort {
+	AsWritten,       // the port OBVR wrote, still there
+	PutBackWhole,    // the engine's own reset after image space
+	OwnPort,         // a port of the engine's own: a texture of another size
+};
+
+inline EnginePort EnginePortAfter(const CameraPort& after, const CameraPort& written) {
+	if (SamePort(after, written)) {
+		return EnginePort::AsWritten;
+	}
+	return SamePort(after, kFullPort) ? EnginePort::PutBackWhole : EnginePort::OwnPort;
+}
+
+// [Debug] StereoPathTrace=N (render/SceneRenderHook.cpp TracePath; SP-5 in
+// docs/flicker-inventory.md): a line for each of the N world renders from a
+// hand-script mark on. A mark starts the count when it is first seen - a mark
+// seen on several renders of its frame starts it once - and a new mark while
+// the count runs starts it again. True when this render is traced.
+struct StereoPathTrace {
+	std::uint32_t left = 0;
+	bool wasMarked = false;
+};
+
+inline bool PathTraceThisRender(StereoPathTrace& t, bool marked, std::uint32_t renders) {
+	if (marked && !t.wasMarked) {
+		t.left = renders;
+	}
+	t.wasMarked = marked;
+	if (t.left == 0) {
+		return false;
+	}
+	--t.left;
+	return true;
+}
+
+inline const char* EnginePortName(EnginePort p) {
+	switch (p) {
+	case EnginePort::AsWritten: return "as written";
+	case EnginePort::PutBackWhole: return "put back whole after image space";
+	case EnginePort::OwnPort: return "the engine's own (a texture of another size)";
+	}
+	return "as written";
 }
 
 inline const char* WorldPortActionName(WorldPortAction a) {

@@ -16,22 +16,20 @@ void Check(bool condition, const char* what) {
 	}
 }
 
-// The Options menu up, opened from the main menu, the frame at the game's 360.
+// The Options menu up, opened from the main menu.
 OptionsVrInput FromMain() {
 	OptionsVrInput in;
 	in.optionsTile = 0x1000;
 	in.frameFound = true;
-	in.frameHeight = 360.0f;
 	in.optionsOnTop = true;
 	in.fromMainMenu = true;
 	return in;
 }
 
-// The same from the pause menu: no main menu under it, the frame 40 taller.
+// The same from the pause menu: no main menu under it.
 OptionsVrInput FromPause() {
 	OptionsVrInput in = FromMain();
 	in.fromMainMenu = false;
-	in.frameHeight = 400.0f;
 	return in;
 }
 
@@ -64,12 +62,11 @@ void TestInsert() {
 	OptionsVrState s;
 	OptionsVrInput none;
 	OptionsVrStep step = StepOptionsVrButtons(s, none);
-	Check(!step.insertOptions && !step.insertGuide && step.frameHeight == 0.0f, "no Options menu: nothing");
+	Check(!step.insertOptions && !step.insertGuide, "no Options menu: nothing");
 	step = StepOptionsVrButtons(s, FromMain());
 	Check(step.insertOptions && step.insertGuide, "from the main menu: both buttons");
-	Check(step.frameHeight == 360.0f + 2.0f * kOptionsButtonHeight, "the frame two buttons taller than it was");
 	step = StepOptionsVrButtons(s, FromMain());
-	Check(!step.insertOptions && !step.insertGuide && step.frameHeight == 0.0f, "the same menu the next frame: not again");
+	Check(!step.insertOptions && !step.insertGuide, "the same menu the next frame: not again");
 	step = StepOptionsVrButtons(s, none);
 	step = StepOptionsVrButtons(s, FromMain());
 	Check(step.insertOptions && step.insertGuide, "closed and opened again (even at the same address): again");
@@ -77,22 +74,13 @@ void TestInsert() {
 		OptionsVrState p;
 		step = StepOptionsVrButtons(p, FromPause());
 		Check(step.insertOptions && !step.insertGuide, "from the pause menu: VR Options alone");
-		Check(step.frameHeight == 400.0f + kOptionsButtonHeight, "the frame one button taller");
-	}
-	{
-		// LINK's "Mods" made the frame a button taller before OBVR came: OBVR adds to what stands.
-		OptionsVrState p;
-		OptionsVrInput in = FromMain();
-		in.frameHeight = 424.0f;
-		step = StepOptionsVrButtons(p, in);
-		Check(step.frameHeight == 424.0f + 2.0f * kOptionsButtonHeight, "a frame another mod made taller: added to, not set back");
 	}
 	{
 		OptionsVrState p;
 		OptionsVrInput in = FromMain();
 		in.frameFound = false;
 		step = StepOptionsVrButtons(p, in);
-		Check(!step.insertOptions && !step.insertGuide && step.frameHeight == 0.0f && step.foreignLayout,
+		Check(!step.insertOptions && !step.insertGuide && step.foreignLayout,
 		      "an Options menu without the game's frame and Controls button (a UI mod's): nothing put in, said once");
 		step = StepOptionsVrButtons(p, in);
 		Check(!step.foreignLayout && !step.insertOptions, "the next frame: not said again, still nothing");
@@ -299,7 +287,211 @@ void TestLayout() {
 
 }  // namespace
 
+// When OBVR's rows come into an Options menu (StepOptionsRows;
+// docs/flicker-inventory.md OB-7), frame by frame: each frame draws what the
+// host's step left at the end of the frame before (the host runs at the
+// frame's end); the menu's first frame is the game's own. A row put in exists
+// in the menu's tiles from then on; its text's width is known only after a
+// frame drew it - hidden or shown - and before that its text stands off its
+// middle. The taller frame without its rows' places puts OBVR's row on the
+// last of the game's rows (another mod's "Mods").
+struct RowsDraw {
+	int changes = 0;          // drawn frames that differ from the frame before
+	int rowOffMiddle = 0;     // drawn with OBVR's row shown, its text off its middle
+	int rowOnAnother = 0;     // drawn with the frame taller and the rows not yet placed
+	int finalFrom = -1;       // the first frame drawn final
+};
+
+RowsDraw DrawRows(int closeAt) {
+	OptionsRowsState r;
+	bool exists = false, shown = false, taller = false, placed = false, drawnOnce = false;
+	RowsDraw d;
+	int last = -1;
+	for (int frame = 1; frame <= 8; ++frame) {
+		const bool menuUp = frame < closeAt;
+		// The frame drawn: 0 vanilla, 1 the final layout, 2 anything else.
+		int now = 0;
+		if (menuUp) {
+			const bool offMiddle = shown && !drawnOnce;
+			d.rowOffMiddle += offMiddle ? 1 : 0;
+			d.rowOnAnother += taller && !placed ? 1 : 0;
+			now = !taller && !shown ? 0 : (taller && placed && shown && !offMiddle ? 1 : 2);
+			if (now == 1 && d.finalFrom < 0) {
+				d.finalFrom = frame;
+			}
+			if (last >= 0 && now != last) {
+				++d.changes;
+			}
+			last = now;
+			drawnOnce = drawnOnce || exists;
+		}
+		// The host at the frame's end.
+		const bool insertNow = menuUp && frame == 1;
+		const bool inserted = menuUp && (exists || insertNow);
+		exists = exists || insertNow;  // the insert lines run whatever the step says
+		switch (StepOptionsRows(r, menuUp ? 0x1000 : 0, insertNow, inserted)) {
+		case OptionsRowsStep::PutInHidden:
+			shown = false;
+			break;
+		case OptionsRowsStep::Reveal:
+			taller = placed = shown = true;
+			break;
+		case OptionsRowsStep::KeepPlaced:
+			placed = true;
+			break;
+		case OptionsRowsStep::Nothing:
+			break;
+		}
+		if (!menuUp) {
+			exists = shown = taller = placed = drawnOnce = false;
+		}
+	}
+	return d;
+}
+
+void TestRowsFrameByFrame() {
+	std::printf("OBVR's rows coming into the Options menu, frame by frame\n");
+	const RowsDraw d = DrawRows(99);
+	std::printf("    %d change(s) after the first frame, the final layout from frame %d, %d frame(s) with the row's text "
+	            "off its middle, %d with the row on another's\n",
+	            d.changes, d.finalFrom, d.rowOffMiddle, d.rowOnAnother);
+	Check(d.rowOffMiddle == 0, "no frame draws OBVR's row with its text off its middle");
+	Check(d.rowOnAnother == 0, "no frame draws the taller frame with the rows not yet in their places");
+	Check(d.changes == 1, "the menu changes once: from the game's own layout to the final one");
+	Check(d.finalFrom == 3, "the final layout from the menu's third frame (its first is drawn before OBVR sees it)");
+	// Closed before the rows were shown: nothing is left waiting for another menu.
+	OptionsRowsState r;
+	Check(StepOptionsRows(r, 0x1000, true, false) == OptionsRowsStep::PutInHidden, "put in, hidden");
+	Check(StepOptionsRows(r, 0, false, false) == OptionsRowsStep::Nothing, "the menu gone before its rows were shown");
+	Check(StepOptionsRows(r, 0x2000, false, false) == OptionsRowsStep::Nothing && r.revealFor == 0,
+	      "another menu: no reveal left over from the first");
+	Check(StepOptionsRows(r, 0x2000, true, false) == OptionsRowsStep::PutInHidden &&
+	          StepOptionsRows(r, 0x2000, false, true) == OptionsRowsStep::Reveal &&
+	          StepOptionsRows(r, 0x2000, false, true) == OptionsRowsStep::KeepPlaced,
+	      "its own rows: put in hidden, shown with their layout, kept in place");
+	Check(StepOptionsRows(r, 0x2000, false, false) == OptionsRowsStep::Nothing, "a menu the rows did not go into: nothing");
+}
+
+// The frame's height and the rows' places over an Options menu's first
+// frames, the host's step at each frame's end as game/OptionsMenuVr.cpp runs
+// it, with another mod (LINK) making the frame a row taller and showing its
+// "Mods" row in the Downloads place - before OBVR's insert, between the insert
+// and the reveal (seen 2026-12-01 in the headset: OBVR.log "its frame 400 ->
+// 464 high" at the insert, "the game's rows from -2" at the reveal, Return
+// under the pause menu's "Paused" line), after the reveal, or never. The
+// game's own rows start at 20 from the main menu and at 62 from the pause
+// menu, under its "Paused" line (measured: options-vr-sweep runs of
+// 2026-11-16, docs/onboarding-spec.md); no layout may put Return above that.
+enum class ModRowAt : UInt8 { Never, BeforeInsert, BeforeReveal, AfterReveal };
+
+struct OptionsOpen {
+	UInt32 tile = 0x1000;
+	bool fromMain = false;
+	ModRowAt mod = ModRowAt::Never;
+};
+
+struct OpenResult {
+	float frameHeight = 0.0f;         // the frame's user1 once settled
+	float returnY = 0.0f;             // Return's y once settled
+	float ownY[2] = {};               // OBVR's rows' y once settled
+	bool returnAlwaysAtTop = true;    // Return at the game's own top on every frame from the reveal on
+	bool endsOverFrame = true;        // the last row ends the game's margin over the frame's end on every such frame
+};
+
+// The persistent host state, as game/OptionsMenuVr.cpp keeps it across menus.
+struct HostModel {
+	OptionsVrState buttons;
+	OptionsRowsState rows;
+	UInt32 ownRows = 0;
+	float margin = kOptionsDefaultMargin;
+};
+
+OpenResult OpenOptions(HostModel& h, const OptionsOpen& open) {
+	const float gameTop = open.fromMain ? 20.0f : 62.0f;
+	float user1 = open.fromMain ? 360.0f : 400.0f;
+	bool mods = false;
+	OpenResult result;
+	for (int frame = 1; frame <= 6; ++frame) {
+		// Another mod's update script, run in the frame before the host's step at its end.
+		const bool modNow = (open.mod == ModRowAt::BeforeInsert && frame == 1) ||
+		                    (open.mod == ModRowAt::BeforeReveal && frame == 2) || (open.mod == ModRowAt::AfterReveal && frame == 3);
+		if (modNow) {
+			user1 += kOptionsButtonHeight;
+			mods = true;
+		}
+		OptionsVrInput in;
+		in.optionsTile = open.tile;
+		in.frameFound = true;
+		in.optionsOnTop = true;
+		in.fromMainMenu = open.fromMain;
+		const OptionsVrStep step = StepOptionsVrButtons(h.buttons, in);
+		if (step.insertOptions) {
+			h.margin = OptionsBottomMargin(Rows(user1, gameTop, mods, 0));
+			h.ownRows = step.insertGuide ? 2 : 1;
+		}
+		const OptionsRowsStep rowsStep = StepOptionsRows(h.rows, open.tile, step.insertOptions, h.buttons.inserted);
+		if (rowsStep == OptionsRowsStep::Reveal) {
+			user1 = OptionsFrameHeight(user1, h.ownRows);
+		}
+		if (rowsStep != OptionsRowsStep::Reveal && rowsStep != OptionsRowsStep::KeepPlaced) {
+			continue;
+		}
+		const OptionsLayout l = LayOutOptionsRows(Rows(user1, gameTop, mods, h.ownRows), h.margin);
+		result.frameHeight = user1;
+		result.returnY = l.y[0];
+		result.ownY[0] = l.ownY[0];
+		result.ownY[1] = l.ownY[1];
+		result.returnAlwaysAtTop = result.returnAlwaysAtTop && l.y[0] == gameTop;
+		result.endsOverFrame = result.endsOverFrame && l.ownY[h.ownRows - 1] + kOptionsButtonHeight + h.margin == user1;
+	}
+	StepOptionsVrButtons(h.buttons, OptionsVrInput{});  // closed
+	StepOptionsRows(h.rows, 0, false, false);
+	return result;
+}
+
+void CheckOpen(HostModel& h, const OptionsOpen& open, float height, float vrOptions, const char* what) {
+	const OpenResult r = OpenOptions(h, open);
+	const float gameTop = open.fromMain ? 20.0f : 62.0f;
+	std::printf("    %s: the frame %.0f high, Return at %.0f, VR Options at %.0f%s\n", what, static_cast<double>(r.frameHeight),
+	            static_cast<double>(r.returnY), static_cast<double>(r.ownY[0]), open.fromMain ? ", VR Guide under it" : "");
+	char line[200];
+	std::snprintf(line, sizeof(line), "%s: Return at the game's own top (%.0f) on every frame from the reveal on", what,
+	              static_cast<double>(gameTop));
+	Check(r.returnAlwaysAtTop, line);
+	std::snprintf(line, sizeof(line), "%s: the frame %.0f high, VR Options at %.0f%s", what, static_cast<double>(height),
+	              static_cast<double>(vrOptions), open.fromMain ? ", VR Guide under it" : "");
+	Check(r.frameHeight == height && r.ownY[0] == vrOptions &&
+	          (!open.fromMain || r.ownY[1] == vrOptions + kOptionsButtonHeight),
+	      line);
+	std::snprintf(line, sizeof(line), "%s: the last row ends as far over the frame's end as the game's", what);
+	Check(r.endsOverFrame, line);
+}
+
+void TestFrameHeightWithAnotherMod() {
+	std::printf("The frame's height and the rows over the menu's first frames, with and without another mod's row\n");
+	Check(OptionsFrameHeight(400.0f, 1) == 464.0f && OptionsFrameHeight(464.0f, 1) == 528.0f &&
+	          OptionsFrameHeight(360.0f, 2) == 488.0f && OptionsFrameHeight(424.0f, 2) == 552.0f,
+	      "the frame as it stands, a row taller for each of OBVR's rows");
+	HostModel h;
+	// The pause menu's Options: VR Options alone.
+	CheckOpen(h, {0x1000, false, ModRowAt::Never}, 464.0f, 382.0f, "pause menu, the game's rows only");
+	CheckOpen(h, {0x1000, false, ModRowAt::BeforeInsert}, 528.0f, 446.0f, "pause menu, the mod's row before the insert");
+	CheckOpen(h, {0x1000, false, ModRowAt::BeforeReveal}, 528.0f, 446.0f,
+	          "pause menu, the mod's row between the insert and the reveal (2026-12-01)");
+	CheckOpen(h, {0x1000, false, ModRowAt::AfterReveal}, 528.0f, 446.0f, "pause menu, the mod's row after the reveal");
+	// The main menu's Options: VR Options and VR Guide.
+	CheckOpen(h, {0x2000, true, ModRowAt::Never}, 488.0f, 340.0f, "main menu, the game's rows only");
+	CheckOpen(h, {0x2000, true, ModRowAt::BeforeInsert}, 552.0f, 404.0f, "main menu, the mod's row before the insert");
+	CheckOpen(h, {0x2000, true, ModRowAt::BeforeReveal}, 552.0f, 404.0f, "main menu, the mod's row before the reveal");
+	CheckOpen(h, {0x2000, true, ModRowAt::AfterReveal}, 552.0f, 404.0f, "main menu, the mod's row after the reveal");
+	// Later opens: the same menu's address again, and a menu of the other kind between, carry nothing over.
+	CheckOpen(h, {0x1000, false, ModRowAt::BeforeReveal}, 528.0f, 446.0f, "pause menu opened again at the same address");
+	CheckOpen(h, {0x3000, false, ModRowAt::Never}, 464.0f, 382.0f, "pause menu opened again, no mod's row this time");
+}
+
 int main() {
+	TestFrameHeightWithAnotherMod();
+	TestRowsFrameByFrame();
 	TestBottomMargin();
 	TestLayout();
 	TestNames();

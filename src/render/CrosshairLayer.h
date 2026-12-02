@@ -7,6 +7,7 @@
 #include "render/InteropBracket.h"
 #include "render/OverlayWarmup.h"
 #include "vr/OpenVRTypes.h"
+#include "vr/OverlayAlpha.h"
 
 namespace obvr::vr {
 class OpenVRBackend;
@@ -56,8 +57,16 @@ public:
 	// PlaceCrosshair, which clamps them and works the width out from the
 	// distance so the crosshair keeps its apparent size. Nothing here
 	// recomputes either: one place decides, and it is the one with tests.
-	void Submit(vr::OpenVRBackend& backend, void* gameDevice, bool visible,
+	//
+	// fadeScale is the share of the light the view's fade leaves
+	// (vr::HudFadeScale): the overlay's opacity, given before it is shown.
+	void Submit(vr::OpenVRBackend& backend, void* gameDevice, bool visible, float fadeScale,
 	            float distanceMetres, float widthMetres);
+
+	// Whether the overlay is up and the opacity it was last given (for the
+	// per-frame fade trace, camera/HudFadeTrace.h).
+	bool OverlayUp() const { return m_overlayVisible; }
+	float OverlayAlpha() const { return m_alpha.sent; }
 
 	// Hangs the quad ahead of a tracked controller instead of ahead of the
 	// head - the hand-tracked mode, where the aim is the hand's and the
@@ -182,6 +191,7 @@ private:
 	vr::openvr::VROverlayHandle m_overlay = vr::openvr::kOverlayHandleInvalid;
 	bool m_overlayTried = false;
 	bool m_overlayVisible = false;
+	vr::OverlayAlphaState m_alpha;
 
 	// What the quad was last placed at, so a frame that changes nothing does
 	// not talk to the compositor. Once the distance follows what the aim ray

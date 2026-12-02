@@ -10,11 +10,13 @@
 #include "core/Rotation.h"
 #include "game/BodyIk.h"
 #include "game/BodyPlacement.h"
+#include "game/BodyRoom.h"
 #include "game/FirstPersonHide.h"
 #include "game/GameAddresses.h"
 #include "game/GameCamera.h"
 #include "game/GameTypes.h"
 #include "game/HeadCull.h"
+#include "game/MirrorHead.h"
 #include "test/HandScriptRuntime.h"
 
 namespace obvr::game {
@@ -369,6 +371,7 @@ BodyTorsoFrame TorsoFrameOf(const BodyFrame& frame) {
 	torso.feetStand = frame.feetStand;
 	torso.moving = frame.moving;
 	torso.riding = frame.riding;
+	torso.airborne = frame.airborne;
 	torso.bodyScale = frame.bodyScale;
 	return torso;
 }
@@ -524,12 +527,12 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 			}
 		}
 	}
-
+	NoteMirrorHeadRest(skeleton, head, frame.headRotValid, frame.headRot);  // the mirror's head turn, before the lean
 	// The knees, for a body let down below its legs' own height.
 	if (ik) {
 		// The hips held where they stand under a lean, the trunk bent to the
 		// head (BodyLeanLogic.h); the root raised by what the bend explains.
-		lowered -= StepBodyLean(frame.ik, lowered, frame.dtSeconds);
+		lowered -= StepBodyLean(frame.ik, lowered, frame.dtSeconds, TakeBodyRoom(frame.headRotValid, frame.headRot, frame.cameraWorld));
 		StepBodyLegs(frame.ik, lowered);
 	}
 

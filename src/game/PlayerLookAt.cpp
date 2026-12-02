@@ -81,6 +81,7 @@ void ObservePlayerDialog(bool hasActor, bool speakerValid, const NiPoint3& speak
 
 void StepPlayerDialog(bool menuIsUp) { g_dialog.Step(menuIsUp); }
 bool PlayerDialogActive() { return g_dialog.active; }
+bool PlayerDialogApproaching() { return g_dialog.TakesLiveEyes(); }
 
 bool ReadDialogSpeaker(NiPoint3& speaker) {
 	if (!g_dialog.active || !g_dialog.speakerValid) return false;

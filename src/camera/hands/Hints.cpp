@@ -160,7 +160,7 @@ void StepHintSigns(HintsState& state, const HandStep& step, const vr::HandModeFr
 	}
 	const NiPoint3 above{pose.position.x, pose.position.y + kHintSignAboveMetres, pose.position.z};
 	state.signLayer.Show(backend, render::GetGameDevice(), StowSpotPose(above, frame.headPosition), kHintSignMetres,
-	                     state.revision, ui::PaintHolsterSignFor, &state.view);
+	                     1.0f, state.revision, ui::PaintHolsterSignFor, &state.view);
 	if (out.started && state.lines > 0) {
 		--state.lines;
 		OBVR_LOG("Hints: \"%s\" shown over the %s hand (showing %u of %u)", state.view.item,

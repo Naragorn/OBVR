@@ -313,11 +313,12 @@ const char* Environment(const char* name, char* buffer, UInt32 size) {
 }
 
 Headset HeadsetFromEnvironment() {
-	char name[32], hz[32], eye[32], ipd[32];
+	char name[32], hz[32], eye[32], ipd[32], gpu[32];
 	return ConfiguredHeadset(Environment("OBVR_MOCK_HEADSET", name, sizeof(name)),
 	                         Environment("OBVR_MOCK_HZ", hz, sizeof(hz)),
 	                         Environment("OBVR_MOCK_EYE", eye, sizeof(eye)),
-	                         Environment("OBVR_MOCK_IPD", ipd, sizeof(ipd)));
+	                         Environment("OBVR_MOCK_IPD", ipd, sizeof(ipd)),
+	                         Environment("OBVR_MOCK_GPU_MS", gpu, sizeof(gpu)));
 }
 
 void* TableOf(Interface kind) {

@@ -3,41 +3,41 @@
 # function_sizes_test allows it.
 # Smaller passes; larger fails. Rewrite with: function_sizes_test --print > tests/function-sizes.txt
 # file<TAB>function or (file globals) or (file lines)<TAB>lines or count
-src/camera/CameraHook.cpp	(file lines)	12396
+src/camera/CameraHook.cpp	(file lines)	12342
 src/camera/CameraHook.cpp	StepShoves	112
 src/camera/CameraHook.cpp	StepGrapple	296
-src/camera/CameraHook.cpp	StepEnemyHealthBars	168
+src/camera/CameraHook.cpp	StepEnemyHealthBars	166
 src/camera/CameraHook.cpp	StepWeaponContact	532
 src/camera/CameraHook.cpp	StepHandContacts	386
 src/camera/CameraHook.cpp	StepReachOpen	162
 src/camera/CameraHook.cpp	StepOneHandTwoHander	109
 src/camera/CameraHook.cpp	UpdateHandMode	544
-src/camera/CameraHook.cpp	OnFrameEnd	592
+src/camera/CameraHook.cpp	OnFrameEnd	591
 src/camera/CameraHook.cpp	BeforeFirstScenePass	505
-src/camera/CameraHook.cpp	MaybeSubmitOverlays	930
+src/camera/CameraHook.cpp	MaybeSubmitOverlays	890
 src/camera/CameraHook.cpp	UpdateCrosshairDepth	127
-src/camera/CameraHook.cpp	Install	240
+src/camera/CameraHook.cpp	Install	239
 src/camera/CameraHook.cpp	(file globals)	370
-src/camera/FrameLogic.h	(file lines)	2316
+src/camera/FrameLogic.h	(file lines)	2241
 src/camera/hands/Archery.cpp	StepArchery	137
 src/camera/hands/ControlsOut.cpp	StepControlsOut	244
 src/camera/hands/Dismember.cpp	StepDismember	184
 src/camera/hands/Gestures.cpp	UpdateYield	104
 src/camera/hands/Grab.cpp	StepGrab	650
 src/camera/hands/Held.cpp	StepHeldObject	195
-src/camera/hands/Holster.cpp	StepHolsterReach	162
+src/camera/hands/Holster.cpp	StepHolsterReach	144
 src/camera/hands/Holster.cpp	UpdateHolsterFit	118
 src/camera/hands/Kick.cpp	StepKick	127
 src/camera/hands/Rings.cpp	UpdateQuickMenu	158
 src/camera/hands/ScriptPicture.cpp	LogHandScriptPicture	148
 src/camera/hands/Swings.cpp	StepStrikes	176
 src/camera/hands/Teleport.cpp	StepTeleport	175
-src/camera/hands/TwoHands.cpp	StepTwoHands	281
+src/camera/hands/TwoHands.cpp	StepTwoHands	235
 src/camera/hands/WalkersShake.cpp	StepWalkersShake	105
-src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	112
-src/camera/hands/WeaponRelease.cpp	StepRelease	533
-src/camera/hands/WorldPush.cpp	StepWorldPush	201
-src/core/Config.cpp	(file lines)	1581
+src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	103
+src/camera/hands/WeaponRelease.cpp	StepRelease	521
+src/camera/hands/WorldPush.cpp	StepWorldPush	196
+src/core/Config.cpp	(file lines)	1532
 src/core/Config.cpp	Config::Load	178
 src/core/Config.cpp	(file globals)	2
 src/core/CrashHandler.cpp	(file globals)	3
@@ -57,10 +57,10 @@ src/game/BladeContactLogic.h	SweepBlade	155
 src/game/BladeContactLogic.h	StepBladeContact	158
 src/game/BlockCone.cpp	(file globals)	8
 src/game/Blood.cpp	(file globals)	2
-src/game/BodyIk.cpp	(file lines)	1656
+src/game/BodyIk.cpp	(file lines)	1642
 src/game/BodyIk.cpp	AlignFirstPersonArm	106
 src/game/BodyIk.cpp	SolveArm	166
-src/game/BodyIk.cpp	(file globals)	44
+src/game/BodyIk.cpp	(file globals)	43
 src/game/BodyIkLogic.h	(file lines)	1208
 src/game/BodyView.cpp	ReadShape	150
 src/game/BodyView.cpp	MeasureBodyView	123
@@ -97,7 +97,6 @@ src/game/GrabPhysics.cpp	(file globals)	15
 src/game/GrappleLogic.h	StepGrapple	127
 src/game/GrassCone.cpp	(file globals)	4
 src/game/HandAdjust.cpp	(file globals)	12
-src/game/HandBodies.cpp	StepHandBodies	106
 src/game/HandBodies.cpp	(file globals)	7
 src/game/HandBones.cpp	(file globals)	7
 src/game/HandControls.cpp	(file globals)	3
@@ -116,8 +115,8 @@ src/game/MenuCursor.cpp	(file globals)	19
 src/game/MenuPause.cpp	(file globals)	5
 src/game/MenuType.cpp	(file globals)	5
 src/game/NativeMenuPrototype.cpp	RefreshSettings	137
-src/game/NativeMenuPrototype.cpp	Tick	404
-src/game/NativeMenuPrototype.cpp	(file globals)	12
+src/game/NativeMenuPrototype.cpp	Tick	373
+src/game/NativeMenuPrototype.cpp	(file globals)	11
 src/game/NearbyItems.cpp	(file globals)	3
 src/game/NearbyItems.h	(file globals)	1
 src/game/Parry.cpp	(file globals)	21
@@ -165,7 +164,6 @@ src/render/EyeMirror.cpp	EyeMirror::Create	373
 src/render/EyeMirror.cpp	EyeMirror::EnsureShadeResources	118
 src/render/EyeMirror.cpp	EyeMirror::PrepareShade	217
 src/render/EyeMirror.cpp	EyeMirror::BlendLayerOntoBackBuffer	170
-src/render/HeadsetRenderer.cpp	(file lines)	877
 src/render/HeadsetRenderer.cpp	HeadsetRenderer::SubmitDualEyes	113
 src/render/HeadsetRenderer.cpp	HeadsetRenderer::SubmitAlternateEyes	220
 src/render/InterfaceRenderHook.cpp	(file lines)	3663
@@ -184,7 +182,7 @@ src/render/PresentHook.cpp	(file globals)	4
 src/render/RelightClock.cpp	(file globals)	6
 src/render/RenderSampler.cpp	(file globals)	8
 src/render/ResolutionHook.cpp	HookedCreateDevice	208
-src/render/ResolutionHook.cpp	(file globals)	17
+src/render/ResolutionHook.cpp	(file globals)	16
 src/render/SceneRenderHook.cpp	HookedRenderScene	228
 src/render/SceneRenderHook.cpp	(file globals)	8
 src/render/ShadowShareHook.cpp	(file globals)	6
@@ -203,14 +201,13 @@ src/test/WaterVRTestRuntime.cpp	(file globals)	21
 src/ui/ControlPhrase.h	ControlPieces	106
 src/ui/MenuPainter.cpp	PaintMenu#2	163
 src/ui/NativeControlsCard.h	ControlsCardFor	126
-src/vr/HandHud.h	(file lines)	1003
 src/vr/HandInput.h	(file lines)	2071
 src/vr/HandInput.h	StepLaserPress	106
-src/vr/HandMode.cpp	(file lines)	1317
-src/vr/HandMode.cpp	HandMode::Update	662
+src/vr/HandMode.cpp	(file lines)	1305
+src/vr/HandMode.cpp	HandMode::Update	654
 src/vr/HandMode.cpp	HandMode::SteerSettingsMenu	114
-src/vr/HandMode.cpp	HandMode::PointAtMenu	224
-src/vr/HandMode.h	(file lines)	1351
+src/vr/HandMode.cpp	HandMode::PointAtMenu	219
+src/vr/HandMode.h	(file lines)	1182
 src/vr/Holster.h	StepHolster	207
 src/vr/OpenVRBackend.cpp	(file lines)	1355
 src/vr/OpenVRBackend.cpp	OpenVRBackend::ReadHand	116

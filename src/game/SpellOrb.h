@@ -20,7 +20,9 @@ namespace obvr::game {
 // What the charge wants this frame: shown, at what share of the model's own size, and whether that
 // is the full size (for the log). A want not said again for two frames lapses (the controls not
 // stepped), as the held release does.
-void WantSpellOrb(bool shown, float scale, bool full);
+// `prepare`: the model to be made and hung, hidden, from now - the charge's first half-tap on, so the
+// frame the orb first shows loads nothing.
+void WantSpellOrb(bool shown, float scale, bool full, bool prepare);
 
 // Once a frame: shows, sizes or hides the copy; `modelPath` is the active spell's model (nullptr or
 // empty when it has none).

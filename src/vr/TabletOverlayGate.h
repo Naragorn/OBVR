@@ -30,6 +30,36 @@ inline float TabletDrawnShare(bool rolledUp, float scrollShare, float timedShare
 	return scrollShare >= 0.0f ? scrollShare : timedShare;
 }
 
+// The B's unrolling clock (vr::TabletUnrollShare's seconds; docs/flicker-
+// inventory.md TAB-2): it counts while the tablet is in the hand. A gap of a
+// frame or a few with the tablet not placed and its menus still up keeps it,
+// so the tablet is back as open as it was, not unrolled again from nothing -
+// up to kUnrollKeepSeconds; a longer one, where the menus went elsewhere and
+// were seen there (the Esc menu over the pages, a hand lost for good), starts
+// it again, and back it unrolls as at an open. The menus gone (`menusLeft`:
+// their close, menu mode over) start it again at once: a tablet opened again
+// right after a close unrolls.
+inline constexpr float kUnrollKeepSeconds = 0.2f;
+
+struct UnrollClockState {
+	float seconds = 0.0f;  // up, for the unroll
+	float gapSeconds = 0.0f;  // not placed, so far
+};
+
+inline float StepUnrollClock(UnrollClockState& s, bool inHand, bool menusLeft, float dt) {
+	const float step = dt > 0.0f ? (dt < 0.25f ? dt : 0.25f) : 0.0f;  // a hitch counts a quarter second at most
+	if (inHand) {
+		s.gapSeconds = 0.0f;
+		s.seconds += step;
+		return s.seconds;
+	}
+	s.gapSeconds += step;
+	if (menusLeft || s.gapSeconds > kUnrollKeepSeconds) {
+		s.seconds = 0.0f;
+	}
+	return s.seconds;
+}
+
 // Whether the overlay on the holding controller shows the tablet this frame.
 // Drawn into the eyes (`inScene`), the overlay stands in only for a tablet
 // that is fully open (`share`), was set whole last frame (`lastFull`) and
@@ -55,6 +85,27 @@ inline bool GestureHoldsMenus(bool menuMode, bool onTablet, bool between, bool r
 	return menuMode && !onTablet && (between || rolledUp);
 }
 
+// A book read alone - from the world, or from the hand that holds it
+// (vr/HeldBookRead.h) - whose page is not read yet (TabletFrame::bookWaits;
+// docs/flicker-inventory.md TAB-7): nothing of the layer shows, the room's
+// panel neither, for up to kBookWaitSeconds, so its first frame is never the
+// room's panel ahead of the head before it joins the hand. A book that stays
+// unread past that (a UI mod's layout) goes to the menus' panel, as before.
+inline constexpr float kBookWaitSeconds = 0.25f;
+
+struct BookWaitState {
+	float seconds = 0.0f;  // the book up and unread, so far
+};
+
+inline bool StepBookWait(BookWaitState& s, bool bookUnread, float dt) {
+	if (!bookUnread) {
+		s.seconds = 0.0f;
+		return false;
+	}
+	s.seconds += dt > 0.0f && dt < 0.25f ? dt : 0.0f;
+	return s.seconds <= kBookWaitSeconds;
+}
+
 // The room's panel coming back after frames it was kept off for the tablet
 // (its place hidden, or its menus' close): that first frame the overlay is
 // handed the layer's new picture and kept hidden; it shows from the next.
@@ -66,9 +117,14 @@ struct OverlayReturnState {
 };
 
 // `held`: the overlay is kept off for the tablet this frame. True: prime it -
-// the picture handed over, nothing shown.
-inline bool StepOverlayReturn(OverlayReturnState& s, bool held) {
-	const bool prime = s.heldLast && !held;
+// the picture handed over, nothing shown. `standIn`: it shows the tablet the
+// eyes missed this frame (TabletOnOverlay, drawn into the eyes): never
+// primed - it is the tablet, not the room's panel, and it was handed the
+// layer's picture on every frame it was kept off for the eyes (render::
+// DecideHudSubmit). Primed, that stand-in came a frame late and a one-frame
+// miss got none (docs/flicker-inventory.md NEW-1).
+inline bool StepOverlayReturn(OverlayReturnState& s, bool held, bool standIn = false) {
+	const bool prime = s.heldLast && !held && !standIn;
 	s.heldLast = held;
 	return prime;
 }

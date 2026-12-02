@@ -114,6 +114,31 @@ inline bool InCodeRange(const CodeRange* ranges, UInt32 count, UInt32 address) {
 	return false;
 }
 
+// Whether `word` is a return address in a module's code whose ranges were
+// learned earlier (the render sampler's outside chain): inside one of the
+// ranges with the seven bytes before it in the same range, those bytes
+// copied out by `copy` - bool(UInt32 address, UInt8* out, UInt32 bytes),
+// true only when every byte was copied - and a call there (FollowsCall).
+// The bytes are read once, through the copy, never straight from memory: a
+// module can go away between learning its ranges and reading its code (Nadi's
+// Windows run of 2026-11-29: a probe at 0x13FE55AB with no module there any
+// more), and a copy that fails is a word not counted - where a check before
+// the read raised a fault the crash loggers' vectored handlers wrote down as
+// a crash, and a module gone between the check and the read would have
+// faulted the read itself. Pure, stack_scan_test.
+template <class CopyFn>
+inline bool ReturnInRanges(UInt32 word, const CodeRange* ranges, UInt32 count, CopyFn&& copy) {
+	bool inside = false;
+	for (UInt32 i = 0; i < count && !inside; ++i) {
+		inside = ranges[i].begin <= 0xFFFFFFFFu - 7 && word >= ranges[i].begin + 7 && word < ranges[i].end;
+	}
+	if (!inside) {
+		return false;
+	}
+	UInt8 before[7] = {};
+	return copy(word - 7, before, 7u) && FollowsCall(before);
+}
+
 // The executable sections of a module from its PE headers as mapped: `image`
 // is the module's first `available` bytes (its headers), `base` where it is
 // loaded. The section table is read only where it lies inside those bytes.

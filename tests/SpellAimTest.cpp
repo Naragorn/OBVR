@@ -65,6 +65,66 @@ void TestRaised() {
 	Check(!CastingHandRaised(NiPoint3{0.0f, 0.4f, -0.25f}, kAhead, kNaN, ahead), "a height limit that is not a number");
 }
 
+// The crosshair on the casting hand frame by frame, as CameraHook.cpp steps it:
+// CastingHandRaised with last frame's verdict (SpellAimVerdict::raised), a
+// target spell ready, no cast. Returns how often the crosshair came or went.
+int CrosshairChanges(const NiPoint3* hand, int frames, bool& onAtEnd, int menuFrame = -1) {
+	SpellAimSettings s;
+	SpellAimVerdict last;
+	int changes = 0;
+	for (int f = 0; f < frames; ++f) {
+		SpellAimInput in;
+		in.fullVr = true;
+		in.firstPerson = true;
+		in.menuUp = f == menuFrame;
+		in.castingHandValid = true;
+		in.reach = SpellReach::Target;
+		in.raised = CastingHandRaised(hand[f], kAhead, s.raiseBelowEyesMetres, s.raiseAheadMetres, last.raised);
+		const SpellAimVerdict v = StepSpellAim(in, s);
+		changes += v.crosshair != last.crosshair ? 1 : 0;
+		last = v;
+	}
+	onAtEnd = last.crosshair;
+	return changes;
+}
+
+void TestRaisedEdge() {
+	std::printf("The casting hand at the raise's edge, frame by frame\n");
+	// Held at chest height a hand's breadth ahead, its height trembling round
+	// the line 45 cm under the eyes, as Nadi's OBVR.log of 2026-11-29 has the
+	// crosshair come and go (lines 4624-4625; and 2026-11-28, lines 2120-2144).
+	NiPoint3 low[20];
+	for (int f = 0; f < 20; ++f) {
+		low[f] = NiPoint3{0.0f, 0.30f, -0.45f + ((f % 3) == 0 ? 0.01f : (f % 3) == 1 ? -0.01f : 0.005f)};
+	}
+	bool on = false;
+	const int lowChanges = CrosshairChanges(low, 20, on);
+	std::printf("    a hand trembling a centimetre round the height's line: %d change(s) in 20 frames\n", lowChanges);
+	Check(lowChanges == 1 && on, "trembling at the height's line: the crosshair comes once and stays");
+	// The same at the line ahead: 15 cm before the eyes.
+	NiPoint3 near[20];
+	for (int f = 0; f < 20; ++f) {
+		near[f] = NiPoint3{0.0f, 0.15f + ((f % 2) == 0 ? 0.008f : -0.008f), -0.20f};
+	}
+	Check(CrosshairChanges(near, 20, on) == 1 && on, "trembling at the line ahead: the same");
+	// Lowered for good: gone once past the let-go, not before.
+	const NiPoint3 lowered[4] = {NiPoint3{0.0f, 0.3f, -0.40f}, NiPoint3{0.0f, 0.3f, -0.49f},
+	                             NiPoint3{0.0f, 0.3f, -0.51f}, NiPoint3{0.0f, 0.3f, -0.48f}};
+	Check(CrosshairChanges(lowered, 2, on) == 1 && on, "lowered 4 cm under the line: still up");
+	Check(CrosshairChanges(lowered, 4, on) == 2 && !on, "6 cm under it: gone, and not back at 3 cm under");
+	// Raised from low: at the line itself, as before.
+	const NiPoint3 raising[3] = {NiPoint3{0.0f, 0.3f, -0.60f}, NiPoint3{0.0f, 0.3f, -0.47f},
+	                             NiPoint3{0.0f, 0.3f, -0.44f}};
+	Check(CrosshairChanges(raising, 3, on) == 1 && on, "raised from low: on at the line, not 2 cm under it");
+	// A menu frame between: the memory goes with it.
+	NiPoint3 held[6];
+	for (int f = 0; f < 6; ++f) {
+		held[f] = NiPoint3{0.0f, 0.3f, f < 2 ? -0.40f : -0.48f};
+	}
+	Check(CrosshairChanges(held, 6, on, 3) == 2 && !on,
+	      "a menu frame while held 3 cm under the line: off with the menu, and up again only at the line");
+}
+
 void TestAim() {
 	std::printf("The aim along the hand's ray\n");
 	float yaw = 9.0f;
@@ -299,6 +359,7 @@ void TestReach() {
 
 int main() {
 	TestRaised();
+	TestRaisedEdge();
 	TestAim();
 	TestStep();
 	TestDepth();

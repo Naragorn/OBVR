@@ -752,5 +752,35 @@ class Recording(unittest.TestCase):
         self.assertEqual(r.film_wait_left(4, most, 0.0, True), 0)
         self.assertEqual(r.film_wait_left(4, most + 9.0, 0.0, True), 0)
 
+class CopyCommandTest(unittest.TestCase):
+    """The player's saves sit on a read-only drive (mode 0444); the slot's copy must stay writable."""
+
+    def _copy(self, sources, target):
+        import subprocess
+        done = subprocess.run(r.copy_command(sources, target, False), capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_read_only_source_is_copied_twice_into_the_same_target(self):
+        import os, stat, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src"; dst = Path(tmp) / "dst"
+            src.mkdir(); dst.mkdir()
+            save = src / "Save.ess"
+            save.write_text("one")
+            os.utime(save, (1000000000, 1000000000))
+            save.chmod(0o444)
+            self._copy([save], dst)
+            self.assertTrue(os.access(dst / "Save.ess", os.W_OK), "the copy stays writable")
+            self.assertEqual(int(os.stat(dst / "Save.ess").st_mtime), 1000000000, "timestamps are kept")
+            self._copy([save], dst)  # the second copy over the first
+            # a leftover 0444 from an earlier run does not block it either
+            (dst / "Save.ess").chmod(0o444)
+            self._copy([save], dst)
+            self.assertEqual((dst / "Save.ess").read_text(), "one")
+
+    def test_a_whole_tree_keeps_everything(self):
+        self.assertIn("-a", r.copy_command([Path("a")], Path("t"), True))
+
+
 if __name__ == "__main__":
     unittest.main()

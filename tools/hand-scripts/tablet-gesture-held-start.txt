@@ -48,6 +48,9 @@ expect Tablet: unrolling between the hands
 expect Tablet: in the off hand, drawn into the eyes
 expect Tablet: closed - the menus' fade kept out of the room and the eyes
 reject m wide - the tablet
+# Since 2026-11-30 the overlay is handed the menus while hidden for the eyes and its width is
+# not said then; a stand-in says its own line (docs/flicker-inventory.md NEW-1).
+reject the overlay stands in this same frame
 reject HandScript: WARNING
 
 wait 12

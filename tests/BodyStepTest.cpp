@@ -149,6 +149,138 @@ void TestLiftOff() {
 	Check(Near(v.target[0].z, 0.0f) && Near(v.target[1].z, 0.0f), "6 units up (a stair): still planted");
 }
 
+// A jump on the spot, frame by frame at 90 frames a second (Nadi, 2026-11-28:
+// "die beine flackern frameweise wenn ich auf der stelle springe"). Made-up
+// numbers: the body leaves the ground at 300 units a second against 686 units
+// a second squared (about 66 units high) and lands where it left; the
+// animation's feet go up with it, 8 units either side. Each frame: the feet's
+// targets move no more than the body does, keep their place under it in the
+// air, and stand on the floor again after the landing - no step on the way.
+struct JumpRun {
+	float worstPop = 0.0f;      // a target's move past the body's own move, between two frames
+	float worstShape = 0.0f;    // a target's drift from its place under the body, in the air
+	float landedHeight = 1e9f;  // the targets' highest point over the floor after the landing
+	bool stepped = false;
+	int airFrames = 0;
+};
+
+JumpRun RunJump(bool airborneSaid) {
+	JumpRun r;
+	FeetPlantState s;
+	float height = 0.0f;
+	float speed = 0.0f;
+	NiPoint3 lastTarget[2] = {};
+	NiPoint3 lastRoot{0.0f, 0.0f, 0.0f};
+	NiPoint3 underBody[2] = {};
+	for (int frame = 0; frame < 160; ++frame) {
+		const bool jumping = frame >= 5 && (frame == 5 || height > 0.0f);
+		if (frame == 5) {
+			speed = 300.0f;
+		}
+		if (jumping && frame > 5) {
+			speed -= 686.0f * kDt;
+		}
+		height = jumping ? height + speed * kDt : 0.0f;
+		const bool inAir = jumping && height > 0.0f;
+		height = inAir ? height : 0.0f;
+		const NiPoint3 root{0.0f, 0.0f, height};
+		FeetPlantInput in = Standing(0, 0);
+		in.wanted[0].z = in.wanted[1].z = height;
+		in.airborne = airborneSaid && inAir;
+		in.root = root;
+		in.rootValid = true;
+		const FeetPlantVerdict v = StepFeetPlant(s, in);
+		const float bodyMove = std::fabs(root.z - lastRoot.z);
+		for (int side = 0; side < 2; ++side) {
+			r.stepped = r.stepped || v.began[side];
+			if (frame > 0) {
+				const float move = std::sqrt((v.target[side] - lastTarget[side]).LengthSquared());
+				r.worstPop = move - bodyMove > r.worstPop ? move - bodyMove : r.worstPop;
+			}
+			if (frame == 4) {
+				underBody[side] = v.target[side] - root;
+			}
+			if (inAir) {
+				const float drift = std::sqrt((v.target[side] - root - underBody[side]).LengthSquared());
+				r.worstShape = drift > r.worstShape ? drift : r.worstShape;
+			}
+			if (frame > 5 && !jumping) {
+				r.landedHeight = (r.landedHeight > 1e8f || v.target[side].z > r.landedHeight) ? v.target[side].z
+				                                                                             : r.landedHeight;
+			}
+			lastTarget[side] = v.target[side];
+		}
+		r.airFrames += inAir ? 1 : 0;
+		lastRoot = root;
+	}
+	return r;
+}
+
+void TestJumpFrames() {
+	std::printf("a jump on the spot, frame by frame\n");
+	const JumpRun r = RunJump(true);
+	std::printf("  (%d frames in the air; worst pop %.2f, worst drift under the body %.2f, the feet %.2f over the "
+	            "floor after the landing)\n",
+	            r.airFrames, static_cast<double>(r.worstPop), static_cast<double>(r.worstShape),
+	            static_cast<double>(r.landedHeight));
+	Check(r.airFrames > 40, "the made-up jump is in the air for more than 40 frames");
+	Check(r.worstPop < 0.01f, "no frame moves a foot's target further than the body moved");
+	Check(r.worstShape < 0.01f, "in the air the feet keep their place under the body");
+	Check(Near(r.landedHeight, 0.0f), "after the landing the feet stand on the floor");
+	Check(!r.stepped, "no step on the way");
+}
+
+void TestAirborne() {
+	std::printf("off the ground\n");
+	// Taking off without a plant yet: put down where wanted, then carried.
+	FeetPlantState s;
+	FeetPlantInput in = Standing(0, 0);
+	in.airborne = true;
+	in.rootValid = true;
+	FeetPlantVerdict v = StepFeetPlant(s, in);
+	Check(NearPoint(v.target[0], NiPoint3{8, 0, 0}), "in the air with no plant yet: the animation's place");
+	in.root = NiPoint3{0, 0, 5};
+	in.wanted[0].z = in.wanted[1].z = 30.0f;  // the animation's feet tucked up
+	v = StepFeetPlant(s, in);
+	Check(NearPoint(v.target[0], NiPoint3{8, 0, 5}), "then carried with the root, not put down at the tucked foot");
+	// A teleport in the air (a load, a door): taken at once.
+	in.root = NiPoint3{0, 0, 6};
+	in.wanted[0] = NiPoint3{208, 0, 6};
+	in.wanted[1] = NiPoint3{192, 0, 6};
+	v = StepFeetPlant(s, in);
+	Check(NearPoint(v.target[0], in.wanted[0]), "200 units at once in the air: taken there");
+	// No root read: nothing to carry with, the plant stays.
+	FeetPlantState t;
+	FeetPlantInput a = Standing(0, 0);
+	StepFeetPlant(t, a);
+	a.airborne = true;
+	a.wanted[0].z = a.wanted[1].z = 20.0f;
+	v = StepFeetPlant(t, a);
+	Check(NearPoint(v.target[0], NiPoint3{8, 0, 0}), "in the air with no root read: the plant held where it was");
+	// Landing on a ledge: the plant comes down with the body, no step.
+	FeetPlantState l;
+	FeetPlantInput g = Standing(0, 0);
+	g.rootValid = true;
+	StepFeetPlant(l, g);
+	g.airborne = true;
+	for (int i = 1; i <= 20; ++i) {
+		g.root = NiPoint3{0, 0, 3.0f * static_cast<float>(i)};
+		g.wanted[0].z = g.wanted[1].z = g.root.z;
+		StepFeetPlant(l, g);
+	}
+	g.airborne = false;
+	g.root = NiPoint3{0, 0, 30};
+	g.wanted[0].z = g.wanted[1].z = 30.0f;
+	v = StepFeetPlant(l, g);
+	Check(Near(v.target[0].z, 30.0f) && !v.began[0] && !v.began[1], "landed 30 units up: the feet on the ledge, no step");
+	// The legs' memory forgotten (a frame without the body): the root's too.
+	FeetPlantState f;
+	FeetPlantInput n = Standing(0, 0);
+	n.rootValid = true;
+	StepFeetPlant(f, n);
+	Check(f.rootValid, "the root noted for the next frame");
+}
+
 void TestNotStanding() {
 	std::printf("the animation's feet\n");
 	FeetPlantState s;
@@ -251,6 +383,13 @@ void TestFrom() {
 	Check(!in.standing && in.kicking[0] && !in.kicking[1], "walking; the right leg's kick");
 	in = FeetPlantFrom(true, 0.0f, kDt, valid, animated, NiPoint3{0, 0, 0}, NiPoint3{0, 0, 0}, false, true);
 	Check(!in.kicking[0] && !in.kicking[1], "no kick: neither leg");
+	Check(!in.rootValid && !in.airborne, "no root given: none read, on the ground");
+	const NiPoint3 rootAt{1, 2, 3};
+	in = FeetPlantFrom(true, 0.0f, kDt, valid, animated, NiPoint3{0, 0, 0}, NiPoint3{0, 0, 0}, false, true, &rootAt, true);
+	Check(in.rootValid && NearPoint(in.root, rootAt) && in.airborne, "the root as placed and off the ground, as given");
+	const NiPoint3 nowhere{std::numeric_limits<float>::quiet_NaN(), 0, 0};
+	in = FeetPlantFrom(true, 0.0f, kDt, valid, animated, NiPoint3{0, 0, 0}, NiPoint3{0, 0, 0}, false, true, &nowhere);
+	Check(!in.rootValid, "a root of no number: none read");
 }
 
 }  // namespace
@@ -263,6 +402,8 @@ int main() {
 	TestTurn();
 	TestSnap();
 	TestLiftOff();
+	TestJumpFrames();
+	TestAirborne();
 	TestNotStanding();
 	TestTime();
 	if (g_failures == 0) {

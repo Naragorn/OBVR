@@ -70,6 +70,14 @@ inline constexpr SettingDefinition kStartRows[] = {
 		"", "", SettingAction::ShowControls,
 	},
 	{
+		"Start & help", "Back to first person", "Stuck looking at yourself from outside? This puts you back behind your own eyes",
+		ItemKind::Action, 0.0f, 0.0f, 0.0f, 0, false,
+		"", "",
+		+[](const Config&) { return 0.0f; },
+		+[](Config&, float) {},
+		"", "", SettingAction::BackToFirstPerson,
+	},
+	{
 		"Start & help", "Save a bug replay", "Found a bug? Saves your last minute of moves next to OBVR.dll for your report",
 		ItemKind::Action, 0.0f, 0.0f, 0.0f, 0, false,
 		"", "",
@@ -248,6 +256,20 @@ inline constexpr SettingDefinition kStartRows[] = {
 		"Hands", "SprintFatigue",
 		+[](const Config& c) { return c.hands.analogWalk.sprintFatiguePerSecond; },
 		+[](Config& c, float v) { c.hands.analogWalk.sprintFatiguePerSecond = v; },
+	},
+	{
+		"Moving", "Swim with your arms", "In the water, close your hand and pull to swim. The stick still swims too",
+		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+		"Hands", "SwimStrokes",
+		+[](const Config& c) { return c.swim.enabled ? 1.0f : 0.0f; },
+		+[](Config& c, float v) { c.swim.enabled = v != 0.0f; },
+	},
+	{
+		"Moving", "Stroke strength", "How far each stroke carries you in the water",
+		ItemKind::Number, 0.5f, 3.0f, 0.1f, 1, false,
+		"Hands", "SwimStrength",
+		+[](const Config& c) { return c.swim.strength; },
+		+[](Config& c, float v) { c.swim.strength = v; },
 	},
 	{
 		"Moving", "Walk direction", "Walk where you look, where your hand points, or both",

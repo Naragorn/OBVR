@@ -237,6 +237,7 @@ struct EnemyHealthSeen {
 	NiPoint3 look{0.0f, 0.0f, 0.0f};  // what the eyes' ray goes to, world
 	float overFeetUnits = 0.0f;         // the bar's point over the feet, for the log
 	UInt32 baseForm = 0;                // the base's form ID, for the log
+	bool fractionRead = true;           // the health read this frame; false: `fraction` is no reading
 };
 
 struct EnemyHealthBar {
@@ -394,6 +395,25 @@ struct EnemyHealthVerdict {
 // let go after the linger. Farther than `rangeMetres` is not seen (the
 // caller leaves them out). A bar's revision steps when its fraction moved
 // enough to paint anew.
+// A slot's bar begun for a fighter. The slot's canvas repaints only on a new
+// revision: the new bar's first follows the slot's last, or a fighter whose
+// bar began at revision 1 showed the slot's previous fighter's bar until his
+// health moved (docs/flicker-inventory.md SCAN-22).
+inline void StartEnemyHealthBar(EnemyHealthBar& b, const EnemyHealthSeen& seen) {
+	const UInt32 lastRevision = b.revision;
+	b = EnemyHealthBar{};
+	b.actor = seen.actor;
+	b.fraction = seen.fraction;
+	b.at = seen.at;
+	b.look = seen.look;
+	b.from = seen.from;
+	b.metres = seen.metres;
+	// Hurt before the fight (the blow that began it): shown at once.
+	b.sinceChange = EnemyHealthHurt(b) ? 0.0f : kEnemyHealthLongAgo;
+	b.painted = b.fraction;
+	b.revision = lastRevision + 1u != 0u ? lastRevision + 1u : 1u;
+}
+
 inline EnemyHealthVerdict StepEnemyHealthBars(EnemyHealthState& s, const EnemyHealthSeen* seen, UInt32 seenCount,
                                               float dtSeconds) {
 	EnemyHealthVerdict v;
@@ -415,7 +435,10 @@ inline EnemyHealthVerdict StepEnemyHealthBars(EnemyHealthState& s, const EnemyHe
 		b.seconds += dt;
 		b.sinceChange = b.sinceChange < kEnemyHealthLongAgo ? b.sinceChange + dt : kEnemyHealthLongAgo;
 		if (found != nullptr) {
-			const float fraction = found->dead ? 0.0f : found->fraction;
+			// A frame whose health read failed is no reading: the bar keeps its
+			// fraction. Taken as full, it painted a full bar for that frame and
+			// counted two moves, its 4 s starting again (SCAN-23).
+			const float fraction = found->dead ? 0.0f : found->fractionRead ? found->fraction : b.fraction;
 			if (found->dead && !b.dead) {
 				// Down at the death (not hurt, or out of sight): it stays down.
 				b.downAtDeath = !EnemyHealthHurt(b) || (b.sightKnown && !b.inSight);
@@ -438,7 +461,9 @@ inline EnemyHealthVerdict StepEnemyHealthBars(EnemyHealthState& s, const EnemyHe
 		} else {
 			b.linger += dt;
 			if (b.linger >= kEnemyHealthLingerSeconds) {
+				const UInt32 painted = b.revision;  // the slot's canvas keeps it (SCAN-22, below)
 				b = EnemyHealthBar{};
+				b.revision = painted;
 				++v.ended;
 				continue;
 			}
@@ -474,18 +499,7 @@ inline EnemyHealthVerdict StepEnemyHealthBars(EnemyHealthState& s, const EnemyHe
 		if (slot < 0) {
 			break;
 		}
-		EnemyHealthBar& b = s.bar[slot];
-		b = EnemyHealthBar{};
-		b.actor = seen[best].actor;
-		b.fraction = seen[best].fraction;
-		b.at = seen[best].at;
-		b.look = seen[best].look;
-		b.from = seen[best].from;
-		b.metres = seen[best].metres;
-		// Hurt before the fight (the blow that began it): shown at once.
-		b.sinceChange = EnemyHealthHurt(b) ? 0.0f : kEnemyHealthLongAgo;
-		b.painted = b.fraction;
-		b.revision = 1;
+		StartEnemyHealthBar(s.bar[slot], seen[best]);
 		used[slot] = true;
 		++v.started;
 		++v.shown;

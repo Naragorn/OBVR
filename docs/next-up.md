@@ -1180,6 +1180,34 @@ scenario with eye dumps or a film, docs/hand-script-harness.md) before a fix is 
 - **First step:** one scenario, the head still, a wall and a floor in view, eye dumps
   in a row, run with HDR on/off, bloom on/off, dynamic resolution on/off, anisotropy
   16/off: the second difference between frames says which switch carries it.
+- **Found and fixed 2026-12-01 (Windows harness, branch shimmer-1201): the bloom's first
+  pass.** Nadi: the brightness shimmers only while the head turns, mostly outdoors by
+  day, since OBVR's beginning. [R] The bloom (Oblivion.ini `bUseBlurShader=1`, his
+  Windows game; HDR off) shrinks the frame to a 256 x 256 buffer (`iBlurTexSize`) in one
+  draw with ONE bilinear tap a buffer texel (tes4decomp BlurShader_P20::Render
+  0x007E9DB0, ISBLUR2000.pso). On the side-by-side frame (8072 x 3376) a tap stands for
+  31.5 x 13.2 pixels and reads 4 of them: the glow is made from about 1 % of the picture,
+  a different 1 % every frame the view moves. [M] Films of the right eye (1024 wide) under
+  a steady 0.4-degree-a-frame yaw sweep, the second temporal difference of 64 x 64 block
+  means (`d2_64`, grey levels; `tools` of D:\Modding\OBVR-run-logs\2026-12-01-shimmer,
+  shimmer.py and mc.py): head still 0.01 to 0.05 everywhere (the floor); turning, the
+  harbour by day 1.39, the meadow at noon 0.81, an interior 0.36; with the bloom off
+  0.56 / 0.40 / 0.24. The fine detail (4 x 4 blocks, `d2_4`) did not change with the
+  bloom (harbour 16.4 with, 15.2 without; meadow 12.3 / 12.2) - that part is plain
+  aliasing; the bloom carries the brightness.
+- **The fix** (render/BloomFilterLogic.h, render/BloomFilter.cpp, `[Render] BloomFilter=1`,
+  default on): the same draw with the engine's own shader into a target half the frame's
+  size, its taps on the corners of 2 x 2 blocks, then halved by linear copies to the
+  buffer - every pixel reaches the glow. Measured in one game with the setting switched at
+  marks (ab-toggle.txt, run 20261201-182343): harbour sweep `d2_64` 1.29 -> 0.73, the
+  whole picture's brightness jitter 0.140 -> 0.062; meadow 0.71 -> 0.43, 0.066 -> 0.032;
+  the head still unchanged at the floor; the harbour's still picture as bright as before
+  (mean 131.4 against 131.8). Of the shimmer the bloom adds, 75 to 80 % is gone (harbour
+  and meadow, against the bloom-off runs); the rest is the 256 buffer's coarse grid.
+  Frame cost: not separable from run-to-run noise at the harbour (median frame GPU 11.99 ms
+  without, 11.88 with; render thread 5.66 / 5.45 ms) [M], derived well under 0.1 ms (about
+  9 Mpx of plain fill). Not covered: HDR on (the HDR route has its own blur, not touched),
+  Linux (bloom off there), the headset itself.
 
 **Cost of the first step for all three:** small each (a scenario and a measuring script in
 the mould of `tools/water-far-flicker.py`), Linux harness. The fixes cannot be costed
@@ -1200,3 +1228,161 @@ mehr arbeit, aber nicht jetzt."
   stroke downward dives was never evaluated.
 - **When it is taken up again:** his words on what felt wrong first; then the strokes'
   lines of a run against what he did; then the harness scenario of the branch on Linux.
+- **Taken up 2026-11-30 on `swim-1130`** (Nadi: "bau nun das schwimmen weiter. aktuell geht es
+  eig nicht wie erwartet"): the two runs' logs show strokes setting off other gestures - the
+  shield handed over (5 times in one swim, the body mirrored), the tablet's unroll tried, the
+  arm-swing sprint, the game's grab, punches. Those are gated while swimming now, and the log
+  says each stroke, a grip that holds no water and a summary (docs/swimming-spec.md, "What the
+  two runs with the strokes showed", "The log"). Not in his game, not run in the harness or
+  the headset yet. Next: a headset run on that build, read by its "Swim: stroke" lines, and his
+  words on what felt wrong.
+
+## Headset verdicts: Nadi's Windows run of 2026-11-28, 20:17-20:35
+
+DLL built from test3-1128-win 13577ab (main 4806b0b plus the four cloud branches: body
+upright, hand HUD fringes, menus facing the body, the map in the figure's place). His words,
+and what `OBVR.log` of that run says [R = read in the log].
+
+- **Body straight under the headset** (player-body-spec, 2026-11-28): "ja aber teste ich
+  noch" - better, not signed off. [R] "the trunk's pose stood upright - it leaned 3.9 degrees
+  aside, the hips 0.7 units across from the root, moved back over it"; one lean line, 7.0
+  units back, 10.2 degrees.
+- **Fringes of the texts** (hud-on-hands-spec 13): "ja sind weg". The 4-unit margin, a first
+  guess there, held in the headset; the harness measurement is still not run.
+- **Menus in front of the body** (menu-facing-spec): "passt". [R] 35 "Menu facing:" lines,
+  placements and glides that settle.
+- **The map in the figure's place** (inventory-tablet-spec 33): "passt".
+- **The dome round the main menu** (the loading stage, above): "passt". [R] "Main menu dome:
+  in - ... (delivery cinema+overlay)", "out - the main menu is gone".
+- **The holding hand's fingers behind the page** (inventory-tablet-spec 32.2): "passt nun".
+  [R] 62 lines; the index a few times "allowed 0.00 (none behind: the least deep) ... 1.0 cm
+  through" - no curl of it stood behind the page then; he did not see it.
+- **The mirror** (mirror-spec 15): hair and face sit - "haare und gesicht sitzt nun". Water
+  reflections still off, and new: the sky much too near against the landscape. Both in work
+  on mirror-6-1128.
+- **Shield bash** (combat-comfort-spec): "passt jetzt". [R] 11 attempts.
+- **Weight of shield, bow, staff, torch** (physical-combat-spec): "passt jetzt" - shield, bow
+  and staff heavy, the torch light. The torch's weight 12 was a guess; it stands.
+- **Asked new**: the top-centre texts (notices, Basic Primary Needs' lines) cannot be read
+  while looking down - they shall come at the top of where the headset looks and glide as
+  the rows do (in work on hud-view-1128); the tablet's place set again and made the default
+  (inventory-tablet-spec 32.1.1); the guide's option rows without the section in front
+  (onboarding-spec).
+
+## Headset verdicts: Nadi's Windows run of 2026-11-28, about 21:30-22:05
+
+DLL built from test3-1128-win 1e6554d. His words, and what `OBVR.log` of that run says
+[R = read in the log].
+
+- **Mirror, water and sky** (mirror-spec 16): "geht nun wie erwartet". [R] four "Mirror sky:
+  ... the Sky root stood 0.00 units from the mirror's camera ... (both placed) ... the camera
+  node not moved ... put back in 0.003 ms"; four "handed the frustum with top and bottom
+  mirrored", the water camera's frustum read back mirrored (e.g. -0.667 -0.050 0.701 0.042).
+- **Mirror, new 1**: the character's head in the mirror does not move when he moves his head.
+- **Mirror, new 2**: running with the mirror open, the picture wobbles in the tablet's frame
+  with black bars. [R] "a corner past the picture in 12 / 102 / 121 / 145" of 180 eye draws in
+  several cost lines (0 in the runs standing still). Both in work on mirror-7-1128.
+- **Texts follow the view** (hud-on-hands-spec 3): "passt". [R] eight "starts to glide after
+  the view (a nod, pitch followed)" lines, each at 20.2-20.7 degrees apart.
+- **Option rows without the section in front** (onboarding-spec): "passt".
+- **Body straight under the headset**: not yet - "als wäre mein kopf immer eher über dem
+  linken bein als mittig". [R] "the trunk's pose stood upright - it leaned 4.2 degrees aside,
+  the hips 0.8 units across"; "the head 4.1 6.9 108.8 from the root".
+- **New**: after mods or a chair put the view into third person, back in first person the
+  body stood far behind him. [R] 16 third-person episodes, 5 "put into first person"; from
+  line 16319 "Body: let down 105.9 units now - the camera 9.2 units above the body's root"
+  alternating with "let down 0.6". Both body points in work on body-2-1128.
+- **Asked new**: a row in the settings' help that puts the view back into first person when
+  a mod leaves it in third (in work on pov-1128).
+
+## Headset verdicts: Nadi's Windows run of 2026-11-28 late (after 22:44) - noted only, to fix next
+
+DLL built from test3-1128-win 9ef7f22. His words; the log of that run is NOT read yet (he
+asked for notes only: "das fixen wir alles morgen").
+
+Signed off:
+
+- The mirror while running: no wobble, no black bars.
+- The body after a chair, and after a knockdown or a mod's third person: under him.
+- Standing: the head between the feet.
+- "Back to first person" in Start & help: works.
+
+Open, nothing analysed, nothing built:
+
+- **Mirror head looks at the hand, not the mirror.** The head in the mirror turns with the
+  headset now, but the player's head looks at the hand that holds the tablet, not at the
+  mirror ("nur dass der player kopf die tablet haltende hand anschaut und nicht den spiegel").
+- **A mod stands him up and the view stays in third person.** LoversDeathDenied let his
+  character get up, and the view stayed in third person (the row put him back by hand).
+  To look at: why OBVR's own switch back after a knockdown did not take it.
+- **The body flickered a lot** in this run - "vll auch tracking verloren", he is not sure.
+  New with this DLL (body-2-1128, mirror-7-1128 or pov-1128), or tracking: not known.
+- **The legs flicker frame by frame when he jumps on the spot.**
+- **Looking down at himself to the left, the body is suddenly one step further left** - "ein
+  IPD sprung weiter links", the same to the right.
+
+## Tester report: an invisible 60-unit "blade" on bare fists (noted 2026-11-28; analysed and fixed 2026-11-29, branch fists-1129; the unintended fists open for Nadi)
+
+A tester's report, passed on by Nadi on 2026-11-28 for the next day. OBVR 0.3.0 beta 9,
+Quest 2, Full VR. Their words, shortened; nothing of it is verified against the code or a
+log of ours yet.
+
+- **What they see**: with an empty hand, things are knocked all over the place - items on a
+  table cleared from a few feet away; wiggling the wrist knocks cups and plates off a table
+  from 1-2 ft.
+- **Their reading of their log**: with `Fists=1`, `BodyCollision=1` and `PushWorld=1`, when
+  the fists come up with an empty weapon slot ("Fist: the slot is empty - fists up") there
+  is no weapon shape ("Contact: the weapon 00000000's shape not read yet ... 0 shapes"), so
+  the weapon body falls back to the default capsule: "capsule 1.5 units round, 60.0 long,
+  from 0.0 0.0 0.0 to 0.0 60.0 0.0" - about 86 cm of invisible physics past the grip.
+- **How it comes up in normal play**: the fists also come up without meaning to, from a firm
+  grip (all four fingers curled past `FistCloseCurl` for `FistHoldSeconds`), e.g. while
+  reaching to grab something.
+- **Expected**: bare fists use a hand-sized body (or just the hand bodies), not the 60-unit
+  default weapon capsule.
+- **Their counts**: one session on 28 Nov - fists up 7 times, the 60-unit default body built
+  17 times, "shape not read yet" 9 times. They offer to send their OBVR.log.
+
+**Analysed 2026-11-29 - the tester read it right.** Nadi's log of 2026-11-28 23:07 shows it
+too: the 60-unit body built 8 times - after the load with the fists drawn (line 1674), at
+"fists up" (18550), and 6 times in the frames after a weapon's draw before its model was under
+the hand. The cause: the weapon hand took the blade's body whenever `game::MeleeInHand` said
+yes, and it says yes for the fists (an empty slot is weapon type None, which counts as swung);
+the empty weapon node has no bound, so the blade's length fell back to 60 units. **Fixed:**
+`game/WeaponHandBodyLogic.h` - the blade's body only for a weapon in the slot whose model is
+drawn; bare fists, a sheathed weapon and a weapon not drawn yet get the hand's body (from the
+hand's bones, 2.5 units round, 15.2 long in that log). No length stands in any more. Fist blows
+land by OBVR's own hit test as before, never by the body. Details, the table of the 8 builds
+and what is not verified: `docs/hand-weapon-collision-spec.md`, "Bare fists had a 60-unit blade
+body". Headset: at "fists up" the log should say "Hands: the weapon hand's body is the hand's -
+the fists up" and never "60.0 long".
+
+**The fists coming up unintentionally - not changed, Nadi's call.** The thresholds
+(`vr/Fist.h`): the four fingers past `FistCloseCurl` 0.90 for `FistHoldSeconds` 0.25 s, open
+again below `FistOpenCurl` 0.35. Beta 9 was packed on 2026-11-16, before 7aef018 (2026-11-25):
+on a Quest the middle, ring and little finger read the grip's value and the index the trigger,
+so a full grip with the trigger pressed for a quarter second raised the fists. Since 7aef018 a
+Quest's fist is the trigger alone and the grip plays no part, so "a firm grip while reaching"
+no longer raises them; holding the trigger past 0.90 for 0.25 s does. Nadi's log: 3 fist
+closes, 2 of them "fists up", 1 "fists down" (whether meant, the log cannot say). Options:
+
+| Option | Cost | What it changes |
+|---|---|---|
+| A. Keep it; ask the tester to retest on the next beta (has 7aef018) | none | nothing; the report may already be gone on a Quest |
+| B. A longer `FistHoldSeconds` default (e.g. 0.5 s) | cheap: one default, fist_test | a meant raise takes longer too |
+| C. No fist while the hand reaches for something grabbable (in the grab's range) | small-medium: a "busy" input to `StepFist`, tests | no fists near clutter, even in a fight there |
+| D. Fists up only by a fist raised to guard height | medium: new rule, tests, onboarding text | a different gesture to learn |
+
+A first: free, and the fix above already removes the harm when the fists do come up.
+
+## Blue patches behind the prison's bars (noted 2026-11-29, to fix later)
+
+Nadi, 2026-11-29 evening, the beta 10 build (OBVR.dll dafed7ec, OBNG.dll 9168b201 with his own
+OBNG.ini): "im prison gabs allerdings wieder ein paar wenige blue cullings hinter dem gitter.
+später fixen." A few blue patches behind the grating in the prison - "wieder": seen before.
+Nothing looked into. Where to start: blue is what is left where something was culled that
+should have been drawn, so OBNG's occlusion culler first (on in his OBNG.ini, and that INI
+ships in beta 10) - the bars are thin geometry in front of the cell. One run in the prison
+with the culler off (OBNG.ini) tells OBNG's culling from OBVR's; `OBVR.log` and `OBNG.log` of
+his run were not read. Also from that run, signed off: the crash at a held weapon's take
+(hud-on-hands-spec 14.x) no longer happens.

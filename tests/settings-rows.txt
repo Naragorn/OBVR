@@ -5,6 +5,7 @@ Start & help|Left-handed|Enable as a left-handed player|Hands|LeftHanded|||0|0|1
 Start & help|Controllers in menus|In Vanilla VR, point at menus with a laser and use the sticks here|Hands|ControllerMenus|||0|0|1|1|0|0|1|0|0|0|0|RW
 Start & help|Controllers as a gamepad|In Vanilla VR, your controllers work like a gamepad and you aim with your head|Hands|GamepadLayout|||0|0|1|1|0|0|1|1|1|0|0|RW
 Start & help|Show the controls|See what every button does|||||3|0|0|0|0|0|1|0|0|5|0|RW
+Start & help|Back to first person|Stuck looking at yourself from outside? This puts you back behind your own eyes|||||3|0|0|0|0|0|1|0|0|8|0|RW
 Start & help|Save a bug replay|Found a bug? Saves your last minute of moves next to OBVR.dll for your report|||||3|0|0|0|0|0|1|0|0|6|0|RW
 Start & help|Start guide|Show this guide again next time|Onboarding|StartGuide|||0|0|1|1|0|0|1|1|1|0|0|RW
 Start & help|Hints in play|Small tips over your hand the first few times something new comes up|Onboarding|Hints|||0|0|1|1|0|0|1|1|1|0|0|RW
@@ -30,6 +31,8 @@ Moving|Analog walk|Push the stick a little to creep, all the way to run|Hands|An
 Moving|Run at stick push|How far you push the stick before you run. At 1, pushing alone never runs|Hands|AnalogRunFrom|||1|0.3|1|0.05|2|0|1|0.65|0.65|0|0|RW
 Moving|Sprint speed|How much faster a sprint is than a run. At 1 there's no sprint|Hands|SprintFactor|||1|1|2|0.1|1|0|1|1.4|1.4|0|0|RW
 Moving|Sprint fatigue|How much extra fatigue sprinting burns|Hands|SprintFatigue|||1|0|40|1|0|0|1|10|10|0|0|RW
+Moving|Swim with your arms|In the water, close your hand and pull to swim. The stick still swims too|Hands|SwimStrokes|||0|0|1|1|0|0|1|1|1|0|0|RW
+Moving|Stroke strength|How far each stroke carries you in the water|Hands|SwimStrength|||1|0.5|3|0.1|1|0|1|1|1|0|0|RW
 Moving|Walk direction|Walk where you look, where your hand points, or both|Hands|WalkDirection|||1|0|3|1|0|0|1|3|3|0|4|head|right|left|blend|RW
 Moving|Hold to sneak|Sneak only while you hold the right stick down. Off, a flick down toggles it|Hands|SneakHold|||0|0|1|1|0|0|1|0|0|0|0|RW
 Moving|Crouch to sneak|Crouch for real to sneak, stand up to stop|Hands|CrouchSneak|||0|0|1|1|0|0|1|1|1|0|0|RW
@@ -224,11 +227,11 @@ Laser & wrist menus|Figure on the hand menu|Your character beside the menu in yo
 Laser & wrist menus|Unroll the hand menu|Grab with both empty hands in the inventory ring and pull them apart: sideways, or up and down|Tablet|Unroll|||1|0|1|1|0|0|1|0|0|0|2|sideways|vertical|RW
 Laser & wrist menus|Hand menu size|How wide the menus in your hand are|Tablet|WidthMetres|||1|0.15|0.8|0.02|2|0|1|0.34|0.34|0|0|RW
 Laser & wrist menus|Hand menu turn|Turn the menu in your hand to face you. 90 faces you, 0 faces out of your palm|Tablet|HeldTurnDegrees|||1|-180|180|5|0|0|1|90|90|0|0|RW
-Laser & wrist menus|Hand menu lean|Lean the top of the menu in your hand back, or towards you|Tablet|HeldLeanDegrees|||1|-90|90|5|0|0|1|15|15|0|0|RW
+Laser & wrist menus|Hand menu lean|Lean the top of the menu in your hand back, or towards you|Tablet|HeldLeanDegrees|||1|-90|90|5|0|0|1|20|20|0|0|RW
 Laser & wrist menus|Hand menu tilt|Tilt the menu in your hand sideways|Tablet|HeldRollDegrees|||1|-90|90|5|0|0|1|-10|-10|0|0|RW
 Laser & wrist menus|Hand menu sideways|Move the menu in your hand towards your middle, or away|Tablet|HeldAcrossCm|||1|-30|30|1|0|0|1|22|22|0|0|RW
 Laser & wrist menus|Hand menu height|Move the menu in your hand up or down|Tablet|HeldUpCm|||1|-20|20|1|0|0|1|0|0|0|0|RW
-Laser & wrist menus|Hand menu distance|Move the menu in your hand closer to your eyes, or back to your palm|Tablet|HeldOutCm|||1|-30|20|1|0|0|1|-9|-9|0|0|RW
+Laser & wrist menus|Hand menu distance|Move the menu in your hand closer to your eyes, or back to your palm|Tablet|HeldOutCm|||1|-30|20|1|0|0|1|-10|-10|0|0|RW
 Laser & wrist menus|Hand menu in the world|Your finger shows in front of it. Off, it floats over your hand|Tablet|InScene|||0|0|1|1|0|0|1|1|1|0|0|RW
 Laser & wrist menus|Messages above the hand menu|Messages from the game and your mods show above the menu in your hand|Tablet|TextsOnTablet|||0|0|1|1|0|0|1|1|1|0|0|RW
 Laser & wrist menus|Mirror on the hand menu|A mirror tab at the end of your hand menu's tabs|Tablet|Mirror|||0|0|1|1|0|0|1|1|1|0|0|RW
@@ -236,6 +239,7 @@ Laser & wrist menus|Dust on the mirror|A light layer of dust on the mirror's gla
 Laser & wrist menus|Live mirror|The mirror shows the room behind you. Off, its glass stays dark|Tablet|MirrorWorld|||0|0|1|1|0|0|1|1|1|0|0|RW
 Laser & wrist menus|Steady mirror|Keeps the mirror's picture calm while your hand shakes. 0 lets it shake with your hand|Tablet|MirrorSteady|||1|0|100|10|0|0|1|60|60|0|0|RW
 Laser & wrist menus|Mirror depth|Each eye sees its own reflection, so the mirror looks deep. Off, both eyes share one flatter picture|Tablet|MirrorDepth|||0|0|1|1|0|0|1|1|1|0|0|RW
+Laser & wrist menus|Mouth moves when you talk|Your mouth in the mirror moves as you speak. Listens to your microphone only while the mirror is up|Tablet|MirrorMouth|||0|0|1|1|0|0|1|0|0|0|0|RW
 Laser & wrist menus|Hands stay in menus|Keep your hands in inventory, chests, map, books and talks. Only the pause menu hides them|Hands|HandsInMenus|||0|0|1|1|0|0|1|1|1|0|0|RW
 Laser & wrist menus|Menu buzz|Feel a tick as the laser crosses a button and a click when you press|Hands|MenuHaptics|||0|0|1|1|0|0|1|1|1|0|0|RW
 Laser & wrist menus|VR keyboard|Type names for your hero, spells and potions on SteamVR's keyboard|Hands|VrKeyboard|||0|0|1|1|0|0|1|1|1|0|0|RW
@@ -282,6 +286,7 @@ HUD|Subtitles size|How big it is|HandHud|SubtitlesSize|||1|0.5|3|0.1|1|0|1|1|1|0
 HUD|Target info|Put it on the HUD panel, a hand, the sky, the top or bottom of your view, or under your target|HandHud|InfoPlace|||1|0|7|1|0|0|1|7|7|0|8|view|left|right|sky|off|top|bottom|target|RW
 HUD|Target info opacity|How see-through it is. 1 is solid|HandHud|InfoOpacity|||1|0|1|0.05|2|0|1|1|1|0|0|RW
 HUD|Target info size|How big it is|HandHud|InfoSize|||1|0.5|3|0.1|1|0|1|1|1|0|0|RW
+HUD|Name of what you hold|See the name of what's in your hand, below it|HandHud|HeldName|||0|0|1|1|0|0|1|1|1|0|0|RW
 HUD|Leveling text|Put it on the HUD panel, a hand, the sky, the top or bottom of your view, or under your target|HandHud|XpTextPlace|||1|0|7|1|0|0|1|1|1|0|8|view|left|right|sky|off|top|bottom|target|RW
 HUD|Leveling text opacity|How see-through it is. 1 is solid|HandHud|XpTextOpacity|||1|0|1|0.05|2|0|1|1|1|0|0|RW
 HUD|Leveling text size|How big it is|HandHud|XpTextSize|||1|0.5|3|0.1|1|0|1|0.5|0.5|0|0|RW
@@ -390,6 +395,7 @@ Screen & menus|HUD distance|How far away the HUD floats|Render|HudDistanceMetres
 Screen & menus|HUD width|How wide the HUD is|Render|HudWidthMetres|||1|0.4|8|0.1|1|0|1|1.6|1.6|0|0|RW
 Screen & menus|Menu scale|How big menus are|Render|MenuScale|||1|0.3|2|0.05|2|0|1|0.7|0.7|0|0|RW
 Screen & menus|Menus in the world|Menus float in front of you instead of on a big screen|Render|Menus|cinema|world|0|0|1|1|0|0|1|0|0|0|0|RW
+Screen & menus|Menus in front of you|Pop-ups and menus open in front of your body and come along when you turn|Render|MenusFaceBody|||0|0|1|1|0|0|1|1|1|0|0|RW
 Screen & menus|Live world behind menus|Behind the pause menu and journal, the world stays 3D as you look around|Render|LiveMenuBackground|||0|0|1|1|0|0|1|1|1|0|0|RW
 Screen & menus|Don't pause in menus|The world keeps going while your inventory, map or spells are open|Render|UnpausedMenus|||0|0|1|1|0|0|1|0|0|0|0|RW
 Screen & menus|Loot window on the chest|A container's window opens right over it, and the world keeps going|Look|ContainerInWorld|||0|0|1|1|0|0|1|1|1|0|0|RW

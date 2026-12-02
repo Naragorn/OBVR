@@ -2,6 +2,7 @@
 
 #include "core/Types.h"
 #include "game/BodyIkLogic.h"
+#include "game/BodyLeanLogic.h"
 #include "game/GameTypes.h"
 #include "game/KickLogic.h"
 #include "game/NiMath.h"
@@ -60,8 +61,10 @@ void StandDownBodyIk();
 // - held at the standing idle's pose, taken once the player has stood idle
 // for half a second (BodyIkLogic.h, "The trunk"), so no animation moves the
 // body under the headset; then the chest's own twist taken out over the
-// three spine bones. The feet are noted where the animation put them,
-// before the trunk is held, for the legs - standing, held to the stance's
+// three spine bones - each frame until the trunk is held, then once as the
+// pose is taken (BodyUprightLogic.h, ChestTwistEachFrame). The feet are
+// noted where the animation put them, before the trunk is held, for the
+// legs - standing, held to the stance's
 // speed (BodyIkLogic.h, "The stance"). Answers the body's world yaw,
 // HeadingOf's sense - the root's own when the torso part is off or the head
 // unread.
@@ -74,6 +77,7 @@ struct BodyTorsoFrame {
 	bool feetStand = false;   // FeetStand this frame, for the feet's stance
 	bool moving = false;      // walking, or stepping through the room: the torso follows at once (BodyTorsoLogic.h)
 	bool riding = false;      // on a horse: the body faces the horse (TorsoTurnWanted)
+	bool airborne = false;    // jumping or in the air: the planted feet go with the body (BodyStepLogic.h)
 	// The skeleton's scale on top of its own ([Head] RealHeight, vr/RealHeight.h
 	// RealHeightBodyScale), written through the booking first: given back each
 	// frame before the engine's is read again, so it never compounds, and for
@@ -97,8 +101,10 @@ void WriteBodyRootPosition(const NiPoint3& localPos);
 // the hips held at their anchor, the trunk turned at Bip01 Spine so the head
 // still lands under the headset. Answers how far the root went up (the
 // let-down the bend explains, and what the turn could not reach), to take
-// off the legs' let-down.
-float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds);
+// off the legs' let-down. The anchor is carried from frame to frame in `room`,
+// the tracking space placed in the world (game/BodyRoom.h TakeBodyRoom), or
+// with the player's node on a frame without one (CarryLeanAnchorFrame).
+float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds, const LeanCarryFrame& room);
 
 float StepBodyLegs(const BodyIkSettings& s, float loweredUnits);
 
@@ -179,7 +185,9 @@ void StepBodySheaths(const vr::SheathMirror& sheaths, float dtSeconds);
 
 // For a frame the body is not shown: every bone written put back where it
 // still holds the write, under the body root the engine has now (none: only
-// forgotten), and the hidden nodes shown again.
+// forgotten), and the hidden nodes shown again. The torso's turn, the arms'
+// and the legs' memory are forgotten, and the lean starts over when the body
+// is back (BodyLeanLogic.h, ForgetLeanAfterGap).
 void ReleaseBodyIk(NiAVObject* rootNow);
 
 // The soft push (SoftPushLogic.h): each palm near the body's BBB breast

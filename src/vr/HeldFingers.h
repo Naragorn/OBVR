@@ -5,7 +5,7 @@
 // der hand die das tablet hält (mit ausnahme vom daumen) nun nicht mehr durch
 // das tablet clippen können"). The hand that holds the tablet is drawn with
 // the controller's finger curls (game::FingerPose::Tracked); the page stands
-// where the player set it (HeldOutCm, 9 cm back by default), so a curled
+// where the player set it (HeldOutCm, 10 cm back by default), so a curled
 // finger could reach through its face. Each frame, before the fingers are
 // posed, every one of the holding hand's four fingers (not the thumb) is
 // given the curl nearest the controller's at which none of its joints, nor
@@ -264,12 +264,27 @@ inline HeldFingersOutput HoldFingersBehind(const HeldFingersInput& in) {
 }
 
 // Whether the holding hand's fingers are held behind the page this frame:
-// the tablet held in one hand (not unrolling between the two, not rolled
-// up), that hand's drawn fingers following the controller's, and its reach
-// read - the page's first place taken with the fingers free (KeptReach).
-inline bool FingersHeldBehindPage(bool menuOnTablet, float tabletShare, bool rolledUp, bool holderTracked,
+// the tablet in one hand (not between the two, `betweenHands`, not rolled
+// up) - held, or rolling up there (vr/TabletScroll.h, since 2026-11-30 the
+// page stays in that hand as it rolls up) - that hand's drawn fingers
+// following the controller's, and its reach read - the page's first place
+// taken with the fingers free (KeptReach).
+inline bool FingersHeldBehindPage(bool menuOnTablet, bool betweenHands, bool rolledUp, bool holderTracked,
                                   bool reachRead) {
-	return menuOnTablet && tabletShare < 0.0f && !rolledUp && holderTracked && reachRead;
+	return menuOnTablet && !betweenHands && !rolledUp && holderTracked && reachRead;
+}
+
+// Whether a hand's fingers close around what the engine holds for it
+// (game::HandGripWanted, `gripWanted`): never the hand that holds the page -
+// in one hand, not between the two, not rolled up, as FingersHeldBehindPage
+// has it. A held book read by its A stays in the grab of the page's hand,
+// hidden, and goes with the page to the other hand (vr/HeldBookRead.h); its
+// fist went through the page (Nadi, 2026-11-30). That hand's fingers follow
+// the controller's, held behind the page.
+inline bool HandClosesAroundHeld(bool gripWanted, bool rightHand, bool menuOnTablet, bool betweenHands, bool rolledUp,
+                                 bool holderRight) {
+	const bool holdsPage = menuOnTablet && !betweenHands && !rolledUp && holderRight == rightHand;
+	return gripWanted && !holdsPage;
 }
 
 // The page stands before the hand's foremost point (PageLiftMetres), and the

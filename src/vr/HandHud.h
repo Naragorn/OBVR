@@ -16,39 +16,14 @@
 #include "core/MathFns.h"
 #include "core/Types.h"
 #include "game/NiMath.h"
+#include "vr/HudElement.h"
 #include "vr/HudTileTree.h"
+#include "vr/ViewAnchor.h"
 #include "vr/OpenVRTypes.h"
 
 namespace obvr::vr {
 
-// ---- The elements and where they go --------------------------------------
-
-enum class HudElement : UInt8 {
-	Bars = 0,     // health, magicka, fatigue
-	Spell = 1,    // the equipped spell
-	Weapon = 2,   // the equipped weapon, the arrow count, its condition
-	Effects = 3,  // the active effects' icons
-	LevelUp = 4,  // the level-up icon
-	Compass = 5,
-	Region = 6,     // the region's name, shown when one is discovered
-	Messages = 7,   // the notices, top left in vanilla ("Your Blade skill increased.")
-	Subtitles = 8,  // what people say
-	Info = 9,       // what the crosshair is on: its name, the action, value and weight (HUDInfoMenu)
-	XpText = 10,    // Ultimate Leveling's text line over the bars (hudmain_xp_description)
-};
-inline constexpr UInt32 kHudElementCount = 11;
-
-// The INI's key stems ([HandHud] <Stem>Place, <Stem>Opacity, <Stem>Size).
-inline constexpr const char* kHudElementKeys[kHudElementCount] = {
-	"Bars", "Spell", "Weapon", "Effects", "LevelUp", "Compass", "Region", "Messages", "Subtitles", "Info", "XpText"};
-
-// Which menu an element's tiles are in: HUDMainMenu, HUDSubtitleMenu for the
-// notices and the subtitles (hud_subtitle_menu.xml), HUDInfoMenu for what the
-// crosshair is on.
-inline bool HudElementInSubtitleMenu(HudElement e) {
-	return e == HudElement::Messages || e == HudElement::Subtitles;
-}
-inline bool HudElementInInfoMenu(HudElement e) { return e == HudElement::Info; }
+// ---- Where the elements go (the elements: vr/HudElement.h) -------------
 
 // Where an element goes. View leaves it in the main panel ahead of the
 // player, as the game drew it; Off takes it out and shows it nowhere. Top and
@@ -144,6 +119,13 @@ struct HandHudSettings {
 	float viewFollowSeconds = 0.4f;
 	// On: the top and bottom rows ride the head every frame instead.
 	bool viewLockedToHead = false;
+	// On: the rows hang from where the view points, pitch included (they glide
+	// after it up and down too); off: level, at the heading only, as before
+	// 2026-11-28 (Nadi: the notices could not be read looking down).
+	bool viewFollowsPitch = true;
+	// The name of what a hand holds, the game's own info under the held thing
+	// (Nadi, 2026-11-29; game/HeldNameLogic.h). Full VR only.
+	bool heldName = true;
 	// When a hand's HUD shows: always (on the back of the hand, as a watch),
 	// or only while you look at the hand with its palm turned to your face
 	// (the tester, 2026-09-29: "man muss die hand mit vr anschauen und die
@@ -367,10 +349,10 @@ inline constexpr const char* kHudInfoRoot = "HUDInfoMenu";
 // 2026-10-07: "doppelte tooltips ... nicht dieselbe größe").
 inline constexpr const char* kHudInfoActionIcon = "hudinfo_action_icon";
 
-// An element's rectangle in HUD units, invalid when none of its tiles is
-// found with a size - a UI mod that renamed them, or nothing to show (no
-// active effect).
-inline UiRect HudElementRect(const HudTile* tiles, UInt32 count, HudElement element) {
+// An element's box in HUD units: the union of its tiles' own rectangles,
+// invalid when none of its tiles is found with a size - a UI mod that
+// renamed them, or nothing to show (no active effect).
+inline UiRect HudElementBox(const HudTile* tiles, UInt32 count, HudElement element) {
 	UiRect r;
 	if (element == HudElement::Effects || element == HudElement::Info) {
 		const SInt32 root =
@@ -383,13 +365,6 @@ inline UiRect HudElementRect(const HudTile* tiles, UInt32 count, HudElement elem
 			if (static_cast<SInt32>(i) != actionIcon && HudTileUnder(tiles, count, static_cast<SInt32>(i), root)) {
 				r = UnionRect(r, HudTileRect(tiles, count, static_cast<SInt32>(i)));
 			}
-		}
-		// Each icon's timer arc (icon_timer, a NIF without a size) reaches past
-		// the icon - measured 2026-11-15 about 5 units left, 8 right, 13 above.
-		if (element == HudElement::Effects && r.valid) {
-			r.left -= 8.0f;
-			r.right += 12.0f;
-			r.top -= 16.0f;
 		}
 		return r;
 	}
@@ -406,6 +381,13 @@ inline UiRect HudElementRect(const HudTile* tiles, UInt32 count, HudElement elem
 		r = UnionRect(r, HudTileRect(tiles, count, index));
 	}
 	return r;
+}
+
+// The element's rectangle as it is lifted: its box with its margin
+// (PadHudElementRect) - the effects' timer arcs, the letters' edges past a
+// text's box.
+inline UiRect HudElementRect(const HudTile* tiles, UInt32 count, HudElement element) {
+	return PadHudElementRect(HudElementBox(tiles, count, element), element);
 }
 
 struct CaptureRect {
@@ -523,14 +505,6 @@ inline void LayoutHandRow(const float* widths, UInt32 count, float gap, float* c
 		centres[i] = at + widths[i] * 0.5f;
 		at += widths[i] + gap;
 	}
-}
-
-// The head's pitch in degrees, up positive: its forward (-z column) against
-// the horizontal.
-inline float HeadPitchDegrees(const openvr::HmdMatrix34& head) {
-	float up = -head.m[1][2];
-	up = up > 1.0f ? 1.0f : (up < -1.0f ? -1.0f : up);
-	return math::Asin(up) * (180.0f / math::kPi);
 }
 
 // How visible the compass is at this head pitch: nothing up to `start`
@@ -775,98 +749,14 @@ inline openvr::HmdMatrix34 TargetRowPose(const openvr::HmdMatrix34& head, float 
 	return m;
 }
 
-// The head's heading and another's, apart by this many degrees (yaw only).
-inline float HeadingApartDegrees(const openvr::HmdMatrix34& a, const openvr::HmdMatrix34& b) {
-	const float ax = -a.m[0][2], az = -a.m[2][2];
-	const float bx = -b.m[0][2], bz = -b.m[2][2];
-	const float la = math::Sqrt(ax * ax + az * az);
-	const float lb = math::Sqrt(bx * bx + bz * bz);
-	if (la < 1e-4f || lb < 1e-4f) {
-		return 0.0f;  // straight up or down: no heading to be apart by
-	}
-	const float dot = ax * bx + az * bz;
-	float cross = ax * bz - az * bx;
-	cross = cross < 0.0f ? -cross : cross;
-	return math::Atan2(cross, dot) * (180.0f / math::kPi);
-}
-
-// A level pose looking along (fx, 0, fz), unit length, at (px, py, pz).
-inline openvr::HmdMatrix34 LevelHeadingPose(float fx, float fz, float px, float py, float pz) {
-	openvr::HmdMatrix34 m{};
-	// z = -forward, y up, x = y cross z.
-	m.m[0][0] = -fz;
-	m.m[2][0] = fx;
-	m.m[1][1] = 1.0f;
-	m.m[0][2] = -fx;
-	m.m[2][2] = -fz;
-	m.m[0][3] = px;
-	m.m[1][3] = py;
-	m.m[2][3] = pz;
-	return m;
-}
-
-// A glide ends this close to the head's heading.
-inline constexpr float kViewSettledDegrees = 2.0f;
-
-// A top or bottom row's anchor for this frame. Taken from the head when the
-// row appears, or every frame when locked to the head; dropped when the row
-// has nothing to show, so the next one appears where the head looks then.
-// The head turned more than `followDegrees` from it (0: never) takes it
-// along: gliding after the head with the time constant `followSeconds` -
-// its heading and its place, level - until within kViewSettledDegrees,
-// where it stands again; 0 seconds takes it there at once. Meta's design
-// guide: "Anchor information ... to a space, or loosely follow the user
-// using smoothing animation" (developers.meta.com/vr/design/
-// mr-design-guideline); before, it jumped back to the middle.
-struct HudViewAnchor {
-	bool valid = false;
-	bool following = false;
-	openvr::HmdMatrix34 head{};
-};
-inline void StepViewAnchor(HudViewAnchor& a, bool shown, bool haveHead, const openvr::HmdMatrix34& head,
-                           float followDegrees, bool lockedToHead, float followSeconds = 0.0f, float dt = 0.0f) {
-	if (!shown || !haveHead) {
-		a.valid = shown && a.valid;  // no head this frame: keep what there is
-		a.following = a.following && a.valid;
-		return;
-	}
-	if (!a.valid || lockedToHead) {
-		a.head = head;
-		a.valid = true;
-		a.following = false;
-		return;
-	}
-	if (followDegrees > 0.0f && HeadingApartDegrees(a.head, head) > followDegrees) {
-		a.following = true;
-	}
-	if (!a.following) {
-		return;
-	}
-	if (!(followSeconds > 0.0f)) {
-		a.head = head;
-		a.following = false;
-		return;
-	}
-	const float ax = -a.head.m[0][2], az = -a.head.m[2][2];
-	const float hx = -head.m[0][2], hz = -head.m[2][2];
-	const float la = math::Sqrt(ax * ax + az * az);
-	const float lh = math::Sqrt(hx * hx + hz * hz);
-	if (!(dt > 0.0f) || la < 1e-4f || lh < 1e-4f) {
-		return;  // no time, or straight up or down: no heading to glide to
-	}
-	const float share = dt / (followSeconds + dt);
-	// The signed angle from the anchor's heading to the head's, a share of it.
-	const float fx = ax / la, fz = az / la;
-	const float gx = hx / lh, gz = hz / lh;
-	const float angle = math::Atan2(fx * gz - fz * gx, fx * gx + fz * gz) * share;
-	const float c = math::Cos(angle), s = math::Sin(angle);
-	a.head = LevelHeadingPose(fx * c - fz * s, fx * s + fz * c,
-	                          a.head.m[0][3] + (head.m[0][3] - a.head.m[0][3]) * share,
-	                          a.head.m[1][3] + (head.m[1][3] - a.head.m[1][3]) * share,
-	                          a.head.m[2][3] + (head.m[2][3] - a.head.m[2][3]) * share);
-	if (HeadingApartDegrees(a.head, head) <= kViewSettledDegrees) {
-		a.following = false;
-	}
+// Where the top (row 0) or bottom (row 1) row of the view hangs from its
+// anchor: its elevation above where the anchor looks with ViewFollowsPitch,
+// above the horizon without.
+inline openvr::HmdMatrix34 ViewRowPose(const HandHudSettings& s, const openvr::HmdMatrix34& anchor, UInt32 viewRow) {
+	const float rowDegrees = viewRow == 0 ? s.viewTopDegrees : -s.viewBottomDegrees;
+	const float elevation =
+		s.viewFollowsPitch ? ViewRowElevationDegrees(HeadPitchDegrees(anchor), rowDegrees) : rowDegrees;
+	return CompassPose(anchor, elevation, s.viewDistanceMetres);
 }
 
 // Where one element's quad goes: on a hand (relative to that controller) or
@@ -955,8 +845,7 @@ inline void PlaceHandHud(const HandHudSettings& s, const HandHudFrame& f, HandHu
 			skyAlpha = CompassOpacity(HeadPitchDegrees(f.head), s.compassFadeStartDegrees,
 			                          s.compassFadeFullDegrees, 1.0f);
 		} else if (inView) {
-			skyPose = CompassPose(f.viewAnchor[viewRow], viewRow == 0 ? s.viewTopDegrees : -s.viewBottomDegrees,
-			                      s.viewDistanceMetres);
+			skyPose = ViewRowPose(s, f.viewAnchor[viewRow], viewRow);
 			skyAlpha = 1.0f;
 		}
 		for (UInt32 i = 0; i < n; ++i) {

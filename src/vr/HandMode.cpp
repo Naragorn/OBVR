@@ -9,6 +9,8 @@
 #include "vr/HeadOffset.h"
 #include "vr/QuickSaveChord.h"
 #include "vr/SheathReach.h"
+#include "vr/SwimQuiet.h"
+#include "vr/WeaponHandFist.h"
 
 namespace obvr::vr {
 
@@ -171,8 +173,7 @@ void HandMode::Reset() {
 	m_dropEdge = ButtonEdge{};
 	m_drop = DropPressState{};
 	m_dropClickNow = false;
-	m_press = LaserPressState{};
-	m_buttonPress = ButtonPressState{};
+	m_presses = MenuPresses{};
 	m_cursorHold = CursorHoldState{};
 	m_sticky = StickyCursorState{};
 	m_scrollUp = m_scrollDown = RepeatState{};
@@ -298,6 +299,8 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 		}
 	}
 	StepHandLags(f, s, r);  // each hand as drawn, behind its controller by what it holds (vr/HandLags.cpp)
+	// Swimming with the arms: a hand that holds the water swings, fists, grabs and runs nothing (vr/SwimQuiet.h).
+	const SwimQuiet quiet = SwimQuietFor(f.swimArms, SwimBusyOf(f, m_holster.rightClaimed, m_holster.leftClaimed));
 
 	// Gestures: the block the hands' pose makes (vr/HandBlockLogic.h) - none
 	// while the arms run by swinging (ArmSwingHoldsBlocks); the shield's and the
@@ -324,20 +327,8 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	// Fists by making a fist (vr::StepFist): with nothing in the weapon slot
 	// the weapon hand closed readies hand to hand and opened puts it away,
 	// and bare fists strike by motion only as a fist.
-	{
-		FistInput fin;
-		fin.allowed = !f.menuMode && f.inWorld;
-		FistFingersOf(fin, f.right);  // the fingers on an Index, the trigger on any other controller
-		// Holding something, or the grip the holster's (from the last frame:
-		// the holster steps later, and a fist has to hold a quarter second).
-		fin.busy = f.holdingObject || m_holster.rightClaimed;
-		fin.equipped = f.equipped;
-		fin.seen = f.weaponSeen;
-		fin.dt = f.dtSeconds;
-		NoteFingerCurls(m_fistFingersRead, fin.curlValid, fin.curl);
-		fin.read = &m_fistFingersRead;
-		r.fist = StepFist(m_fist, fin, s.fist);
-	}
+	// The weapon hand's fist (vr/WeaponHandFist.h): followed, but readying nothing, while that hand swims.
+	r.fist = StepWeaponHandFist(m_fist, m_fistFingersRead, f, m_holster.rightClaimed, quiet.hand[0], s.fist);
 	// A weapon just readied: its draw is no swing (HandInput.h, StepDrawGrace) - the detectors kept idle and
 	// no strike through the grace. Swung arms run instead of the left stick held (vr/ArmSwing.h); a pump of
 	// that run is no swing either (ArmSwingPump): the detectors idle, given no speed, through it.
@@ -345,9 +336,11 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	const bool both = f.left.valid && f.right.valid;
 	const NiPoint3 lv = both ? OffsetFromPose(f.head, f.left.velocity, NiPoint3{}, 1.0f) : NiPoint3{};
 	const NiPoint3 rv = both ? OffsetFromPose(f.head, f.right.velocity, NiPoint3{}, 1.0f) : NiPoint3{};
-	const bool pump = ArmSwingPump(s.armSwing, both, lv, rv);
-	if (drawGrace || pump) {
+	const bool pump = ArmSwingPump(s.armSwing, both && !quiet.armSwing, lv, rv);
+	if (drawGrace || pump || quiet.hand[0]) {
 		m_swing = SwingDetector{};
+	}
+	if (drawGrace || pump || quiet.hand[1]) {
 		m_leftSwing = SwingDetector{};
 	}
 	r.drawGrace = drawGrace;
@@ -359,7 +352,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 			// the hand's head-relative position by a metre or two a second while
 			// the hand stood still, and started swings (the tester, 2026-09-29:
 			// "passiert sogar bei dem kleinsten luftzug").
-			const float speed = pump ? 0.0f : HandSpeed(m_lastRightRoom, f.right.position, f.dtSeconds);
+			const float speed = pump || quiet.hand[0] ? 0.0f : HandSpeed(m_lastRightRoom, f.right.position, f.dtSeconds);
 			const bool wasSwinging = m_swing.swinging;
 			const float peakBefore = m_swing.peakSpeed;
 			const float metresBefore = m_swing.metres;
@@ -409,7 +402,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	r.leftStrikeByMotion = r.strikeByMotion && f.equipped == EquippedKind::Nothing;
 	if (f.left.valid && !f.menuMode) {
 		if (m_haveLastLeft) {
-			const float speed = pump ? 0.0f : HandSpeed(m_lastLeftRoom, f.left.position, f.dtSeconds);
+			const float speed = pump || quiet.hand[1] ? 0.0f : HandSpeed(m_lastLeftRoom, f.left.position, f.dtSeconds);
 			const bool wasSwinging = m_leftSwing.swinging;
 			const PowerDirection soFar =
 				m_leftSwing.swinging
@@ -556,9 +549,9 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	}
 	// A left grip on a weapon's handle neither grabs nor does anything else a
 	// grip does; nor does the weapon hand's grip while that hand is a fist made with the trigger.
-	in.leftGrip = in.leftGrip && !f.leftGripOnHandle;
+	in.leftGrip = in.leftGrip && !f.leftGripOnHandle && !quiet.hand[1];
 	r.fist.keepsGrip = FistKeepsGripFromGrab(r.fist, cr.trigger, s.fist, f.holdingObject, f.weaponSeen, f.equipped);
-	in.rightGrip = in.rightGrip && !r.fist.keepsGrip;
+	in.rightGrip = in.rightGrip && !r.fist.keepsGrip && !quiet.hand[0];
 	// The bow by hand (vr::StepArchery): the weapon hand's grip at the quiver
 	// takes an arrow, and from then on the grip is the arrow's.
 	const bool bowDrawn = f.inWorld && !f.menuMode && f.equipped == EquippedKind::Bow &&
@@ -768,7 +761,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	r.controls.run = StepRunToggle(m_runLatched, s.runToggle, f.menuMode ? runToggleClick : r.controls.runClick,
 	                               r.controls.run);
 	// Swung arms run instead of the left stick held (vr/ArmSwing.h).
-	r.armSwinging = StepArmSwing(m_armSwing, s.armSwing, both, lv, rv, f.dtSeconds);
+	r.armSwinging = StepArmSwing(m_armSwing, s.armSwing, both && !quiet.armSwing, lv, rv, f.dtSeconds) && !quiet.armSwing;
 	r.controls.run = ArmSwingRun(s.armSwing.enabled, r.armSwinging, r.controls.run, in.dropShift);
 	// The left stick walks analog (vr/AnalogWalkLogic.h): the octant's keys
 	// from its own round dead zone, the run key from the push - or from a run
@@ -1016,7 +1009,8 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	if (!f.menuMode) {
 		m_poke = PokeState{};
 		m_touch = TabletTouchState{};
-		m_press = LaserPressState{};
+		// The trigger held in the world presses nothing in the menu that comes (vr/MenuPress.h).
+		StepMenuPresses(m_presses, MenuPressFrame{MenuPressKind::None, pointRight ? m_rightTrigger.down : m_leftTrigger.down});
 		m_scrollUp = RepeatState{};
 		m_scrollDown = RepeatState{};
 		// The laser in the world too ([Hands] LaserInWorld; a beta tester, 2026-10-05: "Laserpointer auch
@@ -1059,9 +1053,9 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	// the list it began on. While the hold drags nothing is written: the
 	// engine's own cursor leads the drag and the hover with it. The finger's
 	// tip is never eased or held.
-	const bool pressRunning = m_buttonPress.pressing || m_press.phase == LaserPressPhase::Pressed ||
-	                          m_press.phase == LaserPressPhase::Scrolling;
-	const bool dragging = m_press.phase == LaserPressPhase::Holding;
+	const bool pressRunning = m_presses.button.pressing || m_presses.touch.phase == LaserPressPhase::Pressed ||
+	                          m_presses.touch.phase == LaserPressPhase::Scrolling;
+	const bool dragging = m_presses.touch.phase == LaserPressPhase::Holding;
 	const auto placeCursor = [&](float px, float py, float layerHeight, bool finger) {
 		if (!finger) {
 			if (!pressRunning) {
@@ -1178,35 +1172,29 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	m_sticky = StickyCursorState{};
 	}
 
-	// The trigger on the laser as a finger on a touch screen - see
-	// StepLaserPress: a click on the release, a drag that scrolls, a sideways
-	// drag that holds. The trigger's own level (after the hand switch's
-	// block) is what it steps on; the finger and a frame with no target keep
-	// the plain held click. On a menu that is buttons and nothing else
-	// (game::MenuTakesTouchPress false: the main menu, a message box) the
-	// trigger is a button instead - StepButtonPress: the click on the pull,
-	// held a moment, no drag.
-	int dragWheel = 0;
-	if (laserPath && !f.menuTakesTouchPress) {
-		const bool pull = r.controls.menuClick && !m_dropClickNow;
-		r.controls.menuClick = StepButtonPress(m_buttonPress, pull, pressHit, f.dtSeconds) || m_dropClickNow;
-		m_press = LaserPressState{};
-	} else if (s.laserDragScroll && laserPath) {
-		// The drop's own click goes past the touch-screen press: stepped as a
-		// trigger it would come a frame later, as a click on the release.
-		const LaserPressVerdict press = StepLaserPress(m_press, r.controls.menuClick && !m_dropClickNow, pressHit,
-		                                               pressX, pressY, pressHeight, f.dtSeconds,
-		                                               f.cursorOnScrollKnob || f.menuIsDragSurface);
+	// The trigger on the laser's menu: a button's press or a touch screen's
+	// (vr/MenuPress.h), on the trigger's own level after the hand switch's
+	// block; the finger and a frame with no target keep the plain held click.
+	// The drop's own click goes past both: stepped as a trigger it would come
+	// a frame later, as a click on the release.
+	MenuPressFrame pf;
+	pf.kind = MenuPressKindOf(laserPath, f.menuTakesTouchPress, s.laserDragScroll);
+	pf.trigger = r.controls.menuClick && !m_dropClickNow;
+	pf.hit = pressHit;
+	pf.x = pressX;
+	pf.y = pressY;
+	pf.height = pressHeight;
+	pf.dtSeconds = f.dtSeconds;
+	pf.onKnob = f.cursorOnScrollKnob || f.menuIsDragSurface;
+	const MenuPressStep press = StepMenuPresses(m_presses, pf);
+	if (pf.kind != MenuPressKind::None) {
 		r.controls.menuClick = press.mouseDown || m_dropClickNow;
-		r.menuDragging = m_press.phase == LaserPressPhase::Holding;
-		r.menuPressRunning = m_press.phase != LaserPressPhase::Idle;
-		r.knobProbeStep = game::kKnobProbeShare * pressHeight;
-		dragWheel = press.wheel;
-		m_buttonPress = ButtonPressState{};
-	} else {
-		m_press = LaserPressState{};
-		m_buttonPress = ButtonPressState{};
 	}
+	r.menuDragging = press.dragging;
+	r.menuPressRunning = press.running;
+	r.menuPressHeldOver = press.heldOver;
+	r.knobProbeStep = pf.kind == MenuPressKind::Touch ? game::kKnobProbeShare * pressHeight : 0.0f;
+	const int dragWheel = press.wheel;
 
 	// Either stick as the mouse wheel: a notch on the flick, then repeats while held. Under a walked
 	// menu the left stick walks (PlanHandControls); the right keeps the wheel, and under the tablet

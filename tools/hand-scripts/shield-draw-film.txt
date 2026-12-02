@@ -1,0 +1,87 @@
+# The shield on the left arm filmed through the sword's draws (docs/flicker-inventory.md, the second
+# scan; Nadi's open point "rechtshaendig Schild einen Frame zu hoch beim Ziehen, Schildkante wackelt",
+# measured 2026-11-24/25 with right-handed-shield-near.txt: the shield one frame higher while the
+# sword is drawn at the hip, 3.2 % of the picture flashed, and its edge wobbling for 12 frames after
+# the head turned 30 degrees down, up to 1.7 %). Right-handed, the Iron Shield on the left arm, the
+# left hand held still and low before the body (under the block's raise), the head pitched down so
+# both hands are in the picture: the harness save's Elven Longsword (kept at the left hip) drawn and
+# sheathed there by the right hand twice, then the head turned 30 degrees further down and back. Every window from a mark holds the left controller
+# still, so a shield that moves in the film moved on its own. (shield-draw-trace.txt's ready key
+# cannot run: "key r" lacks its 0 or 1, and R is the harness profile's view key.)
+# Read with: tools/film-flicker.py <run> (the share of the picture flashed in one frame, per mark),
+# and the "Arm draw trace" lines (game/ArmDrawTrace.cpp): "a shield worn 1", "held still on the hand".
+# Run 2026-11-30 with the DLL in Nadi's game (bafb602, 138cd776; artifacts/hand-script/shield-draw-film/
+# 20261130-121501-slot2, log only): the four draw and sheathe windows "held still on the hand" (0.00
+# units, 0.00 degrees a frame, the animation turning the hand's local up to 38.3 degrees a frame); the
+# shield's equip a "SWUNG" block window of 15 pins before its rest was taken.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/shield-draw-film.txt --headless --no-steamvr --parallel --record 4 --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands LeftHanded=0
+ini Hands Holsters=1
+ini Body Visible=1
+ini Debug RecordCropTop=0
+console-at settle CloseAllMenus
+console-at settle set timescale to 0
+console-at settle set gamehour to 12
+console-at settle player.additem 000733ED 1
+console-at settle player.equipitem 000733ED
+
+expect HandScript: finished
+expect Hands: a shield worn - the raised left hand blocks
+expect Shield hold: the shield held to the left hand from now on
+expect Holster: reach for the one-handed weapon
+count 2 Arm draw trace: through the draw (a shield worn 1)
+count 2 Arm draw trace: through the sheathe (a shield worn 1)
+# The draws and sheathes held still; a swing in the first half second after the shield is worn,
+# before its rest is taken (game/ShieldHoldLogic.h, "Waiting"), is by design and not counted here.
+count 4 held still on the hand
+reject HandScript: WARNING
+reject draw given up
+
+wait 12
+right rot 0 0 0
+left rot 0 0 0
+right pos 0.20 -0.40 -0.30
+left pos -0.22 -0.55 -0.25
+head pitch -45
+wait 1
+mark settle
+wait 4
+# The left hip: the right hand reaches across to it, the grip closed and kept - the draw.
+mark hip_draw1
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.20 -0.45 -0.30
+wait 3.5
+mark hip_sheathe1
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 0
+wait 0.2
+right pos 0.20 -0.40 -0.30
+wait 3.5
+mark hip_draw2
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.20 -0.45 -0.30
+wait 3.5
+mark hip_sheathe2
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 0
+wait 0.2
+right pos 0.20 -0.40 -0.30
+wait 3.5
+# The head 30 degrees further down and back, the hands still.
+mark head_down
+head pitch -75
+wait 4
+mark head_up
+head pitch -45
+wait 4
+mark end

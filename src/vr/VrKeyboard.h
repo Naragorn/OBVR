@@ -151,9 +151,11 @@ struct KeyTapQueue {
 		return true;
 	}
 
-	KeyTapAction Step() {
+	// `hold`: the keyboard's menu covered by another (KeyboardSession::covered) - a key that
+	// is down is let up, no new one goes down, so nothing is typed into the covering menu.
+	KeyTapAction Step(bool hold = false) {
 		KeyTapAction a;
-		if (count == 0) {
+		if (count == 0 || (hold && !pressed)) {
 			return a;
 		}
 		const KeyTap& tap = taps[head];
@@ -178,6 +180,19 @@ struct KeyTapQueue {
 		count = 0;
 		pressed = false;
 	}
+	// Drops what is still to be typed - but a key that is down keeps its up,
+	// which the next Step sends. Cleared mid-tap, the key's up was never sent
+	// and the game held the key on (a menu closed a frame after a "w" went
+	// down: the player walks on in the world).
+	void DropPending() {
+		if (!pressed) {
+			Clear();
+			return;
+		}
+		taps[0] = taps[head];
+		head = 0;
+		count = 1;
+	}
 };
 
 inline UInt32 QueueTypedText(KeyTapQueue& q, const char* chars, bool done, UInt32 menuId);
@@ -187,6 +202,18 @@ inline UInt32 QueueTypedText(KeyTapQueue& q, const char* chars, bool done, UInt3
 struct KeyboardSession {
 	bool open = false;
 	UInt32 menuId = 0;
+	// The menu SteamVR closed it over (its Done, or its own close), kept while
+	// that menu stays on top: no opening by itself there (docs/flicker-inventory.md
+	// KEY-1); and whether that close came this frame, for the log.
+	UInt32 shutFor = 0;
+	bool justShut = false;
+	UInt32 shutLines = 12;  // the log's lines for it (camera/KeyboardShutLog.h)
+	// Its menu covered by another that came on top of it (a message box over a
+	// naming menu): SteamVR's keyboard hidden, the keys typed and not yet sent
+	// kept, both back as the menu is on top again (docs/flicker-inventory.md
+	// KEY-3). Before, the cover closed it and dropped the keys, and a naming
+	// menu never opened it again by itself.
+	bool covered = false;
 };
 
 // The keyboard is opened in its minimal mode (KeyboardFlag_Minimal, 1 << 0:
@@ -215,15 +242,41 @@ inline const char* KeyboardNewInput(UInt32 charEvents, const char* eventChars, c
 // What this frame asks of the keyboard, decided from the menus and the
 // click (the engine side is the caller's: OpenVRBackend, the tile under the
 // cursor, the key sender).
-enum class KeyboardStep : UInt8 { Nothing, Open, Close };
+// Cover: hide it, keep the keys; Drop: its covered menu went, the kept keys go too.
+enum class KeyboardStep : UInt8 { Nothing, Open, Close, Cover, Drop };
 
 // `clickedTile`: the tile under the cursor as the laser's click went down
 // this frame, else null. `enabled`: [Hands] VrKeyboard. `keyboardGone`:
-// the runtime said closed or done.
+// the runtime said closed or done. `menuInStack`: the keyboard's menu is still
+// in the menu stack (under another, when it is not on top).
 inline KeyboardStep StepKeyboardSession(KeyboardSession& s, bool enabled, UInt32 topMenuId,
-                                        const char* clickedTile, bool keyboardGone) {
+                                        const char* clickedTile, bool keyboardGone, bool menuInStack = false) {
+	s.justShut = false;
+	if (s.covered) {
+		if (!enabled || !menuInStack) {
+			s.covered = false;
+			s.menuId = 0;
+			return KeyboardStep::Drop;
+		}
+		if (topMenuId != s.menuId) {
+			return KeyboardStep::Nothing;  // still covered; the hidden keyboard's own close is no answer
+		}
+		s.covered = false;
+		s.open = true;
+		return KeyboardStep::Open;  // on top again: shown again, the kept keys go on
+	}
+	if (s.open && enabled && !keyboardGone && !KeyboardMenuStillUp(s.menuId, topMenuId) && menuInStack) {
+		s.open = false;
+		s.covered = true;
+		return KeyboardStep::Cover;
+	}
 	if (s.open) {
 		if (!enabled || keyboardGone || !KeyboardMenuStillUp(s.menuId, topMenuId)) {
+			// Closed by SteamVR over its menu: that menu does not open it by
+			// itself again - Done's Enter is still in the tap queue for a frame or
+			// two, or the player wanted it away (docs/flicker-inventory.md KEY-1).
+			s.shutFor = keyboardGone && enabled ? s.menuId : 0;
+			s.justShut = s.shutFor != 0;
 			s.open = false;
 			s.menuId = 0;
 			return keyboardGone ? KeyboardStep::Nothing : KeyboardStep::Close;
@@ -233,7 +286,10 @@ inline KeyboardStep StepKeyboardSession(KeyboardSession& s, bool enabled, UInt32
 	if (!enabled) {
 		return KeyboardStep::Nothing;
 	}
-	if (TextMenuTakesKeyboard(topMenuId) || (clickedTile != nullptr && NameTileTakesKeyboard(topMenuId, clickedTile))) {
+	s.shutFor = s.shutFor == topMenuId ? s.shutFor : 0;  // its menu gone: by itself again next time
+	const bool byItself = TextMenuTakesKeyboard(topMenuId) && (s.shutFor == 0 || clickedTile != nullptr);
+	if (byItself || (clickedTile != nullptr && NameTileTakesKeyboard(topMenuId, clickedTile))) {
+		s.shutFor = 0;
 		s.open = true;
 		s.menuId = topMenuId;
 		return KeyboardStep::Open;

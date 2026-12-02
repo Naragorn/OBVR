@@ -114,6 +114,43 @@ void TestKnobProbes() {
 	Check(!KnobSearchOffset(KnobAxis::Row, 0, 0.0f, dx, dy), "no step: none");
 }
 
+// The game's cursor sprite with the menus alone on the controllers
+// (game::StepMenuCursorHidden; docs/flicker-inventory.md MM-3), frame by
+// frame: a menu opens, the laser on it, the pointing hand lost for 3 frames
+// (the beam gone), back, the menu closed, another opened. The old rule hid it
+// only on frames a beam was on a menu, so it showed again at its last place
+// for each frame the beam was gone.
+void TestCursorLatch() {
+	std::printf("the cursor sprite while a menu is up\n");
+	using obvr::game::MenuCursorLatch;
+	using obvr::game::StepMenuCursorHidden;
+	struct Frame {
+		bool menu;
+		bool laser;
+	};
+	const Frame frames[12] = {{false, false}, {true, false}, {true, true}, {true, true}, {true, false}, {true, false},
+	                          {true, false},  {true, true},  {false, false}, {true, false}, {true, true}, {false, true}};
+	MenuCursorLatch latch;
+	bool hidden[12] = {};
+	int oldShownAgain = 0;
+	for (int n = 0; n < 12; ++n) {
+		hidden[n] = StepMenuCursorHidden(latch, false, frames[n].menu, frames[n].laser, false);
+		const bool old = frames[n].menu && frames[n].laser;
+		oldShownAgain += n >= 4 && n <= 6 && !old ? 1 : 0;
+	}
+	Check(!hidden[0] && !hidden[1], "the world, then a menu with no beam yet: shown, as before");
+	Check(hidden[2] && hidden[3], "the beam on the menu: hidden");
+	Check(hidden[4] && hidden[5] && hidden[6], "the beam gone for 3 frames, the menu still up: still hidden");
+	Check(hidden[7], "the beam back: hidden");
+	Check(!hidden[8], "the menu closed: shown");
+	Check(!hidden[9] && hidden[10], "another menu: shown until a beam is on it");
+	Check(!hidden[11], "no menu: not hidden by a beam in the world");
+	Check(oldShownAgain == 3, "(the old rule: shown again for the 3 frames the beam was gone - red)");
+	MenuCursorLatch active;
+	Check(StepMenuCursorHidden(active, true, false, false, false), "the hand-tracked mode: hidden, menu or not");
+	Check(!StepMenuCursorHidden(active, true, true, true, true), "OBVR's own panel up: shown");
+}
+
 }  // namespace
 
 int main() {
@@ -121,6 +158,7 @@ int main() {
 	TestNotOnAScreen();
 	TestKnobNames();
 	TestKnobProbes();
+	TestCursorLatch();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

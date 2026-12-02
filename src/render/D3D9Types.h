@@ -503,6 +503,9 @@ constexpr UInt32 kTextureAddressClamp = 3;
 // - the coordinates are texture pixels, so no transform state can move the
 // quad somewhere else.
 constexpr UInt32 kPrimitiveTriangleStrip = 5;
+// D3DPT_TRIANGLEFAN (6, d3d9types.h's D3DPRIMITIVETYPE): the tablet's piece cut
+// at the near plane, its 3 to 5 corners around (render/NearClip.h).
+constexpr UInt32 kPrimitiveTriangleFan = 6;
 constexpr UInt32 kFvfXyzRhwTex1 = 0x004 | 0x100;
 
 // For the controller models (render::ControllerModels): D3DPT_TRIANGLELIST

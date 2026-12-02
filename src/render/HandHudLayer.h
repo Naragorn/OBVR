@@ -6,6 +6,7 @@
 #include "render/InteropBracket.h"
 #include "vr/HandHud.h"
 #include "vr/OpenVRTypes.h"
+#include "vr/OverlayAlpha.h"
 
 namespace obvr::vr {
 class OpenVRBackend;
@@ -51,6 +52,25 @@ public:
 	            const Placement* placements);
 
 	// The element's lifted picture in atlas pixels this frame (for its width).
+	// How many quads are up, and the opacity element `e` was last given (for
+	// the per-frame fade trace, camera/HudFadeTrace.h).
+	UInt32 QuadsUp() const {
+		UInt32 up = 0;
+		for (bool visible : m_overlayVisible) {
+			up += visible ? 1u : 0u;
+		}
+		return up;
+	}
+
+	// The highest opacity a quad that is up was last given.
+	float QuadsAlpha() const {
+		float most = 0.0f;
+		for (UInt32 e = 0; e < vr::kHudElementCount; ++e) {
+			most = m_overlayVisible[e] && m_alphaSent[e] > most ? m_alphaSent[e] : most;
+		}
+		return most;
+	}
+
 	bool Lifted(UInt32 element) const { return element < vr::kHudElementCount && m_lifted[element]; }
 
 	// The atlas as a picture, for the harness (DumpSurfaceBmp). False when
@@ -62,6 +82,11 @@ public:
 private:
 	bool EnsureTexture(void* gameDevice);
 	bool EnsureOverlay(vr::OpenVRBackend& backend, UInt32 element);
+	// A frame that could not hand the atlas over: the quads stay for a few
+	// frames, then go (vr::StepOverlayHold).
+	void FailedFrame(vr::OpenVRBackend& backend);
+
+	vr::OverlayHoldState m_hold;
 
 	void* m_texture = nullptr;  // IDirect3DTexture9
 	void* m_surface = nullptr;  // IDirect3DSurface9, level 0
@@ -75,6 +100,7 @@ private:
 	vr::openvr::VROverlayHandle m_overlay[vr::kHudElementCount] = {};
 	bool m_overlayTried[vr::kHudElementCount] = {};
 	bool m_overlayVisible[vr::kHudElementCount] = {};
+	float m_alphaSent[vr::kHudElementCount] = {};
 	// Whether the overlay has been handed the atlas once: SteamVR makes its
 	// shared texture for an overlay on the first SetOverlayTexture, ~100 ms
 	// on the frame's thread, so every overlay gets the atlas on the first

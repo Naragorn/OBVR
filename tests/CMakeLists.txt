@@ -246,6 +246,7 @@ if(WIN32)
 		../src/core/ConfigRead.cpp
 		../src/core/ConfigSpell.cpp
 		../src/core/ConfigTablet.cpp
+		../src/core/ConfigHandHud.cpp
 		../src/core/ConfigDebug.cpp
 		../src/perf/ProfileLogic.cpp
 		../src/core/Log.cpp
@@ -837,6 +838,13 @@ if(NOT MSVC)
 	target_compile_options(grip_trace_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME grip_trace COMMAND grip_trace_test)
+
+add_executable(stick_turn_logic_test StickTurnLogicTest.cpp)
+target_include_directories(stick_turn_logic_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(stick_turn_logic_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME stick_turn_logic COMMAND stick_turn_logic_test)
 
 add_executable(grip_hold_test GripHoldTest.cpp)
 target_include_directories(grip_hold_test PRIVATE ../src)
@@ -1789,6 +1797,38 @@ endif()
 
 add_test(NAME hand_hud COMMAND hand_hud_test)
 
+add_executable(held_name_test HeldNameTest.cpp)
+
+target_include_directories(held_name_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(held_name_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME held_name COMMAND held_name_test)
+
+# The top and bottom rows following the view's pitch (vr/ViewAnchor.h): pure.
+add_executable(view_anchor_pitch_test ViewAnchorPitchTest.cpp)
+
+target_include_directories(view_anchor_pitch_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(view_anchor_pitch_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME view_anchor_pitch COMMAND view_anchor_pitch_test)
+
+# The fringes left round the hand HUD's cuts (vr/HudFringe.h): pure.
+add_executable(hud_fringe_test HudFringeTest.cpp)
+
+target_include_directories(hud_fringe_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(hud_fringe_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME hud_fringe COMMAND hud_fringe_test)
+
 # The monitor window's present interval while OBVR drives the headset
 # (render/PresentInterval.h): pure, so it builds everywhere.
 add_executable(present_interval_test PresentIntervalTest.cpp)
@@ -1870,6 +1910,16 @@ if(NOT MSVC)
 endif()
 
 add_test(NAME flat_follow COMMAND flat_follow_test)
+
+add_executable(menu_facing_test MenuFacingTest.cpp ../src/vr/Quaternion.cpp)
+
+target_include_directories(menu_facing_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(menu_facing_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME menu_facing COMMAND menu_facing_test)
 
 add_executable(sound_slice_test SoundSliceTest.cpp)
 
@@ -2437,6 +2487,16 @@ endif()
 
 add_test(NAME screen_fade COMMAND screen_fade_test)
 
+add_executable(hud_fade_test HudFadeTest.cpp)
+
+target_include_directories(hud_fade_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(hud_fade_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME hud_fade COMMAND hud_fade_test)
+
 add_executable(skill_credit_test SkillCreditTest.cpp)
 
 target_include_directories(skill_credit_test PRIVATE ../src)
@@ -2562,6 +2622,16 @@ if(NOT MSVC)
 endif()
 
 add_test(NAME body_lean COMMAND body_lean_test)
+
+add_executable(body_upright_test BodyUprightTest.cpp)
+
+target_include_directories(body_upright_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(body_upright_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME body_upright COMMAND body_upright_test)
 
 # miniz: zlib's packing and unpacking in one C file (MIT, third_party/miniz).
 # Without its archive, file and time parts - the dome needs none of them.
@@ -2886,6 +2956,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME tablet_boxes COMMAND tablet_boxes_test)
 
+# A new box over the tablet's page never seen at the game's place
+# (vr::MoveBoxAtPassEntry; docs/flicker-inventory.md TAB-6): pure.
+add_executable(tablet_box_pass_test TabletBoxPassTest.cpp)
+target_include_directories(tablet_box_pass_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_box_pass_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_box_pass COMMAND tablet_box_pass_test)
+
 # The frames the tablet's menus close on (vr/TabletClose.h): pure.
 add_executable(tablet_close_test TabletCloseTest.cpp)
 target_include_directories(tablet_close_test PRIVATE ../src)
@@ -2901,6 +2980,46 @@ if(NOT MSVC)
 	target_compile_options(tablet_overlay_gate_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME tablet_overlay_gate COMMAND tablet_overlay_gate_test)
+
+# The tablet's per-frame trace and the frames the rule forbids (vr/TabletTrace.h): pure.
+add_executable(tablet_trace_test TabletTraceTest.cpp)
+target_include_directories(tablet_trace_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_trace_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_trace COMMAND tablet_trace_test)
+
+# The overlay standing in the frame the eyes miss the tablet, through the frame's pipeline (NEW-1): pure.
+add_executable(tablet_stand_in_test TabletStandInTest.cpp)
+target_include_directories(tablet_stand_in_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_stand_in_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_stand_in COMMAND tablet_stand_in_test)
+
+# The last page held through frames with none read (vr/TabletPageHold.h): pure.
+add_executable(tablet_page_hold_test TabletPageHoldTest.cpp)
+target_include_directories(tablet_page_hold_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_page_hold_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_page_hold COMMAND tablet_page_hold_test)
+
+# The B's unrolling clock through a short gap (vr::StepUnrollClock): pure.
+add_executable(tablet_unroll_clock_test TabletUnrollClockTest.cpp)
+target_include_directories(tablet_unroll_clock_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_unroll_clock_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_unroll_clock COMMAND tablet_unroll_clock_test)
+
+# The tablet rolling up instead of vanishing, frame by frame (vr/TabletScroll.h, TAB-10): pure.
+add_executable(tablet_roll_up_test TabletRollUpTest.cpp)
+target_include_directories(tablet_roll_up_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_roll_up_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_roll_up COMMAND tablet_roll_up_test)
 
 # The texts beside the tablet's page, shown above it (vr/TabletTexts.h): pure.
 add_executable(tablet_texts_test TabletTextsTest.cpp)
@@ -2925,6 +3044,14 @@ if(NOT MSVC)
 	target_compile_options(tablet_figure_steady_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME tablet_figure_steady COMMAND tablet_figure_steady_test)
+
+# Whether the page's own pictures lie over the figure's place (vr/TabletFigureCover.h): pure.
+add_executable(tablet_figure_cover_test TabletFigureCoverTest.cpp)
+target_include_directories(tablet_figure_cover_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_figure_cover_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_figure_cover COMMAND tablet_figure_cover_test)
 
 # The tablet's tab strip and its Mirror tab (vr/TabletTabs.h, vr/TabletTabStrip.h): pure.
 add_executable(tablet_tabs_test TabletTabsTest.cpp)
@@ -2961,6 +3088,28 @@ if(NOT MSVC)
 endif()
 add_test(NAME mirror_stamp COMMAND mirror_stamp_test)
 
+# The sky in the mirror's render (game/MirrorSkyLogic.h, docs/mirror-spec.md 16): the camera
+# node's local translation that makes the engine's own copy put the Sky root on the mirror's
+# camera, every refusal, and the sky's stereo in the two mirror cameras before and after. Pure.
+add_executable(mirror_sky_test MirrorSkyTest.cpp)
+target_include_directories(mirror_sky_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_sky_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_sky COMMAND mirror_sky_test)
+
+# The water's reflection in the mirror's render (render/WaterReprojection.h
+# EngineReflectionFrustumFor, docs/mirror-spec.md 16): a model of the engine's planar reflection
+# (0x0049BEF0's camera, the stock water shader's lookup) played over the owner's measured
+# frustums - the lookup against the map's texel before and after the frustum's top and bottom
+# are mirrored for the engine's reflection camera - and the rule's refusals. Pure.
+add_executable(mirror_water_test MirrorWaterTest.cpp)
+target_include_directories(mirror_water_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_water_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_water COMMAND mirror_water_test)
+
 # The player's head in the mirror's render only, stage 3 (game/MirrorHeadLogic.h): what is
 # switched for the pass and put back after it, with every refusal. Pure.
 add_executable(mirror_head_test MirrorHeadTest.cpp)
@@ -2969,6 +3118,31 @@ if(NOT MSVC)
 	target_compile_options(mirror_head_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME mirror_head COMMAND mirror_head_test)
+
+# The mouth in the mirror following the voice (docs/mirror-spec.md 19): the voice's loudness
+# made into the mouth's opening (game/MouthEnvelopeLogic.h), the microphone's formats, levels
+# and opening times (platform/MicLevelLogic.h), and what the mirror writes into the face, with
+# every refusal (game/MirrorMouthLogic.h). Pure.
+add_executable(mouth_envelope_test MouthEnvelopeTest.cpp)
+target_include_directories(mouth_envelope_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mouth_envelope_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mouth_envelope COMMAND mouth_envelope_test)
+
+add_executable(mic_level_test MicLevelTest.cpp)
+target_include_directories(mic_level_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mic_level_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mic_level COMMAND mic_level_test)
+
+add_executable(mirror_mouth_test MirrorMouthTest.cpp)
+target_include_directories(mirror_mouth_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_mouth_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_mouth COMMAND mirror_mouth_test)
 
 # The mirror's steady picture (vr/MirrorSteadyLogic.h, vr/MirrorGlassMap.h): the glass's pose
 # through a One Euro filter with its margin, and the picture laid onto the glass as it is through
@@ -2986,6 +3160,38 @@ if(NOT MSVC)
 	target_compile_options(mirror_glass_map_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME mirror_glass_map COMMAND mirror_glass_map_test)
+
+# The mirror steadied in the room, not the world (vr/MirrorRoomLogic.h, docs/mirror-spec.md 17):
+# the room from the head, the hands landing on their tracked pose in it, the camera and the
+# picture's view carried between room and world, and the run that sent the glass's corners
+# past the picture before. Pure but for the pose conversions HandMode uses.
+add_executable(mirror_room_test MirrorRoomTest.cpp ../src/vr/HeadOffset.cpp ../src/vr/Quaternion.cpp)
+target_include_directories(mirror_room_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_room_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_room COMMAND mirror_room_test)
+
+# The head in the mirror turned with the headset (game/MirrorHeadTurnLogic.h, docs/mirror-spec.md
+# 17, 18): the face made the headset's frame on the held head, the local under the parent at
+# the pass, every refusal, frame by frame. Pure but for HeadingOf.
+add_executable(mirror_head_turn_test MirrorHeadTurnTest.cpp ../src/core/Rotation.cpp)
+target_include_directories(mirror_head_turn_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_head_turn_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_head_turn COMMAND mirror_head_turn_test)
+
+# The face's own frame for the head in the mirror (game/MirrorHeadFaceLogic.h,
+# docs/mirror-spec.md 18): which skin-to-bone turns are a face, the face kept frame by
+# frame for its head, its frame in the world, the gaze against the glass with the
+# geometry of the run of 2026-11-28 23:07, the cost line's gaze. Pure.
+add_executable(mirror_head_face_test MirrorHeadFaceTest.cpp)
+target_include_directories(mirror_head_face_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_head_face_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_head_face COMMAND mirror_head_face_test)
 
 # The mirror's depth, stage 4 (vr/MirrorDepthLogic.h, docs/mirror-spec.md 14): each eye's
 # reflected camera, the mode a frame runs in from the setting and the budget with its
@@ -3020,6 +3226,14 @@ if(NOT MSVC)
 	target_compile_options(tablet_holder_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME tablet_holder COMMAND tablet_holder_test)
+
+# A book held in the hand, read with A (vr/HeldBookRead.h): pure.
+add_executable(held_book_read_test HeldBookReadTest.cpp)
+target_include_directories(held_book_read_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(held_book_read_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME held_book_read COMMAND held_book_read_test)
 
 # Who gets a closing grip where the tablet's gesture and a handover overlap (vr/GripClaim.h).
 add_executable(grip_claim_test GripClaimTest.cpp)
@@ -3264,6 +3478,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME kept_on_body COMMAND kept_on_body_test)
 
+# The weapon slot the body's sheath and the hips' copies are decided from, frame by frame
+# through a reach's equip (camera/hands/EquippedForBody.h): pure.
+add_executable(equipped_for_body_test EquippedForBodyTest.cpp)
+target_include_directories(equipped_for_body_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(equipped_for_body_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME equipped_for_body COMMAND equipped_for_body_test)
+
 add_executable(place_near_test PlaceNearTest.cpp)
 target_include_directories(place_near_test PRIVATE ../src)
 if(NOT MSVC)
@@ -3450,3 +3673,128 @@ if(NOT MSVC)
 endif()
 
 add_test(NAME main_menu_dome COMMAND main_menu_dome_test)
+
+add_executable(view_back_test ViewBackTest.cpp)
+target_include_directories(view_back_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(view_back_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME view_back COMMAND view_back_test)
+
+add_executable(weapon_hand_body_test WeaponHandBodyTest.cpp)
+target_include_directories(weapon_hand_body_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(weapon_hand_body_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME weapon_hand_body COMMAND weapon_hand_body_test)
+
+add_executable(view_after_knockdown_test ViewAfterKnockdownTest.cpp)
+target_include_directories(view_after_knockdown_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(view_after_knockdown_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME view_after_knockdown COMMAND view_after_knockdown_test)
+
+add_executable(hand_dropout_test HandDropoutTest.cpp)
+target_include_directories(hand_dropout_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(hand_dropout_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME hand_dropout COMMAND hand_dropout_test)
+
+# The tablet's pieces cut at the eye's near plane (render/NearClip.h;
+# docs/flicker-inventory.md TAB-5): pure.
+add_executable(near_clip_test NearClipTest.cpp)
+target_include_directories(near_clip_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(near_clip_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME near_clip COMMAND near_clip_test)
+
+# The start guide's pages handed over in one window (ui/FirstStart.h
+# FirstStartTurnTo; docs/flicker-inventory.md OB-1): pure.
+add_executable(first_start_turn_test FirstStartTurnTest.cpp)
+target_include_directories(first_start_turn_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(first_start_turn_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME first_start_turn COMMAND first_start_turn_test)
+
+# A trigger held from before a menu never clicks in it (vr/MenuPress.h
+# StepMenuPresses; docs/flicker-inventory.md MM-1): pure.
+add_executable(menu_press_carry_test MenuPressCarryTest.cpp)
+target_include_directories(menu_press_carry_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(menu_press_carry_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME menu_press_carry COMMAND menu_press_carry_test)
+
+# Swimming with the arms: a held hand pulled through the water carries the
+# swimmer the other way, the glide, the push back, the stick and the arms
+# together (vr/SwimStroke.h, docs/swimming-spec.md).
+add_executable(swim_stroke_test SwimStrokeTest.cpp)
+target_include_directories(swim_stroke_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(swim_stroke_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME swim_stroke COMMAND swim_stroke_test)
+
+# The swimmer's log: a stroke from the catch to the let go, a closed grip
+# that holds no water, the summary on leaving the water (vr/SwimLog.h).
+add_executable(swim_log_test SwimLogTest.cpp)
+target_include_directories(swim_log_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(swim_log_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME swim_log COMMAND swim_log_test)
+
+# What the strokes keep quiet - the swings, the fists, the grab, the arm-swing
+# run, the tablet's unroll - through the hand mode (vr/SwimQuiet.h).
+add_executable(swim_quiet_test
+	SwimQuietTest.cpp
+	../src/vr/HandMode.cpp
+	../src/vr/HandSides.cpp
+	../src/vr/HandLags.cpp
+	../src/vr/HeadOffset.cpp
+	../src/vr/Quaternion.cpp
+	../src/core/Rotation.cpp
+	../src/core/Smoothing.cpp
+)
+target_include_directories(swim_quiet_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(swim_quiet_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME swim_quiet COMMAND swim_quiet_test)
+
+# The camera base held through a conversation (camera/DialogBase.h): pure.
+add_executable(dialog_base_test DialogBaseTest.cpp)
+target_include_directories(dialog_base_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(dialog_base_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME dialog_base COMMAND dialog_base_test)
+
+# OBVR's windows handed over without a frame of the game between them
+# (ui/NativeHandOver.h; docs/flicker-inventory.md NM-1): pure, frame by frame
+# against a model of the game's generic slot.
+add_executable(native_hand_over_test NativeHandOverTest.cpp)
+target_include_directories(native_hand_over_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(native_hand_over_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME native_hand_over COMMAND native_hand_over_test)
+
+# The native windows' per-frame trace's budget (game/NativeMenuTraceLogic.h): pure.
+add_executable(native_menu_trace_test NativeMenuTraceTest.cpp)
+target_include_directories(native_menu_trace_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(native_menu_trace_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME native_menu_trace COMMAND native_menu_trace_test)
+
+add_executable(bloom_filter_test BloomFilterTest.cpp)
+target_include_directories(bloom_filter_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(bloom_filter_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME bloom_filter COMMAND bloom_filter_test)

@@ -2,6 +2,9 @@
 #include "camera/BodyYawHandOver.h"
 
 #include "camera/FreeAimLogic.h"
+#include "camera/DialogBase.h"
+#include "camera/HeldNameRowStep.h"
+#include "camera/TargetRowLog.h"
 #include "camera/hands/Dismember.h"
 #include "camera/hands/Doors.h"
 #include "camera/hands/HandStep.h"
@@ -9,6 +12,8 @@
 #include "camera/hands/Kick.h"
 #include "camera/hands/Archery.h"
 #include "camera/MenuStandIn.h"
+#include "camera/MenuFacingStep.h"
+#include "camera/ViewAnchorStep.h"
 #include "camera/hands/ControllerLog.h"
 #include "camera/hands/ControlsOut.h"
 #include "camera/hands/DragLog.h"
@@ -26,6 +31,7 @@
 #include "camera/hands/Locomotion.h"
 #include "camera/hands/OverlayPose.h"
 #include "camera/hands/ReachRing.h"
+#include "camera/hands/WorldHands.h"
 #include "camera/hands/Rings.h"
 #include "camera/hands/ScriptPicture.h"
 #include "camera/hands/ShieldBashApproach.h"
@@ -218,7 +224,7 @@
 #include "vr/ControllerActions.h"
 #include "vr/GripTrace.h"
 #include "vr/MenuHaptics.h"
-#include "vr/VrKeyboard.h"
+#include "camera/KeyboardShutLog.h"  // and vr/VrKeyboard.h through it
 #include "vr/Yield.h"
 #include "game/MeleeHit.h"
 #include "game/QuickKeys.h"
@@ -248,6 +254,7 @@
 #include "render/CrosshairCache.h"
 #include "render/CrosshairLayer.h"
 #include "render/HandHudLayer.h"
+#include "render/HandHudMarks.h"
 #include "render/VignetteLayer.h"
 #include "render/HudLayer.h"
 #include "render/LaserLayer.h"
@@ -259,6 +266,7 @@
 #include "vr/FlyCamLogic.h"
 #include "vr/RoomFollowLogic.h"
 #include "vr/ScreenFade.h"
+#include "camera/HudFadeTrace.h"
 #include "ui/CanvasOverlay.h"
 #include "ui/Onboarding.h"
 #include "ui/SettingsMenu.h"
@@ -1730,12 +1738,10 @@ void StepVrKeyboard(const Config& config) {
 	const bool menuMode = game::IsMenuMode();
 	const UInt32 top = menuMode ? game::TopVisibleMenu() : game::kMenuIdNone;
 	const UInt32 openedFor = g_keyboard.menuId;
-	// Every frame now, not only while the keyboard is open: SteamVR's quit
-	// comes the same way (vr/VrEvents.h).
+	// Every frame, not only while the keyboard is open: SteamVR's quit comes the same way (vr/VrEvents.h).
 	vr::FrameEvents events;
 	backend.PollEvents(g_keyboard.open, events);
-	// A hand script stands in for SteamVR's quit ("action steamvr_quit",
-	// the harness's steamvr-quit.txt): the same way from here on.
+	// A hand script stands in for SteamVR's quit ("action steamvr_quit", steamvr-quit.txt): the same way from here on.
 	const bool scriptedQuit = test::TakeHandScriptAction("steamvr_quit");
 	if (scriptedQuit) {
 		OBVR_LOG("SteamVR quit: the hand script's stand-in for VREvent_Quit");
@@ -1764,8 +1770,10 @@ void StepVrKeyboard(const Config& config) {
 			         g_keyTaps.count);
 		}
 	}
-	const vr::KeyboardStep step =
-		vr::StepKeyboardSession(g_keyboard, config.hands.vrKeyboard && connected, top, clicked, closed);
+	const vr::KeyboardStep step = vr::StepKeyboardSession(g_keyboard, config.hands.vrKeyboard && connected, top, clicked,
+	                                                      closed, KeyboardMenuInStack(g_keyboard.menuId));
+	SayKeyboardShut(g_keyboard, top);  // closed by SteamVR over its menu (camera/KeyboardShutLog.h)
+	CarryKeyboardCover(step, backend, g_keyTaps, openedFor, top);  // its menu covered, or gone under the cover
 	if (step == vr::KeyboardStep::Open) {
 		if (!backend.ShowKeyboard(vr::KeyboardPromptFor(top), "", 64)) {
 			g_keyboard.open = false;
@@ -1777,7 +1785,7 @@ void StepVrKeyboard(const Config& config) {
 		}
 	} else if (step == vr::KeyboardStep::Close) {
 		backend.HideKeyboard();
-		g_keyTaps.Clear();
+		g_keyTaps.DropPending();
 		if (g_keyboardLines > 0) {
 			--g_keyboardLines;
 			OBVR_LOG("Keyboard: closed with its menu (%s)", game::MenuIdName(openedFor));
@@ -1786,9 +1794,9 @@ void StepVrKeyboard(const Config& config) {
 	// The taps go into a menu's field or nowhere: the world gets no stray
 	// letters.
 	if (!menuMode) {
-		g_keyTaps.Clear();
+		g_keyTaps.DropPending();
 	}
-	const vr::KeyTapAction tap = g_keyTaps.Step();
+	const vr::KeyTapAction tap = g_keyTaps.Step(g_keyboard.covered);
 	if (tap.any) {
 		game::TapKey(tap.vk, tap.shift, tap.down);
 	}
@@ -1805,12 +1813,8 @@ bool g_dialogBaseHeld = false;
 NiPoint3 g_dialogBasePos{0.0f, 0.0f, 0.0f};
 UInt32 g_dialogBaseLines = 8;
 // The base of the last two passes outside a conversation: [0] the last,
-// [1] the one before.
-struct DialogBaseSample {
-	bool valid = false;
-	NiPoint3 pos{0.0f, 0.0f, 0.0f};
-};
-DialogBaseSample g_dialogBaseHistory[2];
+// [1] the one before (camera/DialogBase.h).
+camera::DialogBaseSample g_dialogBaseHistory[2];
 
 
 // A hand script's `head face 1`: the synthetic head turned to face the
@@ -1933,7 +1937,7 @@ void DescribeEnemyHealthShown(char* out, size_t size, EnemyHealthShown shown, co
 }
 
 void StepEnemyHealthBars(const Config& config, vr::OpenVRBackend& backend, bool haveHead,
-                         const vr::openvr::HmdMatrix34& head, bool visible, float dt) {
+                         const vr::openvr::HmdMatrix34& head, bool visible, float dt, float fadeScale) {
 	const game::EnemyHealthSettings& settings = config.hands.enemyHealth;
 	game::SetEnemyHealthTileHidden(settings.enabled);
 	const bool on = settings.enabled && visible && haveHead && g_cyclopeanCameraWorldValid;
@@ -2047,10 +2051,8 @@ void StepEnemyHealthBars(const Config& config, vr::OpenVRBackend& backend, bool 
 		}
 		if (alpha > 0.0f) {
 			const NiPoint3 at = vr::WorldPointInTracking(head, camRot, camPos, b.at, config.tracker.unitsPerMetre);
-			if (g_enemyHealthLayers[i].Show(backend, render::GetGameDevice(), hands::StowSpotPose(at, eyes), width, b.revision,
-			                                ui::PaintEnemyHealthFor, &view)) {
-				g_enemyHealthLayers[i].SetAlpha(backend, alpha);
-			}
+			g_enemyHealthLayers[i].Show(backend, render::GetGameDevice(), hands::StowSpotPose(at, eyes), width,
+			                            vr::HudFadedAlpha(alpha, fadeScale), b.revision, ui::PaintEnemyHealthFor, &view);
 		} else {
 			g_enemyHealthLayers[i].Hide(backend);
 		}
@@ -2778,7 +2780,7 @@ bool StepWeaponContact(const Config& config, bool inPlace, float dt) {
 	game::BladeSection section;
 	game::BladeSection headSection;
 	const UInt32 weaponForm = drawn ? game::EquippedWeaponFormId() : 0;
-	if (drawn && g_bladeOutValid) {
+	if (drawn && weaponForm != 0 && g_bladeOutValid) {  // bare fists have no blade to read (WeaponHandBodyLogic.h)
 		const NiAVObject* const node = game::FindFirstPersonNode("Weapon");
 		if (node != nullptr) {
 			const NiMatrix33 r = camRot * g_bladeOutRotation;
@@ -4731,7 +4733,7 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		// The view after a load and after a knockdown (camera/hands/ViewAfterLoad.h):
 		// first person once, through the game's own ToggleCamera.
 		hands::StepViewAfterLoad(g_viewAfterLoad, handStep,
-		                         hands::ViewAfterLoadLinks{g_state.frameCount, &ReadIsThirdPerson});
+		                         hands::ViewAfterLoadLinks{g_state.frameCount, &ReadIsThirdPerson, g_hand.controls.togglePov});
 
 		if (config.firstPersonTreeProbe) {
 			game::ProbeFirstPersonTree();
@@ -5235,9 +5237,10 @@ void NotePlayerStance(game::BodyFrame& frame) {
 	const UInt16 movementFlags = game::ReadPlayerMovementFlags();
 	frame.standsIdle = game::PlayerStandsIdle(game::IsPlayerSneaking(), game::ReadPlayerAction(), movementFlags,
 	                                          addr::kActionNone);
-	// On a horse or swimming the feet are the animation's: nothing to stand on (game/BodyStepLogic.h).
-	frame.feetStand = game::FeetStand(movementFlags) && !game::PlayerRiding() &&
-	                  !game::KickSwimming(game::PlayerCharacterState());
+	// On a horse or swimming the feet are the animation's: nothing to stand on; in a jump they go with the body.
+	const SInt32 controller = game::PlayerCharacterState();  // game/BodyStepLogic.h
+	frame.feetStand = game::FeetStand(movementFlags) && !game::PlayerRiding() && !game::KickSwimming(controller);
+	frame.airborne = game::KickAirborne(controller);
 }
 
 using hands::PalmOf;
@@ -6274,7 +6277,7 @@ void OnFrameEnd() {
 	// Only where the game shows its own tinted snapshot (game/MenuSnapshotRule.h: not the race menu), not behind
 	// a container's panel: the world runs on there (the tester, 2026-10-08: "der orange shader muss weg").
 	const bool shadeWanted = game::StepGameMenuSnapshot() && config.tracker.menuShade && !ContainerPanelUp(config) &&
-	                         !g_hand.menuOnTablet && !g_controlsOut.tabletClose.closing;  // nor as it closes
+	                         !g_hand.menuOnTablet && !g_controlsOut.tabletOwnsMenus;  // nor as it closes or waits (TAB-7)
 	const MenuFrameDressing menuDressing = MenuDressingForFrame(
 		delivery, menuIsUp, liveMenuFrame, menuAge, shadeWanted,
 		config.tracker.menuSingleBorder, g_dialogMenuEpisode);
@@ -7295,6 +7298,7 @@ void BeforeFirstScenePass() {
 	// engine's animation just left them, body rotation and all.
 	const float armsBefore = tracing ? game::FirstPersonArmsWorldYaw() : 0.0f;
 
+	hands::RefreshEquippedForBody(g_weaponFrame);  // as drawn: a reach since the last Present may have equipped
 	hands::StepKeptOnBodyFrame(GetConfig(), g_weaponFrame.equippedWeaponForm, g_weaponFrame.equippedForBody);
 	// The body first: it moves the whole third-person skeleton, and the corrections below on Spine2 and Head want
 	// to sit on top of that. The menu question is asked again here because the camera pass does not run on menu
@@ -7339,8 +7343,7 @@ void BeforeFirstScenePass() {
 			// The near plane the frame is drawn with, for the step back under
 			// a bowed head (BodyPlacement.h, LookDownBackUnitsFor).
 			frame.cameraNearUnits = g_state.cameraNearUnits;
-			// The sheathed weapons on a left-hander's side (vr/SheathMirror.h):
-			// Full VR's places, so Full VR only.
+			// The sheathed weapons on a left-hander's side (vr/SheathMirror.h): Full VR's places, so Full VR only.
 			{
 				const Config& c = GetConfig();
 				const vr::SheathMirror sheaths =
@@ -7473,7 +7476,7 @@ void BeforeFirstScenePass() {
 			const bool rightHoldsArrow = g_bowVisual.active && g_bowVisual.arrow != vr::ArrowShown::None;
 			const game::FingerPose rightPose = game::FingerPoseFor(
 				hands.fingerTracking, g_hand.rightCurlValid,
-				game::HandGripWanted(true, holding, g_hand.grabWithLeftHand) || rightHoldsArrow,
+				hands::GripUnderPage(g_hand, true, game::HandGripWanted(true, holding, g_hand.grabWithLeftHand)) || rightHoldsArrow,
 				hands.fingerTracking && game::HandHoldsItem(true, hands.rightHandBone) &&
 					g_twoHands.rightHold.hold != vr::RightHold::Free);
 			// On the handle the left fingers are the game's own grip round it
@@ -7490,7 +7493,7 @@ void BeforeFirstScenePass() {
 				twoHand.handleWeight >= 1.0f
 					? game::FingerPose::Handle
 					: game::FingerPoseFor(hands.fingerTracking, g_hand.leftCurlValid,
-				                          game::HandGripWanted(false, holding, g_hand.grabWithLeftHand),
+				                          hands::GripUnderPage(g_hand, false, game::HandGripWanted(false, holding, g_hand.grabWithLeftHand)),
 				                          leftHoldsItem);
 			{
 				static game::FingerPose s_leftPose = game::FingerPose::Animation;
@@ -7827,27 +7830,14 @@ void HandWorldControllersToRenderer(bool rightEye) {
 		float at[3] = {};
 		render::EyePositionFor(eyeIndex, singlePass, camera, shift, at);
 		view.eyePos = NiPoint3{at[0], at[1], at[2]};
-		UInt32 frameWidth = 0;
-		UInt32 frameHeight = 0;
-		render::EyeRect rect;
-		view.hasEyeRect = render::WasDeviceCreated(frameWidth, frameHeight) &&
-		                  render::EyeRectFor(eyeIndex, singlePass, frameWidth, frameHeight, rect);
+		render::EyeRect rect;  // the part of the eye's half this frame's world was drawn into (dynamic resolution)
+		view.hasEyeRect = render::DynamicResolutionEyeRect(eyeIndex, singlePass, rect);
 		view.eyeRectX = rect.x;
 		view.eyeRectY = rect.y;
 		view.eyeRectWidth = rect.width;
 		view.eyeRectHeight = rect.height;
-		const NiMatrix33& camRot = g_cyclopeanCameraWorldTransform.rot;
-		const NiPoint3& camPos = g_cyclopeanCameraWorldTransform.pos;
-		// Role right is the physical right controller unless left-handed
-		// swapped the roles.
-		view.hands[0].valid = g_hand.rightHandValid;
-		view.hands[0].rightModel = !g_handRolesSwapped;
-		view.hands[0].rot = camRot * g_hand.rightHandRotation;
-		view.hands[0].pos = camPos + camRot * g_hand.rightHandOffsetUnits;
-		view.hands[1].valid = g_hand.leftHandValid;
-		view.hands[1].rightModel = g_handRolesSwapped;
-		view.hands[1].rot = camRot * g_hand.leftHandRotation;
-		view.hands[1].pos = camPos + camRot * g_hand.leftHandOffsetUnits;
+		// The controllers, and the room they stand in (the mirror steadies its glass there).
+		hands::PlaceWorldHands(view, g_cyclopeanCameraWorldTransform, g_hand, g_handRolesSwapped);
 	}
 	view.unitsPerMetre = GetConfig().tracker.unitsPerMetre;
 	view.tanHalfWidth = g_state.cameraTanHalfWidth;
@@ -8012,8 +8002,8 @@ void AfterSecondScenePass() {
 // The two callbacks of the interface render hook, and the submit that pays
 // them. All on the game's thread: the redirect between the world render and
 // Present, the submit inside Present.
-
 void* HudBeginRedirect() {
+	hands::MoveTabletBoxesBeforePass(g_laserTargets, g_hudLayer);  // before the pass draws a new box (TAB-6)
 	const Config& config = GetConfig();
 	if (!config.tracker.hudOverlay) {
 		return nullptr;
@@ -8517,23 +8507,14 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			}
 		}
 	}
-	// The HUD goes while the view is faded dark (vr::HudHiddenByFade; Nadi,
+	// The overlays fade with the view, a frame at a time (vr::HudFadeScale; Nadi,
 	// 2026-10-31: "obwohl wir den blackscreen aktiv haben, ich noch
 	// notifications sehe"): the compositor's fade darkens the eyes, never the
-	// overlays over them.
-	const bool hudHidden = hiddenForDeath || vr::HudHiddenByFade(viewFade);
-	{
-		static bool s_fadeHid = false;
-		static UInt32 s_fadeHidLines = 16;
-		const bool fadeHides = vr::HudHiddenByFade(viewFade);
-		if (fadeHides != s_fadeHid && s_fadeHidLines > 0) {
-			--s_fadeHidLines;
-			OBVR_LOG("Hud: %s (the view's fade %.2f)",
-			         fadeHides ? "hidden while the view is faded dark" : "back, the view's fade lifted",
-			         static_cast<double>(viewFade));
-		}
-		s_fadeHid = fadeHides;
-	}
+	// overlays over them. Gone for good only once the view is black.
+	const float hudFade = vr::HudFadeScale(viewFade);
+	const HudFadeFrame fadeFrame{g_presentedFrame, viewFade, hudFade, worldFrame};
+	SayHudFade(fadeFrame);
+	const bool hudHidden = hiddenForDeath || hudFade <= 0.0f;
 	const bool overlayShown = HudOverlayShown(worldFrame, hudHidden, loading);
 	{
 		static bool s_loadingHid = false;
@@ -8723,6 +8704,8 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		render::GameBelievedSize(believedWidth, believedHeight);
 		const UInt32 uiHeight = believedHeight > 0 ? believedHeight : g_hudLayer.CaptureHeight();
 		vr::CaptureRect rects[vr::kHudElementCount];
+		vr::CaptureRect boxes[vr::kHudElementCount];  // without the margins, for the probe at a mark
+		const bool probeAtMark = test::HandScriptMarkedThisFrame() && config.hudTileProbe;
 		bool lift[vr::kHudElementCount];
 		bool show[vr::kHudElementCount];
 		for (UInt32 e = 0; e < vr::kHudElementCount; ++e) {
@@ -8731,12 +8714,21 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			show[e] = vr::HudElementShown(handHud, element);
 			const bool subtitleMenu = vr::HudElementInSubtitleMenu(element);
 			const bool infoMenu = vr::HudElementInInfoMenu(element);
-			const vr::UiRect r =
-				lift[e] ? vr::HudElementRect(infoMenu ? s_infoTiles : subtitleMenu ? s_subtitleTiles : s_hudTiles,
-				                             infoMenu ? infoCount : subtitleMenu ? subtitleCount : tileCount, element)
+			const vr::UiRect box =
+				lift[e] ? vr::HudElementBox(infoMenu ? s_infoTiles : subtitleMenu ? s_subtitleTiles : s_hudTiles,
+				                            infoMenu ? infoCount : subtitleMenu ? subtitleCount : tileCount, element)
 				        : vr::UiRect{};
+			const vr::UiRect r = vr::PadHudElementRect(box, element);
 			rects[e] = vr::UiRectToCapture(r, uiHeight, g_hudLayer.CaptureWidth(), g_hudLayer.CaptureHeight());
+			boxes[e] = probeAtMark ? vr::UiRectToCapture(box, uiHeight, g_hudLayer.CaptureWidth(),
+			                                             g_hudLayer.CaptureHeight())
+			                       : vr::CaptureRect{};
 			handHudFrame.rect[e] = r;
+		}
+		const render::HandHudPanel panel{render::GetGameDevice(), g_hudLayer.CaptureSurface(),
+		                                 g_hudLayer.CaptureWidth(), g_hudLayer.CaptureHeight()};
+		if (probeAtMark) {
+			render::LogHandHudOverhang(test::HandScriptMarkName(), boxes, lift, panel);
 		}
 		g_handHudLayer.Lift(render::GetGameDevice(), g_hudLayer.CaptureSurface(), g_hudLayer.CaptureWidth(),
 		                    g_hudLayer.CaptureHeight(), rects, lift, show);
@@ -8773,26 +8765,10 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			s_infoState = state;
 		}
 		// At a hand-script mark: what was found and lifted, and with the tile
-		// probe on the atlas and the panel left behind as pictures.
+		// probe on the fringes round the cuts and the pictures.
 		if (test::HandScriptMarkedThisFrame()) {
-			for (UInt32 e = 0; e < vr::kHudElementCount; ++e) {
-				OBVR_LOG("Hand HUD: at \"%s\" - %s %s, %s, pixels %d,%d..%d,%d", test::HandScriptMarkName(),
-				         vr::kHudElementKeys[e],
-				         vr::kHudPlaceNames[static_cast<UInt32>(handHud.element[e].place)],
-				         g_handHudLayer.Lifted(e) ? "lifted" : (rects[e].valid ? "found, not lifted" : "not found"),
-				         rects[e].left, rects[e].top, rects[e].right, rects[e].bottom);
-			}
-			if (config.hudTileProbe) {
-				char name[96];
-				std::snprintf(name, sizeof(name), "OBVR-HandHud-atlas-%s.bmp", test::HandScriptMarkName());
-				const bool atlas = g_handHudLayer.DumpAtlas(render::GetGameDevice(), name);
-				std::snprintf(name, sizeof(name), "OBVR-HandHud-panel-%s.bmp", test::HandScriptMarkName());
-				const bool panel = render::DumpSurfaceBmp(
-					render::GetGameDevice(), g_hudLayer.CaptureSurface(), g_hudLayer.CaptureWidth(),
-					g_hudLayer.CaptureHeight(), render::d3d9::kFormatA8R8G8B8, name);
-				OBVR_LOG("Hand HUD: the atlas %s, the panel left behind %s", atlas ? "written" : "refused",
-				         panel ? "written" : "refused");
-			}
+			render::ReportHandHudAtMark(test::HandScriptMarkName(), handHud, g_handHudLayer, rects, panel,
+			                            config.hudTileProbe);
 		}
 	}
 
@@ -9004,6 +8980,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	g_crosshairLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
 	                        crosshairLifted && content != CrosshairContent::Hidden &&
 	                            !hudHidden && !g_crosshairSettling,
+	                        hudFade,
 	                        spellCrosshair ? spellPlacement.distanceMetres : crosshair.distanceMetres,
 	                        HandTooltipWidth(spellCrosshair ? spellPlacement.widthMetres : crosshair.widthMetres, crosshairOnHand,
 	                                         config.hands.tooltipScale));
@@ -9054,16 +9031,25 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			// On the thing the pick has settled on (game/PickHold.h), under
 			// its own middle for a small thing, eased - so the text neither
 			// shakes with the ray's hit nor jumps to a thing the ray crossed.
-			const UInt32 shownRef =
-				g_rowSettle.Step(haveHit ? target.refAddress : 0, g_deltaSeconds, g_nearItem.valid ? g_nearItem.ref : 0);
+			// A hold's name (camera/HeldNameRow.h) decides first: under the held
+			// thing, or where the old text was while it fades, or nothing yet.
+			const camera::HeldRowOut held = camera::StepHeldNameRow(
+				target.haveRef ? target.refAddress : 0, handHudFrame.rect[static_cast<UInt32>(vr::HudElement::Info)].valid);
+			const bool heldDecides = held.mode != camera::HeldRowMode::None;
+			const UInt32 shownRef = held.mode == camera::HeldRowMode::Hidden ? 0
+			                        : heldDecides ? g_rowSettle.Step(held.ref, g_deltaSeconds, held.ref)
+			                                      : g_rowSettle.Step(haveHit ? target.refAddress : 0, g_deltaSeconds,
+			                                                         g_nearItem.valid ? g_nearItem.ref : 0);
+			const bool onPick = held.mode == camera::HeldRowMode::Held ||
+			                    (!heldDecides && shownRef == target.refAddress && haveHit);
 			// The row stays hidden while the thing it would show is not the one
 			// the pick is on and no anchor of its own is known: placed at the
 			// other thing's hit it stood "mittig oder in der luft für paar
 			// frames" and then jumped (the tester, 2026-10-07).
 			const bool anchorKnown = g_rowAnchor.valid && g_rowAnchor.ref == shownRef;
-			if (shownRef != 0 && ((shownRef == target.refAddress && haveHit) || anchorKnown)) {
-				NiPoint3 wanted = g_rowAnchor.point;
-				if (shownRef == target.refAddress && haveHit) {
+			if (shownRef != 0 && (onPick || anchorKnown)) {
+				NiPoint3 wanted = held.mode == camera::HeldRowMode::Held ? held.wanted : g_rowAnchor.point;
+				if (!heldDecides && shownRef == target.refAddress && haveHit) {
 					NiPoint3 centre{};
 					float radius = 0.0f;
 					const bool haveBound = game::RefWorldBound(shownRef, centre, radius);
@@ -9084,41 +9070,13 @@ void MaybeSubmitOverlays(bool worldFrame) {
 				const float dz = at.z - handHudFrame.head.m[2][3];
 				handHudFrame.targetDistanceMetres = math::Sqrt(dx * dx + dy * dy + dz * dz);
 				handHudFrame.targetValid = true;
-				// The row's first three frames on a thing, for the jump the tester
-				// still sees ("der text erscheint erst mittig oder woanders und
-				// dann an der position", 2026-10-07): where the hit, the hang and
-				// the row were, next to the pick's lines of the same frames.
-				static UInt32 s_rowRef = 0;
-				static UInt32 s_rowFrames = 0;
-				static UInt32 s_rowLines = 60;
-				if (shownRef != s_rowRef) {
-					s_rowRef = shownRef;
-					s_rowFrames = 0;
-				}
-				if (s_rowFrames < 3 && s_rowLines > 0) {
-					--s_rowLines;
-					char rowName[48] = {};
-					if (s_rowFrames == 0) {
-						const UInt32 rowBase = mem::LooksLikeObjectAddress(shownRef)
-						                           ? *reinterpret_cast<const UInt32*>(shownRef + addr::kRefBaseFormOffset)
-						                           : 0;
-						if (mem::LooksLikeObjectAddress(rowBase)) {
-							game::ReadFormFullName(rowBase, rowName, sizeof(rowName));
-						}
-					}
-					OBVR_LOG("Hands: row on %08X (type %u \"%s\"), frame %u - hit %s at %.0f %.0f %.0f (the bound %s %.0f %.0f %.0f radius "
-					         "%.0f, %s, the pick's frame %u on it), wanted %.0f %.0f %.0f, hang %.0f %.0f %.0f, %.2f m from the head",
-					         shownRef, game::RefBaseFormType(shownRef), rowName, s_rowFrames + 1,
-					         shownRef == target.refAddress && haveHit ? "the pick's" : "none (the anchor's)",
-					         static_cast<double>(hit.x), static_cast<double>(hit.y), static_cast<double>(hit.z),
-					         haveHitBound ? "at" : "unknown", static_cast<double>(hitCentre.x), static_cast<double>(hitCentre.y),
-					         static_cast<double>(hitCentre.z), static_cast<double>(hitRadius),
-					         withinSlack ? "within its slack" : "OUTSIDE its slack", s_pickFrames + 1,
-					         static_cast<double>(wanted.x), static_cast<double>(wanted.y), static_cast<double>(wanted.z),
-					         static_cast<double>(hang.x), static_cast<double>(hang.y), static_cast<double>(hang.z),
-					         static_cast<double>(handHudFrame.targetDistanceMetres));
-				}
-				++s_rowFrames;
+				// The row's first three frames on a thing (camera/TargetRowLog.h).
+				camera::LogTargetRowFrame(camera::TargetRowTrace{
+					shownRef, held.mode == camera::HeldRowMode::Held ? "the held thing's bound"
+					          : onPick && !heldDecides                ? "the pick's"
+					                                                  : "none (the anchor's)",
+					hit, haveHitBound, hitCentre, hitRadius, withinSlack, s_pickFrames, wanted, hang,
+					handHudFrame.targetDistanceMetres});
 			}
 			// The ring up and its name not (Nadi, 2026-10-25: "momentan kommt der
 			// ring zuerst dann bücke ich mich dann kommt erst der text"): after
@@ -9159,11 +9117,8 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			for (UInt32 e = 0; e < vr::kHudElementCount; ++e) {
 				shown = shown || (handHud.element[e].place == place && handHudFrame.rect[e].valid);
 			}
-			vr::StepViewAnchor(s_viewAnchor[row], shown && handHudActive, handHudFrame.haveHead,
-			                   handHudFrame.head, handHud.viewFollowDegrees, handHud.viewLockedToHead,
-			                   handHud.viewFollowSeconds, g_deltaSeconds);
-			handHudFrame.viewAnchorValid[row] = s_viewAnchor[row].valid;
-			handHudFrame.viewAnchor[row] = s_viewAnchor[row].head;
+			camera::StepViewRow(s_viewAnchor[row], row, shown && handHudActive, handHud, handHudFrame,
+			                    g_deltaSeconds);
 		}
 		// Looking at a hand, palm to the face: its HUD fades in - with
 		// ShowOnLook only; shown always (the default), no look counts.
@@ -9217,42 +9172,28 @@ void MaybeSubmitOverlays(bool worldFrame) {
 			placements[e].device = quads[e].rightHand ? rightDevice : leftDevice;
 			placements[e].pose = quads[e].pose;
 			placements[e].widthMetres = quads[e].widthMetres;
-			placements[e].alpha = quads[e].alpha;
+			placements[e].alpha = vr::HudFadedAlpha(quads[e].alpha, hudFade);
 		}
 		g_handHudLayer.Submit(backend, render::GetGameDevice(), handHudActive && !hudHidden && !loading,
 		                      placements);
 		// The enemy health bars over the fighters, every frame: hidden with
 		// the HUD (a menu, a load, dead), shown in the world.
 		StepEnemyHealthBars(config, backend, handHudFrame.haveHead, handHudFrame.head,
-		                    worldFrame && !visibility.menuIsUp && !hudHidden && !loading, g_deltaSeconds);
+		                    worldFrame && !visibility.menuIsUp && !hudHidden && !loading, g_deltaSeconds, hudFade);
 
 		// SetDialogCamera supplies the actual actor, including NPC-initiated
 		// greetings. Never infer the speaker from an unrelated hand pick.
 		static vr::DialogPanelPlacement s_dialogPlacement;
 		// A menu opens in front of the player: the room anchor is dropped as
-		// it opens, so the panel is placed where the head looks now. It was
-		// kept from the first placement, and with the walking direction and
-		// the body turned apart from the view an inventory or a book could
-		// open behind (the tester, 2026-09-29). The dialogue's own placement
-		// below comes after and wins.
+		// it opens (an inventory could open behind, the tester, 2026-09-29),
+		// so the next submit places it where the head looks - unless the
+		// dialogue's or the container's placement below, or the body's after
+		// them (camera/MenuFacingStep.h), place it first.
 		static bool s_menuWasUp = false;
 		const bool menuNowUp = visibility.menuIsUp;
 		if (game::BarterMenuBegan() || (menuNowUp && !s_menuWasUp)) {
 			g_hudLayer.ResetAnchor();
-			// Which of the player's shapes are near the eyes as it opens
-			// ([Debug] MenuNearShapes; Nadi, 2026-10-27: an armour piece in
-			// the view in the inventory).
-			static UInt32 s_nearMenus = 20;
-			const float within = config.hands.menuNearShapesUnits;
-			if (within > 0.0f && s_nearMenus > 0 && g_cyclopeanCameraWorldValid) {
-				--s_nearMenus;
-				const NiPoint3 eye = g_cyclopeanCameraWorldTransform.pos;
-				const UInt32 first = game::LogShapesNearEye(game::FirstPersonArmsNode(), eye, within, "first person", 12);
-				const UInt32 body = game::LogShapesNearEye(game::PlayerBodyRoot(), eye, within, "the body", 12);
-				OBVR_LOG("Menu near shapes: %s opened - %u first-person and %u body shape(s) within %.0f units of the "
-				         "eyes",
-				         game::MenuIdName(game::TopVisibleMenu()), first, body, static_cast<double>(within));
-			}
+			LogMenuNearShapes(config, g_cyclopeanCameraWorldValid, g_cyclopeanCameraWorldTransform.pos);
 		}
 		s_menuWasUp = menuNowUp;
 		const bool talking = vr::DialoguePanelShown(g_dialogMenuEpisode, game::BarterMenuUp());
@@ -9349,6 +9290,13 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		}
 	}
 
+	// The game's menus on the big quad before the body, gliding after it (vr/MenuFacing.h).
+	StepMenuFacingFrame(config, g_hudLayer,
+	                    MenuFacingFrame{handHudFrame.haveHead, handHudFrame.head, visibility.menuIsUp,
+	                                    ContainerPanelUp(config) || g_hand.menuOnTablet || g_hand.menuOnWrist ||
+	                                        vr::DialoguePanelShown(g_dialogMenuEpisode, game::BarterMenuUp()),
+	                                    g_hand.laserHit, g_recenterSerial});
+
 	// Snap turn vignette: fades in when a snap fires, out after. Updated every frame
 	// so the fade advances even when nothing is happening (keeps it hidden).
 	g_vignetteLayer.Update(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
@@ -9398,7 +9346,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		return;
 	}
 	g_hudLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
-	                  overlayShown, config.tracker.hudDistanceMetres,
+	                  overlayShown, hudFade, config.tracker.hudDistanceMetres,
 	                  // Looting's, talking's, or the menus' own size (a barter too).
 	                  vr::DialogPanelWidth(vr::DialogPanelWidth(config.tracker.hudWidthMetres,
 	                                                            ContainerPanelUp(config),
@@ -9406,6 +9354,8 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	                                       vr::DialoguePanelShown(g_dialogMenuEpisode, game::BarterMenuUp()),
 	                                       config.dialogPanel.scale),
 	                  config.tracker.hudAnchorWorld, config.hudProbe);
+	TraceHudFade(config.hudTileProbe, fadeFrame, g_hudLayer, g_handHudLayer, g_crosshairLayer, g_enemyHealthLayers,
+	             static_cast<UInt32>(game::kEnemyHealthBarsMax));
 }
 
 // What the recenter key does to a frame that has a camera, without asking
@@ -10219,7 +10169,6 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	                                              : g_headsetRenderer.BeginFrame(g_headTracker.GetBackendForFrame());
 	TraceStep("poses are in");
 
-
 	// Watch Oblivion's own render frustum, a handful of times.
 	//
 	// Reading it once at startup found a view 1.458 times wider in tangents
@@ -10394,9 +10343,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		if (talking && !g_dialogBaseHeld) {
 			g_dialogBaseHeld = true;
 			const NiPoint3 now = cameraNode->localTransform.pos;
-			g_dialogBasePos = g_dialogBaseHistory[1].valid ? g_dialogBaseHistory[1].pos
-			                  : g_dialogBaseHistory[0].valid ? g_dialogBaseHistory[0].pos
-			                                                 : now;
+			g_dialogBasePos = camera::DialogBaseFor(now, isThirdPerson, g_dialogBaseHistory);  // never a chase camera's
 			if (g_dialogBaseLines > 0) {
 				--g_dialogBaseLines;
 				OBVR_LOG("Dialogue view: the camera's base held at %.1f %.1f %.1f for the conversation (this pass's "
@@ -10411,8 +10358,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		} else if (!talking) {
 			g_dialogBaseHeld = false;
 			g_dialogBaseHistory[1] = g_dialogBaseHistory[0];
-			g_dialogBaseHistory[0].valid = true;
-			g_dialogBaseHistory[0].pos = cameraNode->localTransform.pos;
+			g_dialogBaseHistory[0] = camera::DialogBaseSample{true, cameraNode->localTransform.pos, isThirdPerson};
 		}
 		if (g_dialogBaseHeld) {
 			cameraNode->localTransform.pos = g_dialogBasePos;
@@ -10978,7 +10924,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 			in.reach = game::ActiveSpellReach();
 			const NiPoint3 handWorld = eyes + finalRotation * g_hand.leftHandOffsetUnits;
 			in.raised = vr::CastingHandRaised((handWorld - eyes) * (1.0f / perMetre), ForwardOf(finalRotation),
-			                                  spell.raiseBelowEyesMetres, spell.raiseAheadMetres);
+			                                  spell.raiseBelowEyesMetres, spell.raiseAheadMetres, g_spellAim.raised);
 			float pitch = 0.0f;
 			float yaw = 0.0f;
 			LaserAnglesFor(GetConfig().hands, true, pitch, yaw);

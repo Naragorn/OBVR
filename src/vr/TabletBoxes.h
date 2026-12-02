@@ -49,6 +49,17 @@ inline bool TabletBoxMoves(UInt32 menuId) {
 	}
 }
 
+// When a box is moved onto the page (docs/flicker-inventory.md TAB-6): at the
+// 2D pass's entry, before the pass that draws it the first time, onto the
+// page's paper as read there (game::MoveBoxesBeforePass). Moved at Present
+// alone - after that pass - its first frame stood where the game draws it on a
+// flat screen: in the eye captured after the pass, and the next frame in the
+// eye captured before it. The tablet wanted, the boxes on its page, a box that
+// moves, not moved yet.
+inline bool MoveBoxAtPassEntry(bool tabletWanted, bool boxesOnPage, UInt32 menuId, bool movedAlready) {
+	return tabletWanted && boxesOnPage && TabletBoxMoves(menuId) && !movedAlready;
+}
+
 // How far a box is shifted, in HUD units, to stand on the page's middle: its
 // pictures' rectangle centred on the page's, as far as the screen lets it
 // (KeptOnScreen). None within half a unit - it stands there, and a rounding

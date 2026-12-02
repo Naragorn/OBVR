@@ -182,6 +182,9 @@ inline TabletScrollFrame ScrollFrameOf(const HandModeFrame& f, const HandSetting
 	g.fullMetres = held.valid ? (upright ? held.height : held.width) : s.tablet.widthMetres;
 	g.dt = f.dtSeconds;
 	g.rolesSwapped = f.rolesSwapped;
+	g.heldBook = f.heldBookHand;
+	g.bookUp = f.heldBookHand >= 0 || TabletBookUp(f.tablet);
+	g.swimming = f.swimArms;
 	// The free end: the edge's middle opposite the holding hand - across the
 	// face held at a side, up or down held at the bottom or the top.
 	if (held.valid && f.left.valid) {
@@ -218,8 +221,8 @@ inline MenuTarget PlaceMenu(const HandModeFrame& f, const HandSettings& s, bool 
 	const bool holderLeft = PhysicalLeftOf(true, f.rolesSwapped);
 	// Held at its side, or its bottom or top edge (vr::HoldFor): as the scroll
 	// last let go of it, the bottom edge when opened by the B up and down.
-	const bool keptOnTop = scroll != nullptr && scroll->holderTop &&
-	                       (scroll->phase == TabletScrollPhase::Held || scroll->phase == TabletScrollPhase::RollingUp);
+	const bool keptOnTop =
+		scroll != nullptr && scroll->holderTop && ScrollInKeepersHand(scroll->phase, scroll->spansHands);
 	const TabletHold hold = HoldFor(s.tablet.unroll, keptOnTop);
 	TabletPlace tablet = inHand && f.left.valid ? PlaceTablet(f.tablet, s.tablet, holderLeft,
 	                                                          TabletHoldPoint(f.tablet, false, DrawnHandOnController(s, holderLeft)),
@@ -227,10 +230,12 @@ inline MenuTarget PlaceMenu(const HandModeFrame& f, const HandSettings& s, bool 
 	                                                          TabletHandReach(f.tablet, false))
 	                                            : TabletPlace{};
 	// The scroll (vr/TabletScroll.h): between the hands while it unrolls or
-	// rolls up, in the frame's right hand when that one kept its grip as the
-	// other let go (vr/TabletHolder.h) - the left then points and taps.
-	const bool keptRight = scroll != nullptr && scroll->holderRight &&
-	                       (scroll->phase == TabletScrollPhase::Held || scroll->phase == TabletScrollPhase::RollingUp);
+	// rolls back from there, in the frame's right hand when that one kept its
+	// grip as the other let go (vr/TabletHolder.h) - the left then points and
+	// taps - and there while the free hand rolls it up: no jump to the hands'
+	// middle as the free end is taken (TAB-10).
+	const bool keptRight =
+		scroll != nullptr && scroll->holderRight && ScrollInKeepersHand(scroll->phase, scroll->spansHands);
 	const TabletPlace held = tablet.valid && keptRight && f.right.valid ? HeldByRight(f, s, hold) : tablet;
 	const TabletScrollResult rolled =
 		scroll != nullptr ? StepTabletScroll(*scroll, ScrollFrameOf(f, s, held, keptRight, keptOnTop)) : TabletScrollResult{};
@@ -245,10 +250,12 @@ inline MenuTarget PlaceMenu(const HandModeFrame& f, const HandSettings& s, bool 
 	r.tabletUpright = s.tablet.unroll == TabletUnroll::Vertical;
 	r.tabletShare = rolled.betweenHands ? rolled.amount : -1.0f;
 	r.tabletRolledUp = rolled.rolledUp;
-	if (tablet.valid && f.right.valid && rolled.betweenHands) {
+	r.tabletRollingBack = rolled.phase == TabletScrollPhase::RollingBack;
+	r.tabletSpansHands = rolled.spansHands;
+	r.tabletHandedOver = rolled.handedOver;
+	if (tablet.valid && f.right.valid && rolled.spansHands) {
 		tablet = PlaceBetweenHands(tablet, f, s);
-	} else if (tablet.valid && f.right.valid && rolled.holderRight &&
-	           (rolled.phase == TabletScrollPhase::Held || rolled.phase == TabletScrollPhase::RollingUp)) {
+	} else if (tablet.valid && f.right.valid && rolled.holderRight && ScrollInKeepersHand(rolled.phase, rolled.spansHands)) {
 		tablet = HeldByRight(f, s, kept);
 		r.tabletHolderRight = true;
 	}
@@ -355,7 +362,7 @@ inline TabletTab StepTabletTabs(TabletTabState& state, const HandModeFrame& f, c
 		down = finger ? tip.depth <= s.poke.press : hand.trigger > 0.5f;
 	}
 	return StepTabletTab(state, tabs ? TabsOf(*t.tablet) : TabSet{}, under, down,
-	                     t.tablet != nullptr && t.tablet->popupUp);
+	                     t.tablet != nullptr && t.tablet->popupUp, t.tablet != nullptr && t.tablet->figureUnderPage);
 }
 
 // The mirror's page is OBVR's own glass: nothing the hand does while it is

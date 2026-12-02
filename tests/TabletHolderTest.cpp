@@ -59,11 +59,25 @@ void TestLeftHanded() {
 	Check(!h.physicalLeft && h.onTop, "the off hand kept it, the upper one: the right controller, its top edge");
 }
 
+// A book read from the hand that holds it (vr/HeldBookRead.h): that hand.
+void TestHeldBook() {
+	std::printf("Opened by a book held in a hand:\n");
+	TabletHolder h = TabletHolderForHeldBook(true, false);
+	Check(h.weaponHand && !h.physicalLeft && !h.onTop, "in the weapon hand, right-handed: the right controller");
+	h = TabletHolderForHeldBook(false, false);
+	Check(!h.weaponHand && h.physicalLeft, "in the off hand, right-handed: the left controller");
+	h = TabletHolderForHeldBook(true, true);
+	Check(h.weaponHand && h.physicalLeft, "in the weapon hand, left-handed: the left controller");
+	h = TabletHolderForHeldBook(false, true);
+	Check(!h.weaponHand && !h.physicalLeft, "in the off hand, left-handed: the right controller");
+}
+
 }  // namespace
 
 int main() {
 	TestRightHanded();
 	TestLeftHanded();
+	TestHeldBook();
 	std::printf("%d failure(s)\n", g_failures);
 	return g_failures == 0 ? 0 : 1;
 }

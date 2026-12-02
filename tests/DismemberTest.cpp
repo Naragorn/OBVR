@@ -315,6 +315,76 @@ void TestBlood() {
 	Check(bad.z > 0.99f, "not a number: straight up");
 }
 
+// DIS-1 (docs/flicker-inventory.md), frame by frame: a cut corpse's 3D built
+// during play (a cell coming in, the corpse disabled and enabled) stands from
+// frame 0; its ragdoll holds the part's joint from frame `ready` on (or never).
+// Counted: the frames the corpse shows the part after the cut could have been
+// made again (from `ready` to the redo), and whether it is made at all. The old
+// rule (before 2026-11-30) is RedoDue with the joint ignored: the whole second.
+// Frame times: 72 Hz, a halting 15 fps, and an uneven one (alternating 5 and
+// 40 ms, one of them over the clock's 1 s cap).
+int RedoFrames(bool oldRule, int ready, const float* dt, int frames, int& redoneAt) {
+	float seconds = 0.0f;
+	redoneAt = -1;
+	for (int f = 0; f < frames; ++f) {
+		if (dt[f] > 0.0f && dt[f] < 1.0f) {
+			seconds += dt[f];
+		}
+		const bool partReady = ready >= 0 && f >= ready;
+		if (RedoFor(true, true, seconds, oldRule ? false : partReady) == RedoStep::Redo) {
+			redoneAt = f;
+			break;
+		}
+	}
+	if (redoneAt < 0) {
+		return -1;
+	}
+	return ready >= 0 && redoneAt >= ready ? redoneAt - ready : 0;
+}
+
+void TestRedoFrameByFrame() {
+	std::printf("DIS-1 frame by frame: a remembered cut made again as soon as the part's joint is there\n");
+	float at72[200];
+	float at15[40];
+	float uneven[120];
+	for (float& t : at72) t = 1.0f / 72.0f;
+	for (float& t : at15) t = 1.0f / 15.0f;
+	for (int i = 0; i < 120; ++i) uneven[i] = i == 7 ? 1.5f : (i % 2 == 0 ? 0.005f : 0.040f);
+	struct Case {
+		const char* what;
+		const float* dt;
+		int frames;
+		int ready;
+	};
+	const Case cases[] = {
+		{"72 Hz, the joint there from the 3D's first frame", at72, 200, 0},
+		{"72 Hz, the joint there from frame 3", at72, 200, 3},
+		{"15 fps, the joint there from frame 1", at15, 40, 1},
+		{"uneven frames (a 1.5 s hitch not counted), the joint from frame 2", uneven, 120, 2},
+	};
+	for (int pass = 0; pass < 2; ++pass) {
+		const bool old = pass == 0;
+		int late = 0;
+		int shown = 0;
+		for (const Case& c : cases) {
+			int redoneAt = -1;
+			const int frames = RedoFrames(old, c.ready, c.dt, c.frames, redoneAt);
+			late += frames > 0 ? 1 : 0;
+			shown += frames > 0 ? frames : 0;
+			std::printf("    %s rule, %s: made again at frame %d, %d frame(s) with the part on after the joint\n",
+			            old ? "old" : "new", c.what, redoneAt, frames);
+		}
+		if (old) {
+			Check(late == 4, "the old rule: the part on the body for frames after it could be cut, in every case");
+		} else {
+			Check(late == 0 && shown == 0, "the new rule: made again the frame the joint is there, at any frame rate");
+		}
+	}
+	int never = -1;
+	RedoFrames(false, -1, at72, 200, never);
+	Check(never >= 71 && never <= 72, "no joint ever (a part without one): the second's wait, 72 frames at 72 Hz");
+}
+
 void TestCutMemory() {
 	std::printf("The heads cut, kept over a save and a reload\n");
 	CutMemory m;
@@ -433,15 +503,19 @@ void TestCutMemory() {
 	Check(wlow.x > 13.9f && wlow.x < 14.1f && whigh.x > 21.9f && whigh.x < 22.1f,
 	      "the wrist: the forearm's last 30 % to a tenth past the hand, not the whole forearm");
 
-	Check(!RedoDue(0.5f) && RedoDue(1.0f) && RedoDue(3.0f), "the cut redone once its 3D has stood a second");
+	Check(!RedoDue(0.5f, false) && RedoDue(1.0f, false) && RedoDue(3.0f, false),
+	      "no joint of the part's shown: the cut redone once its 3D has stood a second");
+	Check(RedoDue(0.0f, true) && RedoDue(0.5f, true), "the part's ragdoll holding its joint: at once (DIS-1)");
 
 	// Raised again (Walkers' pool walkers, a Resurrect): the cut belongs to
 	// the death and goes with it (harness dismember-resurrect, 2026-11-05: the
 	// raised bandit's head cut again on its feet).
-	Check(RedoFor(true, true, 1.0f) == RedoStep::Redo, "loaded, dead, its 3D stood a second: cut again");
-	Check(RedoFor(true, true, 0.5f) == RedoStep::Wait, "loaded, dead, its 3D new: wait");
-	Check(RedoFor(true, false, 0.0f) == RedoStep::Forget, "loaded and alive: raised again - forgotten, at once");
-	Check(RedoFor(false, false, 3.0f) == RedoStep::Wait, "not among the loaded ones: wait, nothing forgotten");
+	Check(RedoFor(true, true, 1.0f, false) == RedoStep::Redo, "loaded, dead, its 3D stood a second: cut again");
+	Check(RedoFor(true, true, 0.5f, false) == RedoStep::Wait, "loaded, dead, its 3D new, no joint yet: wait");
+	Check(RedoFor(true, true, 0.0f, true) == RedoStep::Redo, "loaded, dead, the part's joint there: cut again at once");
+	Check(RedoFor(true, false, 0.0f, true) == RedoStep::Forget, "loaded and alive: raised again - forgotten, at once");
+	Check(RedoFor(false, false, 3.0f, true) == RedoStep::Wait, "not among the loaded ones: wait, nothing forgotten");
+	TestRedoFrameByFrame();
 	CutMemory raised;
 	RememberCut(raised, 0x11u, CutPart::Head);
 	RememberCut(raised, 0x11u, CutPart::LeftHand);

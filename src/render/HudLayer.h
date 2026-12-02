@@ -6,12 +6,25 @@
 #include "render/HudPlacementLogic.h"
 #include "render/InteropBracket.h"
 #include "vr/OpenVRTypes.h"
+#include "vr/OverlayAlpha.h"
 
 namespace obvr::vr {
 class OpenVRBackend;
 }
 
 namespace obvr::render {
+
+// What the last Submit did, for the tablet's per-frame trace ([Debug]
+// TabletTrace, vr/TabletTrace.h): its count, whether it handed the picture
+// over and spent a prime, whether the overlay shows, and where it hangs.
+struct HudSubmitSeen {
+	UInt32 submits = 0;
+	bool fed = false;
+	bool primed = false;
+	bool shown = false;
+	bool onTablet = false;  // at the tablet's place on the holding controller
+	bool onWrist = false;   // on a wrist (or the tablet's place)
+};
 
 // The 2D layer's own picture, and the overlay it hangs from.
 //
@@ -66,6 +79,11 @@ public:
 	UInt32 CaptureWidth() const { return m_width; }
 	UInt32 CaptureHeight() const { return m_height; }
 
+	// Whether the overlay is up, and the opacity it was last given (for the
+	// per-frame fade trace, camera/HudFadeTrace.h).
+	bool OverlayUp() const { return m_overlayVisible; }
+	float OverlayAlpha() const { return m_alpha.sent; }
+
 	// Called at the end of the frame, after the eyes have been submitted.
 	//
 	// captured true: hands this frame's picture to the overlay and shows it,
@@ -85,7 +103,9 @@ public:
 	// head, taking its anchor the first time a pose can be read and keeping
 	// it until ResetAnchor. Switching it off mid-session puts the
 	// head-relative transform back rather than leaving the quad in the room.
-	void Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured,
+	// fadeScale is the share of the light the view's fade leaves (vr::HudFadeScale):
+	// the overlay's opacity, given before it is shown.
+	void Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured, float fadeScale,
 	            float distanceMetres, float widthMetres, bool anchorWorld, bool probeSquare);
 
 	// Drops the room anchor, so the next submit takes a fresh one from where
@@ -115,16 +135,31 @@ public:
 
 	// The tablet (vr/TabletLogic.h): on the holding controller as a wrist is,
 	// showing only `bounds` of the layer - the menus' cut - and hidden
-	// altogether while the scene draws it (render/TabletQuad.h). Cleared with
-	// the wrist; the layer's own bounds come back as it goes.
+	// altogether while the scene draws it (render/TabletQuad.h), its picture
+	// still handed over each frame so it can stand in at once on a frame the
+	// eyes miss it (render::DecideHudSubmit). Cleared with the wrist; the
+	// layer's own bounds come back as it goes.
 	void SetTabletPlacement(UInt32 deviceIndex, const vr::openvr::HmdMatrix34& deviceToOverlay, float widthMetres,
 	                        const vr::openvr::VRTextureBounds& bounds, bool hidden);
-	// The tablet's place kept and nothing shown: the frames its menus close on
-	// (vr/TabletClose.h) - their fading pictures hang in no quad of the room.
+	// The tablet's place kept and nothing shown or handed over: the frames its
+	// menus close on (vr/TabletClose.h) - their fading pictures hang in no quad
+	// of the room - and the gesture's or a book's frames before it is placed.
 	void HideTablet() {
 		m_wristSet = true;
 		m_tabletSet = true;
 		m_tabletHidden = true;
+		m_feedHidden = false;
+	}
+	// What the last Submit did (HudSubmitSeen).
+	HudSubmitSeen LastSubmit() const {
+		HudSubmitSeen seen;
+		seen.submits = m_submits;
+		seen.fed = m_lastFed;
+		seen.primed = m_lastPrimed;
+		seen.shown = m_overlayVisible;
+		seen.onTablet = m_wristSet && m_tabletSet;
+		seen.onWrist = m_wristSet;
+		return seen;
 	}
 	// The next submit that has a picture hands it over and keeps the overlay
 	// hidden: its first frame back after the tablet (vr::StepOverlayReturn).
@@ -147,21 +182,35 @@ public:
 
 private:
 	bool EnsureTexture(void* gameDevice);
+	// The layer cleared to transparent by a blit from a small clear picture,
+	// as the eyes are blacked out (EyeMirror::BlackOut); false when it could
+	// not be (the caller then fills it).
+	bool ClearByBlit(void* gameDevice);
 	bool EnsureOverlay(vr::OpenVRBackend& backend, float distanceMetres, float widthMetres);
 	void PlaceInRoom(vr::OpenVRBackend& backend, float distanceMetres);
 	// Submit's placement: the wrist (or the tablet, with its bounds), the room,
-	// or ahead of the head.
-	void PlaceOverlay(vr::OpenVRBackend& backend, float distanceMetres, float widthMetres, bool anchorWorld);
+	// or ahead of the head; a new width said when `sayWidth`.
+	void PlaceOverlay(vr::OpenVRBackend& backend, float distanceMetres, float widthMetres, bool anchorWorld,
+	                  bool sayWidth);
 	// The slice of the layer the 2D draws in, for the overlay (EnsureOverlay).
 	void ApplyContentBounds(vr::OpenVRBackend& backend, bool logged);
-	// Shows the overlay after its picture was handed over - unless primed
-	// (PrimeNextSubmit): then hidden this once, and false.
-	bool ShowUnlessPrimed(vr::OpenVRBackend& backend);
+	// After the picture was handed over: the prime spent (said), the overlay
+	// shown or hidden as the submit's decision has it (DecideHudSubmit).
+	void ShowAfterFeed(vr::OpenVRBackend& backend, bool show, bool spendPrime);
+	void HideNow(vr::OpenVRBackend& backend);
+	// [Debug] HudProbe: the content's readback once, and the red square on a
+	// picture that is shown.
+	void Probe(void* gameDevice, bool shown);
 
 	void* m_texture = nullptr;  // IDirect3DTexture9
 	void* m_surface = nullptr;  // IDirect3DSurface9, level 0
 	void* m_interop = nullptr;  // ID3D9VkInteropTexture
 	BackBufferImage m_image;
+	// A 4x4 transparent render target, the source of the clear's blit.
+	void* m_clearTexture = nullptr;
+	void* m_clearSurface = nullptr;
+	bool m_clearTried = false;
+	bool m_clearByFill = false;  // said once: the blit was not to be had, the fill stands in
 
 	UInt32 m_width = 0;
 	UInt32 m_height = 0;
@@ -176,9 +225,14 @@ private:
 	bool m_tabletSet = false;
 	HudBoundsState m_boundsState;
 	bool m_tabletHidden = false;
+	bool m_feedHidden = false;  // hidden for the eyes' tablet: its picture handed over all the same
 	vr::openvr::VRTextureBounds m_tabletBounds{};
 	bool m_prime = false;      // PrimeNextSubmit
 	UInt32 m_primeLines = 12;  // said, the first several times
+	// The last Submit, for LastSubmit.
+	UInt32 m_submits = 0;
+	bool m_lastFed = false;
+	bool m_lastPrimed = false;
 
 	// What the last Submit hung the quad by, for QuadInTracking.
 	float m_lastDistance = 0.0f;
@@ -199,6 +253,7 @@ private:
 	vr::openvr::VROverlayHandle m_overlay = vr::openvr::kOverlayHandleInvalid;
 	bool m_overlayTried = false;
 	bool m_overlayVisible = false;
+	vr::OverlayAlphaState m_alpha;
 
 	// The room anchor: a levelled head pose, held from when the layer was
 	// last placed. Held rather than read per frame - see PlaceInRoom.

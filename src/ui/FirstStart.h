@@ -447,4 +447,47 @@ inline const char* FirstStartWindow(FirstStartPage page) {
 	}
 }
 
+// Whether the guide's first window hides the main menu and holds its film in
+// the tick it opens: in front of the main menu with the dome on, where the
+// stage hides them at the frame's end - after that frame was drawn with the
+// main menu and the window's first fade step over it (docs/flicker-inventory.md
+// OB-3). The stage does it again (it is idempotent) and shows them at the end.
+inline bool GuideHidesMainMenuAtBegin(bool inWorld, bool domeOn) { return !inWorld && domeOn; }
+
+// The guide's stage over its settings pages (game::StartGuideShowing): it
+// stays while a next page of the guide is asked for (the combat page after the
+// comfort page), and ends where the last of them closes or is skipped -
+// decided there, not by whichever caller asks first, as the getter's own side
+// effect did (docs/flicker-inventory.md OB-2).
+inline bool GuideSettingsStageStays(bool comfortUp, bool nextPageAsked) { return comfortUp && nextPageAsked; }
+
+// How a page that is done hands over to the next (docs/flicker-inventory.md
+// OB-1; Nadi, 2026-11-29: "Kein Flackern"). Closing the window and opening the
+// next one on a later tick left frames with no window at all in the dome, the
+// generic menu's close and open, and the main menu on top in between (OBVR.log
+// of 2026-11-28: Generic -> Main -> Generic at every page). A next page on the
+// same window is written into the open one, as Seated and Back always were
+// (InPlace); another window closes this one and opens its own (Reopen); the
+// chain's end or its comfort page closes it (Close).
+enum class FirstStartTurn : UInt8 { InPlace, Reopen, Close };
+
+inline bool SameWindowFile(const char* a, const char* b) {
+	if (a == nullptr || b == nullptr) {
+		return false;
+	}
+	while (*a != '\0' && *a == *b) {
+		++a;
+		++b;
+	}
+	return *a == *b;
+}
+
+inline FirstStartTurn FirstStartTurnTo(FirstStartPage done, FirstStartPage next) {
+	if (FirstStartEnds(next) || FirstStartSwitchesOff(next)) {
+		return FirstStartTurn::Close;
+	}
+	return SameWindowFile(FirstStartWindow(done), FirstStartWindow(next)) ? FirstStartTurn::InPlace
+	                                                                       : FirstStartTurn::Reopen;
+}
+
 }  // namespace obvr::ui

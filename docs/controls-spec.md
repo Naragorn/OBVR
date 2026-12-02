@@ -40,7 +40,7 @@ rows say it; button_bindings_test, hand_mode_test, native_settings_test.
 |---|---|---|
 | Trigger | attack with the weapon drawn (a bow draws while held, a staff fires); with a swung melee weapon the swing itself strikes; with the weapon away it does nothing (2026-11-25, below) | cast, unless Cast is on a button |
 | Grip | grab (holding objects, docs/holding-objects-spec.md); cancels a teleport aim; closed at the left hip: one-handed weapon, over the right shoulder: two-handed weapon or staff (4.1) | grab; closed behind the left shoulder: the bow (4.2) |
-| A | activate (what the right laser points at) | nothing |
+| A | activate (what the right laser points at); holding a book, note, letter or scroll in this hand: read it there (inventory-tablet-spec 36) | nothing; holding a book in this hand: read it there |
 | B (menu button) | Escape | Tab (the menus) |
 | Stick | sideways: turn (smooth or snap); flicked up: jump; held up (0.2 s): teleport aim, released: go; flicked down: sneak | walk; pressed in: run |
 | Stick click | short: the quick menu's ring (4.4); held: the Rest menu (T: wait, or sleep in a bed) while weapons are drawn by reaching, with `Holsters=0` ready / sheathe the weapon | short: the spell ring (4.44); held: run |
@@ -3792,6 +3792,13 @@ Substructure at 68 to 71 fps of a 72 Hz target, 45 to 48 ms latency):**
   Ours. Fix: the row (small); the turn in degrees a second through the camera's yaw as the snap turn
   does (medium). **Built 2026-10-18:** the row "Stick turn speed" under Hands: moving, 1 to 60
   (settings_list_test). The degrees-a-second turn stays open.
+  **2026-12-01, "drehen mit rechtem stick sorgt noch für slows":** the pixels were sent per frame
+  without the frame time, so at SteamVR's half rate (45 Hz) the turn halved and juddered. Now the
+  turn a frame = rate x the frame's real time (`vr/StickTurnLogic.h`, `stick_turn_logic_test`):
+  `TurnSpeed` keeps its number and means mouse pixels a frame at 90 Hz, so existing INIs turn
+  exactly as fast per second at 90 Hz as before, and at 45 Hz the same degrees a second. The
+  part under one pixel is carried to the next frame; a frame over 0.1 s counts as 0.1 s. Snap
+  turning is a separate path and unchanged. Headset check open.
 - *"left handed mode inverts hands to face the wrong direction"*: `LeftHanded=1` swaps the
   controllers' roles as a whole and the pin puts the game's right hand, with the right hand's
   calibration, on the left controller - a mirror image. Known as a limitation (section 4; the body
@@ -4778,7 +4785,7 @@ Exhaustion spares the collapse) - an essential player at no health reads as dead
 the engine's death view goes to third person, and nothing switches back when they live again (first
 person came back only at frame 22252, ~35 s later, from a switch not attributed). **Built
 2026-10-29 (`[Hands] FirstPersonAfterKnockdown`, default on; Settings "Hands: menus", "First person
-after a knockdown"):** camera/FrameLogic.h `StepFirstPersonAfterKnockdown` - down is the knock state
+after a knockdown"):** camera/FrameLogic.h (since 2026-11-29 camera/ViewAfterKnockdown.h) `StepFirstPersonAfterKnockdown` - down is the knock state
 above 0 or the player reading dead; begun in first person if standing in first person within 0.25 s
 before (the engine's switch can land a frame before the player reads dead); once up and alive, the
 engine gets 1 s to switch back itself, then one ToggleCamera(1), logged "Hands: up after the knockdown
@@ -4798,6 +4805,69 @@ OBCE's own god mode check (it turned the mod off and showed message boxes under 
 harness scenarios use) is patched out of the installed ESP: `GetGodMode == 1` and the `doOnce == 1`
 after it read `== 2` in the compiled script and the source, four bytes, the original in
 `D:\Modding\_mod-backup-2026-10-29-obce`.
+
+**2026-11-28 - settings row "Back to first person" (Start & help, Full VR's menu only; Nadi: for
+when a mod or the game leaves him in third person):** an action row (`SettingAction::BackToFirstPerson`),
+help "Stuck looking at yourself from outside? This puts you back behind your own eyes". Decision in
+camera/hands/ViewBack.h `DecideViewBack` (unit flows in tests/ViewBackTest.cpp, 24 checks, red first -
+the header absent, the build failed - then green): no world -> "Start or load a game first."; dead
+-> refused, the death view stays until a load; already first person -> "You're already looking through
+your own eyes."; the engine's own third person (`EngineOwnsThirdPerson`: sit/mount animation bytes,
+sit/sleep state, knock state 1 to 6) -> refused, "Try again once you're up" - the engine switches
+back from those by itself (measured 2026-10-20) and a forced switch mid-animation would fight its
+state; everything else, riding after the mount's animation included, switches through the same
+`ToggleCamera(1)` as the after-load and after-knockdown switches (ViewAfterLoad.cpp). A refusal shows
+in the help line and the menu stays open; an allowed press closes the menu and the switch runs on the
+first frame without a menu (not run under a menu, as the after-load switch is not), decided again
+there with the state as it then stands. Logged: "Native settings: Back to first person pressed - ..." and
+"Hands: Back to first person - put into first person / not switched, <reason>" with the three state
+bytes. Not in VR View's menu: the hand step that runs the switch is Full VR's, and third person is the
+game's own choice there. **Untested:** the game, a headset or a harness run - no run was made; the
+ToggleCamera call under a riding player; a mod that holds third person every frame (it would switch
+back); the chargen byte is no input (it reads 1 on a character past the chargen).
+
+**2026-11-29 - up after a knockdown into a conversation, third person given back at its close.** Nadi,
+late run of 2026-11-28: "LoversDeathDenied hat meinen char aufstehen lassen aber er blieb in 3rd
+person" - three times, each fixed with the row above. Read in that run's OBVR.log (2026-11-28 23:07):
+the fall at frame 26555 ("switched to third person", line 14593), "knocked down (knock state 3) -
+begun in first person" 26557 (14604), the death view held; then the attacker (814F4798, the one in
+the fight) speaks to the player as they get up - "Dialogue focus", "switched to first person" 28194
+(15272), "Menu pause: behind menu Dialog" - and the knockdown step read "up after the knockdown - left
+as it is, the view first person" at 28196 (15280) under that menu; the menu closed at 29408 with
+"switched to third person" (15605) in the same frame, and nothing held it (the row's line at 15938:
+sit/mount 0000, sit/sleep 0, knock 0, dead 0). The same at 30442/32220/33256 and 34330/35995/36725.
+Who switched (read in the decompiled EXE): the conversation gives back the view it began in - the
+Dialog menu's opening `0x0059ED30` keeps the player's +0x588 in the menu's +0x7C before
+SetDialogCamera `0x0066C6F0` turns to first person (`ToggleCamera(1)`), its destructor `0x0059E580`
+calls `ToggleCamera(+0x7C == 0)`; OBVR's own dialogue shim (game/DialogZoom.cpp) undoes its flip the
+same way. The conversation began in the knockdown's third person, so its close restored it. Why OBVR
+missed it: the step ended the knockdown on the first frame up in first person, before it looked at the
+menu - it took the conversation's first person for the get-up. Which mod started the conversation is
+not established (OblivionCombatExtender.esp, the renamed Lovers Death Denied, has no camera command;
+the speaker was the fighter). **Built:** the knockdown step moved to camera/ViewAfterKnockdown.h; first
+person under a menu or in a conversation's approach (SetDialogCamera called, its menu not up yet) is
+that menu's, and the knockdown waits for its close; the first frame without it that finds third person
+and nothing of the engine's holding it (sit/mount bytes, sit/sleep state - the knock state read 0 all
+through) switches on that frame through the same `ToggleCamera(1)`, without the 1 s grace (the get-up
+ended before; the grace would show the restored third person for that second). A close into the
+engine's own third person (a seat, a mount) drops that and falls back to the grace. Not widened to
+"any third person nothing holds": Lovers with PK's scene scripts switch to third person once
+(`if IsThirdPerson == 0` / `ToggleFirstPerson 0`, read in the installed ESP's script text) and expect
+it to stay - a general rule would turn their scenes back to first person. The player's own choice:
+a knockdown begun in third person is left (as before), and pressing the switch-view control (OBVR's
+bound TogglePov) during the knockdown or its wait makes the view theirs - the step lets go. One switch
+per knockdown: if third person comes back within the same 1 s after it with no menu, nothing of the
+engine's and no press of the player's, it is logged once ("something holds it on purpose, not fought")
+and left to the Back to first person row. Unit flows in tests/ViewAfterKnockdownTest.cpp (the logged
+sequence frame by frame red first - 1 of 7 checks failed on the old step - then 50 checks green, beside
+frame_logic_test's knockdown flows unchanged). Logged: "up after the knockdown into a menu, the view
+first person - that is the menu's own; waited for its close", "up after the knockdown, the menu closed
+and gave back third person - put into first person on that frame", "knockdown - the player pressed
+switch view", "after the knockdown's switch back the view went to third person again". **Untested:**
+no game, headset or harness run; whether the frame the menu closes is drawn before the switch (the
+switch runs in the hand step of that frame, after the menu's close - one frame of third person would
+show if the engine drew it first); the physical keyboard R and the mouse wheel's zoom into third person
+are not seen as the player's (only the bound control is).
 
 ## Beta report of 2026-10-22 (artemis, beta 6; read 2026-10-23)
 
@@ -5490,8 +5560,9 @@ the direction the heading, the gait follows the push.
   at the pace factor 0.63 (the walk 114.5 a second: 72 expected); the rim ran
   at the run's 355 a second (346 in the first second) until a wall.
 - Open: the feel in the headset, swimming (the run's bit and the swim speed
-  unread), and a real gamepad plugged in at the same time (its stick writes
-  the same factor when deflected).
+  unread; since 2026-11-27 the arms swim by a step of their own, docs/swimming-spec.md,
+  and the stick's pace in water is still the engine's), and a real gamepad plugged in at the
+  same time (its stick writes the same factor when deflected).
 
 ### The sprint - built 2026-10-31
 

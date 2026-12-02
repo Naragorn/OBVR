@@ -25,6 +25,9 @@
 #include "render/RenderSampler.h"
 #include "render/RelightClock.h"
 #include "render/ShapeRenderClock.h"
+#include "test/HandScriptRuntime.h"
+
+#include <cstdio>
 
 namespace obvr::render {
 namespace {
@@ -127,7 +130,79 @@ void MarkCallTicks(const perf::EventContext& context) {
 	profiler.Mark(perf::EventType::Relight, now - relight, now, context);
 }
 
+bool& SinglePassFrame();
+
+// What OBNG was asked at a scene call (HandOverEyes), for the path trace.
+struct EyesAsked {
+	UInt32 sceneCall = 0;
+	UInt32 plan = 0;
+	UInt32 answer = 0;
+};
+
+EyesAsked& LastEyesAsked() {
+	static EyesAsked s_asked;
+	return s_asked;
+}
+
+// The port a world render left behind (WorldPortScope), for the path trace.
+struct PortLeft {
+	UInt32 sceneCall = 0;
+	EnginePort verdict = EnginePort::AsWritten;
+};
+
+PortLeft& LastPortLeft() {
+	static PortLeft s_left;
+	return s_left;
+}
+
+// The port after a world render OBVR set it for (ObngStereoLogic.h
+// EnginePortAfter): kept for the trace; the engine's own port on a single-pass
+// frame - its right eye a frame old or empty (spec A3) - said, 12 lines.
+void NoteEnginePort(const CameraPort& after, const CameraPort& written) {
+	PortLeft& left = LastPortLeft();
+	left.sceneCall = g_sceneCall;
+	left.verdict = EnginePortAfter(after, written);
+	static UInt32 s_linesLeft = 12;
+	if (left.verdict == EnginePort::OwnPort && SinglePassFrame() && s_linesLeft > 0) {
+		--s_linesLeft;
+		OBVR_LOG("Single-pass stereo: the engine wrote a port of its own during the render at scene call %u (%.3f %.3f "
+		         "%.3f %.3f; a target texture of another size than the frame, single-pass-stereo-spec A3) - OBNG's "
+		         "right eye was drawn into a half the world did not fill: that eye is a frame old or empty",
+		         g_sceneCall, static_cast<double>(after.left), static_cast<double>(after.right),
+		         static_cast<double>(after.top), static_cast<double>(after.bottom));
+	}
+}
+
+// [Debug] StereoPathTrace=N: a line for each of the N world renders from a
+// hand-script mark on - the path, OBNG's plan and answer, how the world was
+// drawn into the eye's half, what the render left of the port - so a scenario
+// that switches the path reads it render by render (SP-5 in
+// docs/flicker-inventory.md). `how` is the render's branch as TraceFrame has
+// it: "single pass through OBNG", "dual", "single" (one plain render, no
+// second pass) or "texture pass".
+void TracePath(const char* how) {
+	static StereoPathTrace s_trace;
+	const UInt32 renders = GetConfig().stereoPathTrace;
+	if (!PathTraceThisRender(s_trace, test::HandScriptMarkedThisFrame(), renders)) {
+		return;
+	}
+	const EyesAsked& eyes = LastEyesAsked();
+	char obng[64] = "not asked";
+	if (eyes.sceneCall == g_sceneCall) {
+		std::snprintf(obng, sizeof(obng), "plan %u, the eyes %s (%u)", eyes.plan, ObngStereoResultName(eyes.answer),
+		              eyes.answer);
+	}
+	char drawn[96] = "";
+	DescribeDrawnWorld(drawn, sizeof(drawn));
+	const PortLeft& port = LastPortLeft();
+	OBVR_LOG("Stereo path at the mark \"%s\" +%u: scene call %u - %s; OBNG %s; the world drawn %s; the port after "
+	         "the render %s",
+	         test::HandScriptMarkName(), renders - s_trace.left - 1, g_sceneCall, how, obng, drawn,
+	         port.sceneCall == g_sceneCall ? EnginePortName(port.verdict) : "not set by OBVR");
+}
+
 void TraceFrame(const char* how, UInt32 passesLastFrame, UInt32 drawsLastFrame) {
+	TracePath(how);
 	if (g_sceneCall <= 150 || g_sceneCall > 500 || g_sceneCall % 10 != 0) {
 		return;
 	}
@@ -187,11 +262,12 @@ void TracePassDraws(UInt32 entry, UInt32 afterFirst, UInt32 afterBetween, UInt32
 class WorldPortScope {
 public:
 	explicit WorldPortScope(bool worldRender) {
-		if (!worldRender || !FrameIsSideBySide()) {
+		if (!worldRender) {
 			return;
 		}
-		m_port = game::MainCameraPort();
+		m_port = FrameIsSideBySide() ? game::MainCameraPort() : nullptr;
 		if (m_port == nullptr) {
+			NoteWorldDrawnWhole();  // a frame one eye wide: the world fills it
 			return;
 		}
 		const CameraPort current{m_port[0], m_port[1], m_port[2], m_port[3]};
@@ -208,17 +284,21 @@ public:
 		s_lastAction = action;
 		if (action != WorldPortAction::SetLeftHalf) {
 			m_port = nullptr;
+			NoteWorldDrawnWhole();
 			return;
 		}
 		m_saved = current;
-		const CameraPort left = DynamicResolutionWorldPort();  // the left half, or the part of it this frame's scale draws into
-		m_port[0] = left.left;
-		m_port[1] = left.right;
-		m_port[2] = left.top;
-		m_port[3] = left.bottom;
+		// The left half, or on a single-pass frame the part of it the frame's
+		// one scale decision draws into (DynamicResolutionLogic.h FrameLayoutFor).
+		m_written = DynamicResolutionWorldPort();
+		m_port[0] = m_written.left;
+		m_port[1] = m_written.right;
+		m_port[2] = m_written.top;
+		m_port[3] = m_written.bottom;
 	}
 	~WorldPortScope() {
 		if (m_port != nullptr) {
+			NoteEnginePort(CameraPort{m_port[0], m_port[1], m_port[2], m_port[3]}, m_written);
 			m_port[0] = m_saved.left;
 			m_port[1] = m_saved.right;
 			m_port[2] = m_saved.top;
@@ -231,6 +311,7 @@ public:
 private:
 	float* m_port = nullptr;
 	CameraPort m_saved{};
+	CameraPort m_written{};
 };
 
 // The engine's render, inside the port's scope when it is a world render.
@@ -278,6 +359,7 @@ bool HandOverEyes() {
 	UInt32 frameHeight = 0;
 	WasDeviceCreated(frameWidth, frameHeight);
 	const UInt32 answer = ObngSetEyes(DynamicResolutionEyes(frameWidth, frameHeight, offset));
+	LastEyesAsked() = EyesAsked{g_sceneCall, state.plan, answer};
 	state.eyesTaken = answer == 0;
 	static UInt32 s_lastAnswer = 0xFFFFFFFEu;
 	static UInt32 s_set = 0;

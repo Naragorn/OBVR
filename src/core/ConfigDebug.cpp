@@ -28,11 +28,14 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 	config.scriptTimeTraceMs = game::ScriptClockThresholdMs(
 		config_read::ReadFloat("Debug", "ScriptTimeTraceMs", config.scriptTimeTraceMs, path));
 	config.flameTrace = config_read::ReadBool("Debug", "FlameTrace", config.flameTrace, path);
+	config.tabletTrace = config_read::ReadBool("Debug", "TabletTrace", config.tabletTrace, path);
 	config.handLagTraceFrames = config_read::ReadUInt("Debug", "HandLagTrace", config.handLagTraceFrames, path);
 	config.physicsStepTimes = config_read::ReadBool("Debug", "PhysicsStepTimes", config.physicsStepTimes, path);
 	config.hands.weaponSide = config_read::ReadUInt("Debug", "WeaponSide", config.hands.weaponSide, path);
 	config.body.wearCheckAsPlayer =
 		config_read::ReadBool("Debug", "WearCheckAsPlayer", config.body.wearCheckAsPlayer, path);
+	config.nativeMenuTrace = config_read::ReadBool("Debug", "NativeMenuTrace", config.nativeMenuTrace, path);
+	config.mirrorMouthTest = config_read::ReadUInt("Debug", "MirrorMouthTest", config.mirrorMouthTest, path);
 }
 
 void ReadLoadingStageLookStep(Config& config, const char* path) {
@@ -76,6 +79,25 @@ void TorchReleaseFollowsWeaponStep(Config& config, const char*) {
 }
 
 void HandsFollowFullVrStep(Config& config, const char*) { config.hands.enabled = config.fullVrMode; }
+
+// The headset turning the view only (Nexus, imoody, 2026-11-02: the mouse and
+// the stick aim, the headset turns and tilts the camera on top, not the aim):
+// seated, with the headset steering the view, the aim follows no gaze, the
+// source aim is off and the vertical look is the mouse's - the three that
+// would hand the aim to the head. Full VR (the hands aim) leaves them be.
+void HeadTurnsViewOnlyStep(Config& config, const char*) {
+	if (!config.headTurnsViewOnly || !config.tracker.headLook || config.fullVrMode) {
+		return;
+	}
+	if (config.aimFollowsGaze || config.aimAtSource || config.look.blockVerticalLook) {
+		OBVR_LOG("Config: Look.HeadTurnsViewOnly=1 - the headset turns the view only: AimFollowsGaze, AimAtSource "
+		         "and BlockVerticalLook are off with it (were %d %d %d)",
+		         config.aimFollowsGaze ? 1 : 0, config.aimAtSource ? 1 : 0, config.look.blockVerticalLook ? 1 : 0);
+	}
+	config.aimFollowsGaze = false;
+	config.aimAtSource = false;
+	config.look.blockVerticalLook = false;
+}
 
 void TorchSpinFollowsWeaponStep(Config& config, const char*) {
 	config.hands.torchRelease.throwSpinStrength = config.hands.weaponRelease.throwSpinStrength;

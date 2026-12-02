@@ -12,6 +12,7 @@
 #include "game/HandBodyLogic.h"
 #include "game/PhysicsPlan.h"
 #include "game/PlayerTeleport.h"
+#include "game/WeaponHandBodyLogic.h"
 
 namespace obvr::game {
 namespace {
@@ -122,6 +123,7 @@ struct Body {
 	UInt32 wrapper = 0;  // bhkRigidBody
 	UInt32 body = 0;     // hkRigidBody
 	float bladeUnits = 0.0f;
+	UInt32 weaponForm = 0;  // the weapon whose blade it is
 	// The span it was built from (invalid: the constants), and the frames the
 	// drawn span has stood away from it.
 	BodySpan span;
@@ -402,6 +404,24 @@ void Refilter(Body& b, bool pushesActors, int slot) {
 	}
 }
 
+// Another weapon, or the same one of another length (BladeBodyStale): the
+// blade's body is taken out and made anew - in the same frame, before the
+// lifecycle below, so no frame drives the old weapon's body for the new one.
+void ReplaceStaleBlade(Body& blade, const HandBodyFrame& frame) {
+	const int weapon = static_cast<int>(HandBodySlot::Weapon);
+	if (blade.wrapper == 0 || !frame.valid[weapon] ||
+	    !BladeBodyStale(blade.weaponForm, blade.bladeUnits, frame.weaponForm, frame.bladeUnits)) {
+		return;
+	}
+	if (BodyWorld(blade) != 0 && WorldSound(BodyWorld(blade))) {
+		Leave(blade, weapon);
+	}
+	OBVR_LOG("Hands: the weapon's blade is %08X's, %.0f units now (its body was %08X's, %.0f) - a new body",
+	         frame.weaponForm, static_cast<double>(frame.bladeUnits), blade.weaponForm,
+	         static_cast<double>(blade.bladeUnits));
+	blade = Body{};
+}
+
 }  // namespace
 
 UInt32 HandBodyPhysicsSteps() { return Read(kPlannerStepCount); }
@@ -526,16 +546,7 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame) {
 		HandBodyDriveSeconds(plannerSteps, *reinterpret_cast<const float*>(kPlannerStepSeconds));
 	const int weapon = static_cast<int>(HandBodySlot::Weapon);
 
-	// Another weapon: its blade's body is made anew.
-	Body& blade = g_bodies[weapon];
-	if (blade.wrapper != 0 && frame.valid[weapon] && BladeNeedsRebuild(blade.bladeUnits, frame.bladeUnits)) {
-		if (BodyWorld(blade) != 0 && WorldSound(BodyWorld(blade))) {
-			Leave(blade, weapon);
-		}
-		OBVR_LOG("Hands: the weapon's blade is %.0f units now (its body was %.0f) - a new body",
-		         static_cast<double>(frame.bladeUnits), static_cast<double>(blade.bladeUnits));
-		blade = Body{};
-	}
+	ReplaceStaleBlade(g_bodies[weapon], frame);
 
 	// A body whose drawn hand or blade has moved away from its span for a
 	// while (HandBodyLogic.h, the shapes from what is drawn): made anew.
@@ -594,6 +605,7 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame) {
 				break;
 			}
 			b.bladeUnits = i == weapon ? frame.bladeUnits : 0.0f;
+			b.weaponForm = i == weapon ? frame.weaponForm : 0u;
 			b.span = frame.span[i];
 			Enter(b, bhkWorld, i);
 			// Made at the world's origin whatever the block said: to the hand

@@ -118,6 +118,11 @@ struct Headset {
 	// does not when it is longer (render/SubmitPacing.h); the stand-in
 	// reports the headset's own so that either runs as with SteamVR.
 	float runningStartMs = 0.0f;
+	// The GPU time each frame reports (Compositor_FrameTiming.preSubmitGpuMs,
+	// OBVR_MOCK_GPU_MS, the runner's --gpu-ms): 0, nothing measured, as
+	// before 2026-11-30; a run about dynamic resolution sets one its budget
+	// cannot meet, so the scale moves (render/DynamicResolutionLogic.h).
+	float gpuMs = 0.0f;
 };
 
 constexpr const char* kManufacturer = "OBVR";
@@ -252,12 +257,24 @@ inline bool ParseIpdMm(const char* text, float& mm) {
 	return true;
 }
 
+// The GPU time a frame reports, milliseconds, 0.5 to 100.
+inline bool ParseGpuMs(const char* text, float& ms) {
+	double value = 0.0;
+	if (!ParseNumber(text, 0.5, 100.0, value)) {
+		return false;
+	}
+	ms = static_cast<float>(value);
+	return true;
+}
+
 // The headset the run asked for (OBVR_MOCK_HEADSET, OBVR_MOCK_HZ,
-// OBVR_MOCK_EYE, OBVR_MOCK_IPD in the game's environment, set by the runner's
-// --headset, --hz, --eye and --ipd). A value that cannot be read is left
-// out, the headset's own standing; the runner refuses such values before the
-// start and checks OBVR's log for the numbers after the run.
-inline Headset ConfiguredHeadset(const char* name, const char* hz, const char* eye, const char* ipdMm) {
+// OBVR_MOCK_EYE, OBVR_MOCK_IPD, OBVR_MOCK_GPU_MS in the game's environment,
+// set by the runner's --headset, --hz, --eye, --ipd and --gpu-ms). A value
+// that cannot be read is left out, the headset's own standing; the runner
+// refuses such values before the start and checks OBVR's log for the numbers
+// after the run.
+inline Headset ConfiguredHeadset(const char* name, const char* hz, const char* eye, const char* ipdMm,
+                                 const char* gpuMs = nullptr) {
 	HeadsetKind kind = kDefaultHeadset;
 	HeadsetByName(name, kind);
 	float rate = 0.0f;
@@ -269,6 +286,7 @@ inline Headset ConfiguredHeadset(const char* name, const char* hz, const char* e
 		headset.eyeX[0] = -mm / 2000.0f;
 		headset.eyeX[1] = mm / 2000.0f;
 	}
+	ParseGpuMs(gpuMs, headset.gpuMs);
 	return headset;
 }
 
@@ -408,7 +426,8 @@ inline UInt32 SleepMsBefore(UInt64 now, UInt64 target, UInt64 frequency) {
 // time, its poses ready the headset's running start before its vsync. Nothing
 // before the first frame, and nothing into a struct of another size (OpenVR's
 // own rule; a SteamVR of another version answers false there). Nothing else
-// is measured: the GPU times and the other moments stay zero.
+// is measured: the other moments stay zero, and the GPU time is the run's
+// --gpu-ms (zero without it).
 inline bool FillFrameTiming(const Headset& headset, openvr::CompositorFrameTiming* timing, UInt32 framesAgo,
                             UInt32 frames, double seconds) {
 	if (timing == nullptr || timing->size != sizeof(openvr::CompositorFrameTiming) || framesAgo >= frames) {
@@ -420,6 +439,7 @@ inline bool FillFrameTiming(const Headset& headset, openvr::CompositorFrameTimin
 	timing->numFramePresents = 1;
 	timing->systemTimeInSeconds = seconds;
 	timing->newPosesReadyMs = -headset.runningStartMs;
+	timing->preSubmitGpuMs = headset.gpuMs;
 	timing->hmdPose = HmdPose();
 	return true;
 }

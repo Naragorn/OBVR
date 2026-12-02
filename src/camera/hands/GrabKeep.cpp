@@ -1,5 +1,6 @@
 #include "camera/hands/GrabKeep.h"
 
+#include "camera/hands/HeldBookRead.h"
 #include "core/Log.h"
 #include "game/TakeItem.h"
 
@@ -30,10 +31,15 @@ void NoteGrabHands(vr::HandModeFrame& frame, const InventoryHold& inventoryHold,
 	frame.grabHand = inventoryHold.ref != 0          ? (inventoryHold.left ? 1 : 0)
 	                 : toggleOn && grabbing.pulling ? (grabbing.left ? 1 : 0)
 	                                                : -1;
+	// A book held in a hand, read with A (camera/hands/HeldBookRead.h): the A
+	// buttons, and the hand the page goes to.
+	NoteHeldBookRead(frame);
 }
 
-void KeepGrabs(InventoryHold& inventoryHold, const GrabState& grab, vr::HandModeResult& hand, bool active,
-               bool menuIsUp, float dt, bool toggleOn) {
+namespace {
+
+void KeepOwnGrabs(InventoryHold& inventoryHold, const GrabState& grab, vr::HandModeResult& hand, bool active,
+                  bool menuIsUp, float dt, bool toggleOn) {
 	if (inventoryHold.ref != 0) {
 		const bool hold = inventoryHold.left ? hand.leftHold : hand.rightHold;
 		inventoryHold.seconds += dt == dt && dt > 0.0f ? dt : 0.0f;
@@ -58,6 +64,16 @@ void KeepGrabs(InventoryHold& inventoryHold, const GrabState& grab, vr::HandMode
 		hand.grabWanted = true;
 		hand.grabWithLeftHand = pull.left;
 	}
+}
+
+}  // namespace
+
+void KeepGrabs(InventoryHold& inventoryHold, const GrabState& grab, vr::HandModeResult& hand, bool active,
+               bool menuIsUp, float dt, bool toggleOn) {
+	KeepOwnGrabs(inventoryHold, grab, hand, active, menuIsUp, dt, toggleOn);
+	// A book held in a hand, read with A: opened, its grab kept under the menu,
+	// Take's let-go (camera/hands/HeldBookRead.h).
+	StepHeldBookRead(hand, active, menuIsUp, dt);
 }
 
 }  // namespace obvr::camera::hands

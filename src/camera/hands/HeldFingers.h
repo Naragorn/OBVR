@@ -54,4 +54,13 @@ void CurlsForFingers(HeldFingersState& state, const vr::HandModeResult& hand, bo
 // kept for the limit, and the log's line of how deep each stands.
 void MeasureFingerSkin(HeldFingersState& state, const std::vector<NiPoint3>& vertices, float unitsPerMetre);
 
+// A hand's fingers close around what the engine holds for it (`gripWanted`,
+// game::HandGripWanted) - never the hand that holds the tablet's page: a held
+// book read by its A stays in that hand's grab, and its fist went through the
+// page; the fingers are held behind the page instead (vr::HandClosesAroundHeld).
+inline bool GripUnderPage(const vr::HandModeResult& hand, bool rightHand, bool gripWanted) {
+	return vr::HandClosesAroundHeld(gripWanted, rightHand, hand.menuOnTablet, hand.tabletSpansHands, hand.tabletRolledUp,
+	                                hand.tabletHolderRight);
+}
+
 }  // namespace obvr::camera::hands

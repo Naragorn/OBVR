@@ -122,4 +122,42 @@ void WalkBodyBounds(const NiAVObject* root, const NiPoint3& camera, const char* 
 	BoundsWalk(root, camera, mark, 0, lines);
 }
 
+void SayLeanAfterGap(const LeanGapNote& note, float loweredUnits) {
+	static UInt32 s_linesLeft = 24;
+	if (s_linesLeft == 0) {
+		return;
+	}
+	--s_linesLeft;
+	char held[96] = "it would no longer have stood (none yet, or carried past a jump)";
+	if (note.held) {
+		std::snprintf(held, sizeof(held), "carried over the gap it would have held the hips %.1f units from under the head",
+		              static_cast<double>(note.heldUnits));
+	}
+	char standing[64] = "none learnt";
+	if (note.haveStanding) {
+		std::snprintf(standing, sizeof(standing), "%.1f", static_cast<double>(note.standingLowered));
+	}
+	OBVR_LOG("Body IK: the lean starts over - the body was away (third person, a menu, a conversation); its anchor: "
+	         "%s; the standing let-down %s, this frame let down %.1f - both learnt again from here (BodyLeanLogic.h)",
+	         held, standing, static_cast<double>(loweredUnits));
+}
+
+void SayLeanCarry(const LeanCarryNote& note) {
+	static bool s_roomSaid = false;
+	static UInt32 s_linesLeft = 24;
+	if (note.by == LeanCarriedBy::Room && !s_roomSaid) {
+		s_roomSaid = true;
+		OBVR_LOG("Body IK: the lean's anchor carried in the room (the cyclopean camera over the head's pose in the "
+		         "room) - the room follow's steps under a still head leave the hips where they stand (BodyLeanLogic.h)");
+	}
+	if (note.by != LeanCarriedBy::Room || !(note.apartUnits >= kLeanCarryNoteUnits) || s_linesLeft == 0) {
+		return;
+	}
+	--s_linesLeft;
+	OBVR_LOG("Body IK: the player moved %.1f units against the room this frame (a room follow's step under a still "
+	         "head) - the hips' anchor kept in the room; carried with the player it would have gone that far the "
+	         "step's way, and the hips with it as far as the lean holds them",
+	         static_cast<double>(note.apartUnits));
+}
+
 }  // namespace obvr::game

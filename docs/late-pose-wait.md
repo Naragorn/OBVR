@@ -119,4 +119,4 @@ wait can take in.
 `vr/PosePrediction.h` (pure), `vr/OpenVRFramePoses.cpp` (WaitGetPoses moved
 here, PredictFramePoses, the log), `render/HeadsetFramePoses.cpp` (the wait
 split out of BeginFrame, BeginFrameEarly, WaitLate), `camera/CameraHook.cpp`
-(the three calls), `[Render] LatePoseWait` in OBVR.ini (default 0).
+(the three calls), `[Render] LatePoseWait` in OBVR.ini (default 0 until beta 10; 1 since 2026-11-29, in the code and the shipped INI - Nadi played with 1 through the Windows runs of 2026-11-28 he called flawless at 90 Hz, and asked for the beta to ship as he has it).

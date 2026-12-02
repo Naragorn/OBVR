@@ -3,6 +3,7 @@
 #include "core/ConfigRead.h"
 #include "core/ConfigDebug.h"
 #include "core/ConfigSpell.h"
+#include "core/ConfigHandHud.h"
 #include "core/ConfigTablet.h"
 #include "vr/HandSettingsOps.h"
 
@@ -82,15 +83,6 @@ using config_read::ReadStereoMode;
 using config_read::ReadMenusInWorld;
 using config_read::ReadHexColor;
 
-const char* StereoModeName(vr::StereoMode mode) {
-	switch (mode) {
-		case vr::StereoMode::None: return "none";
-		case vr::StereoMode::AlternateEyes: return "aer";
-		case vr::StereoMode::DualPass: return "dual";
-	}
-	return "?";
-}
-
 vr::TrackerSource ReadSource(vr::TrackerSource fallback, const char* path) {
 	char buffer[32];
 	if (GetPrivateProfileStringA("Head", "Source", "", buffer, sizeof(buffer), path) == 0) {
@@ -114,17 +106,6 @@ vr::TrackerSource ReadSource(vr::TrackerSource fallback, const char* path) {
 
 	OBVR_LOG("Config: unknown Head.Source \"%s\", keeping the previous setting", buffer);
 	return fallback;
-}
-
-const char* SourceName(vr::TrackerSource source) {
-	switch (source) {
-		case vr::TrackerSource::None: return "none";
-		case vr::TrackerSource::Fixed: return "fixed";
-		case vr::TrackerSource::Simulated: return "simulated";
-		case vr::TrackerSource::OpenVR: return "openvr";
-		case vr::TrackerSource::OpenXR: return "openxr";
-	}
-	return "?";
 }
 
 // The reads that are not one key into one member: a word parsed into an
@@ -194,25 +175,6 @@ void SettleVerticalLookBlockStep(Config& config, const char*) {
 
 // The one stagger and knockdown speed handed to every way of striking
 // (vr::ApplyImpact), after the keys are read.
-// The headset turning the view only (Nexus, imoody, 2026-11-02: the mouse and
-// the stick aim, the headset turns and tilts the camera on top, not the aim):
-// seated, with the headset steering the view, the aim follows no gaze, the
-// source aim is off and the vertical look is the mouse's - the three that
-// would hand the aim to the head. Full VR (the hands aim) leaves them be.
-void HeadTurnsViewOnlyStep(Config& config, const char*) {
-	if (!config.headTurnsViewOnly || !config.tracker.headLook || config.fullVrMode) {
-		return;
-	}
-	if (config.aimFollowsGaze || config.aimAtSource || config.look.blockVerticalLook) {
-		OBVR_LOG("Config: Look.HeadTurnsViewOnly=1 - the headset turns the view only: AimFollowsGaze, AimAtSource "
-		         "and BlockVerticalLook are off with it (were %d %d %d)",
-		         config.aimFollowsGaze ? 1 : 0, config.aimAtSource ? 1 : 0, config.look.blockVerticalLook ? 1 : 0);
-	}
-	config.aimFollowsGaze = false;
-	config.aimAtSource = false;
-	config.look.blockVerticalLook = false;
-}
-
 void ApplyImpactStep(Config& config, const char*) { vr::ApplyImpact(config.hands); }
 
 void NormalizePerformanceStep(Config& config, const char*) {
@@ -234,7 +196,8 @@ void ClampArmStretchStep(Config& config, const char*) {
 	}
 }
 
-// HandsFollowFullVrStep, ReadSneakIndicatorStep, ReadLoadingStageLookStep: core/ConfigDebug.cpp.
+// HandsFollowFullVrStep, HeadTurnsViewOnlyStep, ReadSneakIndicatorStep, ReadLoadingStageLookStep:
+// core/ConfigDebug.cpp.
 
 void ReachCloseFollowsOpenStep(Config& config, const char*) {
 	vr::HandSettings& h = config.hands;
@@ -363,24 +326,6 @@ void ArrowWithGripStep(Config& config, const char* path) {
 	h.archery.takeWithTrigger = !ReadBool("Hands", "ArrowWithGrip", !h.archery.takeWithTrigger, path);
 }
 
-void ReadHandHudElementsStep(Config& config, const char* path) {
-	vr::HandHudSettings& hh = config.hands.handHud;
-	for (UInt32 e = 0; e < vr::kHudElementCount; ++e) {
-		char key[40];
-		char word[16] = {};
-		std::snprintf(key, sizeof(key), "%sPlace", vr::kHudElementKeys[e]);
-		ReadText("HandHud", key, word, sizeof(word), path);
-		if (word[0] != 0 && !vr::ParseHudPlace(word, hh.element[e].place)) {
-			OBVR_LOG("Config: [HandHud] %s=%s is not view, left, right, sky or off - kept %s", key, word,
-			         vr::kHudPlaceNames[static_cast<UInt32>(hh.element[e].place)]);
-		}
-		std::snprintf(key, sizeof(key), "%sOpacity", vr::kHudElementKeys[e]);
-		hh.element[e].opacity = ReadFloat("HandHud", key, hh.element[e].opacity, path);
-		std::snprintf(key, sizeof(key), "%sSize", vr::kHudElementKeys[e]);
-		hh.element[e].size = ReadFloat("HandHud", key, hh.element[e].size, path);
-	}
-}
-
 void ReadWalkDirectionStep(Config& config, const char* path) {
 	vr::HandSettings& h = config.hands;
 	char word[32] = "";
@@ -499,7 +444,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Bool, "Render", "StableDistantTrees", stableDistantTrees),
 	OBVR_KEY(Bool, "Render", "LoadingStage", loadingStage), OBVR_KEY(Bool, "Render", "MainMenuDome", mainMenuDome),
 	OBVR_STEP(ReadLoadingStageLook, "Render", "LoadingStageLook"),
-	OBVR_KEY(Bool, "Render", "StableWaterReflections", stableWaterReflections),
+	OBVR_KEY(Bool, "Render", "StableWaterReflections", stableWaterReflections), OBVR_KEY(Bool, "Render", "BloomFilter", bloomFilter),
 	OBVR_KEY(Bool, "Render", "SinglePassStereo", singlePassStereo),
 	OBVR_KEY(Bool, "Render", "DynamicResolution", dynamicResolution),
 	OBVR_KEY(Float, "Render", "DynamicResolutionMin", dynamicResolutionMin),
@@ -512,6 +457,9 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(UInt, "Render", "WaterReflectionMapSize", waterReflectionMapSize),
 	OBVR_KEY(AnchorIsWorld, "Render", "HudAnchor", tracker.hudAnchorWorld),
 	OBVR_KEY(Float, "Render", "FlatFollowDegrees", tracker.flatFollowDegrees),
+	OBVR_KEY(Bool, "Render", "MenusFaceBody", tracker.menusFaceBody),
+	OBVR_KEY(Float, "Render", "MenuFollowDegrees", tracker.menuFollowDegrees),
+	OBVR_KEY(Float, "Render", "MenuFollowSeconds", tracker.menuFollowSeconds),
 	OBVR_KEY(Float, "Render", "FlatDepthMetres", tracker.flatDepthMetres),
 	OBVR_STEP(ClampFlatDepth, "", ""),
 	OBVR_KEY(Bool, "Render", "MenuShade", tracker.menuShade),
@@ -644,14 +592,14 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(UInt, "Performance", "AutoSaveMax", performance.autoSaveMax),
 	OBVR_STEP(NormalizePerformance, "", ""),
 	OBVR_KEY(UInt, "Debug", "DualPassProbe", dualPassProbe),
-	OBVR_KEY(Bool, "Debug", "SwapEyeOrder", swapEyeOrder),
+	OBVR_KEY(Bool, "Debug", "SwapEyeOrder", swapEyeOrder), OBVR_KEY(UInt, "Debug", "StereoPathTrace", stereoPathTrace),
 	OBVR_KEY(Bool, "Debug", "HudProbe", hudProbe),
 	OBVR_KEY(Bool, "Debug", "PoolWriteFingerprints", poolWriteFingerprints),
 	OBVR_KEY(Bool, "Debug", "FrameClockTrace", frameClockTrace),
 	OBVR_KEY(Bool, "Debug", "ScriptTimeTrace", scriptTimeTrace),
 	OBVR_KEY(Float, "Debug", "TorchTakeBackSeconds", torchTakeBackSeconds),
 	OBVR_KEY(Bool, "Debug", "DropTurnAsHeld", dropTurnAsHeld),
-	OBVR_STEP(ReadDebugTraces, "Debug", "ScriptTimeTraceMs FlameTrace HandLagTrace PhysicsStepTimes WeaponSide"),
+	OBVR_STEP(ReadDebugTraces, "Debug", "ScriptTimeTraceMs FlameTrace TabletTrace HandLagTrace PhysicsStepTimes WeaponSide NativeMenuTrace MirrorMouthTest"),
 	OBVR_KEY(Bool, "Debug", "StreamCopyCheck", streamCopyCheck),
 	OBVR_KEY(Bool, "Debug", "StreamReuseCheck", streamReuseCheck),
 	OBVR_KEY(Bool, "Debug", "HudTileProbe", hudTileProbe),
@@ -851,7 +799,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "Hands", "DisguiseBodyReachUnits", hands.disguise.corpseReachUnits),
 	OBVR_KEY(Bool, "Hands", "WalkerGrip", hands.walkerGrip),
 	OBVR_KEY(Bool, "Hands", "BodiesGive", bodiesGive),
-	OBVR_STEP(ReadTablet, "Tablet", "Enabled WidthMetres BookWidthMetres InScene DrawnFinger TextsOnTablet Mirror MirrorDust MirrorWorld MirrorPixels MirrorSteady MirrorDepth MirrorBudgetMs Figure Unroll GripUp GripForward TiltDegrees GripShare HeldTurnDegrees HeldLeanDegrees HeldRollDegrees HeldAcrossCm HeldUpCm HeldOutCm"),
+	OBVR_STEP(ReadTablet, "Tablet", "Enabled WidthMetres BookWidthMetres InScene DrawnFinger TextsOnTablet Mirror MirrorDust MirrorWorld MirrorPixels MirrorSteady MirrorDepth MirrorBudgetMs MirrorMouth Figure Unroll GripUp GripForward TiltDegrees GripShare HeldTurnDegrees HeldLeanDegrees HeldRollDegrees HeldAcrossCm HeldUpCm HeldOutCm"),
 	OBVR_KEY(Bool, "Hands", "ThrowNoise", hands.throwNoise),
 	OBVR_KEY(Float, "Hands", "ShakeStrokeMetres", hands.shake.strokeMetres),
 	OBVR_KEY(Float, "Hands", "ShakeStrokeSpeed", hands.shake.strokeSpeed),
@@ -1072,6 +1020,8 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "HandHud", "ViewFollowDegrees", hands.handHud.viewFollowDegrees),
 	OBVR_KEY(Float, "HandHud", "ViewFollowSeconds", hands.handHud.viewFollowSeconds),
 	OBVR_KEY(Bool, "HandHud", "ViewLockedToHead", hands.handHud.viewLockedToHead),
+	OBVR_KEY(Bool, "HandHud", "ViewFollowsPitch", hands.handHud.viewFollowsPitch),
+	OBVR_KEY(Bool, "HandHud", "HeldName", hands.handHud.heldName),
 	OBVR_KEY(Bool, "HandHud", "ShowOnLook", hands.handHud.showOnLook),
 	OBVR_KEY(Float, "HandHud", "LookGazeDegrees", hands.handHud.lookGazeDegrees),
 	OBVR_KEY(Float, "HandHud", "LookPalmDegrees", hands.handHud.lookPalmDegrees),
@@ -1128,6 +1078,8 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "Hands", "GripCloseAt", hands.gripHold.closeAt),
 	OBVR_KEY(Float, "Hands", "GripOpenAt", hands.gripHold.openAt),
 	OBVR_KEY(Bool, "Hands", "GripToggle", hands.gripHold.toggle),
+	OBVR_KEY(Bool, "Hands", "SwimStrokes", swim.enabled),
+	OBVR_KEY(Float, "Hands", "SwimStrength", swim.strength),
 	OBVR_KEY(Bool, "Hands", "GrabEquipsWeapons", hands.weaponGrab.enabled),
 	OBVR_KEY(Bool, "Hands", "GrabEquipsTorches", hands.weaponGrab.torches),
 	OBVR_KEY(Float, "Hands", "WeaponGripReachMetres", hands.weaponGrab.gripReachMetres),
@@ -1318,7 +1270,6 @@ void ReadTestOverlay(Config& config) {
 }  // namespace
 
 namespace config {
-
 const IniKey* ConfigKeys(UInt32& count) {
 	count = static_cast<UInt32>(sizeof(kConfigKeys) / sizeof(kConfigKeys[0]));
 	return kConfigKeys;
@@ -1363,7 +1314,7 @@ bool Config::Load(const char* fileName) {
 
 	OBVR_LOG("Config: HookEnabled=%d Source=%s Fixed=(P %.1f, R %.1f, Y %.1f)",
 	         cameraHookEnabled ? 1 : 0,
-	         SourceName(tracker.source),
+	         config_read::SourceName(tracker.source),
 	         static_cast<double>(tracker.fixedPitch),
 	         static_cast<double>(tracker.fixedRoll),
 	         static_cast<double>(tracker.fixedYaw));
@@ -1417,7 +1368,7 @@ bool Config::Load(const char* fileName) {
 	// using it, and that should be visible in the log without hunting.
 	OBVR_LOG("Config: Render.Enabled=%d GameFrame=%d Stereo=%s EyeSeparationScale=%.2f%s",
 	         tracker.renderToHeadset ? 1 : 0, tracker.submitGameFrame ? 1 : 0,
-	         StereoModeName(tracker.stereo),
+	         config_read::StereoModeName(tracker.stereo),
 	         static_cast<double>(tracker.eyeSeparationScale),
 	         tracker.renderToHeadset ? " - OBVR will claim the VR scene" : "");
 	OBVR_LOG("Config: Render.GameFovDegrees=%.1f IsFor4x3=%d SubmitAtFrameEnd=%d",

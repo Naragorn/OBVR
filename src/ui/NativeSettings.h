@@ -170,6 +170,8 @@ public:
  // next OpenSections. The comfort page is no place to come back to - the
  // place kept before stays.
  void Leave();
+ // Ticks spent waiting for OBVR's own close of the window to be taken (StepOwnClose in NativeHandOver.h).
+ UInt32 closeWaited=0;
  // Re-reads which rows the view offers - after an edit, or an INI reload,
  // turned a row that others depend on. Keeps the page and the selection
  // where they can stay, moves them where they cannot.
@@ -239,6 +241,8 @@ struct NativeSettingWriter {
  virtual void SavePoseRecording() {}
  // The "Show the hints again" row: OBVR_Hints.ini cleared, every hint new.
  virtual void ShowHintsAgain() {}
+ // The "Back to first person" row: the view put into first person, or the reason it cannot be.
+ virtual void BackToFirstPerson() {}
 };
 enum class NativeEditResult { None, Saved, Action, SaveFailed, Refused };
 NativeEditResult CommitNativeEdit(const NativeSettingEdit&, Config&, NativeSettingWriter&);

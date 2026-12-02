@@ -1,0 +1,53 @@
+# A box's first frames over the tablet (docs/flicker-inventory.md TAB-6): the
+# inventory up on the tablet, a message box raised by the console, the right
+# eye written at every frame from the mark before it ([Debug] EyeDumpFrames)
+# with the tablet's trace on. The box is moved onto the page's middle at
+# Present, after the frame's 2D pass drew it where the game puts it: the
+# right eye - captured after that pass - would show it at the game's place on
+# its first frame, the left eye on the next. The frames (both eyes side by
+# side, from each mark on) say whether that is so. EyeDumpFrames slows the
+# game to a few frames a second; the frames keep their order.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/tablet-box-first-frames.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet Unroll=vertical
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Tablet InScene=1
+ini Render UnpausedMenus=0
+ini Render MonitorMenusOnly=0
+ini Debug TabletTrace=1
+ini Debug EyeDump=1
+ini Debug EyeDumpFrames=24
+console-at before MessageBox "OBVR box frames" "Yes" "No"
+console-at done ClickMenuButton "#4" 1001
+
+expect HandScript: finished
+expect Tablet: the Inventory page read
+expect Message box: "OBVR box frames"
+expect Tablet: the Message box moved onto the page's middle
+reject HandScript: WARNING
+
+wait 12
+head pitch -15
+left pos -0.12 -0.32 -0.32
+left rot 0 0 0
+right pos 0.15 -0.25 -0.15
+right rot 40 25 0
+wait 1.5
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark before
+wait 12
+mark done
+wait 2

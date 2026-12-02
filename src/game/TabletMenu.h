@@ -13,6 +13,7 @@
 #include "vr/TabletFigureSteady.h"
 #include "vr/TabletFigureWatch.h"
 #include "vr/TabletLogic.h"
+#include "vr/TabletPageHold.h"
 
 namespace obvr::game {
 
@@ -33,6 +34,7 @@ struct TabletMovedBox {
 struct TabletMenuState {
 	UInt32 loggedPage = 0;
 	bool loggedBookScroll = false;  // the look of the book read alone, as last said
+	UInt8 loggedBookOver = 0;       // a book over the pages as last said: 0 none, 1 a book, 2 a letter
 	SInt32 loggedCrop[4] = {};
 	UInt32 loggedPopups = 0;
 	bool loggedMissing = false;
@@ -64,6 +66,17 @@ struct TabletMenuState {
 	double costSeconds = 0.0;
 	double worstSeconds = 0.0;
 	UInt32 costFrames = 0;
+	// The last page read, held through a frame or a few with none read under
+	// the F1-F4 pages (vr/TabletPageHold.h), and each hold's end said.
+	vr::PageHoldState pageHold;
+	vr::TabletFrame lastPage;
+	UInt32 holdLines = 12;
+	// For a box moved onto the page before the 2D pass (MoveBoxesBeforePass):
+	// whether the last read wanted the tablet, the last page's paper in HUD
+	// units (while it may be held), and those moves said.
+	bool wantedLast = false;
+	vr::UiRect lastPaperUnits;
+	UInt32 beforePassLines = 12;
 };
 
 // What the hand mode is told (vr::TabletFrame's `up`, `paper` and `crop`, in
@@ -80,9 +93,21 @@ struct TabletMenuState {
 // `mark`: a hand-script mark this frame - the read's cost since the last is
 // said. With the boxes on the page (vr::BoxesOnPage) a box that waits for an
 // answer is moved by the game onto the page's middle - its menu's root tile
-// shifted, and put back when the box is no longer on the page.
+// shifted, and put back when the box is no longer on the page. A frame with
+// none of the four pages read keeps the last one for a moment
+// (vr/TabletPageHold.h; `dt` the frame's seconds).
 vr::TabletFrame ReadTabletMenus(TabletMenuState& state, bool wanted, float layerPixelsWidth,
                                 float layerPixelsHeight, bool inScene, vr::TabletFigure mode, bool mirror,
-                                bool mark = false);
+                                bool mark = false, float dt = 0.0f);
+
+// A box that waits for an answer, new over the tablet's page, moved onto the
+// page's middle at the 2D pass's entry - before the pass draws it the first
+// time (vr::MoveBoxAtPassEntry; docs/flicker-inventory.md TAB-6): onto the
+// paper as read there and then - in the frame the menus open too - or, with
+// none read there while the last page may be held (vr/TabletPageHold.h), as
+// last read. Nothing while the tablet was not wanted at the last read or the
+// boxes stay where the game draws them; Present's read does the rest as before.
+void MoveBoxesBeforePass(TabletMenuState& state, float layerPixelsWidth, float layerPixelsHeight, bool inScene,
+                         vr::TabletFigure mode);
 
 }  // namespace obvr::game

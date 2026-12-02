@@ -11,11 +11,14 @@
 #include "game/GameTypes.h"
 #include "game/MenuMode.h"
 #include "game/MirrorHead.h"
+#include "game/MirrorMouth.h"
+#include "game/MirrorSky.h"
 #include "game/MirrorStampLogic.h"
 #include "game/MenuPause.h"
 #include "game/MenuType.h"
 #include "game/SceneFrame.h"
 #include "perf/Profiler.h"
+#include "platform/MicLevel.h"
 #include "platform/Win32Min.h"
 #include "render/D3D11Types.h"
 #include "render/D3D9Types.h"
@@ -28,6 +31,7 @@
 #include "vr/MirrorDepthLogic.h"
 #include "vr/MirrorGlassLogic.h"
 #include "vr/MirrorGlassMap.h"
+#include "vr/MirrorRoomLogic.h"
 #include "vr/MirrorSteadyLogic.h"
 
 namespace obvr::render {
@@ -70,6 +74,13 @@ struct MirrorState {
 	// the real one, the game's stands still in a paused menu.
 	vr::MirrorSteadyState steady;
 	long long steadyTicks = 0;
+	// The frame it steadies in (vr/MirrorRoomLogic.h): the room when known, the
+	// world when not; the room of the last frame up, for the carry.
+	bool steadyInRoom = false;
+	vr::MirrorRoom lastRoom;
+	vr::MirrorRoomCost roomCost;
+	game::MirrorHeadTurnCost headTurnCost;
+	game::MirrorGazeCost gazeCost;  // the face in the mirror against eye contact (docs/mirror-spec.md 18)
 	// Stage 4: the budget that makes the eyes take turns, the depth setting as
 	// last seen, and the shadow share's mirror count at the last frame.
 	vr::MirrorBudget budget;
@@ -232,11 +243,15 @@ bool EnsureTarget(MirrorState& s, HeadsetRenderer& renderer, int eye, void* devi
 	return true;
 }
 
-// What one frame with the page up reads: the glass in the world, the camera
-// behind it, and the inputs of the decision.
+// What one frame with the page up reads: the glass, the eyes and the camera
+// behind the glass - in the room the hands stand in (vr/MirrorRoomLogic.h,
+// docs/mirror-spec.md 17), or in the world when no room is known - and the
+// inputs of the decision.
 struct MirrorFrame {
+	vr::MirrorRoom room;        // the frame below is in: this room, or the world (not valid)
 	NiPoint3 corners[4] = {};   // the glass rendered through: the steadied one with its margin, or the held one
 	vr::GlassPlane glass;
+	vr::GlassOnScreen eyes[2];  // the page's eyes, their places in the frame above
 	vr::MirrorCamera camera;
 	vr::MirrorPassInputs inputs;
 	float longSidePixels = 0.0f;
@@ -259,11 +274,16 @@ float SteadySeconds(MirrorState& s) {
 
 // The glass as held this frame through the steady filter (vr/MirrorSteadyLogic.h),
 // grown by the margin: what the reflection is rendered through. Off, or no
-// glass to steady, the held glass as it is.
+// glass to steady, the held glass as it is. The filter works in the frame's
+// room; the room found or lost starts it over (its state is in the other).
 void SteadyTheGlass(MirrorState& s, MirrorFrame& f, UInt32 setting) {
 	const vr::MirrorSteadyTuning tuning = vr::MirrorSteadyTuningFor(static_cast<std::int32_t>(setting));
 	const float seconds = SteadySeconds(s);
 	f.seconds = seconds;
+	if (vr::MirrorSteadyStartsOver(s.steady.have, s.steadyInRoom, f.room.valid)) {
+		s.steady = vr::MirrorSteadyState{};
+	}
+	s.steadyInRoom = f.room.valid;
 	if (!f.glass.valid) {
 		return;
 	}
@@ -291,14 +311,25 @@ void SteadyTheGlass(MirrorState& s, MirrorFrame& f, UInt32 setting) {
 MirrorFrame ReadMirrorFrame(MirrorState& s, const MirrorPageState& page, bool settingOn, bool eyesCaptured,
                             UInt32 steadySetting) {
 	MirrorFrame f;
+	f.room = page.room;
 	for (int i = 0; i < 4; ++i) {
-		f.corners[i] = vr::GlassCornerInWorld(page.handPos, page.handRot, page.unitsPerMetre, page.corners[i]);
+		f.corners[i] = vr::WorldToRoom(
+			f.room, vr::GlassCornerInWorld(page.handPos, page.handRot, page.unitsPerMetre, page.corners[i]));
+	}
+	for (int e = 0; e < 2; ++e) {
+		f.eyes[e] = page.eyes[e];
+		f.eyes[e].eye = vr::WorldToRoom(f.room, page.eyes[e].eye);
 	}
 	f.glass = vr::GlassPlaneOf(f.corners);
 	f.longSidePixels = vr::GlassLongSidePixels(page.eyes);
+	// How far the room carried the glass since the last frame up: the run's
+	// step the steadying no longer has to follow (the cost line).
+	vr::NoteMirrorRoomFrame(s.roomCost, f.room.valid,
+	                        f.glass.valid ? vr::RoomCarryUnits(s.lastRoom, f.room, f.glass.centre) : -1.0f);
+	s.lastRoom = f.room;
 	SteadyTheGlass(s, f, steadySetting);
 	NiPoint3 eye{0.0f, 0.0f, 0.0f};
-	if (vr::CyclopeanEye(page.eyes, eye)) {
+	if (vr::CyclopeanEye(f.eyes, eye)) {
 		f.camera = vr::MirrorCameraFor(f.glass, f.corners, eye);
 	}
 	f.inputs.settingOn = settingOn;
@@ -326,7 +357,12 @@ MirrorFrame ReadMirrorFrame(MirrorState& s, const MirrorPageState& page, bool se
 // audit are closed by the frame's own render. (7) The player's head, for this
 // render alone (game/MirrorHead.h): shown right before RunMirrorWorldRender,
 // hidden again right after it - its true transform, the FaceGen bits, the
-// palettes of the skins on its bones, each put back there.
+// palettes of the skins on its bones, each put back there. (8) The sky
+// (game/MirrorSky.h): the camera node's local translation, which RenderScene
+// copies into the Sky and Weather roots, set to the mirror camera's place
+// before the render and put back right after it with the roots - so the sky
+// stands at infinity for the mirror's camera, as it does for each eye
+// (docs/mirror-spec.md 16).
 //
 // Stage 4 calls it once for each eye in a frame, everything above set and put
 // back around each call: the bone lock replaces from the eyes' render's rows
@@ -401,9 +437,14 @@ bool RenderFromMirror(const vr::MirrorCamera& camera, vr::MirrorPictureSize size
 		         "the world render starts",
 		         static_cast<double>(shift.x), static_cast<double>(shift.y), static_cast<double>(shift.z));
 	}
+	game::MirrorSkySwitch sky;
+	game::PlaceSkyForMirror(sky, camera.position);
 	game::ShowPlayerHeadForMirror(head);
+	game::WriteMirrorMouthForRender(head.plan.refusal == game::MirrorHeadRefusal::None ||
+	                                head.plan.refusal == game::MirrorHeadRefusal::AlreadyShown);
 	const bool ran = RunMirrorWorldRender(draws);
 	game::HidePlayerHeadAfterMirror(head);
+	game::PutSkyBackAfterMirror(sky);  // before the camera's transform: the node's world must stand first
 	const bool landed = ran && CaptureTargetIsBackBuffer();
 
 	SetBonePassMode(BonePassMode::Off);
@@ -534,6 +575,7 @@ struct MirrorPassResult {
 	bool stampCounted = false;  // counted up for this pass (NewStampForPass)
 	vr::MirrorPictureSize size;
 	game::MirrorHeadSwitch head;
+	game::MirrorGaze gaze;  // the drawn face against the glass (game/MirrorHeadFaceLogic.h)
 };
 
 void TraceFrameStart(const MirrorFrame& f, const vr::MirrorCamera& c, const char* which, vr::MirrorPictureSize size,
@@ -541,12 +583,13 @@ void TraceFrameStart(const MirrorFrame& f, const vr::MirrorCamera& c, const char
 	UInt32 defaultOpen = 0;
 	UInt32 offscreenOpen = 0;
 	RendererFrameFlags(defaultOpen, offscreenOpen);
-	OBVR_LOG("Mirror trace: scene call %u, %s - the glass at %.1f %.1f %.1f (%.1f x %.1f units), the eye %.1f units "
-	         "in front (facing %.2f), the mirror's camera at %.1f %.1f %.1f, frustum %.3f %.3f %.3f %.3f near %.1f, "
-	         "picture %ux%u of %u; skin stamp %u, renderer frames open %u %u",
-	         CurrentSceneCall(), which, static_cast<double>(f.glass.centre.x), static_cast<double>(f.glass.centre.y),
-	         static_cast<double>(f.glass.centre.z), static_cast<double>(f.glass.width),
-	         static_cast<double>(f.glass.height), static_cast<double>(c.eyeDistance), static_cast<double>(c.facing),
+	const NiPoint3 centre = vr::RoomToWorld(f.room, f.glass.centre);
+	OBVR_LOG("Mirror trace: scene call %u, %s - the glass at %.1f %.1f %.1f (%.1f x %.1f units, steadied in the %s), "
+	         "the eye %.1f units in front (facing %.2f), the mirror's camera at %.1f %.1f %.1f, frustum %.3f %.3f %.3f "
+	         "%.3f near %.1f, picture %ux%u of %u; skin stamp %u, renderer frames open %u %u",
+	         CurrentSceneCall(), which, static_cast<double>(centre.x), static_cast<double>(centre.y),
+	         static_cast<double>(centre.z), static_cast<double>(f.glass.width), static_cast<double>(f.glass.height),
+	         f.room.valid ? "room" : "world (no room)", static_cast<double>(c.eyeDistance), static_cast<double>(c.facing),
 	         static_cast<double>(c.position.x), static_cast<double>(c.position.y), static_cast<double>(c.position.z),
 	         static_cast<double>(c.left), static_cast<double>(c.right), static_cast<double>(c.top),
 	         static_cast<double>(c.bottom), static_cast<double>(c.nearUnits), size.width, size.height, side,
@@ -554,14 +597,40 @@ void TraceFrameStart(const MirrorFrame& f, const vr::MirrorCamera& c, const char
 }
 
 // The picture copied: the texture black outside it, and noted as this eye's
-// with the part it fills and, steadied, the camera it was rendered with.
+// with the part it fills and, steadied, the camera it was rendered with - in
+// the frame's room, which the glass's draw places as the room stands then.
 void NotePicture(MirrorState& s, void* device, const MirrorFrame& f, const vr::MirrorCamera& camera, int eye,
                  vr::MirrorPictureSize size) {
 	float rect[4];
 	vr::MirrorGlassUvFor(size, s.targets[eye].side, rect);
 	BlackOutsidePicture(device, s.targets[eye], size);  // after every copy: MirrorSteady may come on
-	vr::NoteMirrorEyeRendered(s.pictures, eye, f.steadied ? vr::PictureViewOf(camera, rect) : vr::MirrorPictureView{},
-	                          rect);
+	vr::MirrorPictureView view = f.steadied ? vr::PictureViewOf(camera, rect) : vr::MirrorPictureView{};
+	view.inRoom = view.valid && f.room.valid;
+	vr::NoteMirrorEyeRendered(s.pictures, eye, view, rect);
+}
+
+// The face the render drew against the glass it was rendered for, all in the
+// world: the eye is the mirror camera's reflected back (docs/mirror-spec.md
+// 18). A line in the trace. Nothing when the face was not drawn turned.
+game::MirrorGaze GazeOfPass(const MirrorFrame& f, const vr::MirrorCamera& world, const game::MirrorHeadSwitch& head,
+                            bool trace) {
+	if (!head.faceDrawn || !f.glass.valid) {
+		return game::MirrorGaze{};
+	}
+	const NiPoint3 normal = f.room.rot * f.glass.normal;
+	const NiPoint3 eye = world.position + normal * (2.0f * world.eyeDistance);
+	const game::MirrorGaze g = game::MirrorGazeOf(head.faceForward, eye, vr::RoomToWorld(f.room, f.glass.centre),
+	                                              f.room.rot * f.glass.right, f.room.rot * f.glass.up, normal);
+	if (trace && g.valid) {
+		OBVR_LOG("Mirror gaze: the face drawn %.1f degrees from eye contact (%.1f towards the glass's right, %.1f up), "
+		         "%.1f from the glass's middle; its line meets the glass's plane %s %.1f units right, %.1f up of the "
+		         "eye's own reflection",
+		         static_cast<double>(g.contactDegrees), static_cast<double>(g.rightDegrees),
+		         static_cast<double>(g.upDegrees), static_cast<double>(g.centreDegrees),
+		         g.meets ? "in front," : "nowhere in front (0 0):", static_cast<double>(g.meetRight),
+		         static_cast<double>(g.meetUp));
+	}
+	return g;
 }
 
 // One world render from `camera` into texture `eye` (0: the one picture or
@@ -586,9 +655,10 @@ MirrorPassResult RenderMirror(MirrorState& s, HeadsetRenderer& renderer, const M
 	}
 	out.size = vr::MirrorPictureSizeFor(f.longSidePixels, f.glass.width / f.glass.height, s.targets[eye].side,
 	                                    back.width, back.height);
+	const vr::MirrorCamera world = vr::MirrorCameraInWorld(f.room, camera);  // made in the room, rendered in the world
 	const bool trace = s.trace.On();
 	if (trace) {
-		TraceFrameStart(f, camera, which, out.size, s.targets[eye].side);
+		TraceFrameStart(f, world, which, out.size, s.targets[eye].side);
 	}
 	perf::EventContext context{};
 	context.sceneId = CurrentSceneCall();
@@ -599,7 +669,8 @@ MirrorPassResult RenderMirror(MirrorState& s, HeadsetRenderer& renderer, const M
 	{
 		perf::Profiler::Instance().GpuBegin(perf::EventType::MirrorPass, context, device);
 		perf::Profiler::ScopedSpan span(perf::Profiler::Instance(), perf::EventType::MirrorPass, context);
-		const bool landed = RenderFromMirror(camera, out.size, back, out.draws, trace, out.head);
+		const bool landed = RenderFromMirror(world, out.size, back, out.draws, trace, out.head);
+		out.gaze = GazeOfPass(f, world, out.head, trace);
 		SInt32 result = 0;
 		out.copied = landed && CopyToGlass(device, s.targets[eye], out.size, result);
 		perf::Profiler::Instance().GpuEnd();
@@ -664,7 +735,7 @@ MirrorFrameResult RenderOneForBoth(MirrorState& s, HeadsetRenderer& renderer, co
 MirrorFrameResult RenderEachEye(MirrorState& s, HeadsetRenderer& renderer, const MirrorFrame& f,
                                 const MirrorPageState& page, UInt32 pixels) {
 	MirrorFrameResult r;
-	const vr::MirrorEyeCameras cameras = vr::MirrorEyeCamerasFor(f.glass, f.corners, page.eyes, true);
+	const vr::MirrorEyeCameras cameras = vr::MirrorEyeCamerasFor(f.glass, f.corners, f.eyes, true);
 	const bool can[2] = {cameras.eye[0].view == vr::MirrorView::Ok && vr::GlassInView(page.eyes[0]),
 	                     cameras.eye[1].view == vr::MirrorView::Ok && vr::GlassInView(page.eyes[1])};
 	r.mode = vr::MirrorDepthModeFor(true, s.budget);
@@ -708,6 +779,21 @@ void LogMirrorCost(const MirrorState& s, UInt32 steady, float budgetMs) {
 	         frames(vr::MirrorDepthMode::OneForBoth), w.eyePasses[0], w.eyePasses[1], vr::MeanFrameMs(w),
 	         w.frameWorstMs, static_cast<double>(budgetMs), s.budget.lastMeanMs, w.shadowsKept, w.stampChanged,
 	         w.stampAsked, w.stampCounted);
+	// docs/mirror-spec.md 17: the frame the glass is steadied in and how far the
+	// room carried it a frame (the run's step, no longer steadied away), and the
+	// head turned with the headset.
+	const vr::MirrorRoomCost& r = s.roomCost;
+	const game::MirrorHeadTurnCost& h = s.headTurnCost;
+	const game::MirrorGazeCost& g = s.gazeCost;
+	OBVR_LOG("Mirror: steadied in the room in %u frames, in the world (no room) in %u; the room carried the glass "
+	         "%.2f units a frame mean, %.2f most; the head turned with the headset in %u of %u passes, %.1f degrees "
+	         "from the body's facing mean, %.1f most%s%s; the face drawn %.1f degrees from eye contact mean, %.1f "
+	         "most in %u passes",
+	         r.inRoom, r.inWorld, vr::MeanRoomCarry(r), static_cast<double>(r.carryMost), h.turned, h.asked,
+	         game::MeanMirrorHeadTurn(h), static_cast<double>(h.mostDegrees),
+	         h.turned < h.asked ? " - not turned last: " : "",
+	         h.turned < h.asked ? game::MirrorHeadTurnRefusalName(h.lastRefusal) : "", game::MeanMirrorGaze(g),
+	         static_cast<double>(g.mostDegrees), g.measured);
 }
 
 // The frame into the cost window: each pass's head switch, the glass's turn,
@@ -719,6 +805,10 @@ bool NoteFrameCost(MirrorState& s, const MirrorFrame& f, vr::MirrorSkip counted,
 		if (p.head.asked) {
 			vr::NoteMirrorHead(s.cost, p.head.plan.refusal == game::MirrorHeadRefusal::None, p.head.ms);
 		}
+		if (p.head.asked && p.head.plan.refusal == game::MirrorHeadRefusal::None) {
+			game::NoteMirrorHeadTurn(s.headTurnCost, p.head.turnRefusal, p.head.turn.degrees);
+		}
+		game::NoteMirrorGaze(s.gazeCost, p.gaze);
 		vr::NoteMirrorStampCounted(s.cost, p.stampCounted);
 	}
 	if (r.Rendered() && f.steadied) {
@@ -759,6 +849,23 @@ void StepBudget(MirrorState& s, const MirrorFrame& f, const MirrorFrameResult& r
 	}
 }
 
+// The mouth in the mirror (game/MirrorMouth.h, docs/mirror-spec.md 19): the
+// microphone wanted while the page is up with the mouth on ([Debug]
+// MirrorMouthTest's fixed opening in its place), the frame's opening handed
+// on for the renders, the mouth shut when the page goes or the setting does.
+void StepMouth(const vr::TabletSettings& t, bool pageUp) {
+	const UInt32 test = GetConfig().mirrorMouthTest;
+	const bool on = pageUp && t.mirror && t.mirrorWorld && t.mirrorMouth;
+	platform::WantMicrophone(on && test == 0);
+	if (!on) {
+		game::ShutMirrorMouth();
+		return;
+	}
+	const float opening =
+		test > 0 ? static_cast<float>(test < 100 ? test : 100) / 100.0f : platform::MicrophoneMouthOpening();
+	game::StepMirrorMouthFrame(true, opening);
+}
+
 void SayMirrorOn(MirrorState& s, bool depth, float budgetMs) {
 	if (s.onSaid) {
 		return;
@@ -782,12 +889,15 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 	const vr::TabletSettings& t = GetConfig().hands.tablet;
 	NoteDepthSetting(s, renderer, t.mirrorDepth);
 	const MirrorPageState page = renderer.MirrorPage();
+	StepMouth(t, page.up);
 	if (!page.up) {
 		s.wantsBones = false;
 		s.steady = vr::MirrorSteadyState{};  // the next time up starts from the glass as it is
 		s.steadyTicks = 0;
+		s.lastRoom = vr::MirrorRoom{};      // and carries nothing over
 		s.budget = vr::MirrorBudget{};      // and with both eyes
 		DarkGlass(s, renderer);
+		game::ForgetMirrorHeadRest();
 		return;
 	}
 	const bool settingOn = t.mirror && t.mirrorWorld;
@@ -820,7 +930,11 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 	if (NoteFrameCost(s, f, counted, result)) {
 		LogMirrorCost(s, t.mirrorSteady, t.mirrorBudgetMs);
 		vr::ResetMirrorCost(s.cost);
+		s.roomCost = vr::MirrorRoomCost{};
+		s.headTurnCost = game::MirrorHeadTurnCost{};
+		s.gazeCost = game::MirrorGazeCost{};
 	}
+	game::ForgetMirrorHeadRest();  // this frame's body pose: its passes are done
 }
 
 bool MirrorWantsBones() { return State().wantsBones; }

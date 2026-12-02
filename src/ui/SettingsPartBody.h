@@ -95,6 +95,13 @@ inline constexpr SettingDefinition kBodyRows[] = {
 	OBVR_HUD_ELEMENT_ROWS(7, "Messages", "Messages")
 	OBVR_HUD_ELEMENT_ROWS(8, "Subtitles", "Subtitles")
 	OBVR_HUD_ELEMENT_ROWS(9, "Target info", "Info")
+	{
+		"HUD", "Name of what you hold", "See the name of what's in your hand, below it",
+		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+		"HandHud", "HeldName",
+		+[](const Config& c) { return c.hands.handHud.heldName ? 1.0f : 0.0f; },
+		+[](Config& c, float v) { c.hands.handHud.heldName = v != 0.0f; },
+	},
 	OBVR_HUD_ELEMENT_ROWS(10, "Leveling text", "XpText")
 	{
 		"HUD", "Text distance", "How far away messages and subtitles float",

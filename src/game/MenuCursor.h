@@ -60,6 +60,22 @@ inline bool CursorReadIsEngines(bool wroteBefore, float lastX, float lastY, floa
 	return onAScreen && (!wroteBefore || readX != lastX || readY != lastY);
 }
 
+// Pure (menu_cursor_test): whether the game's own cursor sprite is hidden this
+// frame (game::SetMenuCursorHidden; docs/flicker-inventory.md MM-3). Hidden for
+// as long as the hand-tracked mode runs (`active`). With the menus alone on the
+// controllers, from the first frame a laser points at a menu until that menu
+// closes - not shown again at its last place each frame the beam is gone (a
+// hand lost, the pointing hand untracked) and hidden again as it comes back.
+// OBVR's own panel up (`settingsOpen`): shown, as before.
+struct MenuCursorLatch {
+	bool laserSeen = false;  // a laser pointed at the menus up now
+};
+
+inline bool StepMenuCursorHidden(MenuCursorLatch& s, bool active, bool menuUp, bool laserVisible, bool settingsOpen) {
+	s.laserSeen = menuUp && (s.laserSeen || laserVisible);
+	return (active || s.laserSeen) && !settingsOpen;
+}
+
 // ------------------------------------------------------------ The knob snap
 //
 // A slider is dragged by its knob alone (read 2026-10-10: the options menus'

@@ -566,3 +566,197 @@ Nadi's headset round on this exact DLL - the open bugs below go to the next beta
 > **Reports** as before: `OBVR.log` and `OBVR.log.prev` (or the one from `OBVR-logs`),
 > headset, controllers, GPU, Windows or Linux/Proton, what you did and saw. Help / "Save the
 > last minute" saves your last 60 seconds - send that file too.
+
+## The Discord post for beta 10 (draft 2026-11-29)
+
+Written from the commits ce777e9..78c7aa9 (beta 9's source to the day's head of
+test3-1128-win; 258 commits without the merges).
+**Packed 2026-11-29 19:30 from test3-1128-win 78c7aa9** (Nadi: "pack mal lieber die neue beta
+plus texte ... obvr mit obng wateraa foliageaa frame fixes crash oder engine fixes alles in eine
+zip"): dist/OBVR-0.3.0-beta10.zip in the worktree D:\Modding\OBVR-wt-test-win, 13,198,594 bytes,
+73 files, no backslash in any entry, zip SHA-256 ece5b267a8d7c1cc. Every DLL in it is the file
+in Nadi's Plugins folder on Windows, compared by SHA-256: OBVR.dll 2e305c3882e37f89, OBNG.dll
+9168b201074f2ebc, FoliageAA c6b0b8a2, WaterAA c81e0e3f, Oblivion Frame Fixes 408f84f9,
+Sep2026LoadingCrashFix e3581a50, openvr_api ab696e4f. Unit tests 368 of 370 on Windows (the two
+Python tests without numpy fail as always). Not deployed on Linux (Windows session). Not posted:
+Nadi posts.
+- **Packed again 2026-11-29 21:06 from fd8f274** after a crash in the first zip's DLL (2e305c38):
+  a held weapon taken and readied crashed the row under held things (hud-on-hands-spec 14.x).
+  The zip is now 13,198,765 bytes, SHA-256 806aecac1a3dfefd, OBVR.dll dafed7ec1df72a8e (again the
+  file in Nadi's Plugins folder); everything else in it is unchanged. Unit tests 368 of 370.
+  The first zip was never handed out.
+- **Packed a third time 2026-11-29 21:50 from bafb602**, after Nadi's headset run of the second
+  zip's DLL: "der crash fix ging! hab getestet. obng genau so wie ichs hatte. und auch
+  lateposewait". So OBNG stays as packed (his DLL and his INI, Lighting30Kinds=1 with it), and
+  LatePoseWait is 1 by default now, in the code and in the shipped OBVR.ini. The zip is 13,198,752
+  bytes, SHA-256 a17db075830310aa, OBVR.dll 138cd77620be5428 (the file in his Plugins folder). The two
+  points "Nadi's call" below are decided by this. Seen in that run and noted for later: a few
+  blue patches behind the prison's bars (next-up.md).
+- **The "Smoother" section (added 2026-11-29 at Nadi's question how to mention OBNG's gains):**
+  what it rests on. OBNG's routes since beta 9's build (OBNG 3707a23 to 155501cd, 105 commits),
+  on in the shipped INI: FileFindCache, LooseFileList, ArchiveLooseCheck, PoolPageRelease,
+  TextureLockSkip, BodyTexturePreload and -Premake, AnimationPauseBatch, -LazyAppend and
+  -NameArena, MusicAsync, QuestTargetDefer, TaskEndBudget, SoundFileCache, PoolScan,
+  FaceGenLoadOutside - each measured or verified in OBNG's own rides on Linux (its commit
+  messages). [M, Nadi's Windows headset run of 2026-11-26, 90 Hz, LatePoseWait=1] 292 frames at
+  half rate in 8 episodes, against 2575 in 20 on 2026-11-23 and 6868 in 81 on 2026-11-22. [M,
+  OBNG f5f8c81, stand-in Dream Air on Linux, as played] the Gold Road misses at most 0.35 % of
+  the beats; the Market District 0.6 - 1.5 % standing and 6 - 10 % while the head turns. No
+  number in the post: the runs differ in place and day, and "90 Hz on the road, a town still
+  dips" is what they carry. The switch named for the blue patches (OcclusionCull=0) is where
+  to look first, not a measured cause.
+- **Not from main.** main is 4806b0b; everything since the evening of 2026-11-28 is on
+  test3-1128-win only (four cloud branches whose commits carry attribution lines, and every
+  branch merged after them). The beta's source is that branch's head.
+- **OBNG as played, not OBNG's head.** The packer wants OBNG's build-plugin/OBNG.dll, which is
+  build de14f6e2 of 2026-11-27 (ab2e5338) - newer than what runs in Nadi's Windows game and
+  with routes built since that he has not played. Packed instead through --obng-dir from a
+  staging folder: artifacts/builds/155501cd/OBNG.dll (9168b201, the DLL in his game since
+  2026-11-26, the one of the "flawless at 90 Hz" runs) and his game's own OBNG.ini with
+  VoiceDecodeTestMissing=0, as beta 9 did with his play set. That INI is kept beside the zip as
+  OBVR-0.3.0-beta10.obng.ini. It differs from OBNG's plugin/OBNG-player.ini of 2026-11-16 in 37
+  keys: sixteen routes on that the player INI does not name (file and sound caches, the
+  animation, body texture and FaceGen routes, MusicAsync, PoolScan, TaskEndBudget ...) and two
+  probes on - HangWatch=1 and **Lighting30Kinds=1**, which its own comment calls "not accepted
+  yet". **Nadi's call:** ship his play set as it is (packed so), or with Lighting30Kinds=0, or
+  OBNG's own player INI.
+- **The four plugins of their own** are the pinned ones of beta 9, unchanged
+  (tools/release-companions.json): FoliageAA 1.0 at 2 passes, WaterAA, Oblivion Frame Fixes 1.0,
+  Sep2026LoadingCrashFix 0.2.0. "Crash oder engine fixes" is read as the Loading Crash Fix: the
+  other engine-fix plugins in his game are other authors' and are not bundled. Walkers stays
+  separate.
+- **The start guide comes back once** (kGuideRevision 2, the record now "2 -beta10"; raise it to
+  3 before beta 11). New switches not on a guide page: "Name of what you hold", "Menus in front
+  of you", "Dome in the main menu", the mirror's rows. The guide and the controls card do not
+  mention A on a held book.
+- **Defaults Nadi does not play with:** the shipped OBVR.ini has LatePoseWait=0 (its comment
+  still says "not yet tried in a headset"); his game has had 1 through the runs he called
+  flawless. Not changed for the beta - his call.
+- **Seen in the headset (Nadi, 2026-11-27 to 2026-11-28):** the hand menu with the gesture, the
+  hand that keeps it, the finger, the laser yielding to the finger, the texts on it, the map,
+  the character's tab; books and letters in the hand and the left B closing them; the mirror
+  (dust, depth, water, sky, steady, while running); the shield held to the hand, the shield
+  bash, the weight of shield, bow, staff and torch; the draw sound; the view not stepping at a
+  menu; the dome round the main menu; menus in front of the body; texts following the view;
+  the letters' fringes gone; the body after a chair, a knockdown and third person; the head
+  between the feet; "Back to first person"; 90 Hz.
+- **Built and never seen in a headset:** everything of 2026-11-29 - a held book or scroll read
+  with A, the name under a held thing, bare fists without the blade's body, first person after a
+  knockdown that ends in a conversation, a controller's dropout held, the legs in a jump, the
+  hips at a look down, the mirror's face on the headset, the five flicker fixes. And from
+  before: charged spells on Windows, the handover between the hands, the grip toggle, blocking
+  by contact (one log read, no verdict on the feel), the bow by the other hand, creatures'
+  heads.
+- **Main menu dome on Linux: not run.** It holds the scene off the headset the way the guide's
+  stage does, and that hold made the guide vanish on Linux in 2026-11 (cause open). The post
+  names the switch.
+- The version stays 0.3.0 (CMakeLists.txt). Four parts without Nitro, split at "Combat", at
+  "Menus and HUD" and at "Known".
+
+> **OBVR Full VR - beta 10** (OBVR-0.3.0-beta10.zip, attached)
+>
+> Same install as always: unzip over `Data`. Your own `OBVR.ini` keeps working - new settings
+> take their defaults when they are missing. The start guide shows up once more so you see the
+> new switches.
+>
+> **Smoother**
+> - **OBNG got a lot faster under the hood.** Fewer hitches when you cross into a new area, when
+>   people walk into view, when the music changes and when a menu opens or closes. The game
+>   now looks files up once instead of asking the disk every time, loads skin textures at the
+>   loading screen and starts music tracks in the background.
+> - **Frames wait for your head later.** The game's own work in a frame no longer makes the
+>   frame late.
+> - On my machine (RTX 4090, 90 Hz) the open road now holds 90 Hz. A busy town still drops a
+>   frame now and then, mostly when you turn your head.
+> - The `OBNG.ini` in the zip is the one I play with. It includes a new one-pass lighting that
+>   is still a test: if lights look off, set `Lighting30Kinds=0` under `[Probe]` in `OBNG.ini`.
+>
+> **Your menus in your hand**
+> - **The hand menu.** Inventory, magic, map and stats sit in your off hand like a tablet, and
+>   the world keeps running. Left B opens it. Or bring both empty hands together in front of
+>   you, close both grips and pull them apart: it unrolls like a scroll and stays in the hand
+>   that keeps holding on.
+> - Point at it with the laser or just tap it with your finger. Drag to scroll, right stick
+>   left and right flips the pages, and you can walk with it open.
+> - Your character has a tab of its own. Messages, item counts and other mods' texts show up
+>   on the page.
+> - Rather have the old floating inventory? "Traditional inventory" in the guide or the settings.
+> - **Books, notes and letters** are read in your hand as well. Swipe to turn the page, left B
+>   closes.
+> - **Pick a book up and press A** to read it right there, without pocketing it. Scrolls too.
+> - **A mirror.** The last tab is a real mirror: you, and the world behind you, with a little
+>   dust on the glass.
+>
+> **Combat**
+> - **Blocking is physical.** Shield, blade, torch, staff, bow and your forearms block what
+>   they are actually in the way of. No block pose any more.
+> - Shields, bows, staffs and torches have weight now, like your weapons.
+> - The shield bash lands when the shield really hits them.
+> - **Charged spells:** tap the trigger to cast as before, or hold it - the spell waits in your
+>   palm, gets stronger and dearer in two more steps, and goes when you let go.
+> - **Hand it over:** pass your weapon, bow, torch or shield to the other hand, and draw with
+>   either hand.
+> - **Grip toggle** (Combat settings): grip once to keep your weapon, grip again to let go.
+> - One-handers can sit at your shoulders too, and what you keep on your body really hangs
+>   there: weapons, shield, torch, potions.
+> - A bow is pulled with the other hand's grip.
+> - Creatures lose their heads too.
+> - A thrown torch flies and keeps burning.
+>
+> **Body and view**
+> - Your body stands straight under you, and it is back in place after a chair, a knockdown or
+>   third person.
+> - Arms no longer flicker when you draw or pick something up, or when a controller loses
+>   tracking for a moment.
+> - Your legs stay calm when you jump.
+> - The view no longer steps when a menu opens.
+> - Stuck looking at yourself from outside? "Back to first person" under Start & help. After a
+>   knockdown OBVR does it for you.
+>
+> **Menus and HUD**
+> - Pop-ups and the pause menu open in front of your body and come along when you turn.
+> - Notices and subtitles follow where you look, up and down as well.
+> - The dome now surrounds the main menu.
+> - What you hold shows its name below it.
+> - Less flicker: the hand menu held close to your face, the guide's pages, a trigger held
+>   while a menu opens.
+>
+> **From your reports - thank you**
+> - Bare fists no longer carry an invisible sword that swept tables clean.
+> - Quest and other controllers that are not an Index: a fist is the trigger now, the trigger
+>   no longer draws a sheathed weapon, the grip takes an arrow stuck in a target, and a punch
+>   no longer picks up a training dummy.
+> - The crash when a guard arrests you, talking to people counting as theft, a dagger that
+>   kept following your open hand.
+> - The crash or freeze at the new game's intro film.
+> - A blurry picture at 60 Hz on some Windows machines.
+> - Cast can be put on a button of its own (`OBVR_Controls.ini`).
+> - From beta 9's list: flickering arms, a picked-up weapon that landed in the hand, throws
+>   that did not throw, the silent arrow stab.
+>
+> **Known**
+> - The mirror: your reflection does not quite meet your eyes, and it does not blink.
+> - The HUD can pop in after a loading screen.
+> - The grip toggle does not catch a weapon drawn from its place while your fists are up.
+> - Swimming with your arms is not in yet.
+> - Now and then a blue patch shows behind bars or a grate (seen in the prison). If it bothers
+>   you, set `OcclusionCull=0` under `[Route]` in `OBNG.ini`.
+> - Linux: the dome round the main menu has not run there. If the main menu looks wrong, set
+>   `MainMenuDome=0` under `[Render]` in `OBVR.ini`.
+>
+> **Please try** (a lot of it is new to a headset):
+> - The hand menu: the gesture, tapping, scrolling, walking with it, the mirror.
+> - A book from a shelf: pick it up, press A, turn pages, Exit and Take.
+> - Blocking with whatever you hold - and bare forearms against fists.
+> - Charged spells, short and long.
+> - Handing your weapon to the other hand, the grip toggle.
+> - Jumping on the spot, looking down at yourself, sitting down and getting up.
+> - Quest: fists by the trigger, and whether empty hands still knock things over.
+>
+> Also from me, if you like this kind of thing: Oblivion Walkers, an early zombie mod for the same
+> game, and a few Blade & Sorcery mods like Slam Disarm and Throat Balls - all free on my GitHub:
+> https://github.com/Naragorn
+
+The last paragraph (added 2026-12-01 at Nadi's "say in one sentence also something about the walkers mod and
+the BAS mods"): only the repositories known public are named (Walkers v0.1.0, Slam-Disarm, Throat-Balls 0.7.0);
+DMCS and Achilles Tendon are left out until their links are confirmed. The same sentence closes the Reddit post.

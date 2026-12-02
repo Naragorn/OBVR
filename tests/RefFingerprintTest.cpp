@@ -94,6 +94,15 @@ void TestLooksLive() {
 	Check(RefLooksLive(kVtable, 0x400 | 0x10000), "other flags: live");
 	Check(!RefLooksLive(kVtable, 0x20), "deleted: not");
 	Check(!RefLooksLive(kVtable, 0x800), "disabled: not");
+	// The bound's read (RefWorldBound): the crash of 2026-11-29, the taken
+	// dagger's memory holding floats.
+	using obvr::game::RefBoundMayBeRead;
+	Check(RefBoundMayBeRead(true, kVtable, 0), "a live reference, readable: its bound may be read");
+	Check(!RefBoundMayBeRead(false, kVtable, 0), "its bytes not readable: not");
+	Check(!RefBoundMayBeRead(true, 0x3F800000u, 0), "a float (1.0) where the vtable was: not");
+	Check(!RefBoundMayBeRead(true, 0x3F7F0000u, 0x3F800000u), "floats all over: not");
+	Check(!RefBoundMayBeRead(true, kVtable, 0x20), "deleted (taken into the inventory): not");
+	Check(!RefBoundMayBeRead(true, kVtable, 0x800), "disabled: not");
 	// The crash of 2026-10-12: a float's bytes where the shield's reference
 	// had been.
 	Check(!RefLooksLive(0x3F7E0010, 0), "a float where the vtable was: not");

@@ -54,5 +54,8 @@ bool ReadDialogSpeaker(NiPoint3& speaker);
 // The eyes the conversation holds for the NPC to look at, once it has them.
 bool ReadDialogEyes(NiPoint3& eyes);
 bool PlayerDialogActive();
+// A conversation's approach: SetDialogCamera called with the speaker (the
+// view already turned to first person by it), its menu not up yet.
+bool PlayerDialogApproaching();
 
 }  // namespace obvr::game

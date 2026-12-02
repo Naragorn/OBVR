@@ -138,6 +138,20 @@ inline bool WithinReach(const NiPoint3& hand, const NiPoint3& target, float reac
 	return reachUnits > 0.0f && d.LengthSquared() <= reachUnits * reachUnits;
 }
 
+// The reach ring's reach (camera/hands/ReachRing.cpp) for a thing, by whether
+// the ring was on that very thing the frame before (`ringOnIt`): a thing
+// comes into the ring at the reach itself, and a thing the ring is on keeps
+// it kRingLetGoMetres further. Asked at one reach every frame, a hand held at
+// the edge blinked the ring on and off with its tremor (Nadi's OBVR.log.prev
+// of 2026-11-29: the ring on one thing came and went on consecutive lines at
+// 68 to 76 units from the hand, the reach being 70; docs/flicker-inventory.md
+// SCAN-6). 10 cm covers every logged flip; G: the right width in a headset.
+// Pure, laser_geometry_test.
+inline constexpr float kRingLetGoMetres = 0.10f;
+inline float RingReachUnits(float reachUnits, bool ringOnIt, float unitsPerMetre) {
+	return ringOnIt && reachUnits > 0.0f ? reachUnits + kRingLetGoMetres * unitsPerMetre : reachUnits;
+}
+
 // Where a point of the game's world stands in the tracking space, for an
 // overlay hung there. The cyclopean camera is the head: its world frame
 // (game axes x right, y forward, z up, units) is the head's render pose in

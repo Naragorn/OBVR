@@ -79,15 +79,31 @@ inline float ViewFadeOpacity(const float* opacities, UInt32 count) {
 	return most;
 }
 
-// The HUD goes while the view is faded at least this dark (Nadi, 2026-10-31:
-// "obwohl wir den blackscreen aktiv haben, ich noch notifications sehe und
-// popups"): FadeToColor darkens the eyes only, the overlays stay over the black.
-// Measured in the log of 2026-10-30 22:06: the HUD, the hand HUD and the
-// crosshair shown through the whole fade after a load.
-inline constexpr float kHudHiddenFade = 0.5f;
+// The overlays follow the view's fade (Nadi, 2026-10-31: "obwohl wir den
+// blackscreen aktiv haben, ich noch notifications sehe und popups"):
+// FadeToColor darkens the eyes only, the overlays stay over the black, so
+// they fade out with it, one frame at a time. They were hidden whole at
+// half dark and shown whole at half dark again - the HUD, the hand HUD and
+// the crosshair gone in one frame at 0.50 and back in one frame at 0.48
+// (Windows log of 2026-11-28, both loads with a fade; docs/flicker-inventory.md
+// HUD-3).
+//
+// `fade` the alpha the view was last sent (0 when this owns no fade). The
+// scale is what is left of the light, and the overlays are not shown once
+// less than one fade step is left of it.
+inline float HudFadeScale(float fade) {
+	const float clamped = fade < 0.0f ? 0.0f : (fade > 1.0f ? 1.0f : fade);
+	const float left = 1.0f - clamped;
+	return left < kScreenFadeStep ? 0.0f : left;
+}
 
-// `fade` the alpha the view was last sent (0 when this owns no fade).
-inline bool HudHiddenByFade(float fade) { return fade >= kHudHiddenFade; }
+inline bool HudHiddenByFade(float fade) { return HudFadeScale(fade) <= 0.0f; }
+
+// An overlay's own opacity under the fade, within 0..1.
+inline float HudFadedAlpha(float alpha, float fadeScale) {
+	const float a = alpha * fadeScale;
+	return a < 0.0f ? 0.0f : (a > 1.0f ? 1.0f : a);
+}
 
 inline ScreenFadeStep StepScreenFade(ScreenFadeState& s, const ScreenFadeInput& in) {
 	ScreenFadeStep step;

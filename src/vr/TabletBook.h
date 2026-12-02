@@ -20,12 +20,17 @@
 
 namespace obvr::vr {
 
-// What the tablet holds: the F1-F4 pages (and what they raise, a book from
-// the inventory among them), a book read alone, or a letter read alone.
+// What the finger and the stick work on: the F1-F4 pages, a book, or a letter -
+// read alone (from the world) or over the pages (from the inventory,
+// TabletFrame::bookOver). Over the pages the page shown is still the
+// inventory's, but the book menu lies on top and takes the clicks: its pages
+// turn, not the F1-F4 page under it (Nadi, 2026-12-01: "buch/lesbares-zeug im
+// inventar geöffnet ist nicht mit touch interagierbar" - the swipes turned the
+// F1-F4 page).
 enum class TabletLook : UInt8 { Pages, Book, Letter };
 
 inline TabletLook TabletLookOf(const TabletFrame& f) {
-	if (!f.up || f.page != game::kMenuIdBook) {
+	if (!f.up || (f.page != game::kMenuIdBook && !f.bookOver)) {
 		return TabletLook::Pages;
 	}
 	return f.bookScroll ? TabletLook::Letter : TabletLook::Book;

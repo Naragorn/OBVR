@@ -77,11 +77,11 @@ inline TabletUnroll TabletUnrollFromIndex(float value) {
 // the hand sits by the same values.
 struct HeldPlace {
 	float turnDegrees = 90.0f;   // about its upright, the blade: + the face away from the knuckles, to the head
-	float leanDegrees = 15.0f;   // about its width: + the top back, the face up
+	float leanDegrees = 20.0f;   // about its width: + the top back, the face up
 	float rollDegrees = -10.0f;  // in its own flat: + the top towards the body's middle
 	float acrossCm = 22.0f;      // its middle off the palm's: + towards the body's middle
 	float upCm = 0.0f;           // + up the page
-	float outCm = -9.0f;         // + out of its face, past the hand's reach
+	float outCm = -10.0f;        // + out of its face, past the hand's reach
 };
 
 // [Tablet].
@@ -115,6 +115,10 @@ struct TabletSettings {
 	// (0 never; kMirrorBudgetMsDefault).
 	bool mirrorDepth = true;
 	float mirrorBudgetMs = 2.5f;
+	// The mouth in the mirror moving with the voice, from the microphone while
+	// the mirror is up (docs/mirror-spec.md 19). Off by default: the player
+	// turns the microphone on.
+	bool mirrorMouth = false;
 	TabletFigure figure = TabletFigure::Tab;  // Nadi, 2026-11-18: the tab by default
 	TabletUnroll unroll = TabletUnroll::Sideways;
 	// Where the page's lower edge meets the hand: above and ahead of the
@@ -433,6 +437,9 @@ inline float PageLiftMetres(const HandReach& reach, bool holderPhysicalLeft) {
 struct TabletFrame {
 	bool up = false;
 	bool menusGone = false;  // menu mode on, only the HUD's menus in the stack: they close (vr/TabletClose.h)
+	bool menusUp = false;    // the menus up are the tablet's (TabletMenusUp), its page read or not
+	bool pageHeld = false;   // no page read this frame: the last one held (vr/TabletPageHold.h)
+	bool bookWaits = false;  // a book read alone whose page is not read yet (vr::StepBookWait)
 	UiRect paper;
 	// The tablet's whole face, in the layer's pixels: what the quad shows and
 	// the beam and the finger are mapped through (SurfaceToLayer).
@@ -455,6 +462,9 @@ struct TabletFrame {
 	// The figure behind a tab (SetFigureTab): the figure fitted into the page's
 	// own rectangle, shown there instead of the page while its tab is chosen.
 	bool figureTab = false;
+	// The page's own pictures over the figure's place (vr::PageOverFigure, the
+	// map's extension): no figure shown, and a choice of its tab waits.
+	bool figureUnderPage = false;
 	// The HUD's texts beside the face (vr/TabletTexts.h), and where they stand above it.
 	UiRect texts;
 	UiRect textsAt;
@@ -967,8 +977,11 @@ struct MenuPlaceResult {
 	bool tabletMenuKey = false;      // the scroll opens or closes the menus this frame
 	bool tabletBookExit = false;     // the left B clicks the book's own Exit this frame (vr/TabletBook.h)
 	bool tabletGrips = false;        // the scroll holds the grips (unrolling or rolling up): no grab from them
-	float tabletShare = -1.0f;       // unrolled between the hands by this much; < 0 by the time it has been up
+	float tabletShare = -1.0f;       // the scroll's share shown (unrolling, rolling up); < 0 the B's, by time
 	bool tabletRolledUp = false;     // the scroll rolled it up or back, its close sent: nothing to show
+	bool tabletRollingBack = false;  // rolling up by itself, its close not yet sent (vr/TabletScroll.h)
+	bool tabletSpansHands = false;   // the scroll's tablet between the hands, not in the keeper's hand
+	bool tabletHandedOver = false;   // the free hand took it at its free end this frame (vr/TabletScroll.h)
 	UInt8 tabletRefusal = 0;         // both grips closed and the scroll not begun: why (vr::TabletScrollRefusal)
 	float tabletRefusedBy = 0.0f;    // and the measure that refused it
 	// For the handover's gate (vr/GripClaim.h): the hands where the scroll can

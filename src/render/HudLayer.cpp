@@ -67,6 +67,24 @@ bool DescribeBackBuffer(void* gameDevice, d3d9::SurfaceDesc& out) {
 	return ok;
 }
 
+// The probe: an opaque red square, 256 pixels, dead centre, painted after
+// everything the game drew. If it shows in the headset, the overlay path
+// is fine and the layer's own alpha is what never arrived; if it does
+// not, the display path itself is at fault and the alpha was never the
+// question.
+void PaintProbeSquare(void* gameDevice, void* surface, UInt32 width, UInt32 height, bool wanted) {
+	if (!wanted || width <= 512 || height <= 512) {
+		return;
+	}
+	auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
+	if (colorFill != nullptr) {
+		const SInt32 cx = static_cast<SInt32>(width) / 2;
+		const SInt32 cy = static_cast<SInt32>(height) / 2;
+		const d3d9::Rect square{cx - 128, cy - 128, cx + 128, cy + 128};
+		colorFill(gameDevice, surface, &square, 0xFFFF0000u);
+	}
+}
+
 }  // namespace
 
 bool HudLayer::EnsureTexture(void* gameDevice) {
@@ -132,6 +150,44 @@ bool HudLayer::EnsureTexture(void* gameDevice) {
 	return true;
 }
 
+// The clear the way the eyes' is done, not a ColorFill on the whole layer: DXVK defers a
+// whole-surface ColorFill until the image is next used by DXVK, and a frame whose 2D pass draws
+// nothing never uses it - the compositor then reads the picture of an earlier frame (measured for
+// the eyes, EyeMirror::BlackOut: the main menu in the room twice). A blit is recorded in order.
+// docs/flicker-inventory.md HUD-1; that the layer is affected the same way is derived, not shown -
+// only a compositor capture of a frame that draws nothing would show it.
+bool HudLayer::ClearByBlit(void* gameDevice) {
+	auto stretchRect = d3d9::Method<d3d9::StretchRectFn>(gameDevice, d3d9::kDeviceStretchRect);
+	if (stretchRect == nullptr) {
+		return false;
+	}
+	if (m_clearSurface == nullptr) {
+		if (m_clearTried) {
+			return false;
+		}
+		m_clearTried = true;
+		auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
+		auto createTexture = d3d9::Method<d3d9::CreateTextureFn>(gameDevice, d3d9::kDeviceCreateTexture);
+		d3d9::GetSurfaceLevelFn getSurfaceLevel = nullptr;
+		if (colorFill != nullptr && createTexture != nullptr &&
+		    !d3d11::Failed(createTexture(gameDevice, 4, 4, 1, d3d9::kUsageRenderTarget, d3d9::kFormatA8R8G8B8,
+		                                 d3d9::kPoolDefault, &m_clearTexture, nullptr)) &&
+		    m_clearTexture != nullptr) {
+			getSurfaceLevel = d3d9::Method<d3d9::GetSurfaceLevelFn>(m_clearTexture, d3d9::kTextureGetSurfaceLevel);
+		}
+		if (getSurfaceLevel == nullptr || d3d11::Failed(getSurfaceLevel(m_clearTexture, 0, &m_clearSurface)) ||
+		    m_clearSurface == nullptr || d3d11::Failed(colorFill(gameDevice, m_clearSurface, nullptr, kTransparentBlack))) {
+			d3d11::Release(m_clearSurface);
+			d3d11::Release(m_clearTexture);
+			m_clearSurface = nullptr;
+			m_clearTexture = nullptr;
+			return false;
+		}
+	}
+	return !d3d11::Failed(
+		stretchRect(gameDevice, m_clearSurface, nullptr, m_surface, nullptr, d3d9::kTexFilterPoint));
+}
+
 void* HudLayer::BeginCapture(void* gameDevice, UInt32 frameNumber) {
 	if (!EnsureTexture(gameDevice)) {
 		m_captured = false;
@@ -148,10 +204,16 @@ void* HudLayer::BeginCapture(void* gameDevice, UInt32 frameNumber) {
 	if (!m_everCleared || m_lastClearFrame != frameNumber) {
 		auto colorFill =
 			d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
-		if (colorFill == nullptr ||
-		    d3d11::Failed(colorFill(gameDevice, m_surface, nullptr, kTransparentBlack))) {
-			m_captured = false;
-			return nullptr;
+		if (!ClearByBlit(gameDevice)) {
+			if (!m_clearByFill) {
+				m_clearByFill = true;
+				OBVR_LOG("Hud: the layer could not be cleared by a blit - it is filled instead");
+			}
+			if (colorFill == nullptr ||
+			    d3d11::Failed(colorFill(gameDevice, m_surface, nullptr, kTransparentBlack))) {
+				m_captured = false;
+				return nullptr;
+			}
 		}
 		m_everCleared = true;
 		m_lastClearFrame = frameNumber;
@@ -315,6 +377,7 @@ void HudLayer::SetTabletPlacement(UInt32 deviceIndex, const vr::openvr::HmdMatri
 	m_tabletSet = true;
 	m_tabletBounds = bounds;
 	m_tabletHidden = hidden;
+	m_feedHidden = hidden;
 }
 
 void HudLayer::AnchorAt(const vr::openvr::HmdMatrix34& pose, bool keepTilt) {
@@ -414,7 +477,7 @@ bool HudLayer::QuadInTracking(const vr::OpenVRBackend& backend, vr::openvr::HmdM
 	return true;
 }
 
-void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured,
+void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool captured, float fadeScale,
                       float distanceMetres, float widthMetres, bool anchorWorld,
                       bool probeSquare) {
 	m_lastDistance = distanceMetres;
@@ -424,20 +487,25 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 	// Consumed either way; the next frame's capture decides afresh.
 	const bool haveCapture = captured && m_captured;
 	m_captured = false;
+	++m_submits;
+	m_lastFed = false;
+	m_lastPrimed = false;
 
-	if (!haveCapture || (m_wristSet && m_tabletSet && m_tabletHidden)) {
-		if (m_overlayVisible && m_overlay != vr::openvr::kOverlayHandleInvalid) {
-			backend.HideOverlay(m_overlay);
-			m_overlayVisible = false;
-		}
+	// Kept off for the eyes' tablet the picture is still handed over, hidden,
+	// so the overlay can stand in at once (DecideHudSubmit, NEW-1); hidden
+	// before it is placed there, so nothing shown moves first.
+	const bool tabletHidden = m_wristSet && m_tabletSet && m_tabletHidden;
+	const HudSubmitAction action = DecideHudSubmit(haveCapture, tabletHidden, m_feedHidden, m_prime);
+	if (!action.show) {
+		HideNow(backend);
+	}
+	if (!action.feed || !EnsureOverlay(backend, distanceMetres, widthMetres)) {
 		return;
 	}
 
-	if (!EnsureOverlay(backend, distanceMetres, widthMetres)) {
-		return;
-	}
-
-	PlaceOverlay(backend, distanceMetres, widthMetres, anchorWorld);
+	// The width's line as before: said when the overlay is placed to be seen
+	// or primed, not on the frames it is only kept up to date for the eyes.
+	PlaceOverlay(backend, distanceMetres, widthMetres, anchorWorld, !tabletHidden);
 
 	if (!m_vulkanChecked) {
 		m_vulkanChecked = true;
@@ -447,28 +515,8 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 		return;
 	}
 
-	// The readback before the square, so the square's own opaque pixels do
-	// not pollute the numbers being measured.
 	if (probeSquare) {
-		++m_captureCount;
-		if (m_captureCount == 100) {
-			DumpContentOnce(gameDevice);
-		}
-	}
-
-	// The probe: an opaque red square, 256 pixels, dead centre, painted after
-	// everything the game drew. If it shows in the headset, the overlay path
-	// is fine and the layer's own alpha is what never arrived; if it does
-	// not, the display path itself is at fault and the alpha was never the
-	// question.
-	if (probeSquare && m_width > 512 && m_height > 512) {
-		auto colorFill = d3d9::Method<d3d9::ColorFillFn>(gameDevice, d3d9::kDeviceColorFill);
-		if (colorFill != nullptr) {
-			const SInt32 cx = static_cast<SInt32>(m_width) / 2;
-			const SInt32 cy = static_cast<SInt32>(m_height) / 2;
-			const d3d9::Rect square{cx - 128, cy - 128, cx + 128, cy + 128};
-			colorFill(gameDevice, m_surface, &square, 0xFFFF0000u);
-		}
+		Probe(gameDevice, action.show);
 	}
 
 	// The same bracket the eyes go through, because the requirement is the
@@ -501,42 +549,66 @@ void HudLayer::Submit(vr::OpenVRBackend& backend, void* gameDevice, bool capture
 		}
 		return;
 	}
+	m_lastFed = true;
 
-	if (!ShowUnlessPrimed(backend)) {
-		return;
+	// The opacity before the overlay is shown, so no frame is composed at the
+	// last one's (the view's fade: docs/flicker-inventory.md HUD-3). Stepped on
+	// every frame the picture is handed over, shown or kept hidden for the
+	// eyes' tablet, so the overlay's first shown frame is at the fade's own.
+	if (vr::StepOverlayAlpha(m_alpha, fadeScale)) {
+		backend.SetOverlayAlpha(m_overlay, m_alpha.sent);
 	}
-
-	if (!m_liveReported) {
+	ShowAfterFeed(backend, action.show, action.spendPrime);
+	if (action.show && !m_liveReported) {
 		m_liveReported = true;
 		OBVR_LOG("Hud: live - the 2D layer hangs %.2f m ahead, %.2f m wide",
 		         static_cast<double>(distanceMetres), static_cast<double>(widthMetres));
 	}
 }
 
-bool HudLayer::ShowUnlessPrimed(vr::OpenVRBackend& backend) {
+void HudLayer::Probe(void* gameDevice, bool shown) {
+	// The readback before the square, so the square's own opaque pixels do
+	// not pollute the numbers being measured.
+	++m_captureCount;
+	if (m_captureCount == 100) {
+		DumpContentOnce(gameDevice);
+	}
+
+	// The red square (PaintProbeSquare) - not on a picture handed over hidden:
+	// the eyes' tablet draws the same texture.
+	PaintProbeSquare(gameDevice, m_surface, m_width, m_height, shown);
+}
+
+void HudLayer::HideNow(vr::OpenVRBackend& backend) {
+	if (m_overlayVisible && m_overlay != vr::openvr::kOverlayHandleInvalid) {
+		backend.HideOverlay(m_overlay);
+		m_overlayVisible = false;
+	}
+}
+
+void HudLayer::ShowAfterFeed(vr::OpenVRBackend& backend, bool show, bool spendPrime) {
 	// Primed: the picture is the compositor's now, nothing shown this frame
 	// (vr::StepOverlayReturn) - it shows from the next submit.
-	if (m_prime) {
+	if (spendPrime) {
 		m_prime = false;
-		if (m_overlayVisible) {
-			backend.HideOverlay(m_overlay);
-			m_overlayVisible = false;
-		}
+		m_lastPrimed = true;
 		if (m_primeLines > 0) {
 			--m_primeLines;
 			OBVR_LOG("Hud: back after the tablet - this frame's picture handed over, the overlay shown from the next");
 		}
-		return false;
+	}
+	if (!show) {
+		HideNow(backend);
+		return;
 	}
 	if (!m_overlayVisible) {
 		backend.ShowOverlay(m_overlay);
 		m_overlayVisible = true;
 	}
-	return true;
 }
 
 void HudLayer::PlaceOverlay(vr::OpenVRBackend& backend, float distanceMetres, float widthMetres,
-                            bool anchorWorld) {
+                            bool anchorWorld, bool sayWidth) {
 	// The tablet's cut of the layer while it is held, the layer's own bounds
 	// again once it is put down - decided from what the compositor was last
 	// given (render/HudPlacementLogic.h).
@@ -554,7 +626,7 @@ void HudLayer::PlaceOverlay(vr::OpenVRBackend& backend, float distanceMetres, fl
 	const HudWidthStep width = StepHudWidth(m_widthState, m_wristSet, m_wristWidth, widthMetres);
 	if (width.send) {
 		backend.SetOverlayWidthInMetres(m_overlay, width.width);
-		if (m_widthLinesLeft > 0) {
+		if (sayWidth && m_widthLinesLeft > 0) {
 			--m_widthLinesLeft;
 			OBVR_LOG("Hud: the overlay %.2f m wide - %s", static_cast<double>(width.width),
 			         m_wristSet ? (m_tabletSet ? "the tablet" : "on the wrist")
@@ -684,9 +756,14 @@ void HudLayer::Destroy() {
 	d3d11::Release(m_interop);
 	d3d11::Release(m_surface);
 	d3d11::Release(m_texture);
+	d3d11::Release(m_clearSurface);
+	d3d11::Release(m_clearTexture);
 	m_interop = nullptr;
 	m_surface = nullptr;
 	m_texture = nullptr;
+	m_clearSurface = nullptr;
+	m_clearTexture = nullptr;
+	m_clearTried = false;
 	m_image = BackBufferImage{};
 	m_width = 0;
 	m_height = 0;
@@ -706,6 +783,7 @@ void HudLayer::Destroy() {
 	m_boundsState = HudBoundsState{};
 	m_anchorDirty = false;
 	m_overlayVisible = false;
+	m_alpha = vr::OverlayAlphaState{};
 	m_vulkanChecked = false;
 	m_vulkanUsable = false;
 }

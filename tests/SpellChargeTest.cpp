@@ -358,6 +358,63 @@ void TestOrbUntilTheSpellGoes() {
 	Check(!SpellOrbFor(r, s, false).shown, "dropped by a menu (nothing awaited): gone");
 }
 
+void TestOrbPrepared() {
+	std::printf("The orb's model is made before the orb first shows (docs/flicker-inventory.md HO-7)\n");
+	SpellChargeSettings s;
+	// Frame by frame from the press to a long hold: the model is asked for from the half tap on, and
+	// it is asked for in every frame the orb shows - never the first frame of the orb the first ask.
+	SpellChargeState st;
+	int firstPrepare = -1;
+	int firstShown = -1;
+	bool shownWithoutPrepare = false;
+	for (int i = 0; i < 200; ++i) {
+		const SpellOrbView v = SpellOrbFor(Frame(st, true, s), s);
+		firstPrepare = (v.prepare && firstPrepare < 0) ? i : firstPrepare;
+		firstShown = (v.shown && firstShown < 0) ? i : firstShown;
+		shownWithoutPrepare = shownWithoutPrepare || (v.shown && !v.prepare);
+	}
+	Check(firstPrepare >= 0 && firstShown > firstPrepare + 3,
+	      "the model is asked for several frames before the orb first shows");
+	Check(!shownWithoutPrepare, "every frame the orb shows, the model is asked for");
+	const float half = s.tapSeconds * kSpellOrbPrepareShare;
+	Check(firstPrepare * kFrame >= half - kFrame && firstPrepare * kFrame <= half + 2 * kFrame, "from the half tap on");
+
+	// A tap: let go before the half tap, never asked for.
+	SpellChargeState tap;
+	bool anyPrepare = false;
+	for (int i = 0; i < 6; ++i) {  // 6 frames: 0.083 s, short of the half tap (0.125 s)
+		anyPrepare = anyPrepare || SpellOrbFor(Frame(tap, true, s), s).prepare;
+	}
+	anyPrepare = anyPrepare || SpellOrbFor(Frame(tap, false, s), s).prepare;
+	Check(!anyPrepare, "a quick tap: the model is never made for it");
+
+	// Let go between the half tap and the tap: asked for, then not any more.
+	SpellChargeState late;
+	bool asked = false;
+	for (int i = 0; i < 12; ++i) {  // 0.17 s
+		asked = asked || SpellOrbFor(Frame(late, true, s), s).prepare;
+	}
+	Check(asked, "held past the half tap: asked for");
+	Check(!SpellOrbFor(Frame(late, false, s), s).prepare, "let go before the tap time: not asked for any more");
+
+	// A menu while held: dropped, not asked for.
+	SpellChargeState menu;
+	bool cast = false, hold = false, fire = false;
+	For(menu, true, 1.0f, s, cast, hold, fire);
+	Check(!SpellOrbFor(Frame(menu, true, s, true), s).prepare, "a menu drops it: not asked for");
+	Check(!SpellOrbFor(Frame(menu, true, s), s).prepare, "and not while it is still held");
+
+	// Switched off: never.
+	SpellChargeSettings off;
+	off.enabled = false;
+	SpellChargeState vanilla;
+	bool offPrepare = false;
+	for (int i = 0; i < 100; ++i) {
+		offPrepare = offPrepare || SpellOrbFor(Frame(vanilla, true, off), off).prepare;
+	}
+	Check(!offPrepare, "switched off: never");
+}
+
 void TestClockStep() {
 	std::printf("The anim clock's step between two frames\n");
 	const float step = AnimClockStep(10.0139f, 10.0f);
@@ -387,6 +444,7 @@ int main() {
 	TestCastAnimPause();
 	TestWaitsAtItsStart();
 	TestOrbUntilTheSpellGoes();
+	TestOrbPrepared();
 	TestClockStep();
 	if (g_failures != 0) {
 		std::printf("%d failure(s)\n", g_failures);

@@ -201,10 +201,12 @@ public:
 	// the next capture - set before each eye is captured.
 	void SetWorldControllers(const ControllerModels::WorldView& view) { m_worldControllers = view; }
 	// The tablet's quad for this frame's captures, drawn into each eye beside
-	// the controllers (render/TabletQuad.h); whether both eyes had it.
+	// the controllers (render/TabletQuad.h); which eyes had it (1 the left, 2
+	// the right), and the tablet's frame they drew in.
 	void SetTablet(const TabletQuadFrame& frame) { m_tablet.Set(frame); }
 	void PrepareTablet(void* device) { m_tablet.Prepare(device); }
-	bool TakeTabletDrawnBoth() { return m_tablet.TakeDrawnBoth(); }
+	UInt32 TakeTabletDrawnEyes() { return m_tablet.TakeDrawnEyes(); }
+	UInt32 TabletSerial() const { return m_tablet.Serial(); }
 	// The mirror page on the tablet (docs/mirror-spec.md, stage 2's way in): whether
 	// it is up this frame and where its glass stands; and the reflection, per eye,
 	// for the glass (render/TabletQuad.h).

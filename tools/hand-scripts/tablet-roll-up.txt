@@ -1,0 +1,157 @@
+# The tablet rolls up instead of vanishing (Nadi, 2026-11-30: "nein es soll
+# sich einrollen"; docs/flicker-inventory.md TAB-10, NEW-5, NEW-6). The
+# gesture as tablet-scroll.txt opens it, with the per-frame trace on ([Debug]
+# TabletTrace). Part 1 (mark let_go): pulled about two thirds open, the right
+# lets go - it rolls up by itself, then the menus close. Part 2 (taken_again):
+# let go again, the right takes it again 0.1 s later - on from the share
+# shown - pulled fully open, the left lets go: held by the right. Part 3
+# (free_end): the left takes the free end and the hands come together - it
+# rolls up in the right hand, the rest by itself. Part 4 (spam): the right
+# grip let go and taken every other frame or so mid roll-up. No mark inside a
+# movement, so a film from each mark (--record 2) holds the whole of it; the
+# head is lowered so the hands are in the picture.
+# Before (OBVR-before-bafb602.dll): the page gone the frame a hand lets go, and
+# at the free end's grab. After: "rolling up by itself" and "rolled up by
+# itself" lines, no frame of the trace marked WRONG.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/tablet-roll-up.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet Figure=off
+ini Tablet Unroll=sideways
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands RightHandGripX=0
+ini Hands RightHandGripY=0
+ini Hands RightHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Hands StowRight=0
+ini Hands StowForward=0.45
+ini Hands StowUp=-0.30
+ini Hands StowRadius=0.20
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+ini Debug TabletTrace=1
+console-at settle CloseAllMenus
+
+expect HandScript: finished
+expect Tablet: rolling up by itself from
+count 3 Tablet: rolled up by itself in
+expect Tablet: taken again at
+expect Tablet trace: at the mark
+reject Tablet trace: WRONG
+reject HandScript: WARNING
+
+wait 12
+mark settle
+wait 2
+head pitch -25
+left pos -0.06 -0.30 -0.45
+right pos 0.06 -0.30 -0.45
+left rot 0 0 0
+right rot 0 0 0
+wait 1
+mark ready
+left grip 1
+right grip 1
+wait 0.6
+left pos -0.10 -0.30 -0.45
+right pos 0.10 -0.30 -0.45
+wait 0.3
+left pos -0.13 -0.30 -0.45
+right pos 0.13 -0.30 -0.45
+wait 0.4
+mark let_go
+wait 0.2
+right grip 0
+wait 1.2
+mark rolled_up
+left grip 0
+wait 1.2
+left pos -0.06 -0.30 -0.45
+right pos 0.06 -0.30 -0.45
+wait 0.8
+left grip 1
+right grip 1
+wait 0.6
+left pos -0.13 -0.30 -0.45
+right pos 0.13 -0.30 -0.45
+wait 0.4
+mark taken_again
+wait 0.2
+right grip 0
+wait 0.1
+right grip 1
+wait 0.2
+left pos -0.20 -0.30 -0.45
+right pos 0.20 -0.30 -0.45
+wait 0.4
+left grip 0
+wait 0.6
+mark free_end
+# Held at its middle in the right palm (spec 24.4), its free end stands about
+# half its width (17 cm) to the left of that palm: the left hand there.
+left pos 0.03 -0.30 -0.45
+wait 0.3
+left grip 1
+wait 0.3
+# Brought to the right hand 5 mm at a time (a hand at 10 cm/s): the share
+# follows the palms down to where the scroll began, the last bit by itself.
+left pos 0.035 -0.30 -0.45
+wait 0.05
+left pos 0.040 -0.30 -0.45
+wait 0.05
+left pos 0.045 -0.30 -0.45
+wait 0.05
+left pos 0.050 -0.30 -0.45
+wait 0.05
+left pos 0.055 -0.30 -0.45
+wait 0.05
+left pos 0.060 -0.30 -0.45
+wait 0.05
+left pos 0.065 -0.30 -0.45
+wait 0.05
+left pos 0.070 -0.30 -0.45
+wait 0.05
+left pos 0.075 -0.30 -0.45
+wait 0.05
+wait 0.8
+mark rolled_in_hand
+left grip 0
+right grip 0
+wait 1.2
+left pos -0.06 -0.30 -0.45
+right pos 0.06 -0.30 -0.45
+wait 0.8
+left grip 1
+right grip 1
+wait 0.6
+left pos -0.13 -0.30 -0.45
+right pos 0.13 -0.30 -0.45
+wait 0.4
+mark spam
+wait 0.2
+right grip 0
+wait 0.02
+right grip 1
+wait 0.02
+right grip 0
+wait 0.02
+right grip 1
+wait 0.02
+right grip 0
+wait 0.02
+right grip 1
+wait 0.02
+right grip 0
+wait 1.2
+mark spam_done
+left grip 0
+right grip 0
+wait 1.5

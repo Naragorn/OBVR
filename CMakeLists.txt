@@ -37,21 +37,29 @@ add_library(OBVR SHARED
 	src/camera/BodyYawTurn.cpp
 	src/camera/ChargenMenuView.cpp
 	src/camera/RidingView.cpp
+	src/camera/MenuFacingStep.cpp
+	src/camera/HeldNameRowStep.cpp
+	src/camera/TargetRowLog.cpp
+	src/camera/ViewAnchorStep.cpp
 	src/camera/RoomFollowFrame.cpp
 	src/camera/StandingEyeFrame.cpp
 	src/camera/ViewHandoverTrace.cpp
 	src/camera/hands/Archery.cpp
 	src/camera/hands/ControllerLog.cpp
 	src/camera/hands/ControlsOut.cpp
+	src/camera/hands/TabletLines.cpp
+	src/camera/hands/TabletTraceLog.cpp
 	src/camera/hands/Dismember.cpp
 	src/camera/hands/Gestures.cpp
 	src/camera/hands/DragLog.cpp
+	src/camera/HudFadeTrace.cpp
 	src/camera/hands/DrawSpeed.cpp
 	src/camera/hands/Grab.cpp
 	src/camera/hands/GrabKeep.cpp
 	src/camera/hands/Handover.cpp
 	src/camera/hands/HandsInMenus.cpp
 	src/camera/hands/Held.cpp
+	src/camera/hands/HeldBookRead.cpp
 	src/camera/hands/Doors.cpp
 	src/camera/hands/ThrowHits.cpp
 	src/camera/hands/ThrowNoiseRun.cpp
@@ -69,6 +77,8 @@ add_library(OBVR SHARED
 	src/camera/hands/LaserTargets.cpp
 	src/camera/hands/Lockpick.cpp
 	src/camera/hands/Locomotion.cpp
+	src/camera/hands/Swim.cpp
+	src/camera/hands/SwimLog.cpp
 	src/camera/hands/ReachRing.cpp
 	src/camera/hands/Rings.cpp
 	src/camera/hands/SlapTap.cpp
@@ -88,7 +98,9 @@ add_library(OBVR SHARED
 	src/camera/hands/WalkersDisguise.cpp
 	src/camera/hands/WeaponFrame.cpp
 	src/camera/hands/WeaponRelease.cpp
+	src/camera/hands/WorldHands.cpp
 	src/camera/hands/WorldPush.cpp
+	src/camera/hands/HandDropout.cpp
 	src/camera/CameraTrampoline.cpp
 	src/camera/CastTrampoline.cpp
 	src/camera/FrameLogic.cpp
@@ -115,6 +127,7 @@ add_library(OBVR SHARED
 	src/core/ConfigRead.cpp
 	src/core/ConfigSpell.cpp
 	src/core/ConfigTablet.cpp
+	src/core/ConfigHandHud.cpp
 	src/core/ConfigDebug.cpp
 	src/core/AroundCall.cpp
 	src/core/EntryDetour.cpp
@@ -133,6 +146,7 @@ add_library(OBVR SHARED
 	src/platform/ImportHook.cpp
 	src/platform/PluginPath.cpp
 	src/platform/UpdateFetch.cpp
+	src/platform/MicLevel.cpp
 	src/render/CursorPickHook.cpp
 	src/render/CursorProbe.cpp
 	src/render/DdsImage.cpp
@@ -151,12 +165,19 @@ add_library(OBVR SHARED
 	src/game/WalkerGrip.cpp
 	src/game/HeadCull.cpp
 	src/game/MirrorHead.cpp
+	src/game/MirrorSky.cpp
+	src/game/MirrorMouth.cpp
 	src/game/ThrowNoise.cpp
 	src/game/CampKill.cpp
 	src/game/MenuMode.cpp
 	src/game/VRMenuBridge.cpp
 	src/game/VRMenuIntentStub.cpp
 	src/game/NativeMenuPrototype.cpp
+	src/game/NativeMenuHost.cpp
+	src/game/NativeMenuNotices.cpp
+	src/game/NativeMenuTrace.cpp
+	src/game/FirstStartSettings.cpp
+	src/camera/KeyboardShutLog.cpp
 	src/game/MenuPause.cpp
 	src/game/TabletMenu.cpp
 	src/game/BookMenuRead.cpp
@@ -167,6 +188,7 @@ add_library(OBVR SHARED
 	src/game/MenuBackground.cpp
 	src/game/CrosshairTarget.cpp
 	src/game/WorldPickHook.cpp
+	src/game/HeldNameHook.cpp
 	src/game/WorldPickTrampoline.cpp
 	src/game/FirstPersonArms.cpp
 	src/game/FirstPersonHide.cpp
@@ -192,6 +214,7 @@ add_library(OBVR SHARED
 	src/game/VanityCamera.cpp
 	src/game/ControlBindings.cpp
 	src/game/GrabPhysics.cpp
+	src/game/HeldBookMenu.cpp
 	src/game/WorldPush.cpp
 	src/game/BladeContact.cpp
 	src/game/BladeBodies.cpp
@@ -255,6 +278,8 @@ add_library(OBVR SHARED
 	src/game/ArmStump.cpp
 	src/game/BodyIk.cpp
 	src/game/BodyStep.cpp
+	src/game/BodyRoom.cpp
+	src/game/BodyUpright.cpp
 	src/game/BoneMirrorRead.cpp
 	src/game/TakeItem.cpp
 	src/game/WeaponDrawSpeed.cpp
@@ -292,6 +317,7 @@ add_library(OBVR SHARED
 	src/game/PlayerHeadTrack.cpp
 	src/game/FlyCam.cpp
 	src/game/RoomFollow.cpp
+	src/game/SwimStep.cpp
 	src/game/AnalogWalk.cpp
 	src/game/SpellOrb.cpp
 	src/game/SpellRelease.cpp
@@ -309,6 +335,7 @@ add_library(OBVR SHARED
 	src/game/HudTiles.cpp
 	src/game/Lead.cpp
 	src/render/HandHudLayer.cpp
+	src/render/HandHudMarks.cpp
 	src/game/PlayerAim.cpp
 	src/render/GameDevice.cpp
 	src/render/GameProjection.cpp
@@ -337,6 +364,7 @@ add_library(OBVR SHARED
 	src/render/WaterReprojection.cpp
 	src/render/FirstPersonPass.cpp
 	src/render/ShapeTurnHook.cpp
+	src/render/BloomFilter.cpp
 	src/render/InterfaceRenderHook.cpp
 	src/render/LayoutProbe.cpp
 	src/render/ResolutionHook.cpp

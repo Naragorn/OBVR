@@ -11,7 +11,8 @@
 # [G] xOBSE's ClickMenuButton "#31" 1026 reaches the book menu's Exit (id 31
 # on both looks' buttons): this run settles it - "the line ran" and the book
 # menu out of the stack.
-# Written 2026-11-28, not run.
+# Written 2026-11-28, not run; the stick's turn on the book over the pages
+# added 2026-12-01, not run either.
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/tablet-book-b-close.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
 
 ini Hands Enabled=1
@@ -40,6 +41,9 @@ ini Debug EyeDump=1
 expect HandScript: finished
 expect Tablet: the finger tapped
 expect shown with 1 popup(s)
+expect Tablet: a book (the book menu's book look) over the pages, read from the inventory
+expect Tablet: the right stick turns the book's page on - a wheel notch down sent
+reject turns the page right from Inventory
 expect Tablet: the left B closes the book over the pages - its Exit clicked (the line ran); the pages stay
 expect Tablet: the Book box gone from the page
 expect Tablet: a letter (the book menu's scroll look) read alone, held in the hand
@@ -75,6 +79,13 @@ wait 0.3
 right pos -0.0600 -0.0455 -0.2164
 wait 2
 mark book
+# The right stick flicked right: the book's page turns, not the F1-F4 page
+# under it (spec 38.2; before 2026-12-01 the Inventory page's key was sent).
+right stick 1 0
+wait 0.3
+right stick 0 0
+wait 1
+mark book-turned
 # The left B: the book closes, the inventory stays.
 left b 1
 wait 0.2

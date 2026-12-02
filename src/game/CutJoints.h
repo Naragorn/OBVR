@@ -37,4 +37,12 @@ UInt32 CutBodyOf(const NiAVObject* node);
 // Havok world and out of its list: how many.
 UInt32 ReleasePartJoints(const NiAVObject* part);
 
+// How many of those joints are in the Havok world now (the constraint
+// instance's owner set), releasing none: 0 while the part has no ragdoll body,
+// no joint of its own, or its ragdoll is not yet in the world (a 3D just
+// built: the joints come with the model, the world takes them a little
+// later; once it has, physics drives the bones the cut reads). What a
+// remembered cut waits for before it is made again (DismemberLogic.h RedoFor).
+UInt32 PartJointsInWorld(const NiAVObject* part);
+
 }  // namespace obvr::game
