@@ -533,7 +533,8 @@ struct Config {
 	// Debug.WaterCaptureTrace: a line per water capture with the headings
 	// of the capture camera, the engine camera at the hook's entry and the
 	// live camera, and a line per frame of an EyeDumpFrames run - which of
-	// them steps when the reflection "resets" (2026-11-02).
+	// them steps when the reflection "resets" (2026-11-02); the reflection
+	// map itself at the run's last frame (OBVR-WaterMap-<mark>.bmp).
 	bool waterCaptureTrace = false;
 	// Debug.ShoveTrace: a line per frame a hand moves within an actor's
 	// bound - the column test, the speed towards the centre, and why no

@@ -240,6 +240,7 @@
 #include "render/GameProjection.h"
 #include "render/HeadsetRenderer.h"
 #include "render/MirrorGlassPass.h"
+#include "render/WaterReflectionHook.h"
 #include "render/WaterReprojection.h"
 #include "test/EyeDumpSeries.h"
 #include "test/HandScriptRuntime.h"
@@ -5920,8 +5921,7 @@ void OnFrameEnd();
 // on this very frame.
 // Debug.EyeDumpFrames: the right eye every frame from the mark's on, at half size (test/EyeDumpSeries.h),
 // for what one frame does to the next - the water's reflection under a turning head; with Debug.WaterCaptureTrace
-// a line per frame with the head's yaw, the player's feet and the camera's
-// base, for reading the pictures against the engine's moves.
+// a line per frame (the head's yaw, the feet, the camera's base) and the reflection map at the run's last frame.
 void DumpEyeFrames(const Config& config, bool marked) {
 	static test::EyeDumpSeries s_eyeSeries;
 	char seriesName[96];
@@ -5930,11 +5930,10 @@ void DumpEyeFrames(const Config& config, bool marked) {
 	                             seriesName, sizeof(seriesName))) {
 		return;
 	}
-	// Both eyes: the left beside the right, for what the two eyes disagree
-	// on at the same frame (the grass, 2026-11-02); the log names the right.
-	// With Stereo=none the eye pictures are a flat frame OBVR does not
-	// refresh, so the back buffer stands in for the right eye - the world as
-	// the engine drew it once a frame, the control for the dual pass.
+	// Both eyes: the left beside the right, for what the two eyes disagree on at the same frame
+	// (the grass, 2026-11-02); the log names the right. With Stereo=none the eye pictures are a
+	// flat frame OBVR does not refresh, so the back buffer stands in for the right eye - the world
+	// as the engine drew it once a frame, the control for the dual pass.
 	const bool mono = config.tracker.stereo == vr::StereoMode::None;
 	if (!mono) {
 		g_headsetRenderer.DumpEye(render::GetGameDevice(), 0, seriesName, 2);
@@ -5950,9 +5949,10 @@ void DumpEyeFrames(const Config& config, bool marked) {
 		         feetRead ? "read" : "unread", static_cast<double>(g_menuBasePos.x),
 		         static_cast<double>(g_menuBasePos.y), static_cast<double>(g_menuBasePos.z));
 	}
+	if (config.waterCaptureTrace && s_eyeSeries.left == 0) render::DumpWaterReflectionMapAtMark(s_eyeSeries.mark);
 	if (!written || s_eyeSeries.left == 0) {
-		OBVR_LOG("Render: the right eye's frames in a row %s %s (%u frames asked)",
-		         written ? "written up to" : "refused at", seriesName, config.eyeDumpFrames);
+		OBVR_LOG("Render: the right eye's frames in a row %s %s (%u frames asked)", written ? "written up to" : "refused at",
+		         seriesName, config.eyeDumpFrames);
 	}
 }
 

@@ -3403,10 +3403,10 @@ bool GetWaterReflectionTargetSnapshot(WaterReflectionTargetSnapshot& out) {
 	return true;
 }
 
-bool DumpWaterReflectionTarget(void* gameDevice, const char* path) {
+bool DumpWaterReflectionTarget(void* gameDevice, const char* path, UInt32 divisor) {
 	return g_waterTarget != nullptr && gameDevice != nullptr && path != nullptr &&
 	       DumpSurfaceBmp(gameDevice, g_waterTarget, g_waterTargetDesc.width,
-	                      g_waterTargetDesc.height, g_waterTargetDesc.format, path);
+	                      g_waterTargetDesc.height, g_waterTargetDesc.format, path, divisor);
 }
 
 bool StoreWaterReflectionTarget(void* gameDevice, unsigned slot) {

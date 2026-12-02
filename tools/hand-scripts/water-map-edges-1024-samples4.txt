@@ -1,0 +1,55 @@
+# The reflection map itself at Anvil's harbour, as the water reads it: the masts,
+# the tower and the walls against the sky. Their edges are what crawls on the water
+# under a turning head (Nadi in the headset, 2026-12-02), and what a bigger map or
+# several samples a texel change. One of three files that differ in the map alone:
+#   water-map-edges-1024.txt           the map at 1024, one sample a texel
+#   water-map-edges-2048.txt           the map at 2048, one sample a texel
+#   water-map-edges-1024-samples4.txt  the map at 1024, four samples a texel
+# This one: the samples that are to stop it without the bigger map.
+#
+# The place and the hour are perf-anvil-water-1024.txt's (the pier before The
+# Flowing Bowl, noon, clear), the head still. Debug.WaterCaptureTrace writes the
+# map at the mark "map" (OBVR-WaterMap-map.png in the run's folder).
+# tools/water-map-edges.ps1 reads the three maps: how many of the texels on a hard
+# edge hold a value between the edge's two sides, and the same cut of each map
+# enlarged. One sample a texel leaves none between (a staircase); several do.
+# Run with: powershell -ExecutionPolicy Bypass -File tools\hand-script-run.ps1 -Script tools\hand-scripts\water-map-edges-1024-samples4.txt -Direct
+# Then:     powershell -ExecutionPolicy Bypass -File tools\water-map-edges.ps1 -Maps <run 1024>\OBVR-WaterMap-map.png,<run 2048>\...,<run samples4>\... -Out <folder>
+
+ini Hands Enabled=1
+ini Render MirrorMenusToMonitor=1
+ini Render WaterReflectionMode=2
+ini Render WaterReflectionMapSize=1024
+ini Render WaterReflectionSamples=4
+ini Debug EyeDump=1
+ini Debug EyeDumpFrames=2
+ini Debug WaterCaptureTrace=1
+console-at ready cow Tamriel -48 -8
+console-at ready set timescale to 0
+console-at ready set gamehour to 12
+console-at placed player.setpos x -193234
+console-at placed player.setpos y -32705
+console-at placed player.setpos z 245
+console-at placed player.setangle z 218
+console-at placed fw 38EEE
+console-at placed sgtm 0.01
+console-at end sgtm 1
+
+expect HandScript: finished
+expect Water reflection map: 1024 x 1024 texels asked for
+expect Water reflection target: 1024 x 1024 texels
+expect Water reflection samples: the capture rendered with 4 samples a texel
+expect Water capture trace: the reflection map at the mark map written
+reject HandScript: WARNING
+reject Water reflection map: WaterReflectionMapSize
+reject Water reflection samples: the stand-in could not
+reject Water reflection samples: the device did not
+
+wait 12
+mark ready
+wait 20
+mark placed
+wait 8
+mark map
+wait 3
+mark end

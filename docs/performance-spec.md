@@ -2488,4 +2488,36 @@ session's slower Anvil came from the map - the runs fit it and do not prove it. 
 
 Built the same day against the crawl at 1024: `[Render] WaterReflectionSamples` (the map rendered with
 several samples a texel; docs/controls-spec.md, "Several samples a texel for the reflection map").
-Its cost is not measured: `perf-anvil-water-1024-samples4.txt` is the third file of this set.
+Its cost was not measured when it was built; `perf-anvil-water-1024-samples4.txt` is the third file of this set.
+
+Its cost, measured the same evening (18:06 to 18:19, six runs in turn, the machine otherwise idle; the
+deployed OBVR.dll MD5 36341ed0... of test6-water-msaa-1202 ae1eea09, OBNG.dll as above). The game had
+lost plugins since the afternoon's runs (the body and armour replacers and the Bashed Patch switched
+off at 17:50), so these figures stand beside each other and not beside the table above:
+
+| run | map | samples a texel | the sweep: GPU ms, late | the harbour after it, 19 s: GPU ms, p95, late |
+| --- | --- | --- | --- | --- |
+| 18:06 | 1024 | 1 | 7.68, 24.2 % | 8.68, 11.90, 10.1 % |
+| 18:08 | 2048 | 1 | 7.73, 22.8 % | 9.44, 13.07, 24.1 % |
+| 18:10 | 1024 | 4 | 7.36, 23.3 % | 9.34, 12.46, 25.2 % |
+| 18:12 | 1024 | 4 | 7.53, 15.6 % | 9.16, 12.90, 26.3 % |
+| 18:15 | 2048 | 1 | 7.61, 12.2 % | 8.95, 11.66, 10.3 % |
+| 18:17 | 1024 | 1 | 6.62, 7.3 % | 8.41, 10.81, 8.5 % |
+
+Read:
+
+- **Four samples at 1024 cost what the 2048 map costs.** On the harbour: 8.41 and 8.68 ms at 1024,
+  8.95 and 9.44 ms at 2048, 9.16 and 9.34 ms at 1024 with four samples - both about 0.65 ms over
+  the plain 1024 (the means 8.55, 9.20 and 9.25 ms). It is the same number of samples to fill
+  (1024 squared times four), plus the resolve. The samples buy no time against the bigger map.
+- **The late frames are no better with the samples:** 25.2 and 26.3 % on the harbour, against 10.1
+  and 8.5 % at 1024 and 24.1 and 10.3 % at 2048. Two runs each; the 2048 pair alone spans 14
+  points, so the order of the three is not settled by this.
+- **The scatter is again as big as the effect.** Facing the water at the sweep's start the two plain
+  1024 runs read 11.82 and 8.18 ms (the first run of the sitting at half rate, the last at 90 Hz).
+  The sweep's medians (6.62 to 7.73 ms) do not order the three settings.
+
+So the default of `WaterReflectionSamples` stays 0, and 2048 stays the setting named against the
+crawl: it is the one confirmed in the headset and costs the same. What the samples do to the map's
+edges is in docs/controls-spec.md ("Several samples a texel for the reflection map"). Not measured:
+two samples, and the samples on top of the 2048 map.
