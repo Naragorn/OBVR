@@ -170,6 +170,22 @@ struct TabletTouchVerdict {
 	float travel = 0.0f;   // and at most this far from where it went down
 };
 
+// The finger on the Mirror tab's glass (vr/MirrorCameraLogic.h
+// StepMirrorTouch): a tap takes a photo, a swipe up or down turns the camera.
+// Kept here, beside the page's touch, so the hand mode carries both.
+enum class MirrorGesture : UInt8 { None, Shot, Flip };
+enum class MirrorTouchPhase : UInt8 { Idle, Down, Swiped };
+
+struct MirrorTouchState {
+	MirrorTouchPhase phase = MirrorTouchPhase::Idle;
+	float startX = 0.0f;  // on the glass, metres
+	float startY = 0.0f;
+	float travel = 0.0f;  // the furthest from the start, along either axis
+	float seconds = 0.0f;
+	TabletContactState contact;
+	bool buttonWasDown = false;  // an A button, for the shutter's press (vr::StepMirrorButton)
+};
+
 struct TabletTouchState {
 	TabletTouchPhase phase = TabletTouchPhase::Idle;
 	float startX = 0.0f;  // on the glass
@@ -182,6 +198,7 @@ struct TabletTouchState {
 	LaserPressState scroll;     // the scroll and its coasting, in metres
 	TabletContactState contact; // where the touch begins and ends (StepTabletContact)
 	TouchHandoverState handover;  // the finger or the laser leads (vr/TouchHandover.h)
+	MirrorTouchState mirror;      // the finger on the Mirror tab's glass
 };
 
 // What the hand mode hands on of a frame's touch, for the log: the event, how
@@ -203,6 +220,7 @@ struct TabletTouchReport {
 	float markShare = 0.0f;
 	float markX = 0.0f;
 	float markY = 0.0f;
+	MirrorGesture mirror = MirrorGesture::None;  // a photo or a turn of the camera on the Mirror tab
 };
 
 // StepLaserPress measures in shares of a layer height of at least one unit:

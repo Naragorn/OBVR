@@ -605,6 +605,109 @@ void TestMirrorTab() {
 	Check(r.tabletTab == TabletTab::Page, "no strip on the frame ([Tablet] Mirror=0): a pull there is no tab");
 }
 
+// The finger on the mirror's glass (vr::StepMirrorFinger, docs/mirror-spec.md 16):
+// a tap is a photo, a swipe up or down turns the camera; neither reaches the
+// game's page underneath, and on the page's own tab the glass is no camera.
+void TestMirrorCamera() {
+	std::printf("The finger on the mirror's glass in the hand mode\n");
+	const HandSettings s = PlainSettings();
+	HandModeFrame f = TabletFrameUp();
+	f.dtSeconds = 1.0f / 90.0f;
+	SetTabs(f.tablet, TabsFor(TabsWanted{true, true, false, true}));  // page, mirror
+	HandMode mode;
+	f.right.position = NiPoint3{(516.0f - 500.0f) * 0.0005f, (1000.0f - 164.0f) * 0.0005f, 0.0f};
+	f.right.trigger = 1.0f;
+	HandModeResult r = mode.Update(f, s);
+	f.right.trigger = 0.0f;
+	r = mode.Update(f, s);
+	Check(r.tabletTab == TabletTab::Mirror, "the mirror chosen");
+	const float at = -0.5f + 0.08f;  // the hand here puts its tip on the glass
+	const float glassY = (1000.0f - 600.0f) * 0.0005f;
+	f.right.position = NiPoint3{0.0f, glassY, at + 0.08f};
+	r = mode.Update(f, s);
+	f.right.position.z = at + 0.01f;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None && !r.controls.menuClick, "the finger at the glass: nothing yet");
+	f.right.position.z = at + 0.06f;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "lifted: a photo");
+	Check(!r.controls.menuClick && r.tabletTouch.event != TabletTouchEvent::Tap,
+	      "and nothing clicked on the game's page underneath");
+	f.right.position.z = at + 0.01f;
+	r = mode.Update(f, s);
+	bool flipped = false;
+	for (int i = 0; i < 10; ++i) {
+		f.right.position.y -= 0.006f;
+		r = mode.Update(f, s);
+		flipped = flipped || r.tabletTouch.mirror == MirrorGesture::Flip;
+		Check(r.menuScroll == 0 && !r.controls.menuClick, "the swipe scrolls nothing underneath");
+	}
+	Check(flipped, "drawn down the glass: the camera turned");
+	f.right.position.z = at + 0.06f;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None, "let go after the swipe: no photo");
+	// The A button on either controller: a photo, once a press; nothing dropped
+	// from the inventory underneath by the left one.
+	f.right.position = NiPoint3{0.15f, -0.30f, 0.2f};
+	f.inventoryOpen = true;
+	r = mode.Update(f, s);
+	f.right.buttonsPressed = 1ull << openvr::kButtonA;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "the right A: a photo");
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None, "held: no second one");
+	f.right.buttonsPressed = 0;
+	r = mode.Update(f, s);
+	f.left.buttonsPressed = 1ull << openvr::kButtonA;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "the left A: a photo too");
+	Check(r.dropGate == DropGate::None, "and no drop said for the inventory underneath");
+	bool clicked = r.controls.menuClick;
+	for (int i = 0; i < 5; ++i) {
+		r = mode.Update(f, s);
+		clicked = clicked || r.controls.menuClick;
+	}
+	Check(!clicked, "nor its click sent");
+	f.left.buttonsPressed = 0;
+	f.inventoryOpen = false;
+	r = mode.Update(f, s);
+	// On the frame, past the glass: no photo.
+	f.right.position = NiPoint3{(110.0f - 500.0f) * 0.0005f, glassY, at + 0.08f};
+	r = mode.Update(f, s);
+	f.right.position.z = at + 0.01f;
+	r = mode.Update(f, s);
+	f.right.position.z = at + 0.06f;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None, "a tap on the mirror's frame: no photo");
+	// The page's own tab chosen: a tap on the same place is the game's.
+	HandMode page;
+	HandModeFrame g = TabletFrameUp();
+	g.dtSeconds = 1.0f / 90.0f;
+	SetTabs(g.tablet, TabsFor(TabsWanted{true, true, false, true}));
+	g.right.position = NiPoint3{0.0f, glassY, at + 0.08f};
+	r = page.Update(g, s);
+	g.right.position.z = at + 0.01f;
+	r = page.Update(g, s);
+	g.right.position.z = at + 0.06f;
+	r = page.Update(g, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None && r.controls.menuClick, "on the page: the game's tap, no photo");
+	g.right.position = NiPoint3{0.15f, -0.30f, 0.2f};
+	g.inventoryOpen = true;
+	r = page.Update(g, s);
+	g.left.buttonsPressed = 1ull << openvr::kButtonA;
+	r = page.Update(g, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None && r.dropGate == DropGate::Drop,
+	      "the left A on the page: the inventory's drop as before, no photo");
+	// Held while the Mirror tab is chosen: no photo from that press.
+	g.right.position = NiPoint3{(516.0f - 500.0f) * 0.0005f, (1000.0f - 164.0f) * 0.0005f, 0.0f};
+	g.right.trigger = 1.0f;
+	r = page.Update(g, s);
+	g.right.trigger = 0.0f;
+	r = page.Update(g, s);
+	Check(r.tabletTab == TabletTab::Mirror && r.tabletTouch.mirror == MirrorGesture::None,
+	      "the A still held as the mirror is chosen: no photo");
+}
+
 void TestHolds() {
 	std::printf("Where the hand holds it\n");
 	HandSettings s = PlainSettings();
@@ -940,6 +1043,7 @@ int main() {
 	TestInHandMode();
 	TestTabs();
 	TestMirrorTab();
+	TestMirrorCamera();
 	TestTouch();
 	TestLaserYields();
 	TestScroll();

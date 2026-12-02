@@ -1226,7 +1226,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 		r.menuScroll = -1;
 	}
 	r.menuScroll += dragWheel + touchWheel;
-	KeepMirrorFromGame(r);
+	KeepMirrorFromGame(r, f, m_touch.mirror);
 }
 
 HandModeResult HandMode::UpdateMenusOnly(const HandModeFrame& f, const HandSettings& s) {

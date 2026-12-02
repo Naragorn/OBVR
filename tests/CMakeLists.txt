@@ -2977,6 +2977,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME mirror_glass COMMAND mirror_glass_test)
 
+# The Mirror tab as a tablet's camera (vr/MirrorCameraLogic.h, docs/mirror-spec.md 16): the
+# lenses, the tap and the swipe on the glass, the back lens's camera, the shutter, the photo. Pure.
+add_executable(mirror_camera_test MirrorCameraTest.cpp)
+target_include_directories(mirror_camera_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_camera_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_camera COMMAND mirror_camera_test)
+
 # The skin build stamp across the mirror's passes (game/MirrorStampLogic.h, docs/mirror-spec.md
 # 15): the palette builder's rule, a frame of two passes played over plain values - every skin
 # built for its pass's camera - and when the renderer's stamp is counted up. Pure.

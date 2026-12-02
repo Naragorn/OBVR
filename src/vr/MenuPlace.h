@@ -8,6 +8,8 @@
 // of the head. Pure; covered by hand_mode_test.
 
 #include "vr/HandMode.h"
+#include "vr/MirrorCameraLogic.h"
+#include "vr/MirrorPage.h"
 #include "vr/TabletBook.h"
 #include "vr/TabletScroll.h"
 #include "vr/TabletTabStrip.h"
@@ -359,16 +361,48 @@ inline TabletTab StepTabletTabs(TabletTabState& state, const HandModeFrame& f, c
 }
 
 // The mirror's page is OBVR's own glass: nothing the hand does while it is
-// shown - the trigger, the stick - reaches the game's page underneath, which
-// stays as it was. Applied to the frame's answer last.
-inline void KeepMirrorFromGame(HandModeResult& r) {
+// shown - the trigger, the stick, the left A's drop - reaches the game's page
+// underneath, which stays as it was. An A on either controller is the camera's
+// shutter there instead (vr::StepMirrorButton; a tap or a swipe of the same
+// frame comes first). Applied to the frame's answer last.
+inline void KeepMirrorFromGame(HandModeResult& r, const HandModeFrame& f, MirrorTouchState& mirror) {
+	const bool aDown = (f.right.valid && ButtonADown(f.right.buttonsPressed)) ||
+	                   (f.left.valid && ButtonADown(f.left.buttonsPressed));
+	const bool shot = StepMirrorButton(mirror, r.tabletTab == TabletTab::Mirror, aDown);
 	if (r.tabletTab != TabletTab::Mirror) {
 		return;
 	}
+	if (shot && r.tabletTouch.mirror == MirrorGesture::None) {
+		r.tabletTouch.mirror = MirrorGesture::Shot;
+	}
+	r.dropGate = DropGate::None;
 	r.menuScroll = 0;
 	r.controls.menuClick = false;
 	r.menuDragging = false;
 	r.menuPressRunning = false;
+}
+
+// The finger on the Mirror tab's glass (vr::StepMirrorTouch): `onFace` the
+// tip on the tablet's face, its pixel without the crop's offset. The glass is
+// the mirror page's inside (vr::MirrorPageOf), not its frame or a tab.
+inline MirrorGesture StepMirrorFinger(MirrorTouchState& state, const MenuTarget& t, bool fingerOut,
+                                      const PokeSample& onFace, float glassX, float glassY, float dtSeconds,
+                                      const TabletContactLimits& limits) {
+	MirrorTouchInput in;
+	in.shown = t.tab == TabletTab::Mirror && t.tablet != nullptr && !t.tablet->popupUp;
+	if (in.shown) {
+		const UiRect glass = MirrorPageOf(t.tablet->paper).glass;
+		const float x = onFace.pixelX + t.pixelLeft;
+		const float y = onFace.pixelY + t.pixelTop;
+		in.onGlass = onFace.inside && glass.valid && x >= glass.left && x <= glass.right && y >= glass.top &&
+		             y <= glass.bottom;
+	}
+	in.fingerOut = fingerOut;
+	in.depth = onFace.depth;
+	in.glassX = glassX;
+	in.glassY = glassY;
+	in.dtSeconds = dtSeconds;
+	return StepMirrorTouch(state, in, limits);
 }
 
 // The finger's tip and the laser against the target, their pixel in the
@@ -479,6 +513,7 @@ inline FingerVerdict StepFingerOnTarget(PokeState& poke, TabletTouchState& touch
 	                                     t.pixelWidth, t.pixelHeight);
 	v.report.markX = onFace.pixelX + t.pixelLeft;
 	v.report.markY = onFace.pixelY + t.pixelTop;
+	v.report.mirror = StepMirrorFinger(touch.mirror, t, out, onFace, in.glassX, in.glassY, f.dtSeconds, limits);
 	if (touched.pinned) {
 		v.cursorX = touched.pinX;
 		v.cursorY = touched.pinY;

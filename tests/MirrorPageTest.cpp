@@ -85,6 +85,9 @@ void TestGlassUv() {
 	GlassTexCoords(part, u, v);
 	Check(Near(u[0], 0.6f) && Near(u[1], 0.1f) && Near(u[2], 0.6f) && Near(u[3], 0.1f) && Near(v[0], 0.2f) && Near(v[2], 0.9f),
 	      "a part of the texture: its rectangle, the same way");
+	GlassTexCoords(part, u, v, false);
+	Check(Near(u[0], 0.1f) && Near(u[1], 0.6f) && Near(u[2], 0.1f) && Near(u[3], 0.6f) && Near(v[0], 0.2f) && Near(v[2], 0.9f),
+	      "the back camera's picture not flipped: the top left shows its left edge");
 }
 
 void TestDust() {

@@ -21,6 +21,7 @@
 #include "game/MenuPause.h"
 #include "game/MenuType.h"
 #include "render/GameDevice.h"
+#include "render/MirrorGlassPass.h"
 #include "vr/FlyCamLogic.h"
 #include "vr/HandInput.h"
 #include "vr/Holster.h"
@@ -403,6 +404,7 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 		OBVR_LOG("Tablet: the %s tab chosen", vr::TabletTabName(hand.tabletTab));
 	}
 	state.tabletShowedTab = hand.menuOnTablet ? hand.tabletTab : vr::TabletTab::Page;
+	render::NoteMirrorGesture(hand.tabletTouch.mirror);  // a photo or the camera turned (docs/mirror-spec.md 16)
 	// The scroll (vr/TabletScroll.h), said as it changes.
 	LogScrollRefusal(state, hand);
 	if (hand.tabletMenuKey) {
