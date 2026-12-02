@@ -79,8 +79,8 @@ bool PhotoFolder(char* out, DWORD size) {
 }
 
 bool WritePng(const char* path, const PhotoState& s) {
-	std::FILE* file = std::fopen(path, "wb");
-	if (file == nullptr) {
+	std::FILE* file = nullptr;
+	if (fopen_s(&file, path, "wb") != 0 || file == nullptr) {
 		return false;
 	}
 	stage::PngStream png;

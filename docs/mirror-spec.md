@@ -1324,15 +1324,15 @@ Written logic first, the tests next; `menu_place_test` was shown red against a b
 whole suite on Linux (32-bit, clang, this container): 333 of 338 pass; the 5 that fail (`eye_geometry`,
 `hand_hud`, `dismember`, `touch_handover`, `mirror_glass_map`) fail the same on the unchanged parent
 commit here (float checks; not looked into). `function_sizes_test` green, no row raised. The
-sanitizer builds were not run (no 32-bit AddressSanitizer runtime in the container). The DLL is **not built** in this session (no
-Windows SDK in the container): the changed DLL sources were syntax-checked with clang against the
-SDK-free Win32 header, whose only errors are the Linux C library's (`localtime_s`, math
-declarations), the same as for untouched files. Scenario `tools/hand-scripts/tablet-mirror-camera.txt`
+sanitizer builds were not run (no 32-bit AddressSanitizer runtime in the container). The DLL was not built in the session's container (no Windows SDK); the branch merged with main
+(af15eba) was built and tested by the Windows workflow (run 46930267379, MSVC): the DLL builds, 354 of
+354 tests pass - the five that fail in the Linux container pass there. One new warning, C4996 for
+`fopen` in MirrorPhoto.cpp, taken out after that run (`fopen_s`). Scenario `tools/hand-scripts/tablet-mirror-camera.txt`
 **written, not run** (no game here).
 
 ### 16.4 Not verified, and what settles each
 
-- **That the tablet builds and runs:** the DLL build on Windows or with xwin, then the scenario.
+- **That it runs:** it builds (16.3); the scenario and the headset (16.5) settle the rest.
 - **Where the scenario's tip lands:** derived from the tab's place (the scenario's header); its log's
   "Mirror: a photo asked" settles it.
 - **The back lens's look and cost:** its field of view (65 degrees [G]), the near plane, and a pass's
@@ -1350,7 +1350,7 @@ declarations), the same as for untouched files. Scenario `tools/hand-scripts/tab
 
 ### 16.5 For Nadi: what to test, and what accepts it (merged to main 2026-12-02)
 
-Merged without a run in the game: built and unit-tested only (16.3). The steps below are the
+Merged without a run in the game: built and unit-tested by the Windows workflow only (16.3). The steps below are the
 acceptance; each names what counts as passed and what to send back when it does not.
 
 **Before the headset**
