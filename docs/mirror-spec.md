@@ -1330,11 +1330,40 @@ sanitizer builds were not run (no 32-bit AddressSanitizer runtime in the contain
 `fopen` in MirrorPhoto.cpp, taken out after that run (`fopen_s`). Scenario `tools/hand-scripts/tablet-mirror-camera.txt`
 **written, not run** (no game here).
 
+**The harness, 2026-12-02 (after the merge).** Read before a run: the scenario as first written would
+have missed. Its finger places came from tablet-mirror-tab.txt, which takes tablet-figure-tab.txt's
+-0.0282 for the page's tab - it is the figure's, the tabs run left to right (vr/TabletTabStrip.h) - and
+all of them aim at the page as it stood before it was moved out of the palm and turned in the hand
+(inventory-tablet-spec 21, 24.4; that spec says so of the older finger scenarios). The page's place
+comes from the drawn hand's model, read in the game, so no fixed place can be worked out here. So the
+finger is put there by the game: a hand-script command `right|left page <x> <y> <off>`
+(test/HandScriptPage.h, pure: the page from the face the hand mode placed the frame before, the
+controller moved so that its tip - PokeTipForward along the beam - is on the place asked;
+ControlsOut hands the face over only while a script runs, one branch a frame otherwise). The
+scenario is rewritten with it and covers 16.5's steps 1, 3, 4, 5, 7, 8 and 9: nine photos, two
+turns, the left A's drop, the page's tab again. `--plugin FILE=PLACE` gives a slot the snap's file
+without a deploy (tools/harness_mirror.py `plugin_place`).
+Tests: `hand_script_test` (the command parsed and applied, the tip on the layer's pixel and at the
+depth asked through the hand mode's own poke, no page, the lost page's warning);
+**`mirror_camera_scenario_test`** plays the scenario's own file through vr::HandMode::Update a frame
+at a time, at 72, 90, 45, 30 and 15 frames a second: the Mirror tab chosen by the finger, one photo
+for each tap and each A, a turn for each swipe, the five a second apart, nothing clicked, dropped or
+scrolled under the mirror, and the file's `count` lines the numbers played. Three changes to the
+file each fail it (a tap that stops 3 cm before the glass: 25 checks; a swipe that does not move; the
+figure's tab pressed instead: 60). `harness_mirror` (HarnessMirrorTest.py, the place's rules). What the
+test cannot play is the game's: the menus opened by the B, the pass, the photo's file, the sound.
+
 ### 16.4 Not verified, and what settles each
 
 - **That it runs:** it builds (16.3); the scenario and the headset (16.5) settle the rest.
-- **Where the scenario's tip lands:** derived from the tab's place (the scenario's header); its log's
-  "Mirror: a photo asked" settles it.
+- **Where the scenario's tip lands:** put by the game (`right page`); played through the hand mode
+  by `mirror_camera_scenario_test`. In the game its log's "the mirror's tab chosen" and "Mirror: a
+  photo asked" settle it; "HandScript: WARNING - a hand is sent to the tablet's page" would say that
+  no tablet came up.
+- **Where the holding hand puts the glass:** the scenario tips the left controller up by 60 degrees so
+  that the page leans back and faces the eyes [G, from tablet-held-turn's "its face 0.04 0.99 0.10 in
+  the controller's frame"]; the eye pictures at `mirror-shown` and the "Tablet: held turned" line at
+  each mark say whether it does.
 - **The back lens's look and cost:** its field of view (65 degrees [G]), the near plane, and a pass's
   draws and milliseconds - the cost line with the back lens up ("one for both N frames"), the eye
   dumps at `back-lens`.
@@ -1358,10 +1387,12 @@ acceptance; each names what counts as passed and what to send back when it does 
 1. Build and deploy **with the assets** (`tools/build-linux.sh --assets`, or the release's zip):
    the snap is a new file, `OBVR_Sounds\shutter.wav`, not part of the DLL. Without it photos work
    and stay silent, and the log says "the shutter's sound could not be played".
-2. Optional, Linux: `python3 tools/hand-script-run.py tools/hand-scripts/tablet-mirror-camera.txt
-   --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll`. Its finger places are
-   derived, not measured (the scenario's header): if it fails at "Mirror: a photo asked", the tip
-   missed the glass, and the eye dump at `mirror-shown` shows where the glass is.
+2. The harness, Linux, no deploy: `python3 tools/hand-script-run.py
+   tools/hand-scripts/tablet-mirror-camera.txt --headless --no-steamvr --parallel --plugin
+   build-linux-clangcl/OBVR.dll --plugin assets/sounds/shutter.wav=OBVR_Sounds/shutter.wav`. It
+   takes nine photos (steps 1, 3, 4, 5, 7, 8 and 9 below) and passes on the log's lines; the photos
+   and the eye pictures at its marks are to be looked at for steps 2, 4 and 5 (the selfie mirrored,
+   the back camera the right way round, each photo what the glass showed).
 
 **In the headset** (the hand menu open, the Mirror tab chosen)
 

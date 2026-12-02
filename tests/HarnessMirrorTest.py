@@ -173,5 +173,23 @@ class ParallelProblem(unittest.TestCase):
             "the player's (deploy it instead)")
 
 
+class PluginPlace(unittest.TestCase):
+    def test_a_file_goes_in_under_its_own_name(self):
+        self.assertEqual(m.plugin_place("build-linux-clangcl/OBVR.dll"), ("build-linux-clangcl/OBVR.dll", "OBVR.dll", None))
+        self.assertEqual(m.plugin_place("OBVR.ini"), ("OBVR.ini", "OBVR.ini", None))
+
+    def test_a_file_with_a_place_of_its_own(self):
+        self.assertEqual(m.plugin_place("assets/sounds/shutter.wav=OBVR_Sounds/shutter.wav"),
+                         ("assets/sounds/shutter.wav", "OBVR_Sounds/shutter.wav", None))
+        self.assertEqual(m.plugin_place("a.wav=OBVR_Sounds\\b.wav"), ("a.wav", "OBVR_Sounds/b.wav", None))
+
+    def test_a_place_may_not_leave_the_plugin_folder(self):
+        for argument in ("a.wav=../a.wav", "a.wav=/tmp/a.wav", "a.wav=OBVR_Sounds/../../a.wav", "a.wav=C:/a.wav",
+                         "a.wav=", "=OBVR_Sounds/a.wav", "a.wav=OBVR_Sounds//a.wav", "a.wav=OBVR_Sounds/"):
+            source, place, problem = m.plugin_place(argument)
+            self.assertIsNone(place, argument)
+            self.assertIn("a path inside the plugin folder", problem, argument)
+
+
 if __name__ == "__main__":
     unittest.main()

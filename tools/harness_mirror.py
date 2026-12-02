@@ -114,6 +114,23 @@ def slot_name(number: int) -> str:
     return f"slot-{number}"
 
 
+def plugin_place(argument: str) -> Tuple[str, Optional[str], Optional[str]]:
+    """A --plugin argument into the file to take, its place in the mirror's plugin
+    folder (forward slashes), and why it cannot be taken (else None). `FILE` goes
+    in under its own name; `FILE=PLACE` under a place of its own inside the plugin
+    folder - a sound for `OBVR_Sounds`, say - which may not leave that folder."""
+    source, equals, place = argument.partition("=")
+    if not equals:
+        name = source.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+        return source, name, None
+    place = place.replace("\\", "/")
+    parts = place.split("/")
+    if not source or not place or place.startswith("/") or ":" in place or any(part in ("", ".", "..") for part in parts):
+        return source, None, (f"--plugin {argument}: the place after '=' is a path inside the plugin folder, "
+                              "like OBVR_Sounds/shutter.wav")
+    return source, place, None
+
+
 def parallel_problem(parallel: bool, no_steamvr: bool, headless: bool, plugins: Sequence[str],
                      game_dir_given: bool) -> Optional[str]:
     """Why the run cannot start as asked, or None."""

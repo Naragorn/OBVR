@@ -26,6 +26,7 @@
 #include "vr/HandInput.h"
 #include "vr/Holster.h"
 #include "vr/MenuPlace.h"
+#include "test/HandScriptPage.h"
 #include "test/HandScriptRuntime.h"
 #include "vr/MirrorPage.h"
 #include "vr/TabletBook.h"
@@ -442,6 +443,9 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	}
 	if (hand.menuOnTablet) {
 		LogHeldPlace(state, config.hands.tablet.held, hand, frame);
+	}
+	if (test::HandScriptDrivesHands()) {
+		test::NoteHandScriptPage(test::ScriptPageFor(hand, frame, config.hands));  // for `right page`
 	}
 	PlaceLayerOverlay(state, config, backend, hand, frame, links, drawnBoth, closing, lastFull);
 }

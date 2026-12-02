@@ -54,6 +54,11 @@ bool TakeHandScriptAction(const char* name);
 void ScriptedHands(const vr::Quaternion& headOrientation, const NiPoint3& headPosition,
                    vr::HandPose& right, vr::HandPose& left);
 
+// The tablet's page as this frame placed it (test/HandScriptPage.h): where
+// `right page` puts a hand's tip the next frame. Not valid: no tablet up.
+struct ScriptPage;
+void NoteHandScriptPage(const ScriptPage& page);
+
 // The synthetic head, for OpenVRBackend's pose reads.
 bool HandScriptHeadActive();
 void GetHandScriptHeadPose(vr::Quaternion& orientation, NiPoint3& position);

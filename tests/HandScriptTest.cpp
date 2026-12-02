@@ -12,6 +12,7 @@
 #include "test/EyeDumpSeries.h"
 #include "test/HandScript.h"
 #include "test/HandScriptConsole.h"
+#include "test/HandScriptPage.h"
 #include "test/HandScriptPose.h"
 
 using namespace obvr;
@@ -768,9 +769,118 @@ void TestLoadAndHitch() {
 	      "the edges read: load 0 and 1000, hitch 5000 and half a millisecond");
 }
 
+// `right page`: the tip kept on the tablet's page (test/HandScriptPage.h).
+void TestPage() {
+	std::printf("A hand kept on the tablet's page\n");
+	HandScript s;
+	ScriptParseError error;
+	Check(ParseHandScript("right page 0.5 0.25 -0.01\nwait 1\nright pos 0.1 0.2 0.3\n", s, error) && s.steps.size() == 3,
+	      "page with three values parses");
+	Check(s.steps[0].op == ScriptOp::Hand && s.steps[0].right && s.steps[0].hand == HandField::Page &&
+	          Near(s.steps[0].values[1], 0.25f) && Near(s.steps[0].values[2], -0.01f),
+	      "the page's shares and the way off its face");
+	Check(!ParseHandScript("left page 0.5 0.5\n", s, error), "two values: refused");
+	ScriptHand hand;
+	Check(!hand.onPage, "a hand is not on the page by itself");
+	ScriptStep page;
+	page.op = ScriptOp::Hand;
+	page.hand = HandField::Page;
+	page.values[0] = 0.5f;
+	page.values[1] = 0.25f;
+	page.values[2] = -0.01f;
+	const NiPoint3 before = hand.position;
+	ApplyHandField(hand, page);
+	Check(hand.onPage && Near(hand.page.x, 0.5f) && Near(hand.page.y, 0.25f) && Near(hand.page.z, -0.01f),
+	      "page: the hand is kept on it");
+	Check(Near(hand.position.x, before.x) && Near(hand.position.y, before.y) && Near(hand.position.z, before.z),
+	      "its own place stays for when no tablet is up");
+	ScriptStep pos;
+	pos.op = ScriptOp::Hand;
+	pos.hand = HandField::Pos;
+	pos.values[0] = 0.1f;
+	ApplyHandField(hand, pos);
+	Check(!hand.onPage && Near(hand.position.x, 0.1f), "pos: off the page again");
+	// Lost: said once, at the thirtieth frame in a row.
+	UInt32 frames = 0;
+	int said = 0;
+	for (int i = 0; i < 100; ++i) {
+		said += StepScriptPageLost(frames, true, false) ? 1 : 0;
+	}
+	Check(said == 1, "no tablet for a hand sent to its page: said once");
+	Check(!StepScriptPageLost(frames, true, true) && frames == 0, "the page back: counted anew");
+	for (int i = 0; i < 29; ++i) {
+		said += StepScriptPageLost(frames, true, false) ? 1 : 0;
+	}
+	Check(said == 1 && !StepScriptPageLost(frames, false, false), "a short gap, or no hand sent there: nothing said");
+}
+
+// The page from the hand mode's face, and the controller put so that its tip
+// is on a place of it.
+void TestPagePlace() {
+	std::printf("The tip put on the tablet's page\n");
+	// A face 0.5 m wide and 0.4 m high, leant and turned, showing the layer's
+	// pixels 100..600 by 50..450; the page is 150..550 by 130..450 of them (the
+	// tabs' strip above it, a margin left and right).
+	vr::MenuQuad face;
+	face.valid = true;
+	face.centre = NiPoint3{-0.1f, 1.2f, -0.4f};
+	const vr::Quaternion turn = vr::FromAxisAngle(0.0f, 1.0f, 0.0f, 25.0f) * vr::FromAxisAngle(1.0f, 0.0f, 0.0f, -60.0f);
+	face.right = vr::Rotate(turn, NiPoint3{1.0f, 0.0f, 0.0f});
+	face.up = vr::Rotate(turn, NiPoint3{0.0f, 1.0f, 0.0f});
+	face.width = 0.5f;
+	face.height = 0.4f;
+	vr::UiRect crop{100.0f, 50.0f, 600.0f, 450.0f, true};
+	vr::UiRect paper{150.0f, 130.0f, 550.0f, 450.0f, true};
+	const NiPoint3 tipLocal{0.0f, -0.02f, -0.08f};
+	const ScriptPage on = ScriptPageOf(face, crop, paper, tipLocal);
+	Check(on.valid && Near(on.width, 0.4f) && Near(on.height, 0.32f), "the page's size on the face");
+	vr::HandPose pose;
+	pose.valid = true;
+	pose.position = NiPoint3{0.3f, 0.3f, 0.3f};
+	pose.orientation = (vr::FromAxisAngle(0.0f, 1.0f, 0.0f, 40.0f) * vr::FromAxisAngle(1.0f, 0.0f, 0.0f, -30.0f)).Normalized();
+	ScriptHand kept;
+	Check(!PutTipOnPage(pose, kept, on) && Near(pose.position.x, 0.3f), "without the command the hand stays");
+	const float places[4][3] = {{0.5f, 0.5f, 0.04f}, {0.5f, 0.25f, -0.01f}, {0.0f, 0.0f, 0.0f}, {0.85f, -0.05f, 0.02f}};
+	for (const auto& at : places) {
+		kept.onPage = true;
+		kept.page = NiPoint3{at[0], at[1], at[2]};
+		Check(PutTipOnPage(pose, kept, on), "on the page: moved");
+		// The tip as the hand mode reads it, on the face as its poke does.
+		const NiPoint3 tip = pose.position + vr::Rotate(pose.orientation, tipLocal);
+		const NiPoint3 local = tip - face.centre;
+		const float u = vr::Dot(local, face.right) / face.width + 0.5f;
+		const float v = 0.5f - vr::Dot(local, face.up) / face.height;
+		const float pixelX = crop.left + u * (crop.right - crop.left);
+		const float pixelY = crop.top + v * (crop.bottom - crop.top);
+		Check(Near(pixelX, paper.left + at[0] * 400.0f, 0.05f) && Near(pixelY, paper.top + at[1] * 320.0f, 0.05f),
+		      "the tip over the layer's pixel asked for");
+		Check(Near(vr::Dot(local, vr::Cross(face.right, face.up)), at[2], 1e-4f), "and as far before the face as asked");
+	}
+	const vr::PokeSample poke =
+		vr::PokeOnQuad(ScriptPagePoint(on, 0.5f, 0.5f, 0.03f), face.centre, face.right, face.up, face.width, face.height,
+		               crop.right - crop.left, crop.bottom - crop.top);
+	Check(poke.inside && Near(poke.depth, 0.03f, 1e-4f) && Near(poke.pixelX + crop.left, 350.0f, 0.05f) &&
+	          Near(poke.pixelY + crop.top, 290.0f, 0.05f),
+	      "the page's middle through the hand mode's own poke");
+	// No face, no page on it, an empty crop: not valid, and the hand stays.
+	vr::MenuQuad none = face;
+	none.valid = false;
+	Check(!ScriptPageOf(none, crop, paper, tipLocal).valid, "no face: no page");
+	vr::UiRect noPaper = paper;
+	noPaper.valid = false;
+	Check(!ScriptPageOf(face, crop, noPaper, tipLocal).valid, "no paper: no page");
+	Check(!ScriptPageOf(face, vr::UiRect{}, paper, tipLocal).valid, "an empty crop: no page");
+	const NiPoint3 stays = pose.position;
+	Check(!PutTipOnPage(pose, kept, ScriptPage{}) && Near(pose.position.x, stays.x), "no page: the hand stays");
+	vr::HandPose gone;
+	Check(!PutTipOnPage(gone, kept, on), "a hand not tracked is not moved");
+}
+
 }  // namespace
 
 int main() {
+	TestPage();
+	TestPagePlace();
 	TestStartLine();
 	TestLoadAndHitch();
 	TestEyeDumpSeries();

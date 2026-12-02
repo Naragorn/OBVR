@@ -2986,6 +2986,26 @@ if(NOT MSVC)
 endif()
 add_test(NAME mirror_camera COMMAND mirror_camera_test)
 
+# The camera's harness scenario played through the hand mode (tools/hand-scripts/
+# tablet-mirror-camera.txt, test/HandScriptPage.h): the file itself, parsed and walked a frame
+# at a time - the tab chosen, the taps' and the A's photos, the swipes' turns.
+add_executable(mirror_camera_scenario_test
+	MirrorCameraScenarioTest.cpp
+	../src/vr/HandMode.cpp
+	../src/vr/HandSides.cpp
+	../src/vr/HandLags.cpp
+	../src/vr/HeadOffset.cpp
+	../src/vr/Quaternion.cpp
+	../src/core/Rotation.cpp
+	../src/core/Smoothing.cpp
+)
+target_include_directories(mirror_camera_scenario_test PRIVATE ../src)
+target_compile_definitions(mirror_camera_scenario_test PRIVATE OBVR_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+if(NOT MSVC)
+	target_compile_options(mirror_camera_scenario_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_camera_scenario COMMAND mirror_camera_scenario_test)
+
 # The skin build stamp across the mirror's passes (game/MirrorStampLogic.h, docs/mirror-spec.md
 # 15): the palette builder's rule, a frame of two passes played over plain values - every skin
 # built for its pass's camera - and when the renderer's stamp is counted up. Pure.

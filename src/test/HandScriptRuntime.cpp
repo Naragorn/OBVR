@@ -18,6 +18,7 @@
 #include "render/SceneRenderHook.h"
 #include "test/HandScript.h"
 #include "test/HandScriptConsole.h"
+#include "test/HandScriptPage.h"
 #include "test/HandScriptPose.h"
 #include "vr/OpenVRBackend.h"
 
@@ -356,6 +357,8 @@ float HandScriptHeadYaw() { return g_run.pose.head.yaw; }
 
 const char* HandScriptMarkName() { return g_markName; }
 
+void NoteHandScriptPage(const ScriptPage& page) { g_run.page = page; }
+
 void ScriptedHands(const vr::Quaternion& headOrientation, const NiPoint3& headPosition,
                    vr::HandPose& right, vr::HandPose& left) {
 	// A recorded frame (`frame`, test/PoseRecording.h): the hands as SteamVR
@@ -372,6 +375,13 @@ void ScriptedHands(const vr::Quaternion& headOrientation, const NiPoint3& headPo
 	const NiPoint3 anchor = g_run.pose.head.synthetic ? g_run.pose.head.position : headPosition;
 	right = ScriptedHandPose(g_run.pose.right, headOrientation, anchor);
 	left = ScriptedHandPose(g_run.pose.left, headOrientation, anchor);
+	// `right page`: the tip on the tablet's page as the last frame placed it.
+	PutTipOnPage(right, g_run.pose.right, g_run.page);
+	PutTipOnPage(left, g_run.pose.left, g_run.page);
+	static UInt32 s_pageLostFrames = 0;
+	if (StepScriptPageLost(s_pageLostFrames, g_run.pose.right.onPage || g_run.pose.left.onPage, g_run.page.valid)) {
+		OBVR_LOG("HandScript: WARNING - a hand is sent to the tablet's page (`page`) and no tablet is up");
+	}
 	// The velocity SteamVR would report, from where the scripted hand was a
 	// frame ago - what a throw takes its speed from (a `pos` line moves the
 	// hand in one frame: a throw at the speed of that jump).

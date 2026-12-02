@@ -13,6 +13,14 @@
 //   right|left pos <x> <y> <z>       the hand, metres from the head: x right,
 //                                    y up, z back (OpenVR's axes), in the
 //                                    head's heading (its yaw only)
+//   right|left page <x> <y> <off>    the controller's tip on the tablet's page
+//                                    (test/HandScriptPage.h): x and y shares of
+//                                    the page from its top left (0.5 0.5 its
+//                                    middle; the tabs stand above y 0), off
+//                                    metres before its face (negative: through
+//                                    it). The hand follows the page as the other
+//                                    hand holds it, until a pos line; with no
+//                                    tablet up it stays where pos last put it
 //   right|left rot <pitch> <yaw> <roll>   degrees, from pointing ahead
 //   right|left trigger|grip <0..1>
 //   right|left stick <x> <y>
@@ -112,6 +120,10 @@ namespace obvr::test {
 struct ScriptHand {
 	bool present = true;
 	NiPoint3 position{0.0f, 0.0f, 0.0f};
+	// `right page`: the tip kept on the tablet's page - x and y shares of the
+	// page, z metres before its face (test/HandScriptPage.h).
+	bool onPage = false;
+	NiPoint3 page{0.0f, 0.0f, 0.0f};
 	float pitch = 0.0f;
 	float yaw = 0.0f;
 	float roll = 0.0f;
@@ -220,6 +232,7 @@ enum class HandField : UInt8 {
 	Little,
 	Index,
 	Force,
+	Page,
 };
 
 enum class HeadField : UInt8 {
@@ -339,7 +352,7 @@ constexpr FieldName kHandFields[] = {
 	{"trackpad", HandField::Trackpad, 1}, {"present", HandField::Present, 1},
 	{"curl", HandField::Curl, 1},     {"thumb", HandField::Thumb, 3},
 	{"little", HandField::Little, 1},     {"index", HandField::Index, 1},
-	{"force", HandField::Force, 1},
+	{"force", HandField::Force, 1},       {"page", HandField::Page, 3},
 };
 
 // A `head` line into its step: the field and its values. Null when read,
@@ -661,12 +674,27 @@ inline bool ParseHandScript(const std::string& text, HandScript& out, ScriptPars
 	return true;
 }
 
+// The tablet's page in tracking space as the last frame placed it, for the
+// hands a script keeps on it (`right page`; test/HandScriptPage.h makes it
+// and puts the hands there).
+struct ScriptPage {
+	bool valid = false;
+	NiPoint3 topLeft{0.0f, 0.0f, 0.0f};
+	NiPoint3 right{1.0f, 0.0f, 0.0f};   // along its top edge, a unit
+	NiPoint3 down{0.0f, -1.0f, 0.0f};   // down its left edge, a unit
+	NiPoint3 normal{0.0f, 0.0f, 1.0f};  // out of its face
+	float width = 0.0f;                 // metres
+	float height = 0.0f;
+	NiPoint3 tipLocal{0.0f, 0.0f, 0.0f};  // the tapping tip in its controller's frame
+};
+
 // Where a script is.
 struct HandScriptRun {
 	size_t next = 0;
 	float waitLeft = 0.0f;
 	bool finished = false;
 	ScriptPose pose;
+	ScriptPage page;  // noted by the game each frame, not walked by the script
 	float loadMs = 0.0f;  // `load`: every frame this much longer, until load 0
 };
 
@@ -693,6 +721,11 @@ inline void ApplyHandField(ScriptHand& hand, const ScriptStep& s) {
 	switch (s.hand) {
 	case HandField::Pos:
 		hand.position = NiPoint3{v[0], v[1], v[2]};
+		hand.onPage = false;
+		break;
+	case HandField::Page:
+		hand.page = NiPoint3{v[0], v[1], v[2]};
+		hand.onPage = true;
 		break;
 	case HandField::Rot:
 		hand.pitch = v[0];

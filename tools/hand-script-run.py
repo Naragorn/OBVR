@@ -36,7 +36,9 @@ alone and several can run at once: it takes a free slot under
 ~/.local/share/obvr-harness, with a mirror of the game folder and a Proton
 prefix of its own (tools/harness_mirror.py; docs/hand-script-harness.md,
 "Several runs at once"). --plugin FILE, repeatable, puts a file into that
-mirror's plugin folder - a build of OBVR.dll under test, without deploying it.
+mirror's plugin folder - a build of OBVR.dll under test, without deploying it;
+--plugin FILE=PLACE under a place of its own in that folder
+(--plugin assets/sounds/shutter.wav=OBVR_Sounds/shutter.wav).
 
 A run that measures has the machine to itself: with --exclusive, or by itself
 when the scenario turns the profiler on ([Performance] Enabled=1), the run
@@ -383,10 +385,14 @@ class Run:
                         entry.unlink()
         copy_files(copies, self.game_dir)
         for plugin in self.args.plugin:
-            source = Path(plugin).resolve()
-            shutil.copyfile(source, self.plugins / source.name)
+            file, place, _ = mirror.plugin_place(plugin)
+            source = Path(file).resolve()
+            target = self.plugins / place
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
-            self.notes.append(f"plugin under test: {source} ({digest}) put into the slot's plugin folder")
+            self.notes.append(f"plugin under test: {source} ({digest}) put into the slot's plugin folder"
+                              + ("" if place == source.name else f" as {place}"))
 
     def prepare_prefix(self) -> None:
         """The slot's Proton prefix: a copy of the player's, made once (again with
@@ -984,8 +990,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     if problem is not None:
         p.error(problem)
     for plugin in args.plugin:
-        if not Path(plugin).is_file():
-            p.error(f"--plugin: no file {plugin}")
+        file, _, problem = mirror.plugin_place(plugin)
+        if problem is not None:
+            p.error(problem)
+        if not Path(file).is_file():
+            p.error(f"--plugin: no file {file}")
     return args
 
 

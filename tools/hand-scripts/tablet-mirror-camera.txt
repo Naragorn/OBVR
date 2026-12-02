@@ -1,28 +1,48 @@
-# The Mirror tab as a tablet's camera (docs/mirror-spec.md 16): the inventory
-# opened, the Mirror tab pressed (as tablet-mirror-world.txt does), then the
-# controller's tip on the glass's middle: a tap takes a photo of the selfie
-# lens, a swipe up turns the camera to the back lens (the glass shows the room
-# in front of the tablet, the right way round, the same in both eyes), a tap
-# takes a photo of that, the right A another, a swipe down turns it back to
-# the selfie. Eye pictures at each mark; the photos land in
-# My Games\Oblivion\OBVR Photos (or beside Oblivion.exe), named
-# "OBVR Photo <date> <time>.png".
+# The Mirror tab as a tablet's camera (docs/mirror-spec.md 16, the harness
+# half of 16.5's acceptance): the inventory opened, the Mirror tab pressed,
+# then
+# - a tap on the glass's middle: a photo of the selfie, with the snap;
+# - the left A: a second one, and nothing dropped from the inventory under it;
+# - a swipe up the glass: the camera turned to the back lens (the glass shows
+#   what is in front of the tablet, the right way round, the same in both eyes);
+# - a tap, then the right A: two photos of that;
+# - the right A five times, a second apart: five more, none refused because
+#   the one before was still on its way;
+# - a swipe down: the selfie again;
+# - the page's own tab: the inventory back.
+# Nine photos, in the slot's Documents\My Games\Oblivion\OBVR Photos (each
+# "Mirror: photo saved" line names its file); eye pictures at each mark.
 #
-# WRITTEN, NOT RUN (2026-12-02). The glass's middle is derived from the Mirror
-# tab's place in tablet-mirror-world.txt and the tab strip's layout
-# (vr/TabletTabStrip.h: the third tab 0.66 of the page's width from the first,
-# so a page 0.34 m wide; its face leant as the tab's press shows, 2 cm down for
-# 3.5 cm in): about 0.12 m right of the tab and 0.2 m down the face. Whether the
-# tip lands on the glass is what the first run's "Mirror: a photo asked" line
-# says; if it does not, the tab's place in the eye dump at mirror-shown gives
-# the glass's. Linux, --headless --no-steamvr --parallel.
+# The finger is put on the page by the game itself (`right page <x> <y> <off>`,
+# test/HandScriptPage.h): x and y are shares of the page from its top left,
+# off metres before its face. The Mirror tab is the third of three
+# (vr/TabletTabStrip.h: their middles at 0.19, 0.52 and 0.85 of the page's
+# width, half a tab above its top edge); the glass is the page less a twentieth
+# of its width all round (vr/MirrorPage.h), so 0.5 0.5 is its middle. A touch
+# begins 1.5 cm before the glass and ends 4 cm before it (vr/TabletTouch.h):
+# the taps go from 5 cm before to 1 cm through and back out, and every stop
+# stands for 0.12 s or longer, so a game at 15 frames a second sees each. The fixed
+# controller places of tablet-mirror-tab.txt and -world.txt aim at the page as
+# it stood before it was turned in the hand (inventory-tablet-spec 21, 24.4);
+# this one does not depend on that.
+#
+# What the script does to the hand mode is run by mirror_camera_scenario_test
+# from this very file: the tab chosen, the taps' photos, the turns, the A's
+# photos. WRITTEN, NOT RUN IN THE GAME (2026-12-02).
+#
+# Run (the snap is a file beside the DLL, given to the slot with it):
+#   python3 tools/hand-script-run.py tools/hand-scripts/tablet-mirror-camera.txt --headless --no-steamvr --parallel \
+#     --plugin build-linux-clangcl/OBVR.dll --plugin assets/sounds/shutter.wav=OBVR_Sounds/shutter.wav
 
 ini Hands Enabled=1
 ini Tablet Enabled=1
+# The page in the hand by its quarter turn alone (the defaults lean, tilt and
+# move it): its face out of the holding controller's top, its top edge ahead.
 ini Tablet HeldLeanDegrees=0
 ini Tablet HeldRollDegrees=0
 ini Tablet HeldAcrossCm=0
 ini Tablet HeldOutCm=0
+# `page` puts the controller's tip, not the drawn finger's.
 ini Tablet DrawnFinger=0
 ini Tablet Unroll=vertical
 ini Tablet Figure=tab
@@ -31,39 +51,38 @@ ini Tablet MirrorWorld=1
 ini Tablet MirrorPixels=1024
 ini Tablet MirrorSteady=60
 ini Tablet MirrorDepth=1
-ini Hands LeftHandGripX=0
-ini Hands LeftHandGripY=0
-ini Hands LeftHandGripZ=0
-ini Hands HandGripUpMetres=0
-ini Hands HandGripForwardMetres=0
-ini Hands LaserPitchDegrees=0
-ini Hands LaserYawDegrees=0
-ini Hands LaserOffsetRightMetres=0
-ini Hands LaserOffsetUpMetres=0
 ini Hands PokeTipForward=0.08
 ini Render MonitorMenusOnly=0
 ini Debug EyeDump=1
 
 expect HandScript: finished
-expect Tablet: the mirror's tab chosen
+expect Tablet: the Inventory page read
+count 1 Tablet: the mirror's tab chosen
 expect Mirror: the reflection is on
-expect Mirror: a photo asked (selfie)
-expect Mirror: photo taken (selfie)
-expect Mirror: photo saved
-expect Mirror: the camera turned to the back camera
-expect Mirror: a photo asked (back camera)
-expect Mirror: photo taken (back camera)
-expect Mirror: the camera turned to the selfie
+# The tap and the left A in the selfie, then the tap and six right A's in the back camera.
+count 2 Mirror: a photo asked (selfie)
+count 7 Mirror: a photo asked (back camera)
+count 2 Mirror: photo taken (selfie)
+count 7 Mirror: photo taken (back camera)
+count 9 Mirror: photo saved
+count 1 Mirror: the camera turned to the back camera
+count 1 Mirror: the camera turned to the selfie
+count 1 Tablet: the page's tab chosen
 reject the shutter's sound could not be played
 reject while a photo is on its way
 reject Mirror: the photo could not be written
 reject Mirror: no photo
 reject Mirror: switched off for this session
+# The left A under the mirror is the camera's, not the inventory's drop.
+reject Inventory drop: the left A
 reject HandScript: WARNING
 
+# The holding hand before the chest, tipped up by 60 degrees: the page leans
+# back by 30 and faces the eyes, and its back camera looks ahead and down at
+# the room.
 wait 12
-left pos -0.12 -0.32 -0.32
-left rot 0 0 0
+left pos -0.10 -0.18 -0.42
+left rot 60 0 0
 right pos 0.15 -0.30 -0.15
 right rot 0 0 0
 wait 1.5
@@ -71,72 +90,128 @@ left b 1
 wait 0.2
 left b 0
 wait 2
+mark open
 
-# The Mirror tab, the third (tablet-mirror-world.txt).
-right pos -0.2526 0.0614 -0.4051
+# The Mirror tab, the third: before it, through it, out; then the hand away,
+# so the first pictures are of the glass alone.
+right page 0.85 -0.042 0.05
 wait 0.5
-right pos -0.2526 0.0414 -0.4398
-wait 0.5
-right pos -0.2526 0.0614 -0.4051
+right page 0.85 -0.042 -0.01
+wait 0.3
+right page 0.85 -0.042 0.06
 wait 0.5
 right pos 0.15 -0.30 -0.15
 wait 3
 mark mirror-shown
 
-# A tap on the glass's middle: the selfie's photo. In front, at the glass, out.
-right pos -0.134 -0.128 -0.305
-wait 0.5
-right pos -0.134 -0.148 -0.340
-wait 0.15
-right pos -0.134 -0.128 -0.305
-wait 1
+# A tap on the glass's middle: the selfie's photo.
+right page 0.5 0.5 0.05
+wait 0.4
+right page 0.5 0.5 -0.01
+wait 0.3
+right page 0.5 0.5 0.06
+wait 0.4
+right pos 0.15 -0.30 -0.15
+wait 1.2
 mark selfie-photo
 
-# A swipe up the glass, 6 cm: the back lens.
-right pos -0.134 -0.148 -0.340
-wait 0.1
-right pos -0.134 -0.122 -0.355
-wait 0.1
-right pos -0.134 -0.096 -0.370
-wait 0.1
-right pos -0.134 -0.070 -0.385
-wait 0.1
-right pos -0.134 -0.050 -0.350
-wait 0.5
+# The left A: a photo again, nothing dropped.
+left a 1
+wait 0.2
+left a 0
+wait 1.5
+mark selfie-photo-a
+
+# A swipe up the glass, a quarter of its height (about 9 cm): the back lens.
+right page 0.5 0.62 0.05
+wait 0.4
+right page 0.5 0.62 -0.01
+wait 0.12
+right page 0.5 0.57 -0.01
+wait 0.12
+right page 0.5 0.52 -0.01
+wait 0.12
+right page 0.5 0.47 -0.01
+wait 0.12
+right page 0.5 0.42 -0.01
+wait 0.12
+right page 0.5 0.37 -0.01
+wait 0.12
+right page 0.5 0.37 0.06
+wait 0.4
 right pos 0.15 -0.30 -0.15
 wait 2
 mark back-lens
 
 # A tap: the back lens's photo.
-right pos -0.134 -0.128 -0.305
-wait 0.5
-right pos -0.134 -0.148 -0.340
-wait 0.15
-right pos -0.134 -0.128 -0.305
-wait 1
+right page 0.5 0.5 0.05
+wait 0.4
+right page 0.5 0.5 -0.01
+wait 0.3
+right page 0.5 0.5 0.06
+wait 0.4
+right pos 0.15 -0.30 -0.15
+wait 1.2
 mark back-photo
 
-# The A button: a photo of the back lens again, with the snap - two seconds
-# after the tap's, so that one is written ("a tap on the glass while a photo
-# is on its way" in the log would mean it was not).
-wait 1
+# The right A: another.
 right a 1
 wait 0.2
 right a 0
-wait 1
+wait 1.5
 mark back-photo-a
 
+# Five in a row, a second apart.
+right a 1
+wait 0.2
+right a 0
+wait 0.8
+right a 1
+wait 0.2
+right a 0
+wait 0.8
+right a 1
+wait 0.2
+right a 0
+wait 0.8
+right a 1
+wait 0.2
+right a 0
+wait 0.8
+right a 1
+wait 0.2
+right a 0
+wait 1.5
+mark five-in-a-row
+
 # A swipe down: the selfie again.
-right pos -0.134 -0.070 -0.385
-wait 0.1
-right pos -0.134 -0.096 -0.370
-wait 0.1
-right pos -0.134 -0.122 -0.355
-wait 0.1
-right pos -0.134 -0.148 -0.340
-wait 0.1
-right pos -0.134 -0.128 -0.305
-wait 0.5
+right page 0.5 0.38 0.05
+wait 0.4
+right page 0.5 0.38 -0.01
+wait 0.12
+right page 0.5 0.43 -0.01
+wait 0.12
+right page 0.5 0.48 -0.01
+wait 0.12
+right page 0.5 0.53 -0.01
+wait 0.12
+right page 0.5 0.58 -0.01
+wait 0.12
+right page 0.5 0.63 -0.01
+wait 0.12
+right page 0.5 0.63 0.06
+wait 0.4
 right pos 0.15 -0.30 -0.15
 wait 2
 mark selfie-again
+
+# The page's own tab, the first: the inventory back.
+right page 0.19 -0.042 0.05
+wait 0.5
+right page 0.19 -0.042 -0.01
+wait 0.3
+right page 0.19 -0.042 0.06
+wait 0.5
+right pos 0.15 -0.30 -0.15
+wait 2
+mark page-again
