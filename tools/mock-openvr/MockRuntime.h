@@ -119,7 +119,7 @@ struct Headset {
 	// reports the headset's own so that either runs as with SteamVR.
 	float runningStartMs = 0.0f;
 	// The GPU time each frame reports (Compositor_FrameTiming.preSubmitGpuMs,
-	// OBVR_MOCK_GPU_MS, the runner's --gpu-ms): 0, nothing measured, as
+	// OBVR_MOCK_GPU_MS, the runner's --env OBVR_MOCK_GPU_MS=<ms>): 0, nothing measured, as
 	// before 2026-11-30; a run about dynamic resolution sets one its budget
 	// cannot meet, so the scale moves (render/DynamicResolutionLogic.h).
 	float gpuMs = 0.0f;
@@ -269,7 +269,8 @@ inline bool ParseGpuMs(const char* text, float& ms) {
 
 // The headset the run asked for (OBVR_MOCK_HEADSET, OBVR_MOCK_HZ,
 // OBVR_MOCK_EYE, OBVR_MOCK_IPD, OBVR_MOCK_GPU_MS in the game's environment,
-// set by the runner's --headset, --hz, --eye, --ipd and --gpu-ms). A value
+// set by the runner's --headset, --hz, --eye and --ipd; the GPU time only by
+// --env OBVR_MOCK_GPU_MS=<ms>, the runner has no option of its own for it). A value
 // that cannot be read is left out, the headset's own standing; the runner
 // refuses such values before the start and checks OBVR's log for the numbers
 // after the run.
@@ -427,7 +428,7 @@ inline UInt32 SleepMsBefore(UInt64 now, UInt64 target, UInt64 frequency) {
 // before the first frame, and nothing into a struct of another size (OpenVR's
 // own rule; a SteamVR of another version answers false there). Nothing else
 // is measured: the other moments stay zero, and the GPU time is the run's
-// --gpu-ms (zero without it).
+// OBVR_MOCK_GPU_MS (zero without it).
 inline bool FillFrameTiming(const Headset& headset, openvr::CompositorFrameTiming* timing, UInt32 framesAgo,
                             UInt32 frames, double seconds) {
 	if (timing == nullptr || timing->size != sizeof(openvr::CompositorFrameTiming) || framesAgo >= frames) {
