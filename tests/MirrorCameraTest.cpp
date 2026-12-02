@@ -236,6 +236,15 @@ void TestPhoto() {
 	MirrorPhotoRowToRgb(pixels, 2, rgb);
 	Check(rgb[0] == 0x11 && rgb[1] == 0x22 && rgb[2] == 0x33 && rgb[3] == 0xA0 && rgb[4] == 0xB0 && rgb[5] == 0xC0,
 	      "the device's blue-green-red to the PNG's red-green-blue, the unused byte dropped");
+	MirrorPhotoRowToRgb(pixels, 2, rgb, true);
+	Check(rgb[0] == 0xA0 && rgb[1] == 0xB0 && rgb[2] == 0xC0 && rgb[3] == 0x11 && rgb[4] == 0x22 && rgb[5] == 0x33,
+	      "mirrored: the row right to left, each pixel's colours as before");
+	const std::uint32_t three[3] = {0x00010000u, 0x00020000u, 0x00030000u};
+	std::uint8_t odd[9] = {};
+	MirrorPhotoRowToRgb(three, 3, odd, true);
+	Check(odd[0] == 3 && odd[3] == 2 && odd[6] == 1, "an odd width: the middle stays, the ends swap");
+	Check(MirrorPhotoMirrored(MirrorLens::Selfie), "the selfie's photo is what the glass showed: flipped like the mirror");
+	Check(!MirrorPhotoMirrored(MirrorLens::Back), "the back camera's photo as rendered, as its glass showed it");
 
 	MirrorPhotoState s;
 	Check(StepMirrorPhoto(s, false) == MirrorPhotoStep::None && !MirrorPhotoWantsPicture(s), "nothing asked: nothing");

@@ -1282,9 +1282,13 @@ miniz). What is new [R, this change]:
   blinks the same. `TabletQuad::SetMirrorShade`, handed on only when it changes.
 - **The photo** (`render/MirrorPhoto.cpp`, `vr::StepMirrorPhoto`): one at a time; a tap while one is
   on its way is said and dropped. The steadied margin is cut off a selfie's picture
-  (`vr::MirrorPhotoCropOf`), so the photo is the glass. A selfie is saved the way phones save it,
-  the right way round as others see the player (the mirror camera's raw render is that; the glass
-  flips it). With `MirrorDepth=1` the selfie's photo is the left eye's picture. The file:
+  (`vr::MirrorPhotoCropOf`), so the photo is the glass. A selfie is saved as the glass shows it, as
+  WhatsApp's selfie camera does (Nadi, 2026-12-02: "selfies sollen so wie in WhatsApp sein, also so wie
+  man es im Moment auf der selfie cam sieht ist das foto"): the mirror camera's raw render is the
+  right way round, the glass flips it, and the photo's rows are flipped the same at the read
+  (`vr::MirrorPhotoMirrored`, `MirrorPhotoRowToRgb(..., mirrored)`; the first build saved it
+  unflipped, as an iPhone does). The back lens's photo is as rendered, which is as shown.
+  With `MirrorDepth=1` the selfie's photo is the left eye's picture. The file:
   `Documents\My Games\Oblivion\OBVR Photos\OBVR Photo 2026-12-02 14-03-11.png` (" (2)" for a second
   in the same second), or `OBVR Photos` beside Oblivion.exe without that folder. A tap whose glass is
   not seen for 90 frames is given up with a line. Only 32-bit colour back buffers (X8R8G8B8,
@@ -1296,7 +1300,7 @@ miniz). What is new [R, this change]:
 
 | Test | What |
 | --- | --- |
-| `mirror_camera_test` (new, `vr/MirrorCameraLogic.h`) | the lens step; the tap, a wobbling tap, swipes up and down (once each, however long), sideways, diagonal, short moves, held over a second, turned back from behind the glass, off the edge, curled, the tab left mid-touch, pushed far through, a finger only in front; the back lens's camera (forward, up, right, determinant, place, frustum portrait and landscape, near, no glass) and the frame's camera per lens (the glass's back to the eyes: none); the blink's curve and colours; the crop with and without margin, a margin that makes no sense, no picture; the file name, a second in the same second, buffers too small; the pixel row's colour order; the photo's way (asked, a second tap dropped, copied, read after the lag, given up) |
+| `mirror_camera_test` (new, `vr/MirrorCameraLogic.h`) | the lens step; the tap, a wobbling tap, swipes up and down (once each, however long), sideways, diagonal, short moves, held over a second, turned back from behind the glass, off the edge, curled, the tab left mid-touch, pushed far through, a finger only in front; the back lens's camera (forward, up, right, determinant, place, frustum portrait and landscape, near, no glass) and the frame's camera per lens (the glass's back to the eyes: none); the blink's curve and colours; the crop with and without margin, a margin that makes no sense, no picture; the file name, a second in the same second, buffers too small; the pixel row's colour order, the row mirrored (even and odd widths), which lens's photo is mirrored; the photo's way (asked, a second tap dropped, copied, read after the lag, given up) |
 | `menu_place_test` (`TestMirrorCamera`) | through the hand mode: a tap on the glass gives a photo and no game click; a swipe gives a turn, no scroll, no click, no photo on its release; a tap on the mirror's frame nothing; the same tap with the page's tab chosen is the game's tap, no photo. Red with the touch read on the wrong tab: 3 failing |
 | `mirror_page_test` | the unflipped texture coordinates |
 | `settings_list_test` | the pinned row with the new help line |

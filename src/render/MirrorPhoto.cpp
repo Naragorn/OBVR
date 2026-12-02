@@ -25,6 +25,7 @@ struct PhotoState {
 	void* surface = nullptr;  // the system-memory copy, frame N to N + lag
 	vr::MirrorPhotoCrop crop;
 	char lens[16] = "";
+	bool mirrored = false;  // flipped left to right at the read (the selfie, as its glass shows it)
 	long long copiedTicks = 0;
 	double copyMs = 0.0;
 	// The writer's side: the rows, the size and the lens, filled by the read and
@@ -126,7 +127,7 @@ DWORD __stdcall WriterMain(void*) {
 }  // namespace
 
 bool CopyMirrorPhoto(void* device, void* textureSurface, UInt32 side, UInt32 format, const vr::MirrorPhotoCrop& crop,
-                     const char* lens) {
+                     const char* lens, bool mirrored) {
 	PhotoState& s = State();
 	DropMirrorPhoto();
 	if (format != kFormatX8R8G8B8 && format != d3d9::kFormatA8R8G8B8) {
@@ -152,6 +153,7 @@ bool CopyMirrorPhoto(void* device, void* textureSurface, UInt32 side, UInt32 for
 		return false;
 	}
 	s.crop = crop;
+	s.mirrored = mirrored;
 	std::snprintf(s.lens, sizeof(s.lens), "%s", lens != nullptr ? lens : "");
 	s.copyMs = MsSince(start);
 	s.copiedTicks = ReadPerformanceCounter();
@@ -185,7 +187,7 @@ void ReadMirrorPhoto() {
 		const auto* row = reinterpret_cast<const UInt32*>(static_cast<const UInt8*>(locked.bits) +
 		                                                 static_cast<SInt32>(s.crop.top + y) * locked.pitch) +
 		                  s.crop.left;
-		vr::MirrorPhotoRowToRgb(row, s.width, s.rgb.data() + static_cast<std::size_t>(y) * s.width * 3);
+		vr::MirrorPhotoRowToRgb(row, s.width, s.rgb.data() + static_cast<std::size_t>(y) * s.width * 3, s.mirrored);
 	}
 	unlockRect(s.surface);
 	const double readMs = MsSince(start);

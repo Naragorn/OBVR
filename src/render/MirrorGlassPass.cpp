@@ -857,7 +857,7 @@ void StepPhoto(MirrorState& s, const MirrorPassResult* first, float margin) {
 	if (vr::MirrorPhotoWantsPicture(s.photo) && first != nullptr && first->copied && !s.failures.stopped) {
 		const MirrorTarget& t = s.targets[0];
 		copied = CopyMirrorPhoto(t.device, t.surface, t.side, t.format, vr::MirrorPhotoCropOf(first->size, margin),
-		                         vr::MirrorLensName(s.lens));
+		                         vr::MirrorLensName(s.lens), vr::MirrorPhotoMirrored(s.lens));
 		if (!copied) {
 			s.photo = vr::MirrorPhotoState{};
 			return;

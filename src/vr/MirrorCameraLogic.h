@@ -17,9 +17,11 @@
 //   A touch held longer than kMirrorShotSeconds, or moved past the slop and
 //   let go without a swipe, does nothing.
 // - The photo is the picture the lens rendered, the steadied margin cut off,
-//   saved the way a phone saves it: a selfie the right way round as others see
-//   the player (the raw render of the mirror's camera is that, the glass
-//   flips it), the back lens as shown.
+//   saved as the glass shows it (Nadi, 2026-12-02: "selfies sollen so wie in
+//   WhatsApp sein, also so wie man es im Moment auf der selfie cam sieht ist
+//   das foto"): a selfie as in the mirror (the mirror camera's raw render is
+//   the right way round, as others see the player; the glass flips it, and
+//   so does the photo - MirrorPhotoMirrored), the back lens as shown.
 // - The shutter: the glass blinks dark and comes back, as a phone's screen
 //   does; a turn of the camera blinks the same.
 //
@@ -245,11 +247,19 @@ inline bool MirrorPhotoName(char* out, std::size_t size, int year, int month, in
 	return n > 0 && static_cast<std::size_t>(n) < size;
 }
 
+// Whether a lens's photo is flipped left to right from its rendered picture:
+// the selfie's, so the photo is what the glass showed (the glass flips the
+// mirror camera's picture, vr::GlassTexCoords); the back lens's is shown and
+// saved as rendered.
+inline bool MirrorPhotoMirrored(MirrorLens lens) { return lens == MirrorLens::Selfie; }
+
 // One row of the picture as the device keeps it (X8R8G8B8 or A8R8G8B8: blue,
-// green, red, unused in memory) to a PNG's red, green, blue.
-inline void MirrorPhotoRowToRgb(const std::uint32_t* source, std::uint32_t width, std::uint8_t* rgb) {
+// green, red, unused in memory) to a PNG's red, green, blue; `mirrored`: the
+// row written right to left.
+inline void MirrorPhotoRowToRgb(const std::uint32_t* source, std::uint32_t width, std::uint8_t* rgb,
+                                bool mirrored = false) {
 	for (std::uint32_t x = 0; x < width; ++x) {
-		const std::uint32_t p = source[x];
+		const std::uint32_t p = source[mirrored ? width - 1 - x : x];
 		rgb[3 * x + 0] = static_cast<std::uint8_t>(p >> 16);
 		rgb[3 * x + 1] = static_cast<std::uint8_t>(p >> 8);
 		rgb[3 * x + 2] = static_cast<std::uint8_t>(p);

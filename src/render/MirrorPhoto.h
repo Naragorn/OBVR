@@ -14,10 +14,12 @@
 namespace obvr::render {
 
 // Frame N: the texture's surface (side x side, `format`) copied out, the crop
-// kept for the read. False when it cannot be (a format that is not 32 bits
-// of colour, the surface refused, the copy refused); nothing is then pending.
+// kept for the read; `mirrored`: the photo flipped left to right, as the
+// selfie's glass shows it (vr::MirrorPhotoMirrored). False when it cannot be
+// (a format that is not 32 bits of colour, the surface refused, the copy
+// refused); nothing is then pending.
 bool CopyMirrorPhoto(void* device, void* textureSurface, UInt32 side, UInt32 format, const vr::MirrorPhotoCrop& crop,
-                     const char* lens);
+                     const char* lens, bool mirrored);
 
 // Frame N + lag: the copy read, cut, and handed to the writer. Logs either way.
 void ReadMirrorPhoto();
