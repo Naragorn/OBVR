@@ -413,6 +413,15 @@ struct Config {
 	// the start and not hot reloaded.
 	UInt32 waterReflectionMapSize = 1024;
 
+	// How many samples a texel the water's reflection is rendered with
+	// (render/WaterReflectionMsaa.h): 0 the engine's one, else 2, 4 or 8 -
+	// the capture goes into a multisampled stand-in that is resolved into the
+	// map, so a reflected edge moves by parts of a texel under a head turn.
+	// Read at every capture, so hot reloaded. Off until its cost and its
+	// picture are measured in the game (2026-12-02: built, unit and device
+	// tests only).
+	UInt32 waterReflectionSamples = 0;
+
 	// Developer-only water diagnostic controls used by the visual harness.
 	bool vrTestSuite = false;
 	bool vrTestWaterOnly = false;

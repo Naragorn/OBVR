@@ -286,6 +286,7 @@ Some useful ones:
 | `[Render] Menus` | `world` menus float in front of you, `cinema` on a flat screen |
 | `[Render] GrassDistance`, `GrassDensity` | how far grass reaches and how much grass there is. `0` keeps the game's own |
 | `[Render] MonitorVsync` | `1` turns vsync on the monitor back on (Linux) |
+| `[Render] WaterReflectionMapSize` | `2048` stops the edges of reflections on water from crawling when you turn your head. It costs some speed near water, so the default is `1024`. Needs a restart |
 | `[Head] RecenterKey` | the recenter key. Default: `Delete` (`Entf`) |
 | `[Head] HeadLook` | `1` your head turns the view. `0` the mouse or stick does |
 | `[Head] RealHeight` | `1` you see the world from your real height. Turn it off when you sit |
