@@ -1352,6 +1352,10 @@ scrolled under the mirror, and the file's `count` lines the numbers played. Thre
 file each fail it (a tap that stops 3 cm before the glass: 25 checks; a swipe that does not move; the
 figure's tab pressed instead: 60). `harness_mirror` (HarnessMirrorTest.py, the place's rules). What the
 test cannot play is the game's: the menus opened by the B, the pass, the photo's file, the sound.
+The Windows workflow on the branch (8821296, run 46935241093, MSVC): the DLL builds, 355 of 355 tests
+pass. Its run before (e65a035, 46934592879) failed three checks of the new test - the scenario's
+`count` lines looked up in a checkout with CRLF line ends; the play itself passed there - and the
+test now reads the file without the carriage returns.
 
 ### 16.4 Not verified, and what settles each
 
