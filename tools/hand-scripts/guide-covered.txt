@@ -1,0 +1,41 @@
+# Another menu over the start guide (docs/flicker-inventory.md OB-6): the
+# guide begun in the world by the script's door, a mod's message box over its
+# first page; answered, the page is there still and goes on. A covering menu
+# pauses the guide (its window stays under the box, its buttons wait for it
+# to be on top again); only a close of its window from outside ends it. A
+# second generic menu cannot cover it: the game queues a generic menu shown
+# while one is open (0x005A3FF0) until that one is gone.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/guide-covered.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Render MirrorMenusToMonitor=1
+ini Debug NativeMenuTrace=1
+console-at settle CloseAllMenus
+console-at box MessageBox "OBVR harness: a box over the guide"
+console-at answer ClickMenuButton "#4" 1001
+
+expect HandScript: finished
+expect Native menus: the first start's guide begins
+expect Native menus: first start - How do you want to play?
+expect Native menus: first start - Strike a T-pose
+reject Native menus: first start - the page was closed from outside
+reject HandScript: WARNING
+
+wait 12
+mark settle
+wait 2
+head pos 0 1.8 0
+action first-start
+wait 1.5
+mark page
+mark box
+wait 2
+mark box_up
+wait 0.5
+mark answer
+wait 2
+mark page_again
+action menu-primary
+wait 1.5
+mark next_page
+wait 1

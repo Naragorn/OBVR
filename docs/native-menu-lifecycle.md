@@ -41,6 +41,23 @@ default plugin load path yet: the feature has no user setting or verified
 native opener, so leaving the detour uninstalled preserves legacy/default-Off
 runtime behavior until the next adapter decision.
 
+## The probe, and why OBVR's windows do not need it (2026-11-30)
+
+Since this was written, a probe path installs the bridge:
+`[Debug] NativeMenuLifecycleProbe=1` (default 0) makes `src/Plugin.cpp` call
+`vrbridge::InstallNativeMenuLifecycleProbe()` at load, which installs the
+stack and update hooks, both verified query call sites and an explicit
+diagnostic adapter (the log: "guarded lifecycle and query seams installed;
+diagnostic F9=open F10=close"). Off, nothing of it is installed; the default
+path is unchanged. It stays a diagnostic (docs/flicker-inventory.md NML-1):
+the bridge's generations track the personal Tab pages (stack id 1), not the
+generic menu OBVR's own windows live in, and those windows now tell an
+outside close by the window's own fade state the tick it begins
+(`ui::HeldWindowClosedFromOutside`, game/NativeMenuPrototype.cpp) and keep
+the root they let go of apart from the one they hold (NM-4), so a window the
+game makes at a reused address is never taken for OBVR's. No live path needs
+the bridge's generation today.
+
 ## State-change audit (2026-11-28)
 
 Checked against the rule set "State changes without glitches or side effects"

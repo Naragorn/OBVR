@@ -1,0 +1,44 @@
+# The right B over OBVR's settings window (docs/flicker-inventory.md NM-3,
+# the review of 2026-12-02): the settings close through their own close tile
+# (game/NativeMenuPrototype.cpp TakeWindowBack), the game gets no Escape (no
+# pause menu over them), and Insert opens them again - the settings' own step
+# is not left waiting on a close (g_settingsClosing). window-escape.txt covers
+# the controls card; this one the settings, the window a player opens most.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/settings-escape.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Debug NativeMenuTrace=1
+console-at settle CloseAllMenus
+
+expect HandScript: finished
+count 2 Native settings: opened
+count 2 Native settings: closed
+expect Native menus: Escape over OBVR's window
+reject Hands: menu Pause (0x3F5)
+reject HandScript: WARNING
+reject Native menus: script line failed
+
+wait 12
+mark settle
+wait 2
+key 0x2D 1
+wait 0.1
+key 0x2D 0
+wait 2
+mark open
+right b 1
+wait 0.2
+right b 0
+wait 2
+mark escaped
+key 0x2D 1
+wait 0.1
+key 0x2D 0
+wait 2
+mark again
+right b 1
+wait 0.2
+right b 0
+wait 2
+mark closed
+wait 1
