@@ -230,6 +230,47 @@ void TestTruthTables() {
 	Check(!ShownWindow(true, kGenericFadingOut) && !ShownWindow(false, 0), "a window fading out, or none: nothing new came");
 }
 
+// The settings' own close, tick by tick, the way the host waits for it (the closing flag stays up while the
+// answer is Waiting; Taken and GaveUp end it). `takenAt` is the tick the game takes the click, -1 = never.
+// Returns the tick the closing state ended, or -1 when it was still up after `ticks`.
+int ClosingEndsAt(int takenAt, int ticks, OwnCloseStep* how) {
+	UInt32 waited = 0;
+	for (int tick = 0; tick < ticks; ++tick) {
+		const OwnCloseStep step = StepOwnClose(takenAt >= 0 && tick >= takenAt, waited);
+		if (step != OwnCloseStep::Waiting) {
+			*how = step;
+			return tick;
+		}
+	}
+	return -1;
+}
+
+void TestOwnCloseGivesUp() {
+	std::printf("The own close, tick by tick: taken, never taken, taken late, reopened\n");
+	OwnCloseStep how = OwnCloseStep::Waiting;
+	Check(ClosingEndsAt(0, 100, &how) == 0 && how == OwnCloseStep::Taken, "taken in the click's tick: ends at once, as Taken");
+	Check(ClosingEndsAt(3, 100, &how) == 3 && how == OwnCloseStep::Taken, "taken a few ticks late: Taken, no give-up");
+	const int last = static_cast<int>(kOwnCloseGiveUpTicks) - 1;
+	Check(ClosingEndsAt(last, 100, &how) == last && how == OwnCloseStep::Taken, "taken on the last tick before the limit: still Taken");
+	Check(ClosingEndsAt(-1, 1000, &how) == last && how == OwnCloseStep::GaveUp, "never taken: gives up after the limit, not stuck forever");
+	Check(ClosingEndsAt(last + 1, 1000, &how) == last && how == OwnCloseStep::GaveUp, "taken one tick too late: gave up first, harmless");
+	// Reopen during closing: another window in the slot is Taken at once (OwnCloseTaken), the counter starts anew.
+	UInt32 waited = 0;
+	Check(StepOwnClose(false, waited) == OwnCloseStep::Waiting && waited == 1, "waiting counts a tick");
+	Check(StepOwnClose(OwnCloseTaken(true, false, kGenericOpen), waited) == OwnCloseStep::Taken && waited == 0,
+	      "a window of another reopened in the slot: Taken, counter reset");
+	// After a give-up the next close starts from zero, so a second failure gives up again after the same wait.
+	for (int round = 0; round < 3; ++round) {
+		int ticks = 0;
+		OwnCloseStep step = OwnCloseStep::Waiting;
+		while (step == OwnCloseStep::Waiting && ticks < 1000) {
+			step = StepOwnClose(false, waited);
+			++ticks;
+		}
+		Check(step == OwnCloseStep::GaveUp && ticks == static_cast<int>(kOwnCloseGiveUpTicks), "each failed close gives up after the same wait");
+	}
+}
+
 void Say(const char* what, const Run& r) {
 	std::printf("    %s: %d frame(s) of the game between, %d without a window, the card at frame %d, %d show(s)%s\n",
 	            what, r.gameFrames, r.windowless, r.cardAt, r.shows, r.queuedShows != 0 ? ", one queued" : "");
@@ -343,6 +384,7 @@ void TestMainMenu() {
 
 int main() {
 	TestTruthTables();
+	TestOwnCloseGivesUp();
 	TestSettingsToCard();
 	TestStress();
 	TestMainMenu();

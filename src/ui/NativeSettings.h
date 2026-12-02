@@ -170,6 +170,8 @@ public:
  // next OpenSections. The comfort page is no place to come back to - the
  // place kept before stays.
  void Leave();
+ // Ticks spent waiting for OBVR's own close of the window to be taken (StepOwnClose in NativeHandOver.h).
+ UInt32 closeWaited=0;
  // Re-reads which rows the view offers - after an edit, or an INI reload,
  // turned a row that others depend on. Keeps the page and the selection
  // where they can stay, moves them where they cannot.

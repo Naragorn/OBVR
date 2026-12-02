@@ -61,6 +61,27 @@ inline bool OwnCloseTaken(bool rootThere, bool stillOurs, UInt32 state) {
 	return !rootThere || !stillOurs || state == kGenericFadingOut;
 }
 
+// OBVR's own close of the settings window is waited for tick by tick, and every tick of OBVR's native windows
+// stops meanwhile. When the click never takes (its console line fails, the window stays open) that wait would
+// never end until the player pressed B/Esc: so it ends after kOwnCloseGiveUpTicks ticks. The game takes a
+// working click in the click's own tick or the next ones (the fade-out is the sign); 10 ticks is about 0.14 s
+// at 72 Hz, far past that. Giving up is harmless when it was only slow: the normal step then sees the
+// window gone and releases it.
+inline constexpr UInt32 kOwnCloseGiveUpTicks = 10;
+enum class OwnCloseStep { Taken, Waiting, GaveUp };
+// One waiting tick: `taken` is OwnCloseTaken's answer, `waited` the ticks spent so far (reset by Taken and GaveUp).
+inline OwnCloseStep StepOwnClose(bool taken, UInt32& waited) {
+	if (taken) {
+		waited = 0;
+		return OwnCloseStep::Taken;
+	}
+	if (++waited >= kOwnCloseGiveUpTicks) {
+		waited = 0;
+		return OwnCloseStep::GaveUp;
+	}
+	return OwnCloseStep::Waiting;
+}
+
 // Whether a window OBVR holds was closed from outside - by Escape's back, by
 // CloseAllMenus, by the game: its root gone, another's in the slot, or its
 // own fading out though OBVR's own close (which lets go of it in the same

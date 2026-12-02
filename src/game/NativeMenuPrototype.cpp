@@ -411,7 +411,20 @@ bool SettingsCloseTaken() {
 void CloseSettings() {
  // Click OUR close tile, never CloseAllMenus or a foreign generic menu.
  if (g_ourRoot && native::GenericRoot()==g_ourRoot) Run("ClickMenuButton \"parchment\\close\" 1011");
+ g_settings.closeWaited=0;
  g_settingsClosing=!SettingsCloseTaken();
+}
+// One tick of waiting for the settings window's own close: true when it was taken and a row's next window follows
+// in this tick. When the click never takes, the wait ends after ui::kOwnCloseGiveUpTicks ticks (else every native
+// window's tick would stay stopped until B/Esc): the settings stay as they were and the ticks run again.
+bool SettingsCloseDone() {
+ const ui::OwnCloseStep step=ui::StepOwnClose(SettingsCloseTaken(),g_settings.closeWaited);
+ if (step==ui::OwnCloseStep::GaveUp) {
+  g_settingsClosing=false; g_handOver=false;
+  OBVR_LOG("Native settings: the close click was not taken in %u ticks - the window stays open",ui::kOwnCloseGiveUpTicks);
+  return false;
+ }
+ return step==ui::OwnCloseStep::Taken && g_handOver;
 }
 bool Down(UInt32 key) { return key && (GetAsyncKeyState(static_cast<int>(key))&0x8000)!=0; }
 // A placing window, from a settings row: the adjust-hands window with its
@@ -585,7 +598,7 @@ void Tick() {
  bool foreign=root && root!=g_ourRoot;
  if (g_settingsOpen.Get() && g_settingsClosing) {
   // Its own close the game took a tick late: done with it now - a row's next window follows in this tick.
-  if (!SettingsCloseTaken() || !g_handOver) return;
+  if (!SettingsCloseDone()) return;
  } else if (g_settingsOpen.Get()) {
   int button=-1;
   if (!foreign && (top==kMenuIdGeneric || !root) && !Poll(&button)) button=-1;
