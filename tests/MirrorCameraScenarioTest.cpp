@@ -92,9 +92,16 @@ struct Stretch {
 
 std::string ReadScenario() {
 	std::ifstream in(std::string(OBVR_REPO_DIR) + "/tools/hand-scripts/tablet-mirror-camera.txt", std::ios::binary);
-	std::stringstream text;
-	text << in.rdbuf();
-	return text.str();
+	std::stringstream read;
+	read << in.rdbuf();
+	// Without the carriage returns a Windows checkout puts at the lines' ends.
+	std::string text;
+	for (const char c : read.str()) {
+		if (c != '\r') {
+			text += c;
+		}
+	}
+	return text;
 }
 
 // The whole script, a frame at a time, as the game walks it.
