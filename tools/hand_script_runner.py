@@ -600,6 +600,15 @@ def newest_screenshot(files: Iterable[Tuple[str, float]], since: float) -> Optio
     return newest[0] if newest is not None else None
 
 
+def copy_command(sources: Sequence[object], target: object, whole_tree: bool) -> List[str]:
+    """The cp that fills a slot. A tree is copied as it is (-a). Single files keep their times but
+    not their mode (--no-preserve=mode): the player's saves sit on a read-only drive at 0444, and
+    a copy that kept it could not be written over by the next run's copy; -f replaces a target
+    that an earlier run left read-only."""
+    flags = ["-a"] if whole_tree else ["-L", "-f", "--preserve=timestamps", "--no-preserve=mode"]
+    return ["cp", "--reflink=auto"] + flags + ["-t", str(target)] + [str(s) for s in sources]
+
+
 def harness_saves(names: Iterable[str]) -> List[str]:
     """Of the files in the saves folder, the harness's own saves and co-saves - every
     OBVRHarness*.ess and OBVRHarness*.obse (OBVRHarness, OBVRHarnessTall, OBVRHarnessMOO
