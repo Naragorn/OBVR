@@ -626,3 +626,40 @@ artifacts/hand-script/.
 | guide-stage | final | PASS | guide-stage/20261130-123230-slot2 |
 
 Unit tests: 358 of 358, plain and under AddressSanitizer and UBSan (tools/build-linux.sh --test).
+
+### Review of 2026-12-02 (the code in test5-1201-win)
+
+Read: every change from db418f6 to f67feb6 (in test5) and the WIP 0850c8b (this file, the two
+lifecycle docs, guide-covered.txt, newgame-after-guide.txt's expectation).
+
+- **Status.** NM-1, NM-3 (controllers' B), NM-4, OB-2, OB-3 (the guide's start), OB-5, OB-7,
+  KEY-3 done; NM-2, OB-6, OB-8, TUT-1, CON-4 checked, no change (R); KEY-2 open; CON-1/2/5 and MM-2
+  decisions. The section above was in the worktree, not committed, when the agent stopped.
+- **A behaviour change beyond wrong frames (NM-3).** The right B (or any button bound to the pause
+  menu) over the guide's pages, the controls card, the places' and the hands' windows is now their
+  close from outside: the whole start guide ends, the places go back, the hand fit is cancelled.
+  Before, B opened the game's pause menu over the window and the guide went on after it. An
+  accidental B now ends the guide (it comes again from Options, VR Guide). Decision below.
+- **Low: a close the game never takes leaves the host waiting.** NativeMenuPrototype.cpp Tick:
+  with `g_settingsClosing` set, every tick returns until `SettingsCloseTaken()`; if the close
+  tile's click did not close the window (the line failed, the window open, state 1), nothing else
+  of OBVR's windows runs and the settings no longer answer their own buttons. Before, the settings
+  stayed usable. The right B clicks the same tile again; the keyboard's Esc (a close from outside)
+  ends it. Never seen; a bound (a few ticks, then back to the open settings with a log line) is
+  small.
+- **Limit of NM-4 (G).** The outside close is told from the window's fade state; the trace
+  measured OBVR's own closes with no fade (gone in the frame of the click). If an outside close
+  also deletes the window in one frame and the game makes another at the same address before the
+  next tick, it is still taken for OBVR's - as before the change, not worse.
+- **Harness, settings-escape.txt (new, the review).** Insert, the right B, Insert again, the right
+  B, with the menus' final DLL: PASS 20261202-125027-slot1 - both closes through the window's own
+  tile, no pause menu, the settings open again (no wait left behind). bafb602: the settings close
+  and open twice and no pause menu either; FAIL only on the new line "Escape over OBVR's window"
+  (20261202-125027-slot2). So over the settings B worked before too; the fix matters over the card
+  and the guide (window-escape.txt).
+- **Suite.** 358 of 358, plain and under ASan/UBSan (the review's build).
+
+| ID | Options | Recommendation | Cost |
+|---|---|---|---|
+| NM-3's B over the guide | a) as built: B ends the guide; b) B over the guide's pages turns back a page (its Back), and ends it only on the first page; c) B does nothing over the guide's pages | b) - B as "back" is what every menu does, and one press never throws away the guide; the card and the places keep a) | small: one branch in TakeWindowBack for the chain's pages and a test; Sonnet 5.5, medium |
+
