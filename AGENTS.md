@@ -25,6 +25,12 @@
 - Here: use the plugin's own performance instruments and the harness runs (see `docs/` and the hand-script scenarios); the two eye passes and everything run per eye count twice.
 - Write each measured result where the project keeps its findings (the spec or the knowledge files), with the commit, so the next change can be compared against it.
 
+## Two working copies (since 2026-12-02)
+
+- Linux works in `~/Projects/OBVR` (btrfs, OBNG beside it in `~/Projects/OBNG`), Windows in `D:\Modding\OBVR` (NTFS, the Games drive). They are separate clones; GitHub (`origin`) is the only link between them. Linux no longer builds, runs or commits in the Windows copy: heavy writes through the Linux ntfs3 driver corrupted the drive's MFT (chkdsk 2026-12-02).
+- Start of work on either side: `git pull`. End: commit and `git push`. A branch that the other side should see must be pushed.
+- Untracked things (`artifacts/`, builds) are not shared. What the other side needs (a handoff, a capture's finding) goes into a committed file.
+
 ## Running the harness on Linux
 
 - Full detail: `docs/hand-script-harness.md`, "Without SteamVR" and "Several runs at once". The short of it, since 2026-11-17:
