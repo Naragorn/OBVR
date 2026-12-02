@@ -432,7 +432,8 @@ DeferredSleep and WanderSearch at 2). Nothing below was seen in a headset.
   `--env OBVR_MOCK_GPU_MS`, a 4.2 ms budget): PASS 20261130-121245-slot4 - the scale 1 -> 0.5 in
   16 moves of a 32nd, 2018x1688 of the 4036x3376 half on the single pass, the dual pass drawn
   whole from scene call 2488 ("not a single-pass frame"), the single pass at 0.5 again from 3668.
-  FILMS-DR
+  No film: the agent stopped before filming, and the setting is off by default (review of
+  2026-12-02).
 - **Changed for the player:** nothing with the setting off. With it on, the dual pass and the
   menus' plain renders show the world whole and sharp, the single pass shows the whole view
   softer, the controllers and the tablet sit on it.
@@ -504,7 +505,12 @@ DeferredSleep and WanderSearch at 2). Nothing below was seen in a headset.
   comes on the first frame or after the second (a test build that waited for the bone to stand
   where its parent puts it: 0.00 units but 0.497 of a matrix element turned off it on all 72
   frames, the redo at the second, 0.27 - run -122307-slot4): the rebuilt ragdoll's pose, not the
-  moment. FILMS-DIS
+  moment. Films (review of 2026-12-02, `--record 3`, the mark "rebuilt"): before (bafb602)
+  20261202-125442-slot1, after 20261202-125442-slot2, both PASS by their expects (after: "its 3D
+  stood 1 frame(s), 0.01 s: the part's joint in the Havok world"). The corpse lies about 6 m off
+  and is a few pixels high in the film, so the strips do not show whether the head is on; the
+  redo's line is the evidence, not the picture. A film that settles it needs the corpse placed
+  nearer (`placeatme ... 60`) - not run.
 - **Not seen:** the in-play redos of Nadi's log in a headset; a cell coming in at the grid's edge.
 
 ### DIS-2: open, never seen
@@ -536,4 +542,36 @@ equip (address unknown). S3; first step, time the walk.
 - **Instrument.** "Sampler: its own time - N samples, X us a sample on the mean (the render thread
   held Y us of it), Z us the longest; P memory probes a sample", at each dump (commit 3ad3970, the
   before).
-- **Measured.** TIMING-X1
+- **Measured.** Nothing yet (the agent stopped before the run; review of 2026-12-02).
+  tools/hand-scripts/sampler-probe-cost.txt is written for it: one `--exclusive` run with a DLL of
+  3ad3970 (the instrument, the old probe) and one with 162f37c (the copy). Derived, not measured:
+  the probe runs on the sampler's thread after the render thread is resumed (TakeSample), so the
+  render thread's held time cannot grow from it; the sampler's own time per sample can (one
+  ReadProcessMemory, a system call, a probed word, against IsBadReadPtr's guarded read and a
+  straight read).
+
+### Review of 2026-12-02 (the code in test5-1201-win)
+
+Read: every change from db418f6 to 162f37c (in test5) and the WIP 74fd6e1 (this file only).
+
+- **Status.** DR-1 done (R, D; harness by log only). DR-2 done. SP-2 closed as no switch
+  difference (A6 R/D, A3 D, not run). SP-5 done. DIS-1 done (R; harness PASS, in-play redos of
+  Nadi's log not seen). DIS-2 not started (open, never seen). X-1 done in code and unit test; its
+  timing not measured.
+- **Behaviour in Nadi's game (setting off).** Dynamic resolution: `Layout{}` is `full`, the scale
+  1 with the setting off, so the port, the crops and the eye rectangle are what they were (R). The
+  path trace costs a mark check a world render with `StereoPathTrace=0` (R). DIS-1 changes play: a
+  remembered cut is redone on the first frame its joint is in the Havok world instead of after a
+  second; `PartReadyToCut` takes the Havok lock and walks the part's tree once a frame per waiting
+  cut, for at most a second (R). X-1: the sampler and the grass check read through
+  ReadProcessMemory; OBVR imports no IsBadReadPtr (R). No bug found.
+- **Fixed in the review.** The stand-in's comments and its test named a runner option `--gpu-ms`
+  that does not exist; the GPU time is set with `--env OBVR_MOCK_GPU_MS=<ms>` only.
+- **Found on the way, not this branch's.** finger_skin_test's "under a millisecond a reading" is
+  a wall-clock check: 15 of 60 runs failed while harness games ran beside it, 0 when the machine
+  was quiet. The harness runner copies saves with `cp -p` (tools/hand-script-run.py copy_files):
+  a save copied from the read-only Games drive keeps its read-only mode in the slot, and the next
+  run's copy into that slot fails ("Permission denied", 20261202-125416-slot1/-slot2; the slots'
+  OBVRHarness.obse made writable by hand to go on).
+- **Suite.** 356 of 356, plain and under ASan/UBSan (the review's build).
+
