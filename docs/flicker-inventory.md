@@ -149,12 +149,12 @@ logs where they show the transition, else what the code implies.
 | SCR-1/2 | The immersive scroll design: the surface before the ack, the HUD override's reset. Not in the game. | P2, P8 | R: `vr/ScrollSession.h` only in tests | - | S0 | Design text. | Open |
 | TUT-1 | A tutorial card read on a frame the hand mode is not yet active shows vanilla words. | P2 | R: `game/TutorialCards.cpp:28`, `:91` | G: first frames after a load | S3 | Decide from `fullVrMode`. Small. | Not what the code does (see "What flicker-menus-1130 fixed"); no change |
 | TUT-2 | Words follow a setting changed while a card is up. | P4 | D | rare | S3 | None unless seen. | Open |
-| DIS-1 | After a load a cut corpse shows whole for 1 s, then the part pops off. | P1, P6 | R: `game/DismemberLogic.h:499` kRedoAfterSeconds 1.0 | **Not seen at loads**: all 15 redos of the session are logged during the loading screen, before "Load: the load is done" (log:1545-1567 < log:1606; log:7509-7537 < the second load's end at log:7616). A cell entered without a load screen is not in the log. | S3 | Hide the part's shapes until the redo. Medium. | Open |
-| DIS-2 | Gear put on a cut corpse waits up to 0.5 s for its re-point. | P4, P6 | R: `game/DismemberLogic.h:473` | rare | S3 | Catch the shape the frame it appears. Medium. | Open |
-| DR-1 / SP-1 | With dynamic resolution under 1, a dual-pass or menu frame shows the world shrunk into a corner. | P4, eyes | R: `render/DynamicResolution.cpp:103-111` port without `IsSinglePassFrame`, crop `:113-119` with it | `DynamicResolution` defaults to 0 | S3 (S1 if on) | One scale decision a frame read by port, eyes and crop. Medium. | Open |
-| DR-2 | The scale steps by up to an eighth in a frame. | P5 | R | only when on | S3 | Smaller steps down. Small. | Open |
-| SP-2 | Path switch differences A6 (near objects culled on the single pass only), A3 (blur across the seam; a texture of another size). | P4 | R (spec) | at menus | S3 | See single-pass-stereo-spec A3/A6. | Open |
-| SP-5 | Path switches logged on change and every 3000 frames only. | verif. | R | - | S0 | Per-frame line at a mark. | Open |
+| DIS-1 | After a load a cut corpse shows whole for 1 s, then the part pops off. | P1, P6 | R: `game/DismemberLogic.h:499` kRedoAfterSeconds 1.0 | **Not seen at loads**: all 15 redos of the session are logged during the loading screen, before "Load: the load is done" (log:1545-1567 < log:1606; log:7509-7537 < the second load's end at log:7616). A cell entered without a load screen is not in the log. | S3 | Hide the part's shapes until the redo. Medium. | **Fixed** (flicker-render-1130, see below): made again the first frame the part's joint is in the Havok world; two in-play redos found in Nadi's log of 2026-11-29 |
+| DIS-2 | Gear put on a cut corpse waits up to 0.5 s for its re-point. | P4, P6 | R: `game/DismemberLogic.h:473` | rare | S3 | Catch the shape the frame it appears. Medium. | Open: never seen - no rescan found a shape drawn after a cut in the three logs of 2026-11-28/29 (see below) |
+| DR-1 / SP-1 | With dynamic resolution under 1, a dual-pass or menu frame shows the world shrunk into a corner. | P4, eyes | R: `render/DynamicResolution.cpp:103-111` port without `IsSinglePassFrame`, crop `:113-119` with it | `DynamicResolution` defaults to 0 | S3 (S1 if on) | One scale decision a frame read by port, eyes and crop. Medium. | **Fixed** (flicker-render-1130, see below), with the single-pass crops' own error found on the way; the sharpness step at a path switch is a decision |
+| DR-2 | The scale steps by up to an eighth in a frame. | P5 | R | only when on | S3 | Smaller steps down. Small. | **Fixed** (flicker-render-1130, see below): a 32nd a frame while on time |
+| SP-2 | Path switch differences A6 (near objects culled on the single pass only), A3 (blur across the seam; a texture of another size). | P4 | R (spec) | at menus | S3 | See single-pass-stereo-spec A3/A6. | No switch difference (flicker-render-1130, see below): A6 culls the same on both paths, A3's blur falls outside both crops; a texture of another size now said, its fallback open |
+| SP-5 | Path switches logged on change and every 3000 frames only. | verif. | R | - | S0 | Per-frame line at a mark. | **Fixed** (flicker-render-1130, see below): `[Debug] StereoPathTrace` |
 | HO-7 | The spell orb lingers 2 frames after the release and vanishes with no fade; its model loaded inside a frame on the first charge. | P5, P2 | R: `game/SpellOrb.cpp:17`, `:117` | every charged spell | S3 | Preload at the charge's start; keep the idle copy off the hand bone. Small. | **Fixed** for the model load; the lapse and the vanish are by design (flicker-hud-1130, see below) |
 | HO-8 | Place circles: hidden at once when the head is invalid; `Show` before `SetAlpha`, and `EndHolsterNear` leaves alpha 1, so a circle could be composed once at a stale alpha. The same Show-then-SetAlpha order in every `ui::CanvasOverlay` user (stow spot `camera/hands/Held.cpp:112-114`, holster sign `Holster.cpp:290-293`, enemy bars `camera/CameraHook.cpp:2054-2058`). | P1 | R: `camera/hands/HolsterNear.cpp:84-87`, `:94`; `ui/CanvasOverlay.cpp:204-207` shows before the caller's alpha | G: whether the compositor ever composes between the two calls | S3 | Give `CanvasOverlay::Show` the alpha and set it before `ShowOverlay`. Small. | **Fixed** (flicker-hud-1130, see below) |
 
@@ -1407,4 +1407,196 @@ lifecycle docs, guide-covered.txt, newgame-after-guide.txt's expectation).
 | ID | Options | Recommendation | Cost |
 |---|---|---|---|
 | NM-3's B over the guide | a) as built: B ends the guide; b) B over the guide's pages turns back a page (its Back), and ends it only on the first page; c) B does nothing over the guide's pages | b) - B as "back" is what every menu does, and one press never throws away the guide; the card and the places keep a) | small: one branch in TakeWindowBack for the chain's pages and a test; Sonnet 5.5, medium |
+
+## What flicker-render-1130 fixed
+
+The second round (2026-11-30) on the render paths: dynamic resolution, the single pass against the
+dual pass, the dismemberment's redo, and one crash-log finding outside the list. Code read at
+db418f6 (test3-1128-win: the code of the DLL in Nadi's game, bafb602 plus docs); file:line below
+are db418f6's. Each fix: a pure decision with a frame-by-frame test that runs the old rule beside
+the new one (the old rule red), a bounded log line at the transition, one commit. Unit tests: 356
+of 356 plain and under ASan/UBSan. Harness runs on Linux without SteamVR (the stand-in) and
+`--parallel`, with OBNG.dll as installed at 11:20 (SHA-256 00216d9f..., OcclusionCullBeforeBlend,
+DeferredSleep and WanderSearch at 2). Nothing below was seen in a headset.
+
+### DR-1 / SP-1: one scale decision a frame for port, eyes, crops and the eye rectangle
+
+- **The wrong frames.** With `[Render] DynamicResolution=1` and the scale under one: (1) every
+  world render that is not a single-pass frame - the dual pass (OBNG refusing the eyes, its plan
+  not 2), a plain render under a menu (the console counts: the harness's first console line after a
+  mark gave one, scene call 841 of 20261130-120527-slot3) - drew the world into the half's
+  top-left corner at the scale while the eye copies read the whole half: the world shrunk into
+  the eye's top left, old pixels around it. (2) Every single-pass frame's crops were cut from
+  their own corner to extents taken from half the half's width: each eye showed the left part of
+  its view stretched sideways, the eye's crop (cut at the seam side, EyeMirror::Create) not moved
+  into the drawn part. (3) The controllers and the tablet were drawn into the whole half while
+  the world filled a corner of it, so after the stretch they stood too big and off.
+- **Cause (R).** `render/DynamicResolution.cpp:103-111` gave the scaled port whenever the scale
+  was under one, `:113-119` cut the crop only on `IsSinglePassFrame()`; the crop's layout came
+  from `m_frameWidth`, already the half (`render/EyeMirror.cpp:144`, `:547`), which
+  `LayoutFor` halved again (`render/DynamicResolutionLogic.h:194`), and `CroppedTo` (`:217`) cut
+  from the crop's own corner; `camera/CameraHook.cpp:7841` gave the eye rectangle the whole half.
+  The scale also learned from every frame's GPU time, the dual frames' too.
+- **The gate.** `FrameLayoutFor` (render/DynamicResolutionLogic.h): the scale on a single-pass
+  frame, the whole half on any other world render, one call a frame. The port takes it and notes
+  the layout drawn; the eyes for OBNG, the crops (`ScaledCrop`: each edge of the eye's crop moved
+  into the drawn part by the drawn extents' share of the half) and the eye rectangle
+  (`DynamicResolutionEyeRect`) read that note. `UpdateFromFrame` feeds the controller only the
+  GPU time of a frame drawn at the scale. With the setting off (the default) every reader gets
+  what it got before.
+- **Test.** dynamic_resolution_logic_test, "DR-1 frame by frame": 16 frames of single pass, dual
+  pass and plain renders, the scale moving 1 -> 0.5 and the path switching under it, checks per
+  frame and eye that the crop lies inside what was drawn, shows the same view, and the eye
+  rectangle lies on it. Old rule: 66 of 112 checks failed, frames 2-14 wrong; new: 0. "A dual
+  frame's GPU time does not move the scale": the old feeding carried the scale 0.97 -> 0.50 over
+  20 dual frames, the new holds it. obng_stereo_test: the eye rectangle at a scale.
+- **Log line.** "Dynamic resolution: the world drawn whole into the eye's half from scene call N
+  (not a single-pass frame ...)" and "... drawn at S from scene call N (a single-pass frame: WxH of
+  the WxH half ...)", 12 lines a session.
+- **Harness** (tools/hand-scripts/dynres-path-switch.txt, the stand-in's GPU time 8 ms through
+  `--env OBVR_MOCK_GPU_MS`, a 4.2 ms budget): PASS 20261130-121245-slot4 - the scale 1 -> 0.5 in
+  16 moves of a 32nd, 2018x1688 of the 4036x3376 half on the single pass, the dual pass drawn
+  whole from scene call 2488 ("not a single-pass frame"), the single pass at 0.5 again from 3668.
+  No film: the agent stopped before filming, and the setting is off by default (review of
+  2026-12-02).
+- **Changed for the player:** nothing with the setting off. With it on, the dual pass and the
+  menus' plain renders show the world whole and sharp, the single pass shows the whole view
+  softer, the controllers and the tablet sit on it.
+- **Decision for Nadi.** The dual pass gets no scale (the spec's "the dual pass gets nothing"), so
+  where the path switches with the scale under one the sharpness changes in one frame, and a path
+  flapping frame by frame would flicker in sharpness. Nadi's session of 2026-11-29 refused the eyes
+  0 times in 57 000 frames, and the setting is off. Drawing the dual pass at the scale too would
+  keep the sharpness: medium (the dual pass's two renders into the scaled part, both crops cut, the
+  controller fed by dual frames), Opus 5.5 high.
+
+### DR-2: the scale steps down a 32nd a frame while the frames are on time
+
+- **The wrong frames.** Over the budget the scale fell by up to an eighth in one frame (2568 ->
+  2247 pixels across an eye): a step in sharpness whenever the GPU ran over, even while every frame
+  still made the period.
+- **Cause (R).** `render/DynamicResolutionLogic.h:43` and `:140`: the floor an eighth below.
+- **The gate.** `MostDownPerFrame`: one step of a 32nd a frame while the GPU's median makes the
+  headset's period, up to an eighth once it does not (frames already missed: fewer pixels fast).
+- **Test.** dynamic_resolution_logic_test, "DR-2 frame by frame", 20 frames (on time over the
+  budget, late, on time): old rule 6 of 20 frames stepped further than a 32nd (frames 0-5, 0.0625
+  each); new 0. The harness run above moved in 16 steps of a 32nd.
+- **Not seen:** whether a 32nd a frame is below what the eye catches in the headset.
+
+### SP-2 and SP-5: what can differ at a path switch, and a trace that shows it
+
+- **A6 is no difference between the paths (R, D).** The dual pass's second render culls from the
+  first eye's position (`render/CullingHook.cpp:57`, the camera position of the first pass's cull
+  `Reused`; "both eyes now cull from the first eye's position", Nadi's OBVR.log of 2026-11-29,
+  log:91), and the single pass culls once, from eye 0: eye 1's visible set is eye 0's on both
+  paths, so nothing appears or vanishes at a switch for this reason. What both share - an object
+  wholly inside the strip one IPD wide past eye 0's right frustum plane is missing from eye 1, at
+  0.7 m about the right eye's outer 3 % - is no state change.
+- **A3's blur falls outside both crops (D).** Each eye's crop leaves out 6.7 % of its half next
+  to the seam (the Dream Air; 14 % the Beyond), where a blur across the seam would smear. Not run:
+  HDR and the blur shader are off on both test machines.
+- **A3's texture of another size is now said.** The port is read back after each world render OBVR
+  set it for (`EnginePortAfter`): as written, put back whole after image space, or the engine's own
+  (`0x0040CBEF`) - the last on a single-pass frame logged, 12 lines ("... that eye is a frame old or
+  empty"). Never seen in any run; falling back to the dual pass then is open.
+- **SP-5 (R: `render/SceneRenderHook.cpp:286`, a line on change and every 3000 frames).**
+  `[Debug] StereoPathTrace=N`: a "Stereo path at the mark" line for each of N world renders from
+  each mark - the path, OBNG's plan and answer, how the world was drawn into the eye's half, what
+  the render left of the port. obng_stereo_test (the count from a mark, the port's verdicts). In
+  20261130-121245-slot4: 144 single-pass renders from "single", 209 single then 31 dual from
+  "dual_on", 103 dual then 137 single from "back_on", the port "put back whole after image space"
+  on every one.
+
+### DIS-1: a remembered cut is made again the first frame its part's joint is in the Havok world
+
+- **The wrong frames.** A cut corpse whose 3D the engine builds again shows its head (or limb)
+  until the 3D has stood a second, then loses it in one frame. **Seen in play** (R): Nadi's log of
+  2026-11-29 has two redos in play, FF00C1EE and FF00C1FB at log:17011 and :17019, 2274 lines after
+  the last load's end (log:14737); the other 35 redos of the three logs ran during a loading screen.
+- **Cause (R).** `game/DismemberLogic.h:499`, `:815`, `:854`: the redo waited `kRedoAfterSeconds`
+  whatever, a stand-in for the ragdoll's build.
+- **The gate.** `RedoDue(seconds, partReady)`: at once when the part's ragdoll holds a joint the cut
+  releases in the Havok world (`PartJointsInWorld`, game/CutJoints.h), the second the latest wait.
+- **Test.** dismember_test "DIS-1 frame by frame" (72 Hz, 15 fps, uneven frames with a 1.5 s
+  hitch): the old rule left the part on 71, 68, 13 and 44 frames after its joint was there, the
+  new 0 in each.
+- **Log line.** The redo's line gains "(its 3D stood N frame(s), S s: the part's joint in the
+  Havok world | ... the second's wait)", 16 lines as before.
+- **Harness** (the committed DLL, SHA-256 2e87fa1a...). dismember-rebuild-in-view.txt (new; the
+  corpse given new 3D in view with xOBSE's `{actor}.update3d`): PASS 20261130-122903-slot1, made
+  again on its 3D's first frame (0.01 s; also -121701-slot2). dismember-save-load PASS
+  20261130-122623-slot2, on the first frame during the load (0.20 s, the load's long frame), the
+  caps' facing 0.90 (the second's redos: 0.90-0.98 in Nadi's log); dismember-load-same-cell PASS
+  20261130-122643-slot4. After an Update3D the caps read their facing 0.18-0.28 whether the cut
+  comes on the first frame or after the second (a test build that waited for the bone to stand
+  where its parent puts it: 0.00 units but 0.497 of a matrix element turned off it on all 72
+  frames, the redo at the second, 0.27 - run -122307-slot4): the rebuilt ragdoll's pose, not the
+  moment. Films (review of 2026-12-02, `--record 3`, the mark "rebuilt"): before (bafb602)
+  20261202-125442-slot1, after 20261202-125442-slot2, both PASS by their expects (after: "its 3D
+  stood 1 frame(s), 0.01 s: the part's joint in the Havok world"). The corpse lies about 6 m off
+  and is a few pixels high in the film, so the strips do not show whether the head is on; the
+  redo's line is the evidence, not the picture. A film that settles it needs the corpse placed
+  nearer (`placeatme ... 60`) - not run.
+- **Not seen:** the in-play redos of Nadi's log in a headset; a cell coming in at the grid's edge.
+
+### DIS-2: open, never seen
+
+None of the three logs of 2026-11-28/29 has a "drawn since the cut redirected" line: the rescan
+never met a shape drawn after a cut. Catching one in its first frame needs a per-frame walk of each
+standing cut's tree (the rescan's walk without its skin reads, not timed) or a hook on the engine's
+equip (address unknown). S3; first step, time the walk.
+
+### Outside the flicker list: X-1, the render sampler's probe
+
+- **What the crash log showed (R).** `Crash Logs/CrashLogger.2026-11-29-20-30-15.log` (Nadi's
+  Windows run): EXCEPTION_ACCESS_VIOLATION in KERNEL32 IsBadReadPtr+0x2E from OBVR+0x1C4C20 <-
+  OBVR+0xE1333 (render::IsOutsideReturn through watchdog::CollectCodeWords, on the sampler's
+  thread), edi 0x13FE55AB; its module list holds nothing between 0x10047000 and 0x18000000. The game
+  ran on: IsBadReadPtr's own handler caught it, CobbCrashLogger's vectored handler saw it first.
+- **Cause (R, D).** `render/RenderSampler.cpp:139` asked IsBadReadPtr of the seven bytes before a
+  stack word in a module whose code ranges the sampler had learned earlier (kept until the next
+  dump), then read them straight (`:142`); a module gone since faulted the probe (D: nothing was
+  at 0x13FE0000 when the log was written). A module gone between the check and the read would have
+  faulted the read itself, with no handler. The module's headers were read straight too (`:110`).
+- **The fix.** The seven bytes and the headers are copied once by the system's read of this process
+  (ReadOwnMemory; `ReturnInRanges` in core/StackScan.h), which fails and raises nothing - on Wine
+  an in-process copy under the Unix side's own guard, no PE exception (DeepWiki wine-mirror/wine,
+  not read in the file itself). `game/GrassSettings.cpp:24`, `:28`, `:52` (once a session; on
+  1.2.0.416 never a fault) take the same read; OBVR imports no IsBadReadPtr.
+- **Test.** stack_scan_test: the old check-then-read (`STACK_SCAN_OLD_RULE=1`) fails 2 of 10
+  checks (the fault raised before the probe, the fault between check and read); the copy 10 of 10.
+- **Instrument.** "Sampler: its own time - N samples, X us a sample on the mean (the render thread
+  held Y us of it), Z us the longest; P memory probes a sample", at each dump (commit 3ad3970, the
+  before).
+- **Measured.** Nothing yet (the agent stopped before the run; review of 2026-12-02).
+  tools/hand-scripts/sampler-probe-cost.txt is written for it: one `--exclusive` run with a DLL of
+  3ad3970 (the instrument, the old probe) and one with 162f37c (the copy). Derived, not measured:
+  the probe runs on the sampler's thread after the render thread is resumed (TakeSample), so the
+  render thread's held time cannot grow from it; the sampler's own time per sample can (one
+  ReadProcessMemory, a system call, a probed word, against IsBadReadPtr's guarded read and a
+  straight read).
+
+### Review of 2026-12-02 (the code in test5-1201-win)
+
+Read: every change from db418f6 to 162f37c (in test5) and the WIP 74fd6e1 (this file only).
+
+- **Status.** DR-1 done (R, D; harness by log only). DR-2 done. SP-2 closed as no switch
+  difference (A6 R/D, A3 D, not run). SP-5 done. DIS-1 done (R; harness PASS, in-play redos of
+  Nadi's log not seen). DIS-2 not started (open, never seen). X-1 done in code and unit test; its
+  timing not measured.
+- **Behaviour in Nadi's game (setting off).** Dynamic resolution: `Layout{}` is `full`, the scale
+  1 with the setting off, so the port, the crops and the eye rectangle are what they were (R). The
+  path trace costs a mark check a world render with `StereoPathTrace=0` (R). DIS-1 changes play: a
+  remembered cut is redone on the first frame its joint is in the Havok world instead of after a
+  second; `PartReadyToCut` takes the Havok lock and walks the part's tree once a frame per waiting
+  cut, for at most a second (R). X-1: the sampler and the grass check read through
+  ReadProcessMemory; OBVR imports no IsBadReadPtr (R). No bug found.
+- **Fixed in the review.** The stand-in's comments and its test named a runner option `--gpu-ms`
+  that does not exist; the GPU time is set with `--env OBVR_MOCK_GPU_MS=<ms>` only.
+- **Found on the way, not this branch's.** finger_skin_test's "under a millisecond a reading" is
+  a wall-clock check: 15 of 60 runs failed while harness games ran beside it, 0 when the machine
+  was quiet. The harness runner copies saves with `cp -p` (tools/hand-script-run.py copy_files):
+  a save copied from the read-only Games drive keeps its read-only mode in the slot, and the next
+  run's copy into that slot fails ("Permission denied", 20261202-125416-slot1/-slot2; the slots'
+  OBVRHarness.obse made writable by hand to go on).
+- **Suite.** 356 of 356, plain and under ASan/UBSan (the review's build).
 

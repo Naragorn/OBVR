@@ -115,7 +115,7 @@ void TestOverrides() {
 	Check(wrong.eyeWidth == 4036 && wrong.eyeHeight == 3376 && Near(wrong.displayHz, 72.0f) && Near(wrong.eyeX[1], 0.0315f),
 	      "values that cannot be read: the default headset as it is");
 	Check(plain.gpuMs == 0.0f && ConfiguredHeadset(nullptr, nullptr, nullptr, nullptr, "8.5").gpuMs == 8.5f,
-	      "the GPU time: none unless asked, then the run's (--gpu-ms)");
+	      "the GPU time: none unless asked, then the run's (OBVR_MOCK_GPU_MS)");
 	float ms = 0.0f;
 	Check(!ParseGpuMs("0.1", ms) && !ParseGpuMs("150", ms) && !ParseGpuMs("8ms", ms) && !ParseGpuMs(nullptr, ms) &&
 	          ParseGpuMs("0.5", ms) && ParseGpuMs("100", ms),
@@ -254,7 +254,7 @@ void TestFrameTiming() {
 	Headset busy = headset;
 	busy.gpuMs = 8.0f;
 	Check(FillFrameTiming(busy, &timing, 1, 5, 12.5) && Near(timing.preSubmitGpuMs, 8.0f),
-	      "a run's --gpu-ms: every frame's GPU time before the submit");
+	      "a run's OBVR_MOCK_GPU_MS: every frame's GPU time before the submit");
 }
 
 void TestSubmit() {
