@@ -76,11 +76,13 @@ inline MirrorIconRects MirrorIconIn(const UiRect& tab) {
 // bottom right. A mirror shows the picture flipped left to right, so the top
 // left corner takes the rectangle's right edge. Stage 2 hands in the rectangle
 // (render::TabletQuad::SetMirrorGlass); nothing else about the page changes.
-inline void GlassTexCoords(const float (&rect)[4], float (&u)[4], float (&v)[4]) {
-	u[0] = rect[2];
-	u[1] = rect[0];
-	u[2] = rect[2];
-	u[3] = rect[0];
+// The back camera's picture is shown as a screen shows it, not flipped
+// (`flipped` false, docs/mirror-spec.md 16).
+inline void GlassTexCoords(const float (&rect)[4], float (&u)[4], float (&v)[4], bool flipped = true) {
+	u[0] = flipped ? rect[2] : rect[0];
+	u[1] = flipped ? rect[0] : rect[2];
+	u[2] = u[0];
+	u[3] = u[1];
 	v[0] = rect[1];
 	v[1] = rect[1];
 	v[2] = rect[3];

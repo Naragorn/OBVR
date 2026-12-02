@@ -519,7 +519,7 @@ inline constexpr SettingDefinition kHandsRows[] = {
 		+[](Config& c, float v) { c.hands.tablet.textsOnTablet = v != 0.0f; },
 	},
 	{
-		"Laser & wrist menus", "Mirror on the hand menu", "A mirror tab at the end of your hand menu's tabs",
+		"Laser & wrist menus", "Mirror on the hand menu", "A mirror tab on your hand menu. Tap the glass for a photo, swipe up or down to turn the camera",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Tablet", "Mirror",
 		+[](const Config& c) { return c.hands.tablet.mirror ? 1.0f : 0.0f; },

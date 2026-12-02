@@ -183,10 +183,6 @@ void* MakeDustTexture(void* device) {
 // picture's camera, with projective coordinates.
 enum class PieceKind : UInt8 { Plain, Layer, Paper, Dust, Glass, GlassLaid };
 
-// The reflection under the glass: a real mirror gives back about 90 percent
-// (docs/mirror-spec.md 7), opaque.
-constexpr UInt32 kMirrorReflectionTint = 0xFFE6E6E6u;
-
 // Where a piece's projected corners lie in the eye's pixels, and the eye's
 // viewport and place: what the mirror's pass reads of this eye (MirrorPage).
 vr::GlassOnScreen GlassSeenIn(const TabletVertex (&corners)[4], const d3d9::Viewport& viewport,
@@ -221,7 +217,7 @@ void LayGlass(const TabletQuadPiece& piece, const MirrorGlassUv& uv, const Contr
 	if (!uv.view.valid) {
 		float u[4];
 		float w[4];
-		vr::GlassTexCoords(uv.rect, u, w);
+		vr::GlassTexCoords(uv.rect, u, w, !uv.unflipped);
 		for (int corner = 0; corner < 4; ++corner) {
 			v[corner].u = u[corner];
 			v[corner].v = w[corner];
@@ -418,7 +414,7 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 		               : piece.textured && !piece.paper ? PieceKind::Layer
 		                                                : PieceKind::Plain;
 		textures[count] = piece.dust ? dust : reflects ? glass : onPaper ? paper : m_frame.texture;
-		const UInt32 colour = reflects ? kMirrorReflectionTint : onPaper ? piece.tint : piece.colour;
+		const UInt32 colour = reflects ? m_glassShade : onPaper ? piece.tint : piece.colour;
 		projected = ProjectCorners(piece, colour, view, projection, viewport, vertices[count]);
 		if (projected && piece.glass) {
 			glassSeen = GlassSeenIn(vertices[count], viewport, view.eyePos);

@@ -8,6 +8,8 @@
 // of the head. Pure; covered by hand_mode_test.
 
 #include "vr/HandMode.h"
+#include "vr/MirrorCameraLogic.h"
+#include "vr/MirrorPage.h"
 #include "vr/TabletBook.h"
 #include "vr/TabletScroll.h"
 #include "vr/TabletTabStrip.h"
@@ -371,6 +373,29 @@ inline void KeepMirrorFromGame(HandModeResult& r) {
 	r.menuPressRunning = false;
 }
 
+// The finger on the Mirror tab's glass (vr::StepMirrorTouch): `onFace` the
+// tip on the tablet's face, its pixel without the crop's offset. The glass is
+// the mirror page's inside (vr::MirrorPageOf), not its frame or a tab.
+inline MirrorGesture StepMirrorFinger(MirrorTouchState& state, const MenuTarget& t, bool fingerOut,
+                                      const PokeSample& onFace, float glassX, float glassY, float dtSeconds,
+                                      const TabletContactLimits& limits) {
+	MirrorTouchInput in;
+	in.shown = t.tab == TabletTab::Mirror && t.tablet != nullptr && !t.tablet->popupUp;
+	if (in.shown) {
+		const UiRect glass = MirrorPageOf(t.tablet->paper).glass;
+		const float x = onFace.pixelX + t.pixelLeft;
+		const float y = onFace.pixelY + t.pixelTop;
+		in.onGlass = onFace.inside && glass.valid && x >= glass.left && x <= glass.right && y >= glass.top &&
+		             y <= glass.bottom;
+	}
+	in.fingerOut = fingerOut;
+	in.depth = onFace.depth;
+	in.glassX = glassX;
+	in.glassY = glassY;
+	in.dtSeconds = dtSeconds;
+	return StepMirrorTouch(state, in, limits);
+}
+
 // The finger's tip and the laser against the target, their pixel in the
 // layer's own pixels whichever rectangle of it the quad shows.
 inline PokeSample PokeOnTarget(const NiPoint3& tip, const MenuTarget& t) {
@@ -479,6 +504,7 @@ inline FingerVerdict StepFingerOnTarget(PokeState& poke, TabletTouchState& touch
 	                                     t.pixelWidth, t.pixelHeight);
 	v.report.markX = onFace.pixelX + t.pixelLeft;
 	v.report.markY = onFace.pixelY + t.pixelTop;
+	v.report.mirror = StepMirrorFinger(touch.mirror, t, out, onFace, in.glassX, in.glassY, f.dtSeconds, limits);
 	if (touched.pinned) {
 		v.cursorX = touched.pinX;
 		v.cursorY = touched.pinY;

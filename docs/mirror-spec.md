@@ -1,4 +1,4 @@
-# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15)
+# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the tablet's camera - selfie, back lens and photos - built, section 16)
 
 The wish (Nadi, 2026-11-28): "neues feature: im inv egal wie eingestellt, gibts oben am ende ein
 neuen tab: spiegel, das gibt mir ein echtes spiegel erlebnis und ich kann mich selber ansehen und
@@ -1222,3 +1222,107 @@ The whole suite: 346 of 348 pass; the two that fail are the known ones (`water_v
 `grass_flicker_map`: no numpy here). `function_sizes_test` green, no row raised. The DLL builds with
 no new warning. Scenario `tools/hand-scripts/tablet-mirror-world.txt` expects the count, **written,
 not run**.
+
+## 16. The tablet's camera: selfie, back lens, photos (feasibility and build, 2026-12-02)
+
+The wish (Nadi, 2026-12-02): "Machbarkeitsstudie zu einem selfie mode und einem camera mode am
+inventory mirror tab. Also screenshots von dem was der mirror sieht und wenn ich einmal hoch oder
+runter swipe dreht er sich und ich kann wie mit einer Tablet Kamera fotos schiessen. Mit swipe
+zurück zu selfie mode. Wie auf einem echten tablet mit kamera. Wenn machbar dann Implementierung."
+
+### 16.1 Verdict
+
+**Feasible, small to medium, built.** Everything hard is there already: the world rendered from a
+camera of OBVR's choice into a texture of its own once a frame (sections 12-15), the finger read on
+the tablet's face as on a touch screen (`vr/TabletTouch.h`), a PNG writer (`stage/PngStream.h`,
+miniz). What is new [R, this change]:
+
+- **The back lens** is one more camera for the same pass: in the glass's middle, looking away from
+  the face, a phone's 65 degrees across the glass's long side [G], the near plane at 10 units (14 cm).
+  It is a plain proper rotation whose right is the glass's right, so the picture goes onto the
+  glass unflipped (`vr::GlassTexCoords(..., flipped=false)`), stuck to the corners like a screen.
+  The bone rebase holds for it as for the mirror's camera: a translation whatever the turn (12.2,
+  point 2). The head is shown for its render as for the mirror's (`game/MirrorHead.h`).
+- **Cost:** the back lens renders one picture for both eyes (a screen has no depth), so with
+  `MirrorDepth=1` it costs one world render a frame where the selfie costs two: about half of the
+  selfie's 1.3-2.6 ms (14.1, 15.1 [M]) [D, not measured]. It sees a 65-degree cone, wider than the
+  mirror's about 46, so a pass may draw somewhat more than one selfie pass [G].
+- **The photo** costs nothing per frame. On the tap's frame: the picture rendered at the texture's
+  full size (`MirrorPixels`, 1024) instead of the glass's size on screen, a system-memory surface
+  made, and `GetRenderTargetData` queued. Two frames later the copy is locked and cut (the GPU has
+  long finished it, so the lock should not wait [G: on Windows' own D3D9 GetRenderTargetData may
+  itself wait for the GPU - the log line says]), and a thread of its own packs the PNG and writes it.
+  The log line "Mirror: photo taken ... the copy N ms, read N ms" measures the render thread's
+  share of each photo; "photo saved ... written in N ms on its own thread" the rest.
+
+### 16.2 How it works
+
+- **The touch** (`vr/MirrorCameraLogic.h` `StepMirrorTouch`, read in `vr/MenuPlace.h`
+  `StepMirrorFinger` from `StepFingerOnTarget`): only on the Mirror tab, only on the glass (inside the
+  frame, `vr::MirrorPageOf`), with the tablet's own contact (`StepTabletContact`: where a touch begins
+  and ends is the same as on the page). A tap - down and up within the slop (2 cm) and a second - is
+  a photo; drawn up or down past 4 cm (more up-down than across) turns the camera once per touch, the
+  moment it passes, as a camera app turns while the finger is still down. Held longer, moved and let
+  go, off the glass's edge, curled, pushed far through: nothing. The game's page underneath still
+  gets nothing (`MirrorTabToLayer`, `KeepMirrorFromGame`). The gesture rides out in
+  `TabletTouchReport::mirror` (so `HandMode.h`, at its size limit, did not grow) and
+  `camera/hands/ControlsOut.cpp` hands it to `render::NoteMirrorGesture` (counted atomically, taken
+  at the next pass).
+- **The lens** (`render/MirrorGlassPass.cpp` `TakeGestures`): an odd count of swipes turns it; the
+  glass goes dark until the other lens's first picture (no old picture shown the wrong way round),
+  the eyes' budget and the trace start over, one line "Mirror: the camera turned to the back camera /
+  selfie". The lens is kept for the session (a camera app remembers it).
+- **The back lens's camera** (`vr::LensCameraFor`): built only while the mirror's camera says the eyes
+  see the glass's face (Ok); turned away, edge-on or out of view it skips as the mirror does. It
+  stands on the steadied glass (`MirrorSteady`): a phone's steadied video. Its picture is not laid
+  through its camera (that mapping is a mirror's: the glass lies behind a back camera) - stuck to the
+  corners, unflipped.
+- **The shutter** (`vr::MirrorShadeLevelAt`): the glass's tint drops to black for 60 ms and comes
+  back to the mirror's 90 percent over 0.25 s, as a phone's screen blinks; the turn of the camera
+  blinks the same. `TabletQuad::SetMirrorShade`, handed on only when it changes.
+- **The photo** (`render/MirrorPhoto.cpp`, `vr::StepMirrorPhoto`): one at a time; a tap while one is
+  on its way is said and dropped. The steadied margin is cut off a selfie's picture
+  (`vr::MirrorPhotoCropOf`), so the photo is the glass. A selfie is saved the way phones save it,
+  the right way round as others see the player (the mirror camera's raw render is that; the glass
+  flips it). With `MirrorDepth=1` the selfie's photo is the left eye's picture. The file:
+  `Documents\My Games\Oblivion\OBVR Photos\OBVR Photo 2026-12-02 14-03-11.png` (" (2)" for a second
+  in the same second), or `OBVR Photos` beside Oblivion.exe without that folder. A tap whose glass is
+  not seen for 90 frames is given up with a line. Only 32-bit colour back buffers (X8R8G8B8,
+  A8R8G8B8 - the owner's) make photos; another format says so once a tap.
+- **Words:** the settings row "Mirror on the hand menu" says how: "A mirror tab on your hand menu.
+  Tap the glass for a photo, swipe up or down to turn the camera".
+
+### 16.3 Tests
+
+| Test | What |
+| --- | --- |
+| `mirror_camera_test` (new, `vr/MirrorCameraLogic.h`) | the lens step; the tap, a wobbling tap, swipes up and down (once each, however long), sideways, diagonal, short moves, held over a second, turned back from behind the glass, off the edge, curled, the tab left mid-touch, pushed far through, a finger only in front; the back lens's camera (forward, up, right, determinant, place, frustum portrait and landscape, near, no glass) and the frame's camera per lens (the glass's back to the eyes: none); the blink's curve and colours; the crop with and without margin, a margin that makes no sense, no picture; the file name, a second in the same second, buffers too small; the pixel row's colour order; the photo's way (asked, a second tap dropped, copied, read after the lag, given up) |
+| `menu_place_test` (`TestMirrorCamera`) | through the hand mode: a tap on the glass gives a photo and no game click; a swipe gives a turn, no scroll, no click, no photo on its release; a tap on the mirror's frame nothing; the same tap with the page's tab chosen is the game's tap, no photo. Red with the touch read on the wrong tab: 3 failing |
+| `mirror_page_test` | the unflipped texture coordinates |
+| `settings_list_test` | the pinned row with the new help line |
+
+Written logic first, the tests next; `menu_place_test` was shown red against a broken wiring. The
+whole suite on Linux (32-bit, clang, this container): 333 of 338 pass; the 5 that fail (`eye_geometry`,
+`hand_hud`, `dismember`, `touch_handover`, `mirror_glass_map`) fail the same on the unchanged parent
+commit here (float checks; not looked into). `function_sizes_test` green, no row raised. The
+sanitizer builds were not run (no 32-bit AddressSanitizer runtime in the container). The DLL is **not built** in this session (no
+Windows SDK in the container): the changed DLL sources were syntax-checked with clang against the
+SDK-free Win32 header, whose only errors are the Linux C library's (`localtime_s`, math
+declarations), the same as for untouched files. Scenario `tools/hand-scripts/tablet-mirror-camera.txt`
+**written, not run** (no game here).
+
+### 16.4 Not verified, and what settles each
+
+- **That the tablet builds and runs:** the DLL build on Windows or with xwin, then the scenario.
+- **Where the scenario's tip lands:** derived from the tab's place (the scenario's header); its log's
+  "Mirror: a photo asked" settles it.
+- **The back lens's look and cost:** its field of view (65 degrees [G]), the near plane, and a pass's
+  draws and milliseconds - the cost line with the back lens up ("one for both N frames"), the eye
+  dumps at `back-lens`.
+- **The photo's stall:** the "photo taken" line's copy and read milliseconds, on Windows' own D3D9
+  and under DXVK. If the read waits on Windows, the copy moves to a frame after the GPU's fence
+  (an event query) - small.
+- **The headset:** the swipe's 4 cm and the tap's second, the blink's feel, whether the laser should
+  take photos too (it does not: the finger only, as on a tablet), and whether a shutter sound is
+  wanted (none yet: it needs a sound file shipped with OBVR's other sounds).
+
