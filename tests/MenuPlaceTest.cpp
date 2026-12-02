@@ -646,6 +646,31 @@ void TestMirrorCamera() {
 	f.right.position.z = at + 0.06f;
 	r = mode.Update(f, s);
 	Check(r.tabletTouch.mirror == MirrorGesture::None, "let go after the swipe: no photo");
+	// The A button on either controller: a photo, once a press; nothing dropped
+	// from the inventory underneath by the left one.
+	f.right.position = NiPoint3{0.15f, -0.30f, 0.2f};
+	f.inventoryOpen = true;
+	r = mode.Update(f, s);
+	f.right.buttonsPressed = 1ull << openvr::kButtonA;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "the right A: a photo");
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None, "held: no second one");
+	f.right.buttonsPressed = 0;
+	r = mode.Update(f, s);
+	f.left.buttonsPressed = 1ull << openvr::kButtonA;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "the left A: a photo too");
+	Check(r.dropGate == DropGate::None, "and no drop said for the inventory underneath");
+	bool clicked = r.controls.menuClick;
+	for (int i = 0; i < 5; ++i) {
+		r = mode.Update(f, s);
+		clicked = clicked || r.controls.menuClick;
+	}
+	Check(!clicked, "nor its click sent");
+	f.left.buttonsPressed = 0;
+	f.inventoryOpen = false;
+	r = mode.Update(f, s);
 	// On the frame, past the glass: no photo.
 	f.right.position = NiPoint3{(110.0f - 500.0f) * 0.0005f, glassY, at + 0.08f};
 	r = mode.Update(f, s);
@@ -666,6 +691,21 @@ void TestMirrorCamera() {
 	g.right.position.z = at + 0.06f;
 	r = page.Update(g, s);
 	Check(r.tabletTouch.mirror == MirrorGesture::None && r.controls.menuClick, "on the page: the game's tap, no photo");
+	g.right.position = NiPoint3{0.15f, -0.30f, 0.2f};
+	g.inventoryOpen = true;
+	r = page.Update(g, s);
+	g.left.buttonsPressed = 1ull << openvr::kButtonA;
+	r = page.Update(g, s);
+	Check(r.tabletTouch.mirror == MirrorGesture::None && r.dropGate == DropGate::Drop,
+	      "the left A on the page: the inventory's drop as before, no photo");
+	// Held while the Mirror tab is chosen: no photo from that press.
+	g.right.position = NiPoint3{(516.0f - 500.0f) * 0.0005f, (1000.0f - 164.0f) * 0.0005f, 0.0f};
+	g.right.trigger = 1.0f;
+	r = page.Update(g, s);
+	g.right.trigger = 0.0f;
+	r = page.Update(g, s);
+	Check(r.tabletTab == TabletTab::Mirror && r.tabletTouch.mirror == MirrorGesture::None,
+	      "the A still held as the mirror is chosen: no photo");
 }
 
 void TestHolds() {

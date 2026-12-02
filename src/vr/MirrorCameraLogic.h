@@ -16,6 +16,11 @@
 //   kMirrorFlipMetres - as a camera app turns while the finger is still down.
 //   A touch held longer than kMirrorShotSeconds, or moved past the slop and
 //   let go without a swipe, does nothing.
+// - The A button on either controller takes a photo too (Nadi, 2026-12-02:
+//   "lass uns auch per button auslösen ... mit A buttons auf einem der beiden
+//   controller"), on the press; on the Mirror tab the left A drops nothing
+//   from the inventory underneath.
+// - A taken photo snaps: OBVR's own shutter sound (kMirrorShutterWave).
 // - The photo is the picture the lens rendered, the steadied margin cut off,
 //   saved as the glass shows it (Nadi, 2026-12-02: "selfies sollen so wie in
 //   WhatsApp sein, also so wie man es im Moment auf der selfie cam sieht ist
@@ -73,7 +78,9 @@ struct MirrorTouchInput {
 inline MirrorGesture StepMirrorTouch(MirrorTouchState& s, const MirrorTouchInput& in,
                                      const TabletContactLimits& limits = TabletContactLimits{}) {
 	if (!in.shown) {
+		const bool button = s.buttonWasDown;  // the A's hold outlives the touch (StepMirrorButton)
 		s = MirrorTouchState{};
+		s.buttonWasDown = button;
 		return MirrorGesture::None;
 	}
 	const bool still = s.phase == MirrorTouchPhase::Down && s.travel < kTabletTouchStillMetres;
@@ -122,6 +129,20 @@ inline MirrorGesture StepMirrorTouch(MirrorTouchState& s, const MirrorTouchInput
 	}
 	return MirrorGesture::None;
 }
+
+// The A button as the shutter: `aDown` - an A on either controller is down -
+// stepped every frame a menu is up, `shown` as the touch's. A photo on the
+// press with the mirror shown; a button already down when the Mirror tab is
+// chosen takes nothing until it is let go.
+inline bool StepMirrorButton(MirrorTouchState& s, bool shown, bool aDown) {
+	const bool pressed = aDown && !s.buttonWasDown;
+	s.buttonWasDown = aDown;
+	return shown && pressed;
+}
+
+// OBVR's own shutter sound, under Data/OBSE/Plugins (assets/sounds/shutter.wav,
+// made by tools/make-shutter-sound.py; game::PlayPluginWave).
+inline constexpr const char* kMirrorShutterWave = "OBVR_Sounds\\shutter.wav";
 
 // ---------------------------------------------------------- the back lens
 

@@ -9,6 +9,7 @@
 #include "core/Log.h"
 #include "game/GameAddresses.h"
 #include "game/GameCamera.h"
+#include "game/GameSound.h"
 #include "game/GameTypes.h"
 #include "game/MenuMode.h"
 #include "game/MirrorHead.h"
@@ -821,7 +822,7 @@ void ShadeTheGlass(MirrorState& s, HeadsetRenderer& renderer) {
 // with it down). An odd count of swipes turns the lens: the glass dark until
 // the other lens's first picture (no picture of the old lens shown the wrong
 // way round), the budget and the trace started over. A tap asks for a photo
-// unless one is still on its way. Both blink the glass.
+// unless one is still on its way, with the shutter's snap. Both blink the glass.
 void TakeGestures(MirrorState& s, HeadsetRenderer& renderer, bool pageUp) {
 	const UInt32 flips = s.flips.exchange(0);
 	const UInt32 shots = s.shots.exchange(0);
@@ -841,7 +842,9 @@ void TakeGestures(MirrorState& s, HeadsetRenderer& renderer, bool pageUp) {
 	}
 	if (!MirrorPhotoBusy() && vr::AskMirrorPhoto(s.photo)) {
 		s.blinkTicks = ReadPerformanceCounter();
-		OBVR_LOG("Mirror: a photo asked (%s) - the next picture at full size", vr::MirrorLensName(s.lens));
+		const bool snapped = game::PlayPluginWave(vr::kMirrorShutterWave);
+		OBVR_LOG("Mirror: a photo asked (%s) - the next picture at full size%s", vr::MirrorLensName(s.lens),
+		         snapped ? "" : "; the shutter's sound could not be played (OBVR_Sounds\\shutter.wav missing?)");
 	} else {
 		OBVR_LOG("Mirror: a tap on the glass while a photo is on its way - not taken");
 	}

@@ -361,12 +361,21 @@ inline TabletTab StepTabletTabs(TabletTabState& state, const HandModeFrame& f, c
 }
 
 // The mirror's page is OBVR's own glass: nothing the hand does while it is
-// shown - the trigger, the stick - reaches the game's page underneath, which
-// stays as it was. Applied to the frame's answer last.
-inline void KeepMirrorFromGame(HandModeResult& r) {
+// shown - the trigger, the stick, the left A's drop - reaches the game's page
+// underneath, which stays as it was. An A on either controller is the camera's
+// shutter there instead (vr::StepMirrorButton; a tap or a swipe of the same
+// frame comes first). Applied to the frame's answer last.
+inline void KeepMirrorFromGame(HandModeResult& r, const HandModeFrame& f, MirrorTouchState& mirror) {
+	const bool aDown = (f.right.valid && ButtonADown(f.right.buttonsPressed)) ||
+	                   (f.left.valid && ButtonADown(f.left.buttonsPressed));
+	const bool shot = StepMirrorButton(mirror, r.tabletTab == TabletTab::Mirror, aDown);
 	if (r.tabletTab != TabletTab::Mirror) {
 		return;
 	}
+	if (shot && r.tabletTouch.mirror == MirrorGesture::None) {
+		r.tabletTouch.mirror = MirrorGesture::Shot;
+	}
+	r.dropGate = DropGate::None;
 	r.menuScroll = 0;
 	r.controls.menuClick = false;
 	r.menuDragging = false;

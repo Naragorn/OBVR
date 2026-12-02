@@ -3,9 +3,10 @@
 # controller's tip on the glass's middle: a tap takes a photo of the selfie
 # lens, a swipe up turns the camera to the back lens (the glass shows the room
 # in front of the tablet, the right way round, the same in both eyes), a tap
-# takes a photo of that, a swipe down turns it back to the selfie. Eye pictures
-# at each mark; the photos land in My Games\Oblivion\OBVR Photos (or beside
-# Oblivion.exe), named "OBVR Photo <date> <time>.png".
+# takes a photo of that, the right A another, a swipe down turns it back to
+# the selfie. Eye pictures at each mark; the photos land in
+# My Games\Oblivion\OBVR Photos (or beside Oblivion.exe), named
+# "OBVR Photo <date> <time>.png".
 #
 # WRITTEN, NOT RUN (2026-12-02). The glass's middle is derived from the Mirror
 # tab's place in tablet-mirror-world.txt and the tab strip's layout
@@ -53,6 +54,8 @@ expect Mirror: the camera turned to the back camera
 expect Mirror: a photo asked (back camera)
 expect Mirror: photo taken (back camera)
 expect Mirror: the camera turned to the selfie
+reject the shutter's sound could not be played
+reject while a photo is on its way
 reject Mirror: the photo could not be written
 reject Mirror: no photo
 reject Mirror: switched off for this session
@@ -112,6 +115,16 @@ wait 0.15
 right pos -0.134 -0.128 -0.305
 wait 1
 mark back-photo
+
+# The A button: a photo of the back lens again, with the snap - two seconds
+# after the tap's, so that one is written ("a tap on the glass while a photo
+# is on its way" in the log would mean it was not).
+wait 1
+right a 1
+wait 0.2
+right a 0
+wait 1
+mark back-photo-a
 
 # A swipe down: the selfie again.
 right pos -0.134 -0.070 -0.385

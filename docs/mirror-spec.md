@@ -1268,6 +1268,19 @@ miniz). What is new [R, this change]:
   `TabletTouchReport::mirror` (so `HandMode.h`, at its size limit, did not grow) and
   `camera/hands/ControlsOut.cpp` hands it to `render::NoteMirrorGesture` (counted atomically, taken
   at the next pass).
+- **The A button** (Nadi, 2026-12-02: "lass uns auch per button auslösen ... mit A buttons auf einem
+  der beiden controller"): an A on either controller, on its press, is a photo too
+  (`vr::StepMirrorButton`, in `KeepMirrorFromGame`, which the hand mode calls last in every menu
+  frame). The press is tracked on every tab, so an A still held when the Mirror tab is chosen takes
+  nothing. In a menu the right A did nothing and the left A dropped the inventory's item under the
+  cursor [R, `PlanHandControls`, `JudgeDropPress`]: on the Mirror tab that drop's click was already
+  kept from the game, and now its gate says nothing either (`dropGate` None).
+- **The snap** (Nadi: "wir wollen einen schnapp ton"): `OBVR_Sounds\shutter.wav` through
+  `game::PlayPluginWave` (winmm, as the slap) when a photo is asked, not when a tap is dropped. The
+  file is synthesised by `tools/make-shutter-sound.py` - two clicks of band-limited noise 70 ms apart,
+  a thump under the first, a ring on the second, 0.16 s - so nothing is recorded and no licence is
+  carried; it is in the self-check's and the doctors' lists and the release's zip
+  (`assets/sounds`).
 - **The lens** (`render/MirrorGlassPass.cpp` `TakeGestures`): an odd count of swipes turns it; the
   glass goes dark until the other lens's first picture (no old picture shown the wrong way round),
   the eyes' budget and the trace start over, one line "Mirror: the camera turned to the back camera /
@@ -1294,7 +1307,7 @@ miniz). What is new [R, this change]:
   not seen for 90 frames is given up with a line. Only 32-bit colour back buffers (X8R8G8B8,
   A8R8G8B8 - the owner's) make photos; another format says so once a tap.
 - **Words:** the settings row "Mirror on the hand menu" says how: "A mirror tab on your hand menu.
-  Tap the glass for a photo, swipe up or down to turn the camera".
+  Tap the glass or press A for a photo, swipe up or down to turn the camera".
 
 ### 16.3 Tests
 
@@ -1302,6 +1315,8 @@ miniz). What is new [R, this change]:
 | --- | --- |
 | `mirror_camera_test` (new, `vr/MirrorCameraLogic.h`) | the lens step; the tap, a wobbling tap, swipes up and down (once each, however long), sideways, diagonal, short moves, held over a second, turned back from behind the glass, off the edge, curled, the tab left mid-touch, pushed far through, a finger only in front; the back lens's camera (forward, up, right, determinant, place, frustum portrait and landscape, near, no glass) and the frame's camera per lens (the glass's back to the eyes: none); the blink's curve and colours; the crop with and without margin, a margin that makes no sense, no picture; the file name, a second in the same second, buffers too small; the pixel row's colour order, the row mirrored (even and odd widths), which lens's photo is mirrored; the photo's way (asked, a second tap dropped, copied, read after the lag, given up) |
 | `menu_place_test` (`TestMirrorCamera`) | through the hand mode: a tap on the glass gives a photo and no game click; a swipe gives a turn, no scroll, no click, no photo on its release; a tap on the mirror's frame nothing; the same tap with the page's tab chosen is the game's tap, no photo. Red with the touch read on the wrong tab: 3 failing |
+| `mirror_camera_test` (`TestButton`), `menu_place_test` | the A button: a photo on the press, one a press, the next after letting go, nothing on another tab, nothing from a button held as the mirror is chosen, the hold remembered across the touch's reset; through the hand mode the right and the left A, no drop said and no click sent on the mirror, the inventory's drop as before on the page. Red with the button's answer forced off: 4 failing |
+| `obvr_doctor`, `self_check_assets` | the shutter's file in the lists (47 files) |
 | `mirror_page_test` | the unflipped texture coordinates |
 | `settings_list_test` | the pinned row with the new help line |
 
@@ -1327,6 +1342,9 @@ declarations), the same as for untouched files. Scenario `tools/hand-scripts/tab
   and under DXVK. If the read waits on Windows, the copy moves to a frame after the GPU's fence
   (an event query) - small.
 - **The headset:** the swipe's 4 cm and the tap's second, the blink's feel, whether the laser should
-  take photos too (it does not: the finger only, as on a tablet), and whether a shutter sound is
-  wanted (none yet: it needs a sound file shipped with OBVR's other sounds).
+  take photos too (it does not: the finger and the A buttons).
+- **The snap's sound:** made and looked at as numbers only (two bursts at 5 and 75 ms, silent after
+  110 ms, peak 0.8) - **never listened to**. Its tone and loudness are for the headset; the
+  script's constants (the bands, the decays, the gap) are the knobs. winmm plays one sound at a
+  time, so a snap cuts a slap still playing and the other way round.
 

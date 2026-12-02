@@ -47,6 +47,7 @@ PLUGIN_FILES = [
     "OBVR_Input/actions.json",
     "OBVR_Input/knuckles.json",
     "OBVR_Input/oculus_touch.json",
+    "OBVR_Sounds/shutter.wav",
     "OBVR_Sounds/slap.wav",
     "OBVR_Stage/loading_dome_dark.obj",
     "OBVR_Stage/loading_dome_dark.mtl",

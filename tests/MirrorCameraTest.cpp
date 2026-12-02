@@ -147,6 +147,25 @@ void TestTouch() {
 	      "a finger in front of the glass, not at it: nothing");
 }
 
+void TestButton() {
+	std::printf("the A button\n");
+	MirrorTouchState s;
+	Check(!StepMirrorButton(s, true, false), "not pressed: nothing");
+	Check(StepMirrorButton(s, true, true), "pressed on the mirror: a photo");
+	Check(!StepMirrorButton(s, true, true) && !StepMirrorButton(s, true, true), "held: only the one");
+	Check(!StepMirrorButton(s, true, false) && StepMirrorButton(s, true, true), "let go and pressed again: the next");
+	StepMirrorButton(s, true, false);
+	Check(!StepMirrorButton(s, false, true), "pressed on another tab: nothing");
+	Check(!StepMirrorButton(s, true, true), "still held as the mirror is chosen: nothing");
+	StepMirrorButton(s, true, false);
+	// The touch's reset (the tab left) keeps what the button was.
+	StepMirrorButton(s, false, true);
+	MirrorTouchInput gone = On(0.08f);
+	gone.shown = false;
+	StepMirrorTouch(s, gone);
+	Check(s.buttonWasDown && !StepMirrorButton(s, true, true), "the touch cleared with the tab left: the button's hold remembered");
+}
+
 GlassPlane Glass(float width, float height) {
 	const NiPoint3 corners[4] = {NiPoint3{-0.5f * width, 0.0f, 0.5f * height}, NiPoint3{0.5f * width, 0.0f, 0.5f * height},
 	                             NiPoint3{-0.5f * width, 0.0f, -0.5f * height},
@@ -272,6 +291,7 @@ void TestPhoto() {
 int main() {
 	TestLens();
 	TestTouch();
+	TestButton();
 	TestBackLens();
 	TestShutter();
 	TestPhoto();

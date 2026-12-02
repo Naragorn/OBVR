@@ -183,6 +183,7 @@ struct MirrorTouchState {
 	float travel = 0.0f;  // the furthest from the start, along either axis
 	float seconds = 0.0f;
 	TabletContactState contact;
+	bool buttonWasDown = false;  // an A button, for the shutter's press (vr::StepMirrorButton)
 };
 
 struct TabletTouchState {
