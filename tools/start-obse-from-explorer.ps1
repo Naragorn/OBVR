@@ -37,10 +37,15 @@ if ($DryRun) {
 	exit 0
 }
 
-# Calling the selected Explorer item's open verb follows the same Shell launch
-# path as pressing Enter, without relying on SetForegroundWindow. Windows can
-# legally refuse foreground activation for a background test process.
-$item.InvokeVerb('open')
+# The loader started by Explorer itself, in the game folder: the window's own
+# Shell.Application lives in explorer.exe, so its ShellExecute starts the loader as
+# Explorer's child with the folder as its working directory, without relying on
+# SetForegroundWindow (Windows can legally refuse foreground activation for a
+# background test process). The item's InvokeVerb('open') started it in
+# C:\WINDOWS\system32 (read from the loader's process parameters, 2026-12-02): the
+# loader looks for Oblivion.exe in its working directory, said "Couldn't find
+# Oblivion.exe" in a box that stayed, and every run went on to the keyboard below.
+$window.Document.Application.ShellExecute($loaderPath, '', $gameDirPath, 'open', 1)
 $deadline = (Get-Date).AddSeconds(8)
 while ((Get-Date) -lt $deadline) {
 	if (Get-Process -Name Oblivion -ErrorAction SilentlyContinue) {

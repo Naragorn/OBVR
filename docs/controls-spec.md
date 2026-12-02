@@ -5625,6 +5625,43 @@ the tester's place.
 - **Confirmed in the headset (Nadi, 2026-11-03, Windows):** the water and its reflections behave as
   expected. What stays open is the next bug.
 
+### Several samples a texel for the reflection map (built 2026-12-02, not run in the game yet)
+
+Nadi, 2026-12-02: with the map at 1024 texels a side the reflected walls' edges at Anvil crawl under a
+head turn; 2048 stops it and costs 0.4 to 3.2 ms of GPU time facing the harbour
+(docs/performance-spec.md, "The water's reflection map at Anvil's harbour"). Asked for: the same at 1024.
+
+- **Proposed first, not built:** reading the map with four taps in the water's pixel shader. The map
+  holds one sample a texel, so four taps blur an edge's staircase and the edge still moves a whole
+  texel a step (derived, not measured).
+- **Built:** `[Render] WaterReflectionSamples` (0 the default; 2, 4 or 8; read at every capture). While
+  the engine's reflection render runs (WaterReflectionHook.cpp, both of its paths), the SetRenderTarget
+  hook answers the map's surface with a multisampled surface of the map's size and a D24S8 depth buffer
+  of the same samples (render/WaterReflectionStandIn.cpp; the decisions in
+  render/WaterReflectionMsaa.h). The engine's SetDepthStencilSurface calls are held back meanwhile - a
+  new hook on device entry 39, set at the first stand-in - and the last one is handed on afterwards.
+  When the engine binds its next target, or its render ends with the map still bound, the stand-in is
+  resolved into the map with StretchRect, so the water's shader and the stable capture's copy read the
+  engine's own texture. D3DRS_MULTISAMPLEANTIALIAS is turned on for the capture where the engine has
+  it off, and put back.
+- **Refusals, each leaving the engine's own render:** a stand-in the device will not make, bind or
+  resolve is logged once and not asked for again for that map and sample count; a map that is
+  multisampled already is left alone; one surface a reflection render has the stand-in (the first),
+  so a second target of another size cannot have it made anew twice a frame; outside the reflection
+  render nothing is answered differently (two flags read a SetRenderTarget call).
+- **Tested:** `water_reflection_msaa_test` (25 checks, every decision); `water_reflection_standin_test`
+  on a real Direct3D 9 device (47 checks; RTX 4090, Windows' own d3d9 and the game's DXVK 3.1.1 beside
+  the test): a slanted white triangle on black in a 64-texel map has 1462 white texels and none in
+  between with one sample, 1399 white and 122 in between with four; the engine leaving the map inside
+  its render and after it, the map bound twice, another target between and before, the render state
+  off, and the three refusals by patched device entries.
+- **Not done:** no run in the game. Open there: that the engine's render binds the map as the probe
+  saw it (the runs of 2026-12-02 logged one candidate target), what four samples cost
+  (`perf-anvil-water-1024-samples4.txt` against `-1024` and `-2048`), and whether the crawl is gone
+  (`water-edge-crawl-*.txt`, then the headset). Leaves and grass in the reflection gain nothing - their
+  edges are cut by the alpha test inside one colour a texel. A device reset is not handled: the
+  stand-in's surfaces are in the default pool, like OBVR's other surfaces on the game's device.
+
 ## Open bug, 2026-11-03: water far away still shimmers a little (Nadi)
 
 Nadi, 2026-11-03, in the headset after the reflection fix: the water and the reflections are fine,

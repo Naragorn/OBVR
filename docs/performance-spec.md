@@ -2438,3 +2438,54 @@ Thirteen sessions and 23 captures since the read of 2026-11-26, all at 90 Hz wit
   under it by the same loop as before.
 - The scripts of this read are kept outside the repository
   (OBVR-artifacts/perf-winrun-scripts on the machine it was read on).
+
+## The water's reflection map at Anvil's harbour: 2048 against 1024 (2026-12-02)
+
+Nadi in the headset, 2026-12-02: `[Render] WaterReflectionMapSize=2048` stops the reflected walls'
+edges from crawling under a head turn ("tatsache das war der fix"), and Anvil outdoors was slower in
+the same session (the ring capture `OBVR-performance-2026-12-02_15-55-06-3`: SteamVR's GPU time a
+world frame 6.46 ms at the median and 16.3 ms at p95, 32 % of the frames over 11 ms; the Anvil
+captures of 2026-12-01 4.0 / 12.4 ms and 9 to 14 %). Two things had changed since: the map's size and
+OBNG's `[Route] AlphaGeometryIndex=2`.
+
+Measured in the harness with the real SteamVR, the Pimax Dream Air asleep, 4028x3380 an eye at 90 Hz,
+RTX 4090, the deployed OBVR.dll and OBNG.dll (MD5 c5f78469... and 0a1801d7...): `tools/hand-scripts/perf-anvil-water-1024.txt`
+and `-2048.txt` (before The Flowing Bowl, noon, clear weather; the head on the harbour, through eight
+directions, on the harbour again), read with `tools/perf-anvil-water.py`. GPU time is SteamVR's
+`total_render_gpu_ms` at the median; late is a frame longer than 12.5 ms.
+
+| run | map | AlphaGeometryIndex | the sweep: GPU ms, late | the harbour after it, 23 s: GPU ms, late |
+| --- | --- | --- | --- | --- |
+| 16:39 | 2048 | 2 | 9.25, 46.9 % | 12.35, 94.5 % |
+| 16:42 | 1024 | 2 | 7.39, 15.6 % | 9.18, 30.9 % |
+| 16:44 | 1024 | 0 | 8.67, 37.8 % | 8.76, 6.7 % |
+| 16:46 | 2048 | 0 | 7.93, 21.4 % | 9.68, 26.2 % |
+| 16:50 | 1024 | 2 | 7.58, 10.8 % | 8.74, 3.2 % |
+| 16:52 | 2048 | 2 | 7.46, 9.4 % | 9.17, 14.2 % |
+
+Read:
+
+- **The harbour stands at the edge of the 11.1 ms frame with either map** on this machine: 8.7 to 9.2 ms
+  of GPU time facing the water at 1024, and every run fell to half rate for stretches there (the first 20 s
+  at the place 8.3 to 18.7 ms across the six). Towards the town the same runs hold 90 Hz at 5.5 to 7 ms.
+- **2048 costs facing the water, how much is not settled.** Run against the 1024 run beside it: +0.43
+  and +0.92 ms in two pairs, +3.17 ms in the third, whose 2048 run stayed at half rate from start to
+  end. The late frames point the same way in all three pairs (94.5 against 30.9 %, 26.2 against 6.7 %,
+  14.2 against 3.2 %). The fill explains the smaller figure: 2048 squared is 3.1 million texels more
+  than 1024 squared, about 11 % on top of the two eyes' 27 million pixels.
+- **One run against one run says nothing here:** the two runs with the same settings (2048, index 2)
+  gave 12.35 and 9.17 ms. A frame at half rate also seems to read more GPU time than the same view
+  at the full rate (a guess from the runs' 2-second buckets: about 11 ms where 90 frames fall into two seconds, about 8.5 ms where 150 do; not measured apart), so a run that tips
+  into half rate stays there and reads worse than what tipped it.
+- **AlphaGeometryIndex shows no GPU difference** (1024: 9.18 and 8.74 ms with 2, 8.76 ms with 0); it
+  shortens CPU work and was not expected to.
+- `[Performance] GpuTiming=1` gave nothing on this machine: every pass's sample carries the same
+  timestamp (11641 of 11644 samples one value). Not looked into.
+
+Not done: more pairs (five in turn would bound the cost), the same on a weaker card, and whether the
+session's slower Anvil came from the map - the runs fit it and do not prove it. The default stays
+1024 until the cost is bounded; the README names 2048 as the setting against the crawl.
+
+Built the same day against the crawl at 1024: `[Render] WaterReflectionSamples` (the map rendered with
+several samples a texel; docs/controls-spec.md, "Several samples a texel for the reflection map").
+Its cost is not measured: `perf-anvil-water-1024-samples4.txt` is the third file of this set.

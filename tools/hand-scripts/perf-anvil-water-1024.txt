@@ -1,0 +1,75 @@
+# What the water's reflection map costs at Anvil's harbour (Nadi in the headset,
+# 2026-12-02: WaterReflectionMapSize=2048 stops the reflected walls' edges from
+# crawling under a head turn, and "outdoors ist das game in anvil weiterhin
+# slower"). The place: before The Flowing Bowl, where the tavern's door puts the
+# player (the door 000308EA's XTEL in Oblivion.esm: -193234 -32705 245, facing
+# -142.3 degrees, cell AnvilDockGate, Tamriel -48 -8), the body turned to the
+# harbour (218 degrees), the hour stopped at noon, the weather clear. The head
+# stays on the harbour for 14 s, goes through eight directions for 3 s each and
+# stays on the harbour again for 23 s.
+#
+# Run this file and its twin (perf-anvil-water-1024.txt / -2048.txt, the same but
+# for the map's size) in turn, several times: one run against one run says
+# nothing here - the same settings gave 9.17 and 12.35 ms of GPU time facing the
+# water on 2026-12-02 (docs/performance-spec.md, "The water's reflection map at
+# Anvil's harbour"). Read each run with its marks' ticks against the capture's
+# frames.csv and compositor.csv (total_render_gpu_ms; [Performance] GpuTiming's
+# own samples carried one timestamp for every pass on that machine).
+# The capture is a window that outlasts the script, so it is written when the
+# runner ends the game - after the runner copied the log; no expect for it.
+# Run with: powershell -ExecutionPolicy Bypass -File tools\hand-script-run.ps1 -Script tools\hand-scripts\perf-anvil-water-1024.txt -Direct -RunTimeoutSec 240
+
+ini Hands Enabled=1
+ini Render WaterReflectionMode=2
+ini Render WaterReflectionMapSize=1024
+ini Performance Enabled=1
+ini Performance Ring=0
+ini Performance GpuTiming=1
+ini Performance Sampler=0
+ini Performance StartAfterSeconds=40
+ini Performance CaptureSeconds=90
+console-at ready cow Tamriel -48 -8
+console-at ready set timescale to 0
+console-at ready set gamehour to 12
+console-at placed player.setpos x -193234
+console-at placed player.setpos y -32705
+console-at placed player.setpos z 245
+console-at placed player.setangle z 218
+console-at placed fw 38EEE
+
+expect HandScript: finished
+expect Performance: capture 1 started
+reject HandScript: WARNING
+
+wait 12
+mark ready
+wait 20
+mark placed
+wait 14
+head yaw 0
+mark y0
+wait 3
+head yaw -45
+mark y-45
+wait 3
+head yaw -90
+mark y-90
+wait 3
+head yaw -135
+mark y-135
+wait 3
+head yaw 180
+mark y180
+wait 3
+head yaw 135
+mark y135
+wait 3
+head yaw 90
+mark y90
+wait 3
+head yaw 45
+mark y45
+wait 3
+head yaw 0
+wait 20
+mark done

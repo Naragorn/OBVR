@@ -15,6 +15,7 @@
 #include "render/SceneRenderHook.h"
 #include "render/WaterReflection.h"
 #include "render/WaterReflectionMap.h"
+#include "render/WaterReflectionStandIn.h"
 #include "test/WaterVRTestRuntime.h"
 
 namespace obvr::render {
@@ -290,6 +291,7 @@ void __fastcall Hooked(void* self, void* edx, NiAVObject* camera, void* shadowSc
 	if (!stable) {
 		SetWaterCaptureProjectionScale(1.0f, 1.0f);
 		SetWaterReflectionCapture(NiTransform{}, false);
+		const WaterReflectionCaptureScope samples(config.waterReflectionSamples);
 		g_original(self, edx, camera, shadowScene);
 		TraceMirrorWater(mirror, self, camera);
 		return;
@@ -337,6 +339,7 @@ void __fastcall Hooked(void* self, void* edx, NiAVObject* camera, void* shadowSc
 		// head-independent world pose through that node's actual parent rather
 		// than assigning the player camera's unrelated local transform.
 		RestoreCameraTransforms restore(camera, captureLocal);
+		const WaterReflectionCaptureScope samples(config.waterReflectionSamples);
 		g_original(self, edx, camera, shadowScene);
 	}
 	AfterCapture(probeTarget, config.waterCaptureTrace, inputWorld, stableWorld);
