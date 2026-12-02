@@ -1348,3 +1348,47 @@ declarations), the same as for untouched files. Scenario `tools/hand-scripts/tab
   script's constants (the bands, the decays, the gap) are the knobs. winmm plays one sound at a
   time, so a snap cuts a slap still playing and the other way round.
 
+### 16.5 For Nadi: what to test, and what accepts it (merged to main 2026-12-02)
+
+Merged without a run in the game: built and unit-tested only (16.3). The steps below are the
+acceptance; each names what counts as passed and what to send back when it does not.
+
+**Before the headset**
+
+1. Build and deploy **with the assets** (`tools/build-linux.sh --assets`, or the release's zip):
+   the snap is a new file, `OBVR_Sounds\shutter.wav`, not part of the DLL. Without it photos work
+   and stay silent, and the log says "the shutter's sound could not be played".
+2. Optional, Linux: `python3 tools/hand-script-run.py tools/hand-scripts/tablet-mirror-camera.txt
+   --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll`. Its finger places are
+   derived, not measured (the scenario's header): if it fails at "Mirror: a photo asked", the tip
+   missed the glass, and the eye dump at `mirror-shown` shows where the glass is.
+
+**In the headset** (the hand menu open, the Mirror tab chosen)
+
+| # | Do | Passed when | If not |
+| --- | --- | --- | --- |
+| 1 | Tap the glass with the index finger | the glass blinks dark, a snap sounds, a PNG is in `Documents\My Games\Oblivion\OBVR Photos` | the log's "Mirror:" lines of that moment |
+| 2 | Open that selfie | it is what the glass showed: mirrored, like WhatsApp's selfie camera; no frame, no dust, no margin around it | the photo and what was wrong |
+| 3 | Press A on the right controller, then A on the left | a photo each, one a press; nothing dropped from the inventory by the left A | which hand, and what happened instead |
+| 4 | Swipe up or down on the glass, about 4 cm | the glass blinks and shows what is in front of the tablet, the right way round (text on a sign readable), the same in both eyes | whether nothing happened (the swipe's length) or the picture is wrong (flipped, upside down, cut) |
+| 5 | Take a photo with the back camera | the photo is what the glass showed | the photo |
+| 6 | Point the back camera around, walk with it | the picture follows steadily; people and the player's own hands stand where they are | a film or what jumps |
+| 7 | Swipe again | back to the selfie, the mirror as before this change (depth, steady picture, the head in it) | what differs from before |
+| 8 | Tap, scroll and page through the page's own tab | the inventory as before: taps click, the left A drops | what changed |
+| 9 | Take five photos in a row, a second apart | no stutter that is felt; five files | the log's "photo taken ... the copy N ms, read N ms" lines - these are the stall's measure |
+
+**Yours to judge, each a small change if you want it different**
+
+- The snap's sound (never listened to here): tone, loudness, the gap between its two clicks -
+  the constants in `tools/make-shutter-sound.py`.
+- The back camera's width (65 degrees) and its near edge (14 cm).
+- The swipe's length (4 cm) and the tap's patience (1 s).
+- The blink (dark for 60 ms, back within 0.25 s).
+- The photo's size (`[Tablet] MirrorPixels`, 1024 a side at most).
+- Whether the laser's trigger should take photos too (it does not).
+- Where the photos go.
+
+**Numbers to send back for the spec** (AGENTS.md, "Measure, never guess"): the cost line with the
+back camera up for a few seconds ("Mirror: N frames up - ... ms mean ... one for both N frames"),
+and the "photo taken" lines of step 9.
+
