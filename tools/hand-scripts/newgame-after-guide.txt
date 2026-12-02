@@ -24,7 +24,7 @@ expect Native menus: first start - Welcome (the mark alone)
 expect Native menus: first start - You're ready
 expect Native menus: first start - the guide is over, the main menu next
 expect Native menus: the first start's guide ends with the comfort page
-expect Native onboarding: combat page open - rows: Kick, Enemies take turns, Enemy attack speed, Dismemberment, Blood, Gory wounds
+expect Native onboarding: combat page open - rows: Toggle grip, Kick, Enemies take turns, Enemy attack speed, Dismemberment, Blood, Gory wounds
 expect Native settings: closed
 # The guide's dome gone, the main menu back (2026-11-10, Windows: shown again
 # with a 1, &false;, it stayed hidden and every click met no tile).

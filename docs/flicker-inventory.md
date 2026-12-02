@@ -82,22 +82,22 @@ logs where they show the transition, else what the code implies.
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
-| CON-1 | A hand passing a chest opens and at once closes it (panel for a few frames, the open hitch). | P7 | R: `vr/ReachOpen.h` Idle opens on the first frame in range | 0 reach opens in the log | S3 | A speed gate or 2-3 frames in range. Decision (the tester asked for no dwell). | Decision |
-| CON-2 | Switching chests: first panel fades, nothing, then the second opens. | P4 | R: engine has one container menu | 0 in log | S3 | Keep the first panel's last picture until the second's first frame. Medium. | Decision |
+| CON-1 | A hand passing a chest opens and at once closes it (panel for a few frames, the open hitch). | P7 | R: `vr/ReachOpen.h` Idle opens on the first frame in range | 0 reach opens in the log | S3 | A speed gate or 2-3 frames in range. Decision (the tester asked for no dwell). | Decision: options below (see "What flicker-menus-1130 fixed") |
+| CON-2 | Switching chests: first panel fades, nothing, then the second opens. | P4 | R: engine has one container menu | 0 in log | S3 | Keep the first panel's last picture until the second's first frame. Medium. | Decision: options below (see "What flicker-menus-1130 fixed") |
 | CON-3 | Walked away: the world runs on through the close's fade but the player stands still (about 22 frames). | P8 | R: `game/MenuPause.cpp:135` raw top; `game/MenuPausePolicy.h:101-107` needs Container on top | 0 in log | S3 | Same gate as TAB-4. Small. | **Fixed** with TAB-4 |
-| CON-4 | The panel's first frame where menus open, then a jump onto the chest. | P1 | R: anchor only with camera and head known that frame | G | S2 | Hide the panel while its placement is pending. Small. | Open, unverified |
-| CON-5 | Lock picked with the hand there: the minigame fades, then the chest opens. | P4 | R: engine | rare | S3 | Engine's one-menu design. | Decision |
+| CON-4 | The panel's first frame where menus open, then a jump onto the chest. | P1 | R: anchor only with camera and head known that frame | G | S2 | Hide the panel while its placement is pending. Small. | Not found in the code: the panel is anchored on its first frame (R, see "What flicker-menus-1130 fixed"); not run |
+| CON-5 | Lock picked with the hand there: the minigame fades, then the chest opens. | P4 | R: engine | rare | S3 | Engine's one-menu design. | Decision: options below (see "What flicker-menus-1130 fixed") |
 | CON-6 | The reaching hand vanishes under the panel. | - | body code | - | - | Handled on body-3-1129 (the body under menus). | Out of scope |
-| CON-7 | Pickpocket alarm while the menu is up. | P8 | not run | rare | S3 | Run reach scenarios. | Open |
-| CON-8 | Per-event logs only. | verif. | R | - | S0 | Per-frame trace. Small. | Open |
+| CON-7 | Pickpocket alarm while the menu is up. | P8 | not run | rare | S3 | Run reach scenarios. | Open: not run - the reach scenarios fail before any menu opens (since 2026-11-11) |
+| CON-8 | Per-event logs only. | verif. | R | - | S0 | Per-frame trace. Small. | Open: not done (the reach step and the panel live in CameraHook.cpp, the HUD round's file) |
 
 ### Keyboard, death (controls-spec.md)
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
 | KEY-1 | SteamVR's keyboard closed (Done or its own close) over the text edit menu opens again the next frame: a keyboard that flashes back, or cannot be dismissed while the menu is up. | P3, P7 | R: `vr/VrKeyboard.h:229-240` StepKeyboardSession reopens for `TextMenuTakesKeyboard(top)` | 0 keyboard lines in the logs (no naming in that session) | S2 | Remember the runtime's close for that menu; open again only on a new menu or a new click. Small. | **Fixed** (flicker-1129, see below) |
-| KEY-2 | Done in the naming menus types no Enter; the next click re-opens while the game still edits. | P3 | R (spec 4.38) | rare | S3 | Enter on Done there too. Small. | Open |
-| KEY-3 | A covering menu closes the keyboard and drops queued keys. | P4 | R: `vr/VrKeyboard.h:76` | rare | S3 | - | Open |
+| KEY-2 | Done in the naming menus types no Enter; the next click re-opens while the game still edits. | P3 | R (spec 4.38) | rare | S3 | Enter on Done there too. Small. | Open: Enter's effect in the naming menus is unread (see "What flicker-menus-1130 fixed") |
+| KEY-3 | A covering menu closes the keyboard and drops queued keys. | P4 | R: `vr/VrKeyboard.h:76` | rare | S3 | - | **Fixed** (flicker-menus-1130); and a key held after a close mid-tap (see "What flicker-menus-1130 fixed") |
 | DEATH-1 | After a death the reload never starts; one eye the held world, the other DeathGrey. | eyes | cause not read (tester's report 2026-11-25) | rare | **S1** | First the tester's OBVR.log of such a death. Large/unknown. | Open |
 
 ### HUD (hud-on-hands-spec.md)
@@ -121,33 +121,33 @@ logs where they show the transition, else what the code implies.
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
-| NM-1 | Settings row -> controls card / weapon places / stow / adjust hands: at least one frame of no menu between (world unpauses, HUD and crosshair back, then all flips again). | P4, P8 | R: `game/NativeMenuPrototype.cpp:172-191` the requests, `:489` waits for `top==0` | Each such row | S2 | Hand over inside one window, or keep menu mode and the HUD hold across. Medium. | Open |
-| NM-2 | A window shown, then filled by 5-20 console lines; a failed line leaves it half-filled. | P1, P2 | R: `:370`, `:406` log the failure, the window stays | G: task tick vs interface pass order | S2 | Close on a failed fill; measure the order once. Small. | Open, unverified |
-| NM-3 | Escape over an OBVR window opens the pause menu on top. | P7 | R (onboarding-spec 3.2) | when Esc is pressed there | S2 | Consume Esc, close through the window's own tile. Small. | Open |
-| NM-4 | Ownership by root pointer alone. | P3 | R: `:597` | - | S3 | Carry the lifecycle's generation. | Open |
-| NM-5 | The stick-navigation paragraph describes code that is not in `src/`. | - | R | - | S0 | Mark superseded. | Open |
-| NML-1 | The lifecycle machine is only installed by `[Debug] NativeMenuLifecycleProbe`. | P3 | R: `src/Plugin.cpp:106` | - | S0 | Wire it or record it as a diagnostic. | Open |
-| NML-2 | native-menu-lifecycle.md says the bridge is never installed. | - | R | - | S0 | One paragraph on the probe. | Open |
+| NM-1 | Settings row -> controls card / weapon places / stow / adjust hands: at least one frame of no menu between (world unpauses, HUD and crosshair back, then all flips again). | P4, P8 | R: `game/NativeMenuPrototype.cpp:172-191` the requests, `:489` waits for `top==0` | Each such row | S2 | Hand over inside one window, or keep menu mode and the HUD hold across. Medium. | **Fixed** (flicker-menus-1130, see "What flicker-menus-1130 fixed"); the guide's hand-overs to another window too |
+| NM-2 | A window shown, then filled by 5-20 console lines; a failed line leaves it half-filled. | P1, P2 | R: `:370`, `:406` log the failure, the window stays | G: task tick vs interface pass order | S2 | Close on a failed fill; measure the order once. Small. | Closed: no frame shows a window before its fill (R, measured); a failed line keeps the window, by choice (see "What flicker-menus-1130 fixed") |
+| NM-3 | Escape over an OBVR window opens the pause menu on top. | P7 | R (onboarding-spec 3.2) | when Esc is pressed there | S2 | Consume Esc, close through the window's own tile. Small. | **Fixed** for the controllers' B (flicker-menus-1130); the keyboard's Esc still opens the pause menu (see "What flicker-menus-1130 fixed") |
+| NM-4 | Ownership by root pointer alone. | P3 | R: `:597` | - | S3 | Carry the lifecycle's generation. | **Fixed** (flicker-menus-1130, see "What flicker-menus-1130 fixed") |
+| NM-5 | The stick-navigation paragraph describes code that is not in `src/`. | - | R | - | S0 | Mark superseded. | **Fixed**: the paragraph marked superseded (native-menus.md) |
+| NML-1 | The lifecycle machine is only installed by `[Debug] NativeMenuLifecycleProbe`. | P3 | R: `src/Plugin.cpp:106` | - | S0 | Wire it or record it as a diagnostic. | **Fixed**: recorded as a diagnostic (native-menu-lifecycle.md) |
+| NML-2 | native-menu-lifecycle.md says the bridge is never installed. | - | R | - | S0 | One paragraph on the probe. | **Fixed**: a paragraph on the probe (native-menu-lifecycle.md) |
 
 ### The start guide, Options (onboarding-spec.md)
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
 | OB-1 | Page to page in the guide: "Done" closes the window, a later tick opens the next one - frames with no window in the dome, the generic menu's close and open, the top menu Main in between (re-arming the trigger's press on the new page). | P4 | R: `game/NativeMenuPrototype.cpp:787-791` closes, `:682` waits for the root to go, `:697` opens | **Seen**: every page turn of the guide run (log:703-712 and five more, see the summary) | **S1** | Refill the open window when the next page uses the same XML (all but the controls card), as Seated and Back already do (`:753-757`). Small-medium. | **Fixed** (flicker-1129, see below) |
-| OB-2 | The comfort page's end is decided inside a getter with a side effect. | P3 | R: `:994-997`, called from `render/StageHost.cpp:222` and `game/OptionsMenuVr.cpp:184` | every guide run | S3 | Clear the flag where the page closes. Small. | Open |
-| OB-3 | Guide up/down vs the main menu: whether a frame shows the window over the visible main menu. | P1, P4 | R: window in the task tick, the stage in OnFrameEnd | G | S2 | Hide the main menu in the tick that opens the first window. Small. | Open, unverified |
+| OB-2 | The comfort page's end is decided inside a getter with a side effect. | P3 | R: `:994-997`, called from `render/StageHost.cpp:222` and `game/OptionsMenuVr.cpp:184` | every guide run | S3 | Clear the flag where the page closes. Small. | **Fixed** (flicker-menus-1130, see "What flicker-menus-1130 fixed") |
+| OB-3 | Guide up/down vs the main menu: whether a frame shows the window over the visible main menu. | P1, P4 | R: window in the task tick, the stage in OnFrameEnd | G | S2 | Hide the main menu in the tick that opens the first window. Small. | **Fixed** at the guide's start (flicker-menus-1130, see "What flicker-menus-1130 fixed"); its end left as it is |
 | OB-4 | The dome not reliably reached: grid alpha 0.64 a second after the fade out (log "Guide stage: a second after the dome faded out ... 0.64"); 1.00 after the fade in (log:717). | P2 | R: HoldScene off since its crash | each guide | S2 | Find the HoldScene crash, then the hold on again. Large. | Open |
-| OB-5 | The title music after the six-second timeout comes back mid-phrase at full level. | P8 | R: `render/StageHost.cpp:252` GiveBack without a restart (`:148` restarts at the guide's end) | when no guide comes | S3 | Restart or fade in on GiveBack. Small. | Open |
-| OB-6 | Another menu over the guide ends the whole guide. | P7 | R: `game/NativeMenuPrototype.cpp:712-716` | rare | S2 | Pause the chain under a covering menu. Medium. | Open |
-| OB-7 | VR Options and VR Guide arrive after the Options menu is first drawn: a vanilla frame, a taller frame with a gap, the rows. | P1, P2, P6 | R: `game/OptionsMenuVr.cpp:93` ("MenuQue's insert is still to come"), `:111` places later; log:524 asked, log:529 placed a tick later | 3 Options opens in the logs (log:524, prev:2263, prev:2672) | S2 | Insert before the first drawn frame, or hold the menu hidden until the rows stand. Medium; how many frames are drawn in between is not in the log (a per-frame layer dump settles it). | Open |
-| OB-8 | A B press carried across the new game's load skipped the intro film. | P7 | R (spec) | once | S3 | Drop B/Escape edges from before the film. Small. | Open |
+| OB-5 | The title music after the six-second timeout comes back mid-phrase at full level. | P8 | R: `render/StageHost.cpp:252` GiveBack without a restart (`:148` restarts at the guide's end) | when no guide comes | S3 | Restart or fade in on GiveBack. Small. | **Fixed** (flicker-menus-1130, see "What flicker-menus-1130 fixed") |
+| OB-6 | Another menu over the guide ends the whole guide. | P7 | R: `game/NativeMenuPrototype.cpp:712-716` | rare | S2 | Pause the chain under a covering menu. Medium. | Not what the code does: a covering menu pauses the guide (measured); only a close from outside ends it (see "What flicker-menus-1130 fixed") |
+| OB-7 | VR Options and VR Guide arrive after the Options menu is first drawn: a vanilla frame, a taller frame with a gap, the rows. | P1, P2, P6 | R: `game/OptionsMenuVr.cpp:93` ("MenuQue's insert is still to come"), `:111` places later; log:524 asked, log:529 placed a tick later | 3 Options opens in the logs (log:524, prev:2263, prev:2672) | S2 | Insert before the first drawn frame, or hold the menu hidden until the rows stand. Medium; how many frames are drawn in between is not in the log (a per-frame layer dump settles it). | **Fixed** (flicker-menus-1130, see "What flicker-menus-1130 fixed"): the menu changes once, from its third frame |
+| OB-8 | A B press carried across the new game's load skipped the intro film. | P7 | R (spec) | once | S3 | Drop B/Escape edges from before the film. Small. | Closed, no change (see "What flicker-menus-1130 fixed") |
 
 ### Others
 
 | ID | What | P | At 3fca204 | How often | Sev | Fix, cost | Status |
 |---|---|---|---|---|---|---|---|
 | SCR-1/2 | The immersive scroll design: the surface before the ack, the HUD override's reset. Not in the game. | P2, P8 | R: `vr/ScrollSession.h` only in tests | - | S0 | Design text. | Open |
-| TUT-1 | A tutorial card read on a frame the hand mode is not yet active shows vanilla words. | P2 | R: `game/TutorialCards.cpp:28`, `:91` | G: first frames after a load | S3 | Decide from `fullVrMode`. Small. | Open |
+| TUT-1 | A tutorial card read on a frame the hand mode is not yet active shows vanilla words. | P2 | R: `game/TutorialCards.cpp:28`, `:91` | G: first frames after a load | S3 | Decide from `fullVrMode`. Small. | Not what the code does (see "What flicker-menus-1130 fixed"); no change |
 | TUT-2 | Words follow a setting changed while a card is up. | P4 | D | rare | S3 | None unless seen. | Open |
 | DIS-1 | After a load a cut corpse shows whole for 1 s, then the part pops off. | P1, P6 | R: `game/DismemberLogic.h:499` kRedoAfterSeconds 1.0 | **Not seen at loads**: all 15 redos of the session are logged during the loading screen, before "Load: the load is done" (log:1545-1567 < log:1606; log:7509-7537 < the second load's end at log:7616). A cell entered without a load screen is not in the log. | S3 | Hide the part's shapes until the redo. Medium. | Open |
 | DIS-2 | Gear put on a cut corpse waits up to 0.5 s for its re-point. | P4, P6 | R: `game/DismemberLogic.h:473` | rare | S3 | Catch the shape the frame it appears. Medium. | Open |
@@ -1127,3 +1127,284 @@ the shield's open point.
   after the head turned down has no trace line (no action runs then): it needs the film of
   shield-draw-film.txt's head_down and head_up windows (`--record 4`), not taken in this scan
   (the films wait for the coordinator's FILMS-GO, one at a time across the five agents).
+
+## What flicker-menus-1130 fixed
+
+The second round's part on OBVR's own windows, the guide and Options, SteamVR's keyboard, the
+tutorial cards and containers opened by reaching (Nadi, 2026-11-30: "scan den code und schau ob
+noch wo flackern auftreten könnte und fix das"). Each fix: a pure decision with a frame-by-frame
+test, red on the old rule first, a log line at the transition, one commit. The engine reads are new
+this round (R: Oblivion.exe 1.2.0.416 through OBNG's decompiled functions, MenuQue v16b's
+Submodule.Game.dll disassembled with objdump). Harness runs: Linux, headless, no SteamVR
+(`--no-steamvr --parallel`), the stand-in Dream Air at 72 Hz; nothing was seen in a headset. Code
+at db418f6 (the DLL in Nadi's game is bafb602 of that line).
+
+### How a generic window opens and closes (read)
+
+- MenuQue's ShowGenericMenu is the game's own generic show: its execute (Submodule.Game.dll
+  0x10007A30) calls 0x005A44E0 through its table (0x100405F0), which calls 0x005A3FF0.
+- 0x005A3FF0: with a generic menu in the slot open (its state 1) or fading in (8), the new one is
+  queued (0x0067B1E0) and shown by 0x005A4510 once the old one has faded out; in any other state -
+  fading out (2) - the old TileMenu is deleted at once and the new one made.
+- A menu's fade state is its Menu's +0x24, the Menu at TileMenu+0x44 (0x005898F0). The fade walk
+  0x00583F40 deletes a menu that has faded out and then, with the interface's mode byte at 4
+  (leaving) and no menu fading, sets it to 1 (the game) and shows the HUD and the cursor again
+  (0x0057D940(1)) - in the same call.
+- Measured (the new `[Debug] NativeMenuTrace`): a generic window of OBVR's is gone by the end of
+  the frame its close tile is clicked - no fade - and the next window often gets the same address.
+
+### NM-1: a window's next window opens over its close, in the same tick
+
+- **The wrong frames.** A settings row that brings another window (Show the controls, Place your
+  weapons, Place the inventory ring, Adjust hands) closed the settings and opened the next window
+  only once the old one's root was gone - after the call that gives the frame back to the game.
+  Trace, settings-to-card.txt with the old rule (a DLL built from this branch with the old rules
+  swapped in): frame 1591's tick the settings window fading (state 2), the interface "leaving"
+  (4); frame 1591 drawn with the window deleted and the interface in the game (mode 1: the HUD, the
+  crosshair and the cursor back, the world running a frame, the hands drawn as in the world); the
+  card opened in frame 1592 at the same address (15037BD0). One frame of the world and no window
+  between the two; the DLL in the game (bafb602) released the settings a tick later still: two
+  frames with no window in its 2D layer (below). The guide's hand-overs to another window (the
+  running page to the controls card, the card to the comfort page, comfort to combat, combat to the
+  last page) waited the same way, a frame of the dome with no window.
+- **Cause (R).** game/NativeMenuPrototype.cpp opened a window only with `GenericRoot()` null and
+  released the settings only once their root was gone.
+- **The gate.** ui/NativeHandOver.h: `GenericWindowStands` (a window OBVR has let go of that fades
+  out stands in no one's way - the game's show deletes it and makes the new one), `OwnCloseTaken`
+  (OBVR's own close is done with once the game has it, gone or fading out: the settings end at the
+  click and a row's next window opens in the same tick), `ShownWindow` (a show that left a window
+  fading out in the slot was only queued: never taken for OBVR's). The host keeps the root it let go
+  of (`g_releasedRoot`) apart from the one it holds.
+- **Test.** tests/NativeHandOverTest.cpp (native_hand_over_test), frame by frame against a model
+  of the slot (the queue, the delete-and-make, the fade walk, the mode byte): the row clicked, the
+  close taken in the click's tick or a frame later, a short fade, a skipped tick, in front of the
+  main menu. Red on the old rule: 10 of its 21 checks failed (the model: one frame of the game and
+  one without a window, the card 17 frames after the click instead of in its tick). Green: 21 of
+  21.
+- **Harness.** settings-to-card.txt (new), the trace: after - frame 1582, "the settings window
+  closed" and "the controls card opened" in one tick, the interface 3 at the tick, then 5 and 2
+  drawn, never 1; PASS. The 2D layer frame by frame from the row's click (r03 to r07): bafb602 -
+  the settings, two frames with no window at all, then the card's first frame with the HUD's bars
+  and compass under it; the old rule - one empty frame, then the card with the HUD; after - the
+  settings, then the card, nothing between (OBVR-wt-artifacts/films-1130/menus/
+  settings-to-card-layer-before-oldrule-after.png and -layer-gap-frames.png).
+- **Log.** "Native menus trace: ..." ([Debug] NativeMenuTrace: 30 frames a change, 24 changes a
+  session, a line at the tick and one at the frame's end); the windows' own lines as before.
+
+### NM-4: a window closed from outside is let go the tick its close begins
+
+- **The wrong frames.** OBVR knew its window by the root pointer alone, and noticed a close from
+  outside (Escape, CloseAllMenus) only when the root was gone; the game reuses the address at once
+  (the trace above: the card at the settings' 15037BD0), so a box the game made there - a quest's -
+  could be taken for OBVR's page.
+- **The gate.** `HeldWindowClosedFromOutside` (ui/NativeHandOver.h): the root gone, another's in
+  the slot, or OBVR's own window fading out though OBVR did not close it (its own close lets go in
+  the same call). For the guide's pages, the controls card, the places' and the hands' windows,
+  whose buttons are not their closing id; the settings and the walkthrough keep their own steps.
+- **Test.** native_hand_over_test "An outside close ... then a quest's box at its address": red 3
+  of 6 (the guide never ended, the box taken for its page on 9 frames), green 6 of 6.
+- **Harness.** window-escape.txt: "controls card closed from outside" in the tick of the close
+  (after; PASS).
+
+### NM-3: the right B over OBVR's window is its own back, not the game's pause menu
+
+- **The wrong frames.** In a menu the right B is Escape; the game's Escape over a generic menu
+  opens its pause menu on top of it (window-escape.txt with bafb602: "Hands: menu Pause (0x3F5)"
+  over the card, the card left under it).
+- **The gate.** `EscapeIsWindowBack` (ui/NativeHandOver.h); game/HandControls.cpp sends no Escape
+  then and asks the window's back (`RequestNativeWindowBack`): its own close tile at the next tick,
+  taken as a close from outside - the guide ends, the places go back, the card and the settings
+  close. The walkthrough's window has no way back and keeps the game's Escape.
+- **Test.** native_hand_over_test "The right B over OBVR's window": red 3 of 5, green 5 of 5.
+- **Harness.** window-escape.txt: after - "Escape over OBVR's window 150371F8 - its own close",
+  no pause menu; PASS. Before (bafb602) - the pause menu over the card; FAIL as expected.
+- **Not fixed:** the keyboard's Esc (and a gamepad's B) reach the game unchanged: over the settings
+  OBVR closes them on Esc and the game's pause menu still comes (derived from the code, not run).
+  Consuming it needs the input
+  hook: xOBSE's DisableKey masks the key's state but not the buffered key events (DeepWiki,
+  llde/xOBSE Hooks_Input), and which of the two the game's Escape reads is unread. Small to medium.
+
+### OB-7: VR Options in the Options menu with one change, from its third frame
+
+- **The wrong frames.** Measured (options-first-frames.txt, the 2D layer frame by frame, bafb602):
+  the menu's first frame the game's own; the second the taller frame with VR Options at its
+  prefab's place - on LINK's "Mods" row - and its text running off the frame; the third final.
+- **Cause (R).** game/OptionsMenuVr.cpp asked for the rows through the next frame's console queue
+  and laid them out at that frame's end; and the game knows a new text's width only once it has
+  been drawn - the prefab (button_floating_2.xml, Oblivion - Misc.bsa) centres the text by it, so a
+  row shown on its first frame stands off its middle.
+- **The fix.** The rows put in at once (`RunConsoleLineNow`) on the frame the menu is first seen,
+  hidden; the frame's height, the rows' places and the rows shown together on the next
+  (`ui::StepOptionsRows`). A version that showed them at once (tried, measured) still drew the
+  row's text off its middle for a frame.
+- **Test.** options_vr_buttons_test "OBVR's rows coming into the Options menu": red 4 of 9 (the
+  text off its middle for a frame, two changes instead of one), green; the test 66 of 66.
+- **Harness.** options-first-frames.txt (new), the trace: frame 1 the game's own (state 8, 464
+  high), frame 2 the same layout (VR Options there, hidden), frame 3 final (528 high, VR Options at
+  446, centred); PASS before and after. Pictures, the layer at f03 to f07, bafb602 against after:
+  OBVR-wt-artifacts/films-1130/menus/options-first-frames-before-after.png.
+- **Left:** the menu's first frame is drawn before OBVR sees it (the frame's end); the rows before
+  its first frame would need the 2D pass's entry (render code).
+
+### OB-3: the main menu hidden in the tick the guide's first window opens
+
+- **The wrong frames.** Asked again from Options (VR Guide), the guide's first window was drawn over
+  the visible main menu for a frame: the trace with the old rule, frame 1579's tick the window open
+  and the main menu's visible 2; the stage hid it only at that frame's end.
+- **The gate.** `ui::GuideHidesMainMenuAtBegin`: in front of the main menu with the dome on, the
+  host hides the main menu and holds its film in the tick it opens the first window; the stage does
+  the same at the frame's end (idempotent) and shows them at the guide's end.
+- **Test.** first_start_turn_test: red 1 of 3, green. **Harness:** guide-again-trace (a copy of
+  options-vr-buttons-main.txt with the trace): frame 1574's tick the main menu's visible 1 already.
+  At the game's start the guide begins before the main menu is shown at all (guide-begin-trace:
+  visible 1 at its first tick with either rule), so there it changes nothing.
+- **Left as it is:** the guide's end shows the main menu while the last window closes; the windows
+  close with no fade (measured), so the main menu comes as the window goes.
+
+### OB-2: the guide's stage ends where its last settings page closes
+
+- **Cause (R).** `StartGuideShowing()` cleared the comfort page's flag as a side effect, so the
+  answer depended on who asked when.
+- **The gate.** `ui::GuideSettingsStageStays`, decided in FinishSettings, the page's skip and a
+  failed open; the getter is pure.
+- **Test.** first_start_turn_test, frame by frame with 0 to 2 asks a frame: 2 of 2; the old getter,
+  run in the same model, stood over a page outside the guide on 7 frames when nobody asked as the
+  guide ended (a printed comparison, not a failing check: no frame of the game's own flow is known
+  to hit it).
+
+### OB-5: the title music back from its beginning when no guide came
+
+- **The gate.** `ui::GuideAheadRestartsTitle`: given back after the six silent seconds, the track
+  starts again from its beginning, as at the guide's end (it came in mid-phrase at full level).
+- **Test.** guide_stage_test: red 1 of 13 in its section, green. **Harness:** guide-music-late.txt
+  (new; the walkthrough in front, so the guide waits): "no guide came - the title music given back
+  its volume, from its beginning". Not heard.
+
+### KEY-3: SteamVR's keyboard under a covering menu, and a key left held
+
+- **The wrong frames (R).** A menu over a naming menu (a message box) closed the keyboard and
+  dropped the keys not yet sent; a naming menu never opened it again by itself. And clearing the
+  key queue mid-tap - its menu closed a frame after a key went down - never sent that key's up: the
+  game held it on (a "w" walks on in the world).
+- **The gate.** vr/VrKeyboard.h: `KeyboardSession::covered` (Cover: hidden, the keys kept; back
+  on top: shown again and the keys go on; its menu gone while covered: Drop); `KeyTapQueue::Step(hold)`
+  lets a down key up and sends no new one while covered; `DropPending` keeps a down key's up.
+- **Test.** vr_keyboard_test: red 7 of 13 new checks, green 65 of 65. Not run in the game: no
+  scenario reaches a naming menu with SteamVR's keyboard (the stand-in has none).
+
+### Checked, not changed
+
+- **NM-2.** No frame shows a window before its fill: the show and every fill line run in one task
+  call on the game's thread and the window exists when the line returns (its root read right
+  after); the card's first frame (window-escape.txt, the layer at c02) has its words. A failed fill
+  line keeps the window up: closing it would end the guide for a missing decorative trait in an
+  older XML; the line is logged.
+- **OB-6.** A covering menu does not end the guide: a message box over its page (guide-covered.txt)
+  stood over it, OBVR's task paused while the box loops, and the page went on after the answer; a
+  second generic menu cannot cover it (the game queues it). Only a close from outside ends the
+  guide - Escape's back now, by design.
+- **OB-8.** The intro's skip at the new game came from a B pressed at black eyes (onboarding-spec,
+  "Fixed 2026-11-11: the intro movie in the headset"); a B press is a one-frame Escape tap
+  (`vr::PlanHandControls`' rising edge), so one made before the film never reaches it. No change.
+- **TUT-1.** The cards' words are set every presented frame from Full VR and SteamVR's connection
+  (camera/CameraHook.cpp UpdateHandMode); that does not drop after a load, so a card is not read
+  with vanilla words then. No change.
+- **CON-4.** The container's episode is set before the overlays are submitted (CameraHook.cpp
+  6252 against 6355/6472/6651) and the camera's transform is taken at the world's render, which a
+  reached container keeps running (7268): the panel is anchored on the chest in its first frame
+  (R, D). Not run.
+- **KEY-2 (open).** Enter on Done in the naming menus would end the game's edit, but where no edit
+  runs (the keyboard opened on a click that did not start one) Enter goes to the menu itself - in
+  the race menu possibly its Done - and how each naming menu takes Enter is unread. The safer step:
+  open the keyboard only while the game's edit runs (the editor's flag, the first byte 0x0057DD90
+  sets), which needs each naming menu's editor read in the engine. Small to medium; not built.
+- **The settings window when a value changes.** Only changed texts are sent (CachedText), with
+  the numbers, in one tick: no reopen, no frame between. Message boxes over OBVR's windows:
+  window-escape.txt - the box over the card, the card unchanged under it and back after.
+
+### Decisions for Nadi (not built)
+
+| ID | Options | Recommendation | Cost |
+|---|---|---|---|
+| CON-1 (a hand passing a chest opens and shuts it) | a) open only once the hand has slowed under a speed (a reach is slow at its end); b) 2-3 frames in range; c) as is | a) - keeps the tester's "no dwell" for a real reach and stops a swing past; the speed to be taken from a recorded reach | small: a pure step in vr/ReachOpen.h and its test; Sonnet 5.5, medium |
+| CON-2 (switching chests: fade, nothing, the second) | a) activate the second chest during the first one's fade - if the game swaps container menus as it swaps generic ones (NM-1); b) keep the first panel's last picture until the second's first frame; c) as is | first the cheapest step: one harness run that activates during the fade and traces the stack and mode; then a) if it swaps cleanly | the run: small; a): small-medium; b): medium (overlay code); Opus 5.5, high (engine unknown) |
+| CON-5 (lock picked: the minigame fades, then the chest) | the same as CON-2 | as CON-2 | as CON-2 |
+| MM-2 (the main menu's picture jumps to its new place after a 30-degree turn) | a) glide (as the HUD rows do, `StepViewAnchor`); b) fade out and in at the new place; c) as signed off | a) - no jump, the same feel as the HUD rows | small-medium: vr/FlatFollow.h and its host; Sonnet 5.5, medium |
+
+### The harness runs of this round
+
+All `--headless --no-steamvr --parallel`, the stand-in Dream Air at 72 Hz, OBNG.dll as the slots
+load it since 11:22 (f5714a8d). DLLs: bafb602 (the one in Nadi's game, 138cd776), old rules (this
+branch with the old rules swapped into the pure headers, 3d10a20c), after (baa90d5e before the
+Options rows' last step, dae646d8 final). Every DLL went in under the name OBVR.dll (`--plugin`
+copies a file under its own name): each run's notes give the slot's OBVR.dll as the DLL named, and
+OBVR's one-time startup line is in each log once - one OBVR loaded. Folders under
+artifacts/hand-script/.
+
+| Scenario | DLL | Result | Run |
+|---|---|---|---|
+| settings-to-card | after (baa90d5e) | PASS | settings-to-card/20261130-114846-slot2 |
+| settings-to-card | old rules | PASS (the gap traced) | settings-to-card/20261130-114849-slot4 |
+| settings-to-card | final | PASS | settings-to-card/20261130-123235-slot3 |
+| settings-to-card | bafb602 | FAIL as expected (no trace in that DLL); the layer pictures | settings-to-card/20261130-123434-slot3 |
+| settings-to-card | old rules | PASS; the layer pictures | settings-to-card/20261130-123439-slot4 |
+| window-escape | after (baa90d5e) | PASS | window-escape/20261130-120524-slot1 |
+| window-escape | bafb602 | FAIL as expected: the pause menu over the card | window-escape/20261130-120659-slot3 |
+| window-escape | final | PASS | window-escape/20261130-123240-slot4 |
+| options-first-frames | bafb602 | PASS; the layer pictures | options-first-frames/20261130-120909-slot3 |
+| options-first-frames | after, shown at once (baa90d5e) | PASS; the text off its middle for a frame | options-first-frames/20261130-121034-slot4 |
+| options-first-frames | the hidden frame tried (e2d1df15) | PASS | options-first-frames/20261130-122005-slot4 |
+| options-first-frames | final | PASS | options-first-frames/20261130-122353-slot2 |
+| guide-begin-trace (a copy of guide-stage.txt with the trace) | after / old rules | PASS / PASS | guide-begin-trace/20261130-121452-slot4, -121427-slot3 |
+| guide-again-trace (a copy of options-vr-buttons-main.txt with the trace) | after / old rules | PASS / PASS | guide-again-trace/20261130-122119-slot3, -122154-slot4 |
+| guide-covered | after | PASS | guide-covered/20261130-121832-slot4 |
+| guide-music-late | after | PASS | guide-music-late/20261130-121437-slot1 |
+| first-start | final | PASS | first-start/20261130-122628-slot3 |
+| controls-card | final | PASS | controls-card/20261130-122904-slot2 |
+| weapon-places-settings | final | PASS | weapon-places-settings/20261130-122438-slot3 |
+| stow-guide-esc | final | PASS | stow-guide-esc/20261130-123034-slot1 |
+| newgame-after-guide | final | FAIL: its combat page's rows lacked "Toggle grip" since e37d972 (the expectation fixed here) | newgame-after-guide/20261130-123039-slot2 |
+| newgame-after-guide | final, the expectation fixed | PASS | newgame-after-guide/20261130-123911-slot3 |
+| options-vr-buttons-main | final | PASS | options-vr-buttons-main/20261130-123044-slot3 |
+| options-vr-buttons-game | final | PASS | options-vr-buttons-game/20261130-123049-slot4 |
+| settings-reopen | final | PASS | settings-reopen/20261130-123225-slot1 |
+| guide-stage | final | PASS | guide-stage/20261130-123230-slot2 |
+
+Unit tests: 358 of 358, plain and under AddressSanitizer and UBSan (tools/build-linux.sh --test).
+
+### Review of 2026-12-02 (the code in test5-1201-win)
+
+Read: every change from db418f6 to f67feb6 (in test5) and the WIP 0850c8b (this file, the two
+lifecycle docs, guide-covered.txt, newgame-after-guide.txt's expectation).
+
+- **Status.** NM-1, NM-3 (controllers' B), NM-4, OB-2, OB-3 (the guide's start), OB-5, OB-7,
+  KEY-3 done; NM-2, OB-6, OB-8, TUT-1, CON-4 checked, no change (R); KEY-2 open; CON-1/2/5 and MM-2
+  decisions. The section above was in the worktree, not committed, when the agent stopped.
+- **A behaviour change beyond wrong frames (NM-3).** The right B (or any button bound to the pause
+  menu) over the guide's pages, the controls card, the places' and the hands' windows is now their
+  close from outside: the whole start guide ends, the places go back, the hand fit is cancelled.
+  Before, B opened the game's pause menu over the window and the guide went on after it. An
+  accidental B now ends the guide (it comes again from Options, VR Guide). Decision below.
+- **Low: a close the game never takes leaves the host waiting.** NativeMenuPrototype.cpp Tick:
+  with `g_settingsClosing` set, every tick returns until `SettingsCloseTaken()`; if the close
+  tile's click did not close the window (the line failed, the window open, state 1), nothing else
+  of OBVR's windows runs and the settings no longer answer their own buttons. Before, the settings
+  stayed usable. The right B clicks the same tile again; the keyboard's Esc (a close from outside)
+  ends it. Never seen; a bound (a few ticks, then back to the open settings with a log line) is
+  small.
+- **Limit of NM-4 (G).** The outside close is told from the window's fade state; the trace
+  measured OBVR's own closes with no fade (gone in the frame of the click). If an outside close
+  also deletes the window in one frame and the game makes another at the same address before the
+  next tick, it is still taken for OBVR's - as before the change, not worse.
+- **Harness, settings-escape.txt (new, the review).** Insert, the right B, Insert again, the right
+  B, with the menus' final DLL: PASS 20261202-125027-slot1 - both closes through the window's own
+  tile, no pause menu, the settings open again (no wait left behind). bafb602: the settings close
+  and open twice and no pause menu either; FAIL only on the new line "Escape over OBVR's window"
+  (20261202-125027-slot2). So over the settings B worked before too; the fix matters over the card
+  and the guide (window-escape.txt).
+- **Suite.** 358 of 358, plain and under ASan/UBSan (the review's build).
+
+| ID | Options | Recommendation | Cost |
+|---|---|---|---|
+| NM-3's B over the guide | a) as built: B ends the guide; b) B over the guide's pages turns back a page (its Back), and ends it only on the first page; c) B does nothing over the guide's pages | b) - B as "back" is what every menu does, and one press never throws away the guide; the card and the places keep a) | small: one branch in TakeWindowBack for the chain's pages and a test; Sonnet 5.5, medium |
+
