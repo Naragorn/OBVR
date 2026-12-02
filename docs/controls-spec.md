@@ -5726,12 +5726,41 @@ head turn; 2048 stops it and costs 0.4 to 3.2 ms of GPU time facing the harbour
   between with one sample, 1399 white and 122 in between with four; the engine leaving the map inside
   its render and after it, the map bound twice, another target between and before, the render state
   off, and the three refusals by patched device entries.
-- **Not done:** no run in the game. Open there: that the engine's render binds the map as the probe
-  saw it (the runs of 2026-12-02 logged one candidate target), what four samples cost
-  (`perf-anvil-water-1024-samples4.txt` against `-1024` and `-2048`), and whether the crawl is gone
-  (`water-edge-crawl-*.txt`, then the headset). Leaves and grass in the reflection gain nothing - their
-  edges are cut by the alpha test inside one colour a texel. A device reset is not handled: the
-  stand-in's surfaces are in the default pool, like OBVR's other surfaces on the game's device.
+- **Measured in the game, 2026-12-02 evening** (the harness on Windows with the real SteamVR, RTX 4090,
+  DXVK 3.1.1; OBVR.dll MD5 36341ed0... and, for the maps, 3fdacfa8...):
+  - *The engine's render takes the stand-in.* Every run with the key logged one candidate target, "a
+    stand-in of 1024 x 1024 texels with 4 samples each made for the map (format 21, depth D24S8)" and
+    "the capture rendered with 4 samples a texel and resolved into the 1024 x 1024 map"; no refusal in
+    the six runs with the key.
+  - *The map's edges* (`water-map-edges-*.txt` at Anvil's harbour, the map written with
+    `[Debug] WaterCaptureTrace`, read with `tools/water-map-edges.ps1`; a texel is on an edge when its
+    two neighbours across it differ by 150 grey units or more of 765, and between when it is a quarter
+    of that away from both):
+
+    | map | samples a texel | texels on an edge | of them between |
+    | --- | --- | --- | --- |
+    | 1024 | 1 | 6131 | 72 (1.2 %) |
+    | 2048 | 1 | 12830 | 207 (1.6 %) |
+    | 1024 | 4 | 6129 | 1659 (27.1 %) |
+
+    One sample a texel is a staircase at either size - 2048 halves the step and sharpens the picture,
+    it does not soften the edge. Four samples soften the edge and leave the picture at the 1024 map's
+    sharpness (the same cut of the three maps enlarged shows it: a roof's edge and a hill against the
+    sky). Whether the softened edge at 1024 crawls less under a turning head than the 2048 map's finer
+    staircase is derived, not measured: the frame-to-frame measure at the lake
+    (`water-edge-crawl-*.txt`) does not tell the three apart, the waves' own change is several times
+    an edge's texel step (docs/hand-script-harness.md). The headset decides it.
+  - *The cost* (`perf-anvil-water-*.txt`, six runs in turn, docs/performance-spec.md): on the harbour
+    8.41 and 8.68 ms of GPU time at 1024, 8.95 and 9.44 ms at 2048, 9.16 and 9.34 ms at 1024 with four
+    samples. The samples cost what the bigger map costs, about 0.65 ms; they buy no time.
+- **Decided by that:** the default stays 0. The samples are no cheaper way to the 2048 map's result;
+  they are a different picture at the same cost (soft edges at 1024's sharpness against sharp, finer
+  steps), and 2048 is the one confirmed in the headset. Not measured: two samples, and the samples on
+  top of the 2048 map (the fill of both together).
+- **Still open:** leaves and grass in the reflection gain nothing - their edges are cut by the alpha
+  test inside one colour a texel. A device reset is not handled: the stand-in's surfaces are in the
+  default pool, like OBVR's other surfaces on the game's device. With OBNG's stereo route in the same
+  game the runs above passed (OBNG.dll loaded as deployed); no picture of the headset's own was taken.
 
 ## Open bug, 2026-11-03: water far away still shimmers a little (Nadi)
 

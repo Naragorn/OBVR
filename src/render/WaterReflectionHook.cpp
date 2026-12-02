@@ -10,6 +10,7 @@
 #include "game/GameAddresses.h"
 #include "game/GameTypes.h"
 #include "game/GameCamera.h"
+#include "render/GameDevice.h"
 #include "render/WaterReprojection.h"
 #include "render/InterfaceRenderHook.h"
 #include "render/SceneRenderHook.h"
@@ -392,6 +393,13 @@ void __fastcall Hooked(void* self, void* edx, NiAVObject* camera, void* shadowSc
 }
 
 }  // namespace
+
+void DumpWaterReflectionMapAtMark(const char* mark) {
+	char path[160];
+	std::snprintf(path, sizeof(path), "OBVR-WaterMap-%s.bmp", mark != nullptr ? mark : "now");
+	OBVR_LOG("Water capture trace: the reflection map at the mark %s %s", mark != nullptr ? mark : "now",
+	         DumpWaterReflectionTarget(GetGameDevice(), path, 1) ? "written" : "not written");
+}
 
 bool InstallWaterReflectionHook() {
 	if (g_original != nullptr) {
