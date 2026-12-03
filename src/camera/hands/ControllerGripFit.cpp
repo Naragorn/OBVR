@@ -25,8 +25,27 @@ struct Slot {
 	game::GripFitSlot fit;
 	UInt32 lookIn = 0;      // frames until the hand's device is looked up again
 	UInt32 linesLeft = 6;   // the log's lines about this hand taking a grip
-	AtomicFlag onGrip;      // for the menus' thread
+	game::GripFitState state = game::GripFitState::Unknown;
+	AtomicFlag onGrip;      // the state for the menus' thread: on the grip,
+	AtomicFlag without;     // settled without it, or neither yet
 };
+
+// The state handed to the menus' thread, the new flag raised before the old
+// one falls: a reader between the two sees "on the grip", never a hand
+// without a fit that has one.
+void Publish(Slot& slot, game::GripFitState state) {
+	if (state == slot.state) {
+		return;
+	}
+	slot.state = state;
+	if (state == game::GripFitState::Without) {
+		slot.without.Set(true);
+		slot.onGrip.Set(false);
+		return;
+	}
+	slot.onGrip.Set(state == game::GripFitState::OnGrip);
+	slot.without.Set(false);
+}
 
 Slot& SlotOf(bool right) {
 	static Slot s_slots[2];
@@ -128,7 +147,6 @@ void StepSlot(const vr::OpenVRBackend& backend, bool right, bool handValid, bool
 		}
 	}
 	const game::HandFitValues live = FitOf(hands, right);
-	const bool was = slot.fit.onFit;
 	switch (game::StepGripFit(slot.fit, live, FitOf(builtIn, right))) {
 	case game::GripFitAction::Apply:
 		SetFit(hands, right, slot.fit.fit);
@@ -150,9 +168,7 @@ void StepSlot(const vr::OpenVRBackend& backend, bool right, bool handValid, bool
 	case game::GripFitAction::None:
 		break;
 	}
-	if (slot.fit.onFit != was) {
-		slot.onGrip.Set(slot.fit.onFit);
-	}
+	Publish(slot, game::GripFitStateOf(slot.ask, slot.fit));
 }
 
 }  // namespace
@@ -166,8 +182,12 @@ const vr::HandSettings& HandsOnControllerGrip(const vr::OpenVRBackend& backend, 
 	return hands;
 }
 
-bool HandOnControllerGrip(bool right) {
-	return SlotOf(right).onGrip.Get();
+game::GripFitState HandGripFitState(bool right) {
+	const Slot& slot = SlotOf(right);
+	if (slot.onGrip.Get()) {
+		return game::GripFitState::OnGrip;
+	}
+	return slot.without.Get() ? game::GripFitState::Without : game::GripFitState::Unknown;
 }
 
 }  // namespace obvr::camera::hands

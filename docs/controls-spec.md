@@ -6770,8 +6770,14 @@ fit, and a fit whose result (the blade's angle) the player cannot see while he m
   already placed with it. Per frame: two counters and twelve compares; SteamVR is asked
   once per controller in a hand (again every 90 frames, 40 times, while its model has no
   name), the hand's device looked up every 90th frame.
-- The first-fit guide still opens by itself while no fit has been kept: a grip taken from
-  the controller does not count as somebody's fit (`ui::HandsCountFitted`).
+- The first-fit guide no longer opens by itself for hands in their controllers' grips
+  (Nadi, 2026-12-03: "Fenster geht nicht mehr von selbst auf"; fits by eye made it
+  worse). It opens only for a hand known to lie outside its controller's grip while no
+  fit has been kept - the controller has no grip pose, or SteamVR never named its model -
+  and waits while a controller has not answered, so it never opens over a hand about to
+  move (`game::GripFitStateOf`, `game::HandsCountFitted`; the state goes to the menus'
+  thread as two flags, the new one raised before the old one falls). "Adjust hands" in
+  the settings is as it was.
 - For Index controllers the fit is roll 8.1, pitch 62.3, yaw 98.4 degrees, grip
   0.034/-0.180/0.056 m (left 171.9 / 62.3 / 81.6, grip x -0.034); for a Quest 6.5 / 57.1 /
   94.9, grip 0.025/-0.159/0.064.
@@ -6795,6 +6801,27 @@ controller's grip" line stands before the first "body placed at the hand"). Film
 before and after: hand-grip-film 20261203-112443-slot2 and hand-grip-film-index
 -112447-slot3 (`rec-held.mp4`).
 
+The guide (`hand-first-fit-grip.txt` with the Index pair, `hand-first-fit-bare.txt` with
+the pair without a grip pose; HandsAdjusted 0, both hands at the built-in values): with
+the Index pair both hands take their grips and no window opens in the run
+(20261203-120602-slot4); with the pair without a grip pose the window opens by itself,
+once (-120606-slot2); with no controller at all the guide waits (-120738-slot3). The
+grip fit itself on this build: 20261203-120558-slot3, the Index pair, 15.4 degrees and
+0.0 -13.0 -1.5 cm as before. [M]
+
+**The live INIs and the harness, 2026-12-03.** Nadi had both games' hands reset to the
+built-in values (the twelve keys in the Linux and the Windows OBVR.ini; backups
+`OBVR.ini.bak-1203-handreset` beside them), so his hands take the controllers' grips.
+Every harness run had read its hands' fit out of the Linux INI until then - the fit of
+2026-11-15 - and without controllers in the stand-in runtime a run would have had the
+built-in fit. The runners now write that fit into OBVR-test.ini themselves, key by key
+where the scenario sets none (`tools/hand_script_runner.py` `HARNESS_HAND_FIT`, the same
+in `hand-script-run.ps1`, which has not run with it): the scenarios' hands are where
+they were, and no longer the player's. Run with the reset INI in the slot
+(`hand-fit-probe.txt --plugin <the reset OBVR.ini>`, 20261203-120903-slot1): the blade
+-0.143 0.907 0.396, 23.3 degrees, its grip 0.4 -12.7 -1.6 cm - the numbers of the run
+that read the fit of 2026-11-15 out of the live INI (20261203-103838-slot4). [M]
+
 **Not verified:** in a headset (how it feels, and a real SteamVR session's answer on
 Windows - the log's "has its grip in" line will say); a two-hander, a blunt weapon, the
 bow hand and the fists, whose hold in the bone may differ from the one-handed sword's;
@@ -6806,8 +6833,8 @@ player's height (the Weapon node's 8.8 cm scale with the figure).
 
 **Open, to decide:**
 
-1. Whether the first-fit guide should still open by itself once a hand has its
-   controller's grip (kept as it was).
+1. Decided 2026-12-03: the first-fit guide does not open by itself for a hand in its
+   controller's grip (above).
 2. Which of a Quest's two poses feels right (`openxr_grip`, 20.6 degrees, is taken first;
    `handgrip` would be 5.0).
 3. A controller with no grip pose at all (none seen yet): today's built-in fit stays.

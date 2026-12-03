@@ -131,13 +131,13 @@ inline bool ControllerGripFromComponent(const float m[3][4], UInt32 properties, 
 	const NiPoint3 y = gripfit::FromOpenVR(m[0][1], m[1][1], m[2][1]);
 	const NiPoint3 z = gripfit::FromOpenVR(m[0][2], m[1][2], m[2][2]);
 	const NiPoint3 origin = gripfit::FromOpenVR(m[0][3], m[1][3], m[2][3]);
-	const auto near = [](float value, float wanted) {
+	const auto about = [](float value, float wanted) {
 		const float off = value - wanted;
 		return off < kGripFrameSlack && off > -kGripFrameSlack;  // false for a number that is none
 	};
-	const bool frame = near(x.LengthSquared(), 1.0f) && near(y.LengthSquared(), 1.0f) && near(z.LengthSquared(), 1.0f) &&
-	                   near(gripfit::Dot(x, y), 0.0f) && near(gripfit::Dot(y, z), 0.0f) &&
-	                   near(gripfit::Dot(z, x), 0.0f) && near(gripfit::Dot(gripfit::Cross(x, y), z), 1.0f);
+	const bool frame = about(x.LengthSquared(), 1.0f) && about(y.LengthSquared(), 1.0f) && about(z.LengthSquared(), 1.0f) &&
+	                   about(gripfit::Dot(x, y), 0.0f) && about(gripfit::Dot(y, z), 0.0f) &&
+	                   about(gripfit::Dot(z, x), 0.0f) && about(gripfit::Dot(gripfit::Cross(x, y), z), 1.0f);
 	if (!frame || !(-z.y >= kGripLeastAlong) || !(x.x >= kGripLeastAlong) ||
 	    !(origin.LengthSquared() <= kGripMostMetres * kGripMostMetres)) {
 		return false;
@@ -306,6 +306,39 @@ inline bool NoteGripAnswer(GripAsk& ask, GripAnswer answer) {
 	}
 	ask.triesLeft = 0;
 	return true;
+}
+
+// ------------------------------------------------- The first-fit guide
+
+// What is known of a hand's fit once its controller was asked.
+enum class GripFitState : UInt8 {
+	Unknown,  // no controller has answered for this hand yet
+	OnGrip,   // the hand lies in its controller's own grip
+	Without,  // settled, and not in it: no grip pose to take, or values of its own
+};
+
+inline GripFitState GripFitStateOf(const GripAsk& ask, const GripFitSlot& slot) {
+	if (slot.onFit) {
+		return GripFitState::OnGrip;
+	}
+	return ask.device != kNoGripDevice && ask.triesLeft == 0 ? GripFitState::Without : GripFitState::Unknown;
+}
+
+// Whether the hands count as fitted for the guide that opens by itself
+// (ui::FirstHandFitDue): a fit kept in the window, or - an older fit, from
+// before the window - a hand with a grip of its own, which a grip taken from
+// the controller is not. With neither, the guide is due only for a hand that
+// is known to lie outside its controller's grip: hands in their controllers'
+// grips need no fitting (Nadi, 2026-12-03: fits by eye made it worse), and
+// while a controller has not answered the guide waits rather than open over a
+// hand about to move.
+inline bool HandsCountFitted(bool handsAdjusted, bool rightOwnGrip, bool leftOwnGrip, GripFitState right,
+                             GripFitState left) {
+	if (handsAdjusted || (rightOwnGrip && right != GripFitState::OnGrip) ||
+	    (leftOwnGrip && left != GripFitState::OnGrip)) {
+		return true;
+	}
+	return right != GripFitState::Without && left != GripFitState::Without;
 }
 
 }  // namespace obvr::game

@@ -11,7 +11,8 @@
 // next day gets its own grip, "reset both hands" comes back to the
 // controller's, and a fit made by hand (Adjust hands, or a settings row
 // stepped) is the player's and stays. A controller without a usable grip pose
-// keeps the built-in fit.
+// keeps the built-in fit, and only such a hand has the first-fit guide open
+// by itself.
 //
 // Per frame: two counters and twelve compares. SteamVR is asked once per
 // controller in a hand, the hand's device looked up every 90th frame.
@@ -21,6 +22,9 @@
 namespace obvr::vr {
 class OpenVRBackend;
 }
+namespace obvr::game {
+enum class GripFitState : UInt8;  // game/GripFitLogic.h
+}
 
 namespace obvr::camera::hands {
 
@@ -29,8 +33,9 @@ namespace obvr::camera::hands {
 const vr::HandSettings& HandsOnControllerGrip(const vr::OpenVRBackend& backend, const vr::HandModeResult& hand,
                                               bool rolesSwapped);
 
-// Whether that hand's fit is its controller's grip, not one somebody made -
-// for the first-fit guide (ui::HandsCountFitted).
-bool HandOnControllerGrip(bool right);
+// What is known of that hand's fit - in its controller's grip, settled without
+// it, or not asked yet - for the first-fit guide (game::HandsCountFitted). Safe
+// from the menus' thread.
+game::GripFitState HandGripFitState(bool right);
 
 }  // namespace obvr::camera::hands

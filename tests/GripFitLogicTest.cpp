@@ -12,7 +12,6 @@
 #include <limits>
 
 #include "game/GripFitLogic.h"
-#include "ui/NativeHandAdjust.h"
 
 namespace {
 
@@ -345,18 +344,75 @@ void TestAsking() {
 	Check(!GripAskDue(ask, 4, true), "and left alone");
 }
 
+// What the first-fit guide may know of a hand, through the asking and the slot.
+void TestState() {
+	std::printf("What is known of a hand's fit\n");
+	GripAsk ask;
+	GripFitSlot slot;
+	Check(GripFitStateOf(ask, slot) == GripFitState::Unknown, "no controller in the hand yet: unknown");
+	Check(GripAskDue(ask, 3, false), "a controller: asked");
+	Check(GripFitStateOf(ask, slot) == GripFitState::Unknown, "asked, not answered: unknown");
+	Check(!NoteGripAnswer(ask, GripAnswer::NoModel) && GripFitStateOf(ask, slot) == GripFitState::Unknown,
+	      "no name yet, asked again later: still unknown");
+	GripAsk named = ask;
+	Check(NoteGripAnswer(named, GripAnswer::NoComponent) && GripFitStateOf(named, slot) == GripFitState::Without,
+	      "named without a grip pose: settled without");
+	GripAsk never = ask;
+	bool last = false;
+	for (int frame = 0; frame < 100000 && !last; ++frame) {
+		if (GripAskDue(never, 3, false)) {
+			last = NoteGripAnswer(never, GripAnswer::NoModel);
+		}
+	}
+	Check(last && GripFitStateOf(never, slot) == GripFitState::Without, "never named, given up: settled without");
+	GripAsk found = ask;
+	NoteGripAnswer(found, GripAnswer::Found);
+	slot.known = true;
+	slot.fit = HandFitValues{8.0f, 62.0f, 98.0f, NiPoint3{0.03f, -0.18f, 0.06f}};
+	const HandFitValues builtIn{0.0f, 0.0f, 90.0f, NiPoint3{0.0f, 0.0f, 0.0f}};
+	const HandFitValues own{-10.0f, 54.0f, 86.0f, NiPoint3{0.03f, -0.19f, 0.05f}};
+	GripFitSlot kept = slot;
+	Check(StepGripFit(kept, own, builtIn) == GripFitAction::None &&
+	          GripFitStateOf(found, kept) == GripFitState::Without,
+	      "a grip found, the hand on values of its own: settled without");
+	Check(StepGripFit(slot, builtIn, builtIn) == GripFitAction::Apply &&
+	          GripFitStateOf(found, slot) == GripFitState::OnGrip,
+	      "a grip found, the hand at the built-in values: on the grip");
+	Check(GripFitStateOf(GripAsk{}, slot) == GripFitState::OnGrip, "on the grip counts whatever the asking says");
+	Check(StepGripFit(slot, own, builtIn) == GripFitAction::SaveOwn &&
+	          GripFitStateOf(found, slot) == GripFitState::Without,
+	      "changed by hand from the grip: settled without");
+	GripAsk gone = found;
+	Check(!GripAskDue(gone, kNoGripDevice, false) && GripFitStateOf(gone, kept) == GripFitState::Without,
+	      "the controller gone for a moment: what was settled stays");
+	GripAsk other = found;
+	Check(GripAskDue(other, 5, false) && GripFitStateOf(other, kept) == GripFitState::Unknown,
+	      "another controller in a hand not on a grip: unknown until it answers");
+}
+
 void TestFirstFit() {
 	std::printf("The first-fit guide\n");
-	using ui::HandsCountFitted;
-	Check(!HandsCountFitted(false, false, false, false, false), "nothing kept, no own grips: not fitted");
-	Check(HandsCountFitted(true, false, false, false, false), "a fit kept in the window: fitted");
-	Check(HandsCountFitted(false, true, false, false, false) && HandsCountFitted(false, false, true, false, false),
+	const GripFitState unknown = GripFitState::Unknown, onGrip = GripFitState::OnGrip, without = GripFitState::Without;
+	Check(!HandsCountFitted(false, false, false, without, without),
+	      "nothing kept, no own grips, no grip to take: not fitted, the guide is due");
+	Check(HandsCountFitted(false, false, false, unknown, unknown), "nothing known of the controllers yet: the guide waits");
+	Check(HandsCountFitted(false, false, false, onGrip, onGrip) && HandsCountFitted(false, true, true, onGrip, onGrip),
+	      "both hands on their controllers' grips: nothing to fit");
+	Check(!HandsCountFitted(false, true, false, onGrip, without) && !HandsCountFitted(false, false, true, without, onGrip),
+	      "one hand on its grip, the other without one: the guide is due");
+	Check(HandsCountFitted(false, true, false, onGrip, unknown) && HandsCountFitted(false, false, false, unknown, onGrip),
+	      "one hand on its grip, the other's controller not seen yet: nothing to fit");
+	Check(!HandsCountFitted(false, false, false, without, unknown) && !HandsCountFitted(false, false, false, unknown, without),
+	      "one hand without a grip, the other's controller not seen yet: the guide is due");
+	Check(HandsCountFitted(true, false, false, without, without) && HandsCountFitted(true, true, true, onGrip, onGrip) &&
+	          HandsCountFitted(true, false, false, unknown, unknown),
+	      "a fit kept in the window: fitted, whatever the controllers");
+	Check(HandsCountFitted(false, true, false, without, without) && HandsCountFitted(false, false, true, without, without),
 	      "an older fit's own grip in either hand: fitted");
-	Check(!HandsCountFitted(false, true, true, true, true), "grips that are the controllers' own: not fitted");
-	Check(HandsCountFitted(false, true, true, true, false) && HandsCountFitted(false, true, true, false, true),
-	      "one hand's grip the player's: fitted");
-	Check(HandsCountFitted(true, true, true, true, true), "kept in the window with the controllers' grips: fitted");
-	Check(!HandsCountFitted(false, false, false, true, true), "on the controllers' grips with none read: not fitted");
+	Check(HandsCountFitted(false, true, false, unknown, unknown) && HandsCountFitted(false, false, true, unknown, without),
+	      "an own grip before the controllers answered: fitted");
+	Check(HandsCountFitted(false, true, true, onGrip, without) && HandsCountFitted(false, true, true, without, onGrip),
+	      "one grip the controller's, the other the player's: fitted");
 }
 
 }  // namespace
@@ -367,6 +423,7 @@ int main() {
 	TestFit();
 	TestWhoseFit();
 	TestAsking();
+	TestState();
 	TestFirstFit();
 	std::printf("%s\n", g_failures == 0 ? "all checks passed" : "CHECKS FAILED");
 	return g_failures == 0 ? 0 : 1;

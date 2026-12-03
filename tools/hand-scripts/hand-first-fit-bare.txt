@@ -1,0 +1,41 @@
+# The first-fit guide and a hand with no grip to take (game/GripFitLogic.h
+# HandsCountFitted): nobody has fitted the hands - HandsAdjusted 0, the six
+# keys of each hand at their built-in values - and the stand-in runtime holds
+# a pair of controllers whose render model has no grip pose. Both hands keep
+# the built-in fit, and the window for adjusting the hands opens by itself,
+# once.
+# Run with that pair:
+#   python3 tools/hand-script-run.py tools/hand-scripts/hand-first-fit-bare.txt --headless --no-steamvr --parallel \
+#       --plugin <build>/OBVR.dll --env OBVR_MOCK_CONTROLLERS=bare
+# Its other side is hand-first-fit-grip.txt.
+
+ini Hands Enabled=1
+ini Hands HandsAdjusted=0
+ini Hands RightHandRoll=0
+ini Hands RightHandPitch=0
+ini Hands RightHandYaw=90
+ini Hands RightHandGripX=0
+ini Hands RightHandGripY=0
+ini Hands RightHandGripZ=0
+ini Hands LeftHandRoll=180
+ini Hands LeftHandPitch=0
+ini Hands LeftHandYaw=90
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+
+expect Hands: the right hand's controller "obvr_stand_in_bare_right" has no grip pose OBVR can use
+expect Hands: the left hand's controller "obvr_stand_in_bare_left" has no grip pose OBVR can use
+count 1 the guide opens by itself
+reject takes its controller's grip
+
+wait 12
+left rot 0 0 0
+left pos -0.20 -0.40 -0.30
+right rot 0 0 0
+right pos 0.20 -0.40 -0.30
+wait 1
+mark ready
+wait 8
+mark later
+wait 1

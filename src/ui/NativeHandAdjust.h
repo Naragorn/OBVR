@@ -96,14 +96,6 @@ inline bool FirstHandFitDue(bool fullVR, bool handsAdjusted, bool inWorld, bool 
 	return fullVR && !handsAdjusted && inWorld && !offeredThisStart && !busy;
 }
 
-// Whether the hands count as fitted for that: a fit kept in the window, or -
-// an older fit, from before the window - a hand with a grip of its own. A grip
-// the hand took from its controller (game/GripFitLogic.h) is nobody's fit.
-inline bool HandsCountFitted(bool handsAdjusted, bool rightOwnGrip, bool leftOwnGrip, bool rightOnControllerGrip,
-                             bool leftOnControllerGrip) {
-	return handsAdjusted || (rightOwnGrip && !rightOnControllerGrip) || (leftOwnGrip && !leftOnControllerGrip);
-}
-
 // Whether a choice settles the fit for good: kept, or put back to the
 // defaults on purpose. Cancel/Later and Again do not.
 inline bool ChoiceSettlesFit(HandAdjustChoice choice) {
