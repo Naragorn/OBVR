@@ -1651,6 +1651,16 @@ nach dem laden füllt nicht die komplette vr sicht. mehr schwarz". Log:
   `TestMenuLoadFirstFrame` (the frame after a main-menu load black with the fader),
   `TestPauseMenuUnchanged`. Red on the old rule: 13 failing checks; green after: 57 of 57.
   hud_fade_test unchanged (0 of 43 failed).
+- **Harness (Linux, headless, `--no-steamvr`, load-black-view.txt).** Old DLL (main,
+  20261203-153330-slot3): no compositor fade during either coc load (the black only in the held
+  picture), and after the main menu's load "obvr.hud" shown on the frame after "the load is done",
+  the fade a frame later. New (20261203-154706-slot3, PASS): per the "View fade trace", the
+  compositor at 1.00 from the loading screen's first frame through the bridged black pair to the
+  first world frame - frames 1199-1320 (122 frames) and 1798-1930 (133) - then the game's fade,
+  the clear sent once; the main menu's load sent 1.00 on frame 348, the first after it (menu mode,
+  nothing on top). The largest step down in a frame, 0.15, is the game's own fader (0.71 to 0.56),
+  not the lift. The eye pictures are the same in both runs (black at l1c and l1d, the world at
+  arrived1): what changed is the compositor's, which the stand-in does not draw.
 - **Only the headset shows** whether the compositor's fade at 1 indeed covers the whole view in
   both eyes during a load (and its grid, the dark dome, during a stall), and that turning the head
   during a load shows no edge. The stand-in runtime draws no fade; the harness shows the decisions
