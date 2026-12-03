@@ -22,7 +22,6 @@ console player.additem 0003365D 2
 console player.additem 00033666 1
 console-at settle player.drop 0003365D 1
 console-at apple_held player.drop 0006E312 1
-console-at apple_in player.drop 00033666 1
 
 ini Debug AlchemyBenchTrace=400
 expect HandScript: finished
@@ -65,7 +64,58 @@ head pitch -45
 # held thing does not push the mortar on the way.
 right pos 0.60 -1.00 -0.48
 wait 0.5
-right pos 0.60 -1.33 -0.48
+# Lowered a centimetre every 0.02 s (0.5 m/s): a scripted hand jumping into the
+# mortar flings it away (the mortar 11 m off, 20261203-200411-slot1).
+right pos 0.60 -1.010 -0.48
+wait 0.02
+right pos 0.60 -1.020 -0.48
+wait 0.02
+right pos 0.60 -1.030 -0.48
+wait 0.02
+right pos 0.60 -1.040 -0.48
+wait 0.02
+right pos 0.60 -1.050 -0.48
+wait 0.02
+right pos 0.60 -1.060 -0.48
+wait 0.02
+right pos 0.60 -1.070 -0.48
+wait 0.02
+right pos 0.60 -1.080 -0.48
+wait 0.02
+right pos 0.60 -1.090 -0.48
+wait 0.02
+right pos 0.60 -1.100 -0.48
+wait 0.02
+right pos 0.60 -1.110 -0.48
+wait 0.02
+right pos 0.60 -1.120 -0.48
+wait 0.02
+right pos 0.60 -1.130 -0.48
+wait 0.02
+right pos 0.60 -1.140 -0.48
+wait 0.02
+right pos 0.60 -1.150 -0.48
+wait 0.02
+right pos 0.60 -1.160 -0.48
+wait 0.02
+right pos 0.60 -1.170 -0.48
+wait 0.02
+right pos 0.60 -1.180 -0.48
+wait 0.02
+right pos 0.60 -1.190 -0.48
+wait 0.02
+right pos 0.60 -1.200 -0.48
+wait 0.02
+right pos 0.60 -1.210 -0.48
+wait 0.02
+right pos 0.60 -1.220 -0.48
+wait 0.02
+right pos 0.60 -1.230 -0.48
+wait 0.02
+right pos 0.60 -1.240 -0.48
+wait 0.02
+right pos 0.60 -1.250 -0.48
+wait 0.02
 wait 1.5
 mark over_bowl
 right grip 0
@@ -74,621 +124,713 @@ mark apple_in
 # The carrot fed (alchemy-bench-drop.txt says why).
 right pos -0.20 -0.60 -0.30
 wait 2
-mark alchemy-feed-carrot
+mark alchemy-feed-00033666
 wait 1.5
 mark carrot_in
 # The pestle: the right hand at its grip, closed.
 right pos 0.63 -1.00 -0.36
 wait 0.5
-right pos 0.63 -1.47 -0.36
+right pos 0.63 -1.010 -0.36
+wait 0.02
+right pos 0.63 -1.020 -0.36
+wait 0.02
+right pos 0.63 -1.030 -0.36
+wait 0.02
+right pos 0.63 -1.040 -0.36
+wait 0.02
+right pos 0.63 -1.050 -0.36
+wait 0.02
+right pos 0.63 -1.060 -0.36
+wait 0.02
+right pos 0.63 -1.070 -0.36
+wait 0.02
+right pos 0.63 -1.080 -0.36
+wait 0.02
+right pos 0.63 -1.090 -0.36
+wait 0.02
+right pos 0.63 -1.100 -0.36
+wait 0.02
+right pos 0.63 -1.110 -0.36
+wait 0.02
+right pos 0.63 -1.120 -0.36
+wait 0.02
+right pos 0.63 -1.130 -0.36
+wait 0.02
+right pos 0.63 -1.140 -0.36
+wait 0.02
+right pos 0.63 -1.150 -0.36
+wait 0.02
+right pos 0.63 -1.160 -0.36
+wait 0.02
+right pos 0.63 -1.170 -0.36
+wait 0.02
+right pos 0.63 -1.180 -0.36
+wait 0.02
+right pos 0.63 -1.190 -0.36
+wait 0.02
+right pos 0.63 -1.200 -0.36
+wait 0.02
+right pos 0.63 -1.210 -0.36
+wait 0.02
+right pos 0.63 -1.220 -0.36
+wait 0.02
+right pos 0.63 -1.230 -0.36
+wait 0.02
+right pos 0.63 -1.240 -0.36
+wait 0.02
+right pos 0.63 -1.250 -0.36
+wait 0.02
+right pos 0.63 -1.260 -0.36
+wait 0.02
+right pos 0.63 -1.270 -0.36
+wait 0.02
+right pos 0.63 -1.280 -0.36
+wait 0.02
+right pos 0.63 -1.290 -0.36
+wait 0.02
+right pos 0.63 -1.300 -0.36
+wait 0.02
+right pos 0.63 -1.310 -0.36
+wait 0.02
+right pos 0.63 -1.320 -0.36
+wait 0.02
+right pos 0.63 -1.330 -0.36
+wait 0.02
+right pos 0.63 -1.340 -0.36
+wait 0.02
+right pos 0.63 -1.350 -0.36
+wait 0.02
+right pos 0.63 -1.360 -0.36
+wait 0.02
+right pos 0.63 -1.370 -0.36
+wait 0.02
+right pos 0.63 -1.380 -0.36
+wait 0.02
+right pos 0.63 -1.390 -0.36
+wait 0.02
+right pos 0.63 -1.400 -0.36
+wait 0.02
+right pos 0.63 -1.410 -0.36
+wait 0.02
+right pos 0.63 -1.420 -0.36
+wait 0.02
+right pos 0.63 -1.430 -0.36
+wait 0.02
+right pos 0.63 -1.440 -0.36
+wait 0.02
+right pos 0.63 -1.450 -0.36
+wait 0.02
+right pos 0.63 -1.460 -0.36
+wait 0.02
+right pos 0.63 -1.470 -0.36
+wait 0.02
 wait 1
 mark at_pestle
 right grip 0.9
 wait 1
 mark pestle_taken
 # circling begins
-# python3 tools/gen-alchemy-grind.py --centre 0.60 -1.45 -0.40 --radius 0.03 --speed 0.3 --seconds 6
-right pos 0.6300 -1.4500 -0.4000
+right pos 0.6240 -1.4750 -0.4040
 wait 0.02
-right pos 0.6294 -1.4500 -0.3940
+right pos 0.6234 -1.4750 -0.3980
 wait 0.02
-right pos 0.6276 -1.4500 -0.3883
+right pos 0.6216 -1.4750 -0.3923
 wait 0.02
-right pos 0.6248 -1.4500 -0.3831
+right pos 0.6188 -1.4750 -0.3871
 wait 0.02
-right pos 0.6209 -1.4500 -0.3785
+right pos 0.6149 -1.4750 -0.3825
 wait 0.02
-right pos 0.6162 -1.4500 -0.3748
+right pos 0.6102 -1.4750 -0.3788
 wait 0.02
-right pos 0.6109 -1.4500 -0.3720
+right pos 0.6049 -1.4750 -0.3760
 wait 0.02
-right pos 0.6051 -1.4500 -0.3704
+right pos 0.5991 -1.4750 -0.3744
 wait 0.02
-right pos 0.5991 -1.4500 -0.3700
+right pos 0.5931 -1.4750 -0.3740
 wait 0.02
-right pos 0.5932 -1.4500 -0.3708
+right pos 0.5872 -1.4750 -0.3748
 wait 0.02
-right pos 0.5875 -1.4500 -0.3727
+right pos 0.5815 -1.4750 -0.3767
 wait 0.02
-right pos 0.5823 -1.4500 -0.3757
+right pos 0.5763 -1.4750 -0.3797
 wait 0.02
-right pos 0.5779 -1.4500 -0.3797
+right pos 0.5719 -1.4750 -0.3837
 wait 0.02
-right pos 0.5743 -1.4500 -0.3845
+right pos 0.5683 -1.4750 -0.3885
 wait 0.02
-right pos 0.5717 -1.4500 -0.3900
+right pos 0.5657 -1.4750 -0.3940
 wait 0.02
-right pos 0.5703 -1.4500 -0.3958
+right pos 0.5643 -1.4750 -0.3998
 wait 0.02
-right pos 0.5701 -1.4500 -0.4018
+right pos 0.5641 -1.4750 -0.4058
 wait 0.02
-right pos 0.5710 -1.4500 -0.4077
+right pos 0.5650 -1.4750 -0.4117
 wait 0.02
-right pos 0.5731 -1.4500 -0.4133
+right pos 0.5671 -1.4750 -0.4173
 wait 0.02
-right pos 0.5763 -1.4500 -0.4184
+right pos 0.5703 -1.4750 -0.4224
 wait 0.02
-right pos 0.5804 -1.4500 -0.4227
+right pos 0.5744 -1.4750 -0.4267
 wait 0.02
-right pos 0.5853 -1.4500 -0.4261
+right pos 0.5793 -1.4750 -0.4301
 wait 0.02
-right pos 0.5908 -1.4500 -0.4285
+right pos 0.5848 -1.4750 -0.4325
 wait 0.02
-right pos 0.5966 -1.4500 -0.4298
+right pos 0.5906 -1.4750 -0.4338
 wait 0.02
-right pos 0.6026 -1.4500 -0.4299
+right pos 0.5966 -1.4750 -0.4339
 wait 0.02
-right pos 0.6085 -1.4500 -0.4288
+right pos 0.6025 -1.4750 -0.4328
 wait 0.02
-right pos 0.6141 -1.4500 -0.4265
+right pos 0.6081 -1.4750 -0.4305
 wait 0.02
-right pos 0.6190 -1.4500 -0.4232
+right pos 0.6130 -1.4750 -0.4272
 wait 0.02
-right pos 0.6233 -1.4500 -0.4189
+right pos 0.6173 -1.4750 -0.4229
 wait 0.02
-right pos 0.6266 -1.4500 -0.4139
+right pos 0.6206 -1.4750 -0.4179
 wait 0.02
-right pos 0.6288 -1.4500 -0.4084
+right pos 0.6228 -1.4750 -0.4124
 wait 0.02
-right pos 0.6299 -1.4500 -0.4025
+right pos 0.6239 -1.4750 -0.4065
 wait 0.02
-right pos 0.6298 -1.4500 -0.3965
+right pos 0.6238 -1.4750 -0.4005
 wait 0.02
-right pos 0.6285 -1.4500 -0.3907
+right pos 0.6225 -1.4750 -0.3947
 wait 0.02
-right pos 0.6261 -1.4500 -0.3852
+right pos 0.6201 -1.4750 -0.3892
 wait 0.02
-right pos 0.6226 -1.4500 -0.3803
+right pos 0.6166 -1.4750 -0.3843
 wait 0.02
-right pos 0.6183 -1.4500 -0.3762
+right pos 0.6123 -1.4750 -0.3802
 wait 0.02
-right pos 0.6132 -1.4500 -0.3730
+right pos 0.6072 -1.4750 -0.3770
 wait 0.02
-right pos 0.6075 -1.4500 -0.3710
+right pos 0.6015 -1.4750 -0.3750
 wait 0.02
-right pos 0.6016 -1.4500 -0.3700
+right pos 0.5956 -1.4750 -0.3740
 wait 0.02
-right pos 0.5956 -1.4500 -0.3703
+right pos 0.5896 -1.4750 -0.3743
 wait 0.02
-right pos 0.5898 -1.4500 -0.3718
+right pos 0.5838 -1.4750 -0.3758
 wait 0.02
-right pos 0.5844 -1.4500 -0.3744
+right pos 0.5784 -1.4750 -0.3784
 wait 0.02
-right pos 0.5796 -1.4500 -0.3780
+right pos 0.5736 -1.4750 -0.3820
 wait 0.02
-right pos 0.5757 -1.4500 -0.3825
+right pos 0.5697 -1.4750 -0.3865
 wait 0.02
-right pos 0.5727 -1.4500 -0.3876
+right pos 0.5667 -1.4750 -0.3916
 wait 0.02
-right pos 0.5708 -1.4500 -0.3933
+right pos 0.5648 -1.4750 -0.3973
 wait 0.02
-right pos 0.5700 -1.4500 -0.3993
+right pos 0.5640 -1.4750 -0.4033
 wait 0.02
-right pos 0.5705 -1.4500 -0.4052
+right pos 0.5645 -1.4750 -0.4092
 wait 0.02
-right pos 0.5721 -1.4500 -0.4110
+right pos 0.5661 -1.4750 -0.4150
 wait 0.02
-right pos 0.5748 -1.4500 -0.4163
+right pos 0.5688 -1.4750 -0.4203
 wait 0.02
-right pos 0.5786 -1.4500 -0.4210
+right pos 0.5726 -1.4750 -0.4250
 wait 0.02
-right pos 0.5832 -1.4500 -0.4248
+right pos 0.5772 -1.4750 -0.4288
 wait 0.02
-right pos 0.5884 -1.4500 -0.4277
+right pos 0.5824 -1.4750 -0.4317
 wait 0.02
-right pos 0.5942 -1.4500 -0.4294
+right pos 0.5882 -1.4750 -0.4334
 wait 0.02
-right pos 0.6001 -1.4500 -0.4300
+right pos 0.5941 -1.4750 -0.4340
 wait 0.02
-right pos 0.6061 -1.4500 -0.4294
+right pos 0.6001 -1.4750 -0.4334
 wait 0.02
-right pos 0.6118 -1.4500 -0.4276
+right pos 0.6058 -1.4750 -0.4316
 wait 0.02
-right pos 0.6170 -1.4500 -0.4247
+right pos 0.6110 -1.4750 -0.4287
 wait 0.02
-right pos 0.6216 -1.4500 -0.4208
+right pos 0.6156 -1.4750 -0.4248
 wait 0.02
-right pos 0.6253 -1.4500 -0.4161
+right pos 0.6193 -1.4750 -0.4201
 wait 0.02
-right pos 0.6280 -1.4500 -0.4107
+right pos 0.6220 -1.4750 -0.4147
 wait 0.02
-right pos 0.6296 -1.4500 -0.4050
+right pos 0.6236 -1.4750 -0.4090
 wait 0.02
-right pos 0.6300 -1.4500 -0.3990
+right pos 0.6240 -1.4750 -0.4030
 wait 0.02
-right pos 0.6292 -1.4500 -0.3931
+right pos 0.6232 -1.4750 -0.3971
 wait 0.02
-right pos 0.6272 -1.4500 -0.3874
+right pos 0.6212 -1.4750 -0.3914
 wait 0.02
-right pos 0.6242 -1.4500 -0.3822
+right pos 0.6182 -1.4750 -0.3862
 wait 0.02
-right pos 0.6202 -1.4500 -0.3778
+right pos 0.6142 -1.4750 -0.3818
 wait 0.02
-right pos 0.6154 -1.4500 -0.3742
+right pos 0.6094 -1.4750 -0.3782
 wait 0.02
-right pos 0.6099 -1.4500 -0.3717
+right pos 0.6039 -1.4750 -0.3757
 wait 0.02
-right pos 0.6041 -1.4500 -0.3703
+right pos 0.5981 -1.4750 -0.3743
 wait 0.02
-right pos 0.5981 -1.4500 -0.3701
+right pos 0.5921 -1.4750 -0.3741
 wait 0.02
-right pos 0.5922 -1.4500 -0.3710
+right pos 0.5862 -1.4750 -0.3750
 wait 0.02
-right pos 0.5866 -1.4500 -0.3732
+right pos 0.5806 -1.4750 -0.3772
 wait 0.02
-right pos 0.5815 -1.4500 -0.3764
+right pos 0.5755 -1.4750 -0.3804
 wait 0.02
-right pos 0.5772 -1.4500 -0.3805
+right pos 0.5712 -1.4750 -0.3845
 wait 0.02
-right pos 0.5738 -1.4500 -0.3854
+right pos 0.5678 -1.4750 -0.3894
 wait 0.02
-right pos 0.5714 -1.4500 -0.3909
+right pos 0.5654 -1.4750 -0.3949
 wait 0.02
-right pos 0.5702 -1.4500 -0.3968
+right pos 0.5642 -1.4750 -0.4008
 wait 0.02
-right pos 0.5701 -1.4500 -0.4028
+right pos 0.5641 -1.4750 -0.4068
 wait 0.02
-right pos 0.5713 -1.4500 -0.4086
+right pos 0.5653 -1.4750 -0.4126
 wait 0.02
-right pos 0.5736 -1.4500 -0.4142
+right pos 0.5676 -1.4750 -0.4182
 wait 0.02
-right pos 0.5769 -1.4500 -0.4191
+right pos 0.5709 -1.4750 -0.4231
 wait 0.02
-right pos 0.5812 -1.4500 -0.4234
+right pos 0.5752 -1.4750 -0.4274
 wait 0.02
-right pos 0.5862 -1.4500 -0.4266
+right pos 0.5802 -1.4750 -0.4306
 wait 0.02
-right pos 0.5917 -1.4500 -0.4288
+right pos 0.5857 -1.4750 -0.4328
 wait 0.02
-right pos 0.5976 -1.4500 -0.4299
+right pos 0.5916 -1.4750 -0.4339
 wait 0.02
-right pos 0.6036 -1.4500 -0.4298
+right pos 0.5976 -1.4750 -0.4338
 wait 0.02
-right pos 0.6095 -1.4500 -0.4285
+right pos 0.6035 -1.4750 -0.4325
 wait 0.02
-right pos 0.6149 -1.4500 -0.4260
+right pos 0.6089 -1.4750 -0.4300
 wait 0.02
-right pos 0.6198 -1.4500 -0.4225
+right pos 0.6138 -1.4750 -0.4265
 wait 0.02
-right pos 0.6239 -1.4500 -0.4181
+right pos 0.6179 -1.4750 -0.4221
 wait 0.02
-right pos 0.6270 -1.4500 -0.4130
+right pos 0.6210 -1.4750 -0.4170
 wait 0.02
-right pos 0.6291 -1.4500 -0.4074
+right pos 0.6231 -1.4750 -0.4114
 wait 0.02
-right pos 0.6300 -1.4500 -0.4015
+right pos 0.6240 -1.4750 -0.4055
 wait 0.02
-right pos 0.6297 -1.4500 -0.3955
+right pos 0.6237 -1.4750 -0.3995
 wait 0.02
-right pos 0.6282 -1.4500 -0.3897
+right pos 0.6222 -1.4750 -0.3937
 wait 0.02
-right pos 0.6256 -1.4500 -0.3843
+right pos 0.6196 -1.4750 -0.3883
 wait 0.02
-right pos 0.6219 -1.4500 -0.3795
+right pos 0.6159 -1.4750 -0.3835
 wait 0.02
-right pos 0.6174 -1.4500 -0.3756
+right pos 0.6114 -1.4750 -0.3796
 wait 0.02
-right pos 0.6122 -1.4500 -0.3726
+right pos 0.6062 -1.4750 -0.3766
 wait 0.02
-right pos 0.6066 -1.4500 -0.3707
+right pos 0.6006 -1.4750 -0.3747
 wait 0.02
-right pos 0.6006 -1.4500 -0.3700
+right pos 0.5946 -1.4750 -0.3740
 wait 0.02
-right pos 0.5946 -1.4500 -0.3705
+right pos 0.5886 -1.4750 -0.3745
 wait 0.02
-right pos 0.5889 -1.4500 -0.3721
+right pos 0.5829 -1.4750 -0.3761
 wait 0.02
-right pos 0.5836 -1.4500 -0.3749
+right pos 0.5776 -1.4750 -0.3789
 wait 0.02
-right pos 0.5789 -1.4500 -0.3787
+right pos 0.5729 -1.4750 -0.3827
 wait 0.02
-right pos 0.5751 -1.4500 -0.3833
+right pos 0.5691 -1.4750 -0.3873
 wait 0.02
-right pos 0.5723 -1.4500 -0.3886
+right pos 0.5663 -1.4750 -0.3926
 wait 0.02
-right pos 0.5705 -1.4500 -0.3943
+right pos 0.5645 -1.4750 -0.3983
 wait 0.02
-right pos 0.5700 -1.4500 -0.4003
+right pos 0.5640 -1.4750 -0.4043
 wait 0.02
-right pos 0.5707 -1.4500 -0.4062
+right pos 0.5647 -1.4750 -0.4102
 wait 0.02
-right pos 0.5725 -1.4500 -0.4119
+right pos 0.5665 -1.4750 -0.4159
 wait 0.02
-right pos 0.5754 -1.4500 -0.4172
+right pos 0.5694 -1.4750 -0.4212
 wait 0.02
-right pos 0.5793 -1.4500 -0.4217
+right pos 0.5733 -1.4750 -0.4257
 wait 0.02
-right pos 0.5840 -1.4500 -0.4254
+right pos 0.5780 -1.4750 -0.4294
 wait 0.02
-right pos 0.5894 -1.4500 -0.4281
+right pos 0.5834 -1.4750 -0.4321
 wait 0.02
-right pos 0.5952 -1.4500 -0.4296
+right pos 0.5892 -1.4750 -0.4336
 wait 0.02
-right pos 0.6011 -1.4500 -0.4300
+right pos 0.5951 -1.4750 -0.4340
 wait 0.02
-right pos 0.6071 -1.4500 -0.4292
+right pos 0.6011 -1.4750 -0.4332
 wait 0.02
-right pos 0.6127 -1.4500 -0.4272
+right pos 0.6067 -1.4750 -0.4312
 wait 0.02
-right pos 0.6179 -1.4500 -0.4241
+right pos 0.6119 -1.4750 -0.4281
 wait 0.02
-right pos 0.6223 -1.4500 -0.4201
+right pos 0.6163 -1.4750 -0.4241
 wait 0.02
-right pos 0.6258 -1.4500 -0.4152
+right pos 0.6198 -1.4750 -0.4192
 wait 0.02
-right pos 0.6284 -1.4500 -0.4098
+right pos 0.6224 -1.4750 -0.4138
 wait 0.02
-right pos 0.6297 -1.4500 -0.4040
+right pos 0.6237 -1.4750 -0.4080
 wait 0.02
-right pos 0.6299 -1.4500 -0.3980
+right pos 0.6239 -1.4750 -0.4020
 wait 0.02
-right pos 0.6289 -1.4500 -0.3921
+right pos 0.6229 -1.4750 -0.3961
 wait 0.02
-right pos 0.6268 -1.4500 -0.3865
+right pos 0.6208 -1.4750 -0.3905
 wait 0.02
-right pos 0.6236 -1.4500 -0.3814
+right pos 0.6176 -1.4750 -0.3854
 wait 0.02
-right pos 0.6194 -1.4500 -0.3771
+right pos 0.6134 -1.4750 -0.3811
 wait 0.02
-right pos 0.6145 -1.4500 -0.3737
+right pos 0.6085 -1.4750 -0.3777
 wait 0.02
-right pos 0.6090 -1.4500 -0.3714
+right pos 0.6030 -1.4750 -0.3754
 wait 0.02
-right pos 0.6031 -1.4500 -0.3702
+right pos 0.5971 -1.4750 -0.3742
 wait 0.02
-right pos 0.5971 -1.4500 -0.3701
+right pos 0.5911 -1.4750 -0.3741
 wait 0.02
-right pos 0.5912 -1.4500 -0.3713
+right pos 0.5852 -1.4750 -0.3753
 wait 0.02
-right pos 0.5857 -1.4500 -0.3736
+right pos 0.5797 -1.4750 -0.3776
 wait 0.02
-right pos 0.5808 -1.4500 -0.3770
+right pos 0.5748 -1.4750 -0.3810
 wait 0.02
-right pos 0.5766 -1.4500 -0.3813
+right pos 0.5706 -1.4750 -0.3853
 wait 0.02
-right pos 0.5733 -1.4500 -0.3863
+right pos 0.5673 -1.4750 -0.3903
 wait 0.02
-right pos 0.5711 -1.4500 -0.3919
+right pos 0.5651 -1.4750 -0.3959
 wait 0.02
-right pos 0.5701 -1.4500 -0.3978
+right pos 0.5641 -1.4750 -0.4018
 wait 0.02
-right pos 0.5702 -1.4500 -0.4038
+right pos 0.5642 -1.4750 -0.4078
 wait 0.02
-right pos 0.5716 -1.4500 -0.4096
+right pos 0.5656 -1.4750 -0.4136
 wait 0.02
-right pos 0.5741 -1.4500 -0.4151
+right pos 0.5681 -1.4750 -0.4191
 wait 0.02
-right pos 0.5776 -1.4500 -0.4199
+right pos 0.5716 -1.4750 -0.4239
 wait 0.02
-right pos 0.5820 -1.4500 -0.4240
+right pos 0.5760 -1.4750 -0.4280
 wait 0.02
-right pos 0.5871 -1.4500 -0.4271
+right pos 0.5811 -1.4750 -0.4311
 wait 0.02
-right pos 0.5927 -1.4500 -0.4291
+right pos 0.5867 -1.4750 -0.4331
 wait 0.02
-right pos 0.5986 -1.4500 -0.4300
+right pos 0.5926 -1.4750 -0.4340
 wait 0.02
-right pos 0.6046 -1.4500 -0.4296
+right pos 0.5986 -1.4750 -0.4336
 wait 0.02
-right pos 0.6104 -1.4500 -0.4281
+right pos 0.6044 -1.4750 -0.4321
 wait 0.02
-right pos 0.6158 -1.4500 -0.4255
+right pos 0.6098 -1.4750 -0.4295
 wait 0.02
-right pos 0.6206 -1.4500 -0.4219
+right pos 0.6146 -1.4750 -0.4259
 wait 0.02
-right pos 0.6245 -1.4500 -0.4173
+right pos 0.6185 -1.4750 -0.4213
 wait 0.02
-right pos 0.6274 -1.4500 -0.4121
+right pos 0.6214 -1.4750 -0.4161
 wait 0.02
-right pos 0.6293 -1.4500 -0.4064
+right pos 0.6233 -1.4750 -0.4104
 wait 0.02
-right pos 0.6300 -1.4500 -0.4005
+right pos 0.6240 -1.4750 -0.4045
 wait 0.02
-right pos 0.6295 -1.4500 -0.3945
+right pos 0.6235 -1.4750 -0.3985
 wait 0.02
-right pos 0.6278 -1.4500 -0.3888
+right pos 0.6218 -1.4750 -0.3928
 wait 0.02
-right pos 0.6250 -1.4500 -0.3835
+right pos 0.6190 -1.4750 -0.3875
 wait 0.02
-right pos 0.6212 -1.4500 -0.3788
+right pos 0.6152 -1.4750 -0.3828
 wait 0.02
-right pos 0.6166 -1.4500 -0.3750
+right pos 0.6106 -1.4750 -0.3790
 wait 0.02
-right pos 0.6113 -1.4500 -0.3722
+right pos 0.6053 -1.4750 -0.3762
 wait 0.02
-right pos 0.6056 -1.4500 -0.3705
+right pos 0.5996 -1.4750 -0.3745
 wait 0.02
-right pos 0.5996 -1.4500 -0.3700
+right pos 0.5936 -1.4750 -0.3740
 wait 0.02
-right pos 0.5937 -1.4500 -0.3707
+right pos 0.5877 -1.4750 -0.3747
 wait 0.02
-right pos 0.5880 -1.4500 -0.3725
+right pos 0.5820 -1.4750 -0.3765
 wait 0.02
-right pos 0.5827 -1.4500 -0.3755
+right pos 0.5767 -1.4750 -0.3795
 wait 0.02
-right pos 0.5782 -1.4500 -0.3794
+right pos 0.5722 -1.4750 -0.3834
 wait 0.02
-right pos 0.5745 -1.4500 -0.3841
+right pos 0.5685 -1.4750 -0.3881
 wait 0.02
-right pos 0.5719 -1.4500 -0.3895
+right pos 0.5659 -1.4750 -0.3935
 wait 0.02
-right pos 0.5704 -1.4500 -0.3953
+right pos 0.5644 -1.4750 -0.3993
 wait 0.02
-right pos 0.5700 -1.4500 -0.4013
+right pos 0.5640 -1.4750 -0.4053
 wait 0.02
-right pos 0.5709 -1.4500 -0.4072
+right pos 0.5649 -1.4750 -0.4112
 wait 0.02
-right pos 0.5729 -1.4500 -0.4128
+right pos 0.5669 -1.4750 -0.4168
 wait 0.02
-right pos 0.5760 -1.4500 -0.4180
+right pos 0.5700 -1.4750 -0.4220
 wait 0.02
-right pos 0.5800 -1.4500 -0.4224
+right pos 0.5740 -1.4750 -0.4264
 wait 0.02
-right pos 0.5849 -1.4500 -0.4259
+right pos 0.5789 -1.4750 -0.4299
 wait 0.02
-right pos 0.5903 -1.4500 -0.4284
+right pos 0.5843 -1.4750 -0.4324
 wait 0.02
-right pos 0.5962 -1.4500 -0.4298
+right pos 0.5902 -1.4750 -0.4338
 wait 0.02
-right pos 0.6021 -1.4500 -0.4299
+right pos 0.5961 -1.4750 -0.4339
 wait 0.02
-right pos 0.6081 -1.4500 -0.4289
+right pos 0.6021 -1.4750 -0.4329
 wait 0.02
-right pos 0.6136 -1.4500 -0.4267
+right pos 0.6076 -1.4750 -0.4307
 wait 0.02
-right pos 0.6187 -1.4500 -0.4235
+right pos 0.6127 -1.4750 -0.4275
 wait 0.02
-right pos 0.6230 -1.4500 -0.4193
+right pos 0.6170 -1.4750 -0.4233
 wait 0.02
-right pos 0.6263 -1.4500 -0.4144
+right pos 0.6203 -1.4750 -0.4184
 wait 0.02
-right pos 0.6287 -1.4500 -0.4088
+right pos 0.6227 -1.4750 -0.4128
 wait 0.02
-right pos 0.6299 -1.4500 -0.4030
+right pos 0.6239 -1.4750 -0.4070
 wait 0.02
-right pos 0.6298 -1.4500 -0.3970
+right pos 0.6238 -1.4750 -0.4010
 wait 0.02
-right pos 0.6287 -1.4500 -0.3911
+right pos 0.6227 -1.4750 -0.3951
 wait 0.02
-right pos 0.6263 -1.4500 -0.3856
+right pos 0.6203 -1.4750 -0.3896
 wait 0.02
-right pos 0.6229 -1.4500 -0.3807
+right pos 0.6169 -1.4750 -0.3847
 wait 0.02
-right pos 0.6186 -1.4500 -0.3765
+right pos 0.6126 -1.4750 -0.3805
 wait 0.02
-right pos 0.6136 -1.4500 -0.3733
+right pos 0.6076 -1.4750 -0.3773
 wait 0.02
-right pos 0.6080 -1.4500 -0.3711
+right pos 0.6020 -1.4750 -0.3751
 wait 0.02
-right pos 0.6021 -1.4500 -0.3701
+right pos 0.5961 -1.4750 -0.3741
 wait 0.02
-right pos 0.5961 -1.4500 -0.3703
+right pos 0.5901 -1.4750 -0.3743
 wait 0.02
-right pos 0.5903 -1.4500 -0.3716
+right pos 0.5843 -1.4750 -0.3756
 wait 0.02
-right pos 0.5848 -1.4500 -0.3741
+right pos 0.5788 -1.4750 -0.3781
 wait 0.02
-right pos 0.5800 -1.4500 -0.3776
+right pos 0.5740 -1.4750 -0.3816
 wait 0.02
-right pos 0.5759 -1.4500 -0.3821
+right pos 0.5699 -1.4750 -0.3861
 wait 0.02
-right pos 0.5729 -1.4500 -0.3872
+right pos 0.5669 -1.4750 -0.3912
 wait 0.02
-right pos 0.5709 -1.4500 -0.3928
+right pos 0.5649 -1.4750 -0.3968
 wait 0.02
-right pos 0.5700 -1.4500 -0.3988
+right pos 0.5640 -1.4750 -0.4028
 wait 0.02
-right pos 0.5704 -1.4500 -0.4048
+right pos 0.5644 -1.4750 -0.4088
 wait 0.02
-right pos 0.5719 -1.4500 -0.4105
+right pos 0.5659 -1.4750 -0.4145
 wait 0.02
-right pos 0.5746 -1.4500 -0.4159
+right pos 0.5686 -1.4750 -0.4199
 wait 0.02
-right pos 0.5782 -1.4500 -0.4207
+right pos 0.5722 -1.4750 -0.4247
 wait 0.02
-right pos 0.5828 -1.4500 -0.4246
+right pos 0.5768 -1.4750 -0.4286
 wait 0.02
-right pos 0.5880 -1.4500 -0.4275
+right pos 0.5820 -1.4750 -0.4315
 wait 0.02
-right pos 0.5937 -1.4500 -0.4293
+right pos 0.5877 -1.4750 -0.4333
 wait 0.02
-right pos 0.5997 -1.4500 -0.4300
+right pos 0.5937 -1.4750 -0.4340
 wait 0.02
-right pos 0.6056 -1.4500 -0.4295
+right pos 0.5996 -1.4750 -0.4335
 wait 0.02
-right pos 0.6114 -1.4500 -0.4278
+right pos 0.6054 -1.4750 -0.4318
 wait 0.02
-right pos 0.6167 -1.4500 -0.4250
+right pos 0.6107 -1.4750 -0.4290
 wait 0.02
-right pos 0.6213 -1.4500 -0.4211
+right pos 0.6153 -1.4750 -0.4251
 wait 0.02
-right pos 0.6251 -1.4500 -0.4165
+right pos 0.6191 -1.4750 -0.4205
 wait 0.02
-right pos 0.6278 -1.4500 -0.4112
+right pos 0.6218 -1.4750 -0.4152
 wait 0.02
-right pos 0.6295 -1.4500 -0.4054
+right pos 0.6235 -1.4750 -0.4094
 wait 0.02
-right pos 0.6300 -1.4500 -0.3995
+right pos 0.6240 -1.4750 -0.4035
 wait 0.02
-right pos 0.6293 -1.4500 -0.3935
+right pos 0.6233 -1.4750 -0.3975
 wait 0.02
-right pos 0.6274 -1.4500 -0.3878
+right pos 0.6214 -1.4750 -0.3918
 wait 0.02
-right pos 0.6245 -1.4500 -0.3826
+right pos 0.6185 -1.4750 -0.3866
 wait 0.02
-right pos 0.6205 -1.4500 -0.3781
+right pos 0.6145 -1.4750 -0.3821
 wait 0.02
-right pos 0.6158 -1.4500 -0.3745
+right pos 0.6098 -1.4750 -0.3785
 wait 0.02
-right pos 0.6104 -1.4500 -0.3719
+right pos 0.6044 -1.4750 -0.3759
 wait 0.02
-right pos 0.6046 -1.4500 -0.3704
+right pos 0.5986 -1.4750 -0.3744
 wait 0.02
-right pos 0.5986 -1.4500 -0.3700
+right pos 0.5926 -1.4750 -0.3740
 wait 0.02
-right pos 0.5927 -1.4500 -0.3709
+right pos 0.5867 -1.4750 -0.3749
 wait 0.02
-right pos 0.5870 -1.4500 -0.3729
+right pos 0.5810 -1.4750 -0.3769
 wait 0.02
-right pos 0.5819 -1.4500 -0.3761
+right pos 0.5759 -1.4750 -0.3801
 wait 0.02
-right pos 0.5775 -1.4500 -0.3801
+right pos 0.5715 -1.4750 -0.3841
 wait 0.02
-right pos 0.5740 -1.4500 -0.3850
+right pos 0.5680 -1.4750 -0.3890
 wait 0.02
-right pos 0.5716 -1.4500 -0.3905
+right pos 0.5656 -1.4750 -0.3945
 wait 0.02
-right pos 0.5702 -1.4500 -0.3963
+right pos 0.5642 -1.4750 -0.4003
 wait 0.02
-right pos 0.5701 -1.4500 -0.4023
+right pos 0.5641 -1.4750 -0.4063
 wait 0.02
-right pos 0.5711 -1.4500 -0.4082
+right pos 0.5651 -1.4750 -0.4122
 wait 0.02
-right pos 0.5733 -1.4500 -0.4137
+right pos 0.5673 -1.4750 -0.4177
 wait 0.02
-right pos 0.5766 -1.4500 -0.4188
+right pos 0.5706 -1.4750 -0.4228
 wait 0.02
-right pos 0.5808 -1.4500 -0.4230
+right pos 0.5748 -1.4750 -0.4270
 wait 0.02
-right pos 0.5858 -1.4500 -0.4264
+right pos 0.5798 -1.4750 -0.4304
 wait 0.02
-right pos 0.5913 -1.4500 -0.4287
+right pos 0.5853 -1.4750 -0.4327
 wait 0.02
-right pos 0.5972 -1.4500 -0.4299
+right pos 0.5912 -1.4750 -0.4339
 wait 0.02
-right pos 0.6032 -1.4500 -0.4298
+right pos 0.5972 -1.4750 -0.4338
 wait 0.02
-right pos 0.6090 -1.4500 -0.4286
+right pos 0.6030 -1.4750 -0.4326
 wait 0.02
-right pos 0.6145 -1.4500 -0.4263
+right pos 0.6085 -1.4750 -0.4303
 wait 0.02
-right pos 0.6194 -1.4500 -0.4228
+right pos 0.6134 -1.4750 -0.4268
 wait 0.02
-right pos 0.6236 -1.4500 -0.4185
+right pos 0.6176 -1.4750 -0.4225
 wait 0.02
-right pos 0.6268 -1.4500 -0.4135
+right pos 0.6208 -1.4750 -0.4175
 wait 0.02
-right pos 0.6289 -1.4500 -0.4079
+right pos 0.6229 -1.4750 -0.4119
 wait 0.02
-right pos 0.6299 -1.4500 -0.4020
+right pos 0.6239 -1.4750 -0.4060
 wait 0.02
-right pos 0.6297 -1.4500 -0.3960
+right pos 0.6237 -1.4750 -0.4000
 wait 0.02
-right pos 0.6283 -1.4500 -0.3902
+right pos 0.6223 -1.4750 -0.3942
 wait 0.02
-right pos 0.6258 -1.4500 -0.3847
+right pos 0.6198 -1.4750 -0.3887
 wait 0.02
-right pos 0.6223 -1.4500 -0.3799
+right pos 0.6163 -1.4750 -0.3839
 wait 0.02
-right pos 0.6178 -1.4500 -0.3759
+right pos 0.6118 -1.4750 -0.3799
 wait 0.02
-right pos 0.6127 -1.4500 -0.3728
+right pos 0.6067 -1.4750 -0.3768
 wait 0.02
-right pos 0.6070 -1.4500 -0.3708
+right pos 0.6010 -1.4750 -0.3748
 wait 0.02
-right pos 0.6011 -1.4500 -0.3700
+right pos 0.5951 -1.4750 -0.3740
 wait 0.02
-right pos 0.5951 -1.4500 -0.3704
+right pos 0.5891 -1.4750 -0.3744
 wait 0.02
-right pos 0.5893 -1.4500 -0.3720
+right pos 0.5833 -1.4750 -0.3760
 wait 0.02
-right pos 0.5840 -1.4500 -0.3746
+right pos 0.5780 -1.4750 -0.3786
 wait 0.02
-right pos 0.5793 -1.4500 -0.3783
+right pos 0.5733 -1.4750 -0.3823
 wait 0.02
-right pos 0.5754 -1.4500 -0.3829
+right pos 0.5694 -1.4750 -0.3869
 wait 0.02
-right pos 0.5725 -1.4500 -0.3881
+right pos 0.5665 -1.4750 -0.3921
 wait 0.02
-right pos 0.5706 -1.4500 -0.3938
+right pos 0.5646 -1.4750 -0.3978
 wait 0.02
-right pos 0.5700 -1.4500 -0.3998
+right pos 0.5640 -1.4750 -0.4038
 wait 0.02
-right pos 0.5706 -1.4500 -0.4058
+right pos 0.5646 -1.4750 -0.4098
 wait 0.02
-right pos 0.5723 -1.4500 -0.4115
+right pos 0.5663 -1.4750 -0.4155
 wait 0.02
-right pos 0.5751 -1.4500 -0.4168
+right pos 0.5691 -1.4750 -0.4208
 wait 0.02
-right pos 0.5789 -1.4500 -0.4214
+right pos 0.5729 -1.4750 -0.4254
 wait 0.02
-right pos 0.5836 -1.4500 -0.4251
+right pos 0.5776 -1.4750 -0.4291
 wait 0.02
-right pos 0.5889 -1.4500 -0.4279
+right pos 0.5829 -1.4750 -0.4319
 wait 0.02
-right pos 0.5947 -1.4500 -0.4295
+right pos 0.5887 -1.4750 -0.4335
 wait 0.02
-right pos 0.6007 -1.4500 -0.4300
+right pos 0.5947 -1.4750 -0.4340
 wait 0.02
-right pos 0.6066 -1.4500 -0.4293
+right pos 0.6006 -1.4750 -0.4333
 wait 0.02
-right pos 0.6123 -1.4500 -0.4274
+right pos 0.6063 -1.4750 -0.4314
 wait 0.02
-right pos 0.6175 -1.4500 -0.4244
+right pos 0.6115 -1.4750 -0.4284
 wait 0.02
-right pos 0.6220 -1.4500 -0.4204
+right pos 0.6160 -1.4750 -0.4244
 wait 0.02
-right pos 0.6256 -1.4500 -0.4156
+right pos 0.6196 -1.4750 -0.4196
 wait 0.02
-right pos 0.6282 -1.4500 -0.4102
+right pos 0.6222 -1.4750 -0.4142
 wait 0.02
-right pos 0.6297 -1.4500 -0.4044
+right pos 0.6237 -1.4750 -0.4084
 wait 0.02
-right pos 0.6300 -1.4500 -0.3985
+right pos 0.6240 -1.4750 -0.4025
 wait 0.02
-right pos 0.6291 -1.4500 -0.3925
+right pos 0.6231 -1.4750 -0.3965
 wait 0.02
-right pos 0.6270 -1.4500 -0.3869
+right pos 0.6210 -1.4750 -0.3909
 wait 0.02
-right pos 0.6239 -1.4500 -0.3818
+right pos 0.6179 -1.4750 -0.3858
 wait 0.02
-right pos 0.6198 -1.4500 -0.3774
+right pos 0.6138 -1.4750 -0.3814
 wait 0.02
-right pos 0.6149 -1.4500 -0.3740
+right pos 0.6089 -1.4750 -0.3780
 wait 0.02
-right pos 0.6094 -1.4500 -0.3715
+right pos 0.6034 -1.4750 -0.3755
 wait 0.02
-right pos 0.6036 -1.4500 -0.3702
+right pos 0.5976 -1.4750 -0.3742
 wait 0.02
-right pos 0.5976 -1.4500 -0.3701
+right pos 0.5916 -1.4750 -0.3741
 wait 0.02
-right pos 0.5917 -1.4500 -0.3712
+right pos 0.5857 -1.4750 -0.3752
 wait 0.02
-right pos 0.5861 -1.4500 -0.3734
+right pos 0.5801 -1.4750 -0.3774
 wait 0.02
-right pos 0.5811 -1.4500 -0.3767
+right pos 0.5751 -1.4750 -0.3807
 wait 0.02
-right pos 0.5769 -1.4500 -0.3809
+right pos 0.5709 -1.4750 -0.3849
 wait 0.02
-right pos 0.5735 -1.4500 -0.3859
+right pos 0.5675 -1.4750 -0.3899
 wait 0.02
-right pos 0.5713 -1.4500 -0.3914
+right pos 0.5653 -1.4750 -0.3954
 wait 0.02
-right pos 0.5701 -1.4500 -0.3973
+right pos 0.5641 -1.4750 -0.4013
 wait 0.02
-right pos 0.5702 -1.4500 -0.4033
+right pos 0.5642 -1.4750 -0.4073
 wait 0.02
-right pos 0.5714 -1.4500 -0.4091
+right pos 0.5654 -1.4750 -0.4131
 wait 0.02
 # circling ends
 mark ground
@@ -697,8 +839,69 @@ mark made
 right grip 0
 wait 1
 mark pestle_back
-right pos 0.60 -1.30 -0.40
-wait 1
+right pos 0.60 -1.00 -0.40
+wait 0.5
+right pos 0.60 -1.010 -0.40
+wait 0.02
+right pos 0.60 -1.020 -0.40
+wait 0.02
+right pos 0.60 -1.030 -0.40
+wait 0.02
+right pos 0.60 -1.040 -0.40
+wait 0.02
+right pos 0.60 -1.050 -0.40
+wait 0.02
+right pos 0.60 -1.060 -0.40
+wait 0.02
+right pos 0.60 -1.070 -0.40
+wait 0.02
+right pos 0.60 -1.080 -0.40
+wait 0.02
+right pos 0.60 -1.090 -0.40
+wait 0.02
+right pos 0.60 -1.100 -0.40
+wait 0.02
+right pos 0.60 -1.110 -0.40
+wait 0.02
+right pos 0.60 -1.120 -0.40
+wait 0.02
+right pos 0.60 -1.130 -0.40
+wait 0.02
+right pos 0.60 -1.140 -0.40
+wait 0.02
+right pos 0.60 -1.150 -0.40
+wait 0.02
+right pos 0.60 -1.160 -0.40
+wait 0.02
+right pos 0.60 -1.170 -0.40
+wait 0.02
+right pos 0.60 -1.180 -0.40
+wait 0.02
+right pos 0.60 -1.190 -0.40
+wait 0.02
+right pos 0.60 -1.200 -0.40
+wait 0.02
+right pos 0.60 -1.210 -0.40
+wait 0.02
+right pos 0.60 -1.220 -0.40
+wait 0.02
+right pos 0.60 -1.230 -0.40
+wait 0.02
+right pos 0.60 -1.240 -0.40
+wait 0.02
+right pos 0.60 -1.250 -0.40
+wait 0.02
+right pos 0.60 -1.260 -0.40
+wait 0.02
+right pos 0.60 -1.270 -0.40
+wait 0.02
+right pos 0.60 -1.280 -0.40
+wait 0.02
+right pos 0.60 -1.290 -0.40
+wait 0.02
+right pos 0.60 -1.300 -0.40
+wait 0.02
+wait 0.5
 right grip 0.9
 wait 1
 mark bottle_taken

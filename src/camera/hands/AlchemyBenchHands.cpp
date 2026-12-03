@@ -19,6 +19,7 @@ game::AlchemyBenchHand HandOf(const HandShared& shared, const vr::HandPose& pose
 	h.valid = valid && pose.valid && shared.cyclopeanCameraValid;
 	h.pos = shared.cyclopeanCamera.pos +
 	        shared.cyclopeanCamera.rot * (left ? hand.leftHandOffsetUnits : hand.rightHandOffsetUnits);
+	h.rot = shared.cyclopeanCamera.rot * (left ? hand.leftHandRotation : hand.rightHandRotation);
 	h.grip = pose.valid && vr::GripDown(pose.buttonsPressed);
 	h.busy = (hold.ref != 0 && hold.left == left) || (game::GrabbedRef() != 0 && hand.grabWithLeftHand == left);
 	return h;

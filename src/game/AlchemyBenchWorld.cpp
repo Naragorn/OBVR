@@ -252,27 +252,4 @@ bool PlaceForHarness(const NiPoint3& eyes, const NiMatrix33& eyesRot, float forw
 	return true;
 }
 
-UInt32 NearestLooseIngredient(const NiPoint3& eyes, float metres, float unitsPerMetre) {
-	const UInt32 cell = PlayerCell();
-	UInt32 entry = Looks(cell) ? cell + kCellObjectList : 0;
-	UInt32 best = 0;
-	float bestMetres = metres;
-	for (UInt32 walked = 0; entry != 0 && walked < kCellWalkLimit; ++walked) {
-		const UInt32 ref = Read(entry);
-		const UInt32 next = Read(entry + 4);
-		entry = Looks(next) ? next : 0;
-		if (!Looks(ref) || (Read(ref + addr::kFormFlagsOffset) & kRefFlagsDisabledOrDeleted) != 0 ||
-		    RefBaseFormType(ref) != addr::kFormTypeIngredient || !Looks(Read(ref + addr::kRefNiNodeOffset))) {
-			continue;
-		}
-		const auto* const node = reinterpret_cast<const NiAVObject*>(Read(ref + addr::kRefNiNodeOffset));
-		const float d = Metres(node->worldTransform.pos, eyes, unitsPerMetre);
-		if (d <= bestMetres) {
-			bestMetres = d;
-			best = ref;
-		}
-	}
-	return best;
-}
-
 }  // namespace obvr::game::alchemy_world

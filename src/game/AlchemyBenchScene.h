@@ -65,8 +65,8 @@ bool BottleWorld(NiPoint3& out);
 
 // The model's pestle hidden and its clone made; false with `why` when not.
 bool TakePestle(const BenchModel& m, const char*& why);
-// The clone at the main hand: its grip at `grip`, its axis along the hand's
-// weapon node's y (a blade's way out of the fist, the tip out the other end).
+// The clone at the main hand: its grip at `grip`, its axis (tip to top) along
+// `handRot`'s y.
 // `tipWorld` answers where its tip is.
 void PlacePestle(const BenchModel& m, const NiMatrix33& handRot, const NiPoint3& grip, NiPoint3& tipWorld);
 // Its grip in the world as it lies in the bowl (where a hand takes it).

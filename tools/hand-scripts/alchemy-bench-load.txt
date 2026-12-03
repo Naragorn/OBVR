@@ -59,7 +59,58 @@ head pitch -45
 # held thing does not push the mortar on the way.
 right pos 0.60 -1.00 -0.48
 wait 0.5
-right pos 0.60 -1.33 -0.48
+# Lowered a centimetre every 0.02 s (0.5 m/s): a scripted hand jumping into the
+# mortar flings it away (the mortar 11 m off, 20261203-200411-slot1).
+right pos 0.60 -1.010 -0.48
+wait 0.02
+right pos 0.60 -1.020 -0.48
+wait 0.02
+right pos 0.60 -1.030 -0.48
+wait 0.02
+right pos 0.60 -1.040 -0.48
+wait 0.02
+right pos 0.60 -1.050 -0.48
+wait 0.02
+right pos 0.60 -1.060 -0.48
+wait 0.02
+right pos 0.60 -1.070 -0.48
+wait 0.02
+right pos 0.60 -1.080 -0.48
+wait 0.02
+right pos 0.60 -1.090 -0.48
+wait 0.02
+right pos 0.60 -1.100 -0.48
+wait 0.02
+right pos 0.60 -1.110 -0.48
+wait 0.02
+right pos 0.60 -1.120 -0.48
+wait 0.02
+right pos 0.60 -1.130 -0.48
+wait 0.02
+right pos 0.60 -1.140 -0.48
+wait 0.02
+right pos 0.60 -1.150 -0.48
+wait 0.02
+right pos 0.60 -1.160 -0.48
+wait 0.02
+right pos 0.60 -1.170 -0.48
+wait 0.02
+right pos 0.60 -1.180 -0.48
+wait 0.02
+right pos 0.60 -1.190 -0.48
+wait 0.02
+right pos 0.60 -1.200 -0.48
+wait 0.02
+right pos 0.60 -1.210 -0.48
+wait 0.02
+right pos 0.60 -1.220 -0.48
+wait 0.02
+right pos 0.60 -1.230 -0.48
+wait 0.02
+right pos 0.60 -1.240 -0.48
+wait 0.02
+right pos 0.60 -1.250 -0.48
+wait 0.02
 wait 1.5
 mark over_bowl
 right grip 0

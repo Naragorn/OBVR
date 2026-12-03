@@ -14,16 +14,16 @@ ini Debug AlchemyBenchTrace=6
 console-at settle CloseAllMenus
 console player.additem 0006E312 1
 console player.additem 0003365D 2
-console player.additem 00033666 1
+console player.additem 00033666 2
 console-at settle player.drop 0003365D 1
 console-at apple_held player.drop 0006E312 1
-console-at apple_in player.drop 00033666 1
 
 expect HandScript: finished
 count 2 into the pack quietly
-count 2 Alchemy bench: fed - 
-expect Alchemy bench: at mark alchemy-feed-in-menu - bench
+count 2 dropped from the pack, its 3D attached after
+expect Alchemy bench: at mark alchemy-feed-00033666-in-menu - bench
 expect Alchemy bench: at mark menu_closed - bench
+expect (fed under a menu)
 expect 2 in the bowl, 2 copies
 reject Alchemy bench: MISMATCH
 reject HandScript: WARNING
@@ -57,7 +57,58 @@ head pitch -45
 # held thing does not push the mortar on the way.
 right pos 0.60 -1.00 -0.48
 wait 0.5
-right pos 0.60 -1.33 -0.48
+# Lowered a centimetre every 0.02 s (0.5 m/s): a scripted hand jumping into the
+# mortar flings it away (the mortar 11 m off, 20261203-200411-slot1).
+right pos 0.60 -1.010 -0.48
+wait 0.02
+right pos 0.60 -1.020 -0.48
+wait 0.02
+right pos 0.60 -1.030 -0.48
+wait 0.02
+right pos 0.60 -1.040 -0.48
+wait 0.02
+right pos 0.60 -1.050 -0.48
+wait 0.02
+right pos 0.60 -1.060 -0.48
+wait 0.02
+right pos 0.60 -1.070 -0.48
+wait 0.02
+right pos 0.60 -1.080 -0.48
+wait 0.02
+right pos 0.60 -1.090 -0.48
+wait 0.02
+right pos 0.60 -1.100 -0.48
+wait 0.02
+right pos 0.60 -1.110 -0.48
+wait 0.02
+right pos 0.60 -1.120 -0.48
+wait 0.02
+right pos 0.60 -1.130 -0.48
+wait 0.02
+right pos 0.60 -1.140 -0.48
+wait 0.02
+right pos 0.60 -1.150 -0.48
+wait 0.02
+right pos 0.60 -1.160 -0.48
+wait 0.02
+right pos 0.60 -1.170 -0.48
+wait 0.02
+right pos 0.60 -1.180 -0.48
+wait 0.02
+right pos 0.60 -1.190 -0.48
+wait 0.02
+right pos 0.60 -1.200 -0.48
+wait 0.02
+right pos 0.60 -1.210 -0.48
+wait 0.02
+right pos 0.60 -1.220 -0.48
+wait 0.02
+right pos 0.60 -1.230 -0.48
+wait 0.02
+right pos 0.60 -1.240 -0.48
+wait 0.02
+right pos 0.60 -1.250 -0.48
+wait 0.02
 wait 1.5
 mark over_bowl
 right grip 0
@@ -69,7 +120,7 @@ key 0x09 1
 wait 0.1
 key 0x09 0
 wait 2
-mark alchemy-feed-in-menu
+mark alchemy-feed-00033666-in-menu
 wait 1.5
 mark still_in_menu
 key 0x09 1
@@ -77,6 +128,6 @@ wait 0.1
 key 0x09 0
 wait 2
 mark menu_closed
-mark alchemy-feed-after
+mark alchemy-feed-00033666-after
 wait 1.5
 mark end

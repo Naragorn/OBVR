@@ -20,7 +20,8 @@ namespace obvr::game {
 
 struct AlchemyBenchHand {
 	bool valid = false;
-	NiPoint3 pos = {0.0f, 0.0f, 0.0f};  // the controller's place in the world, units
+	NiPoint3 pos = {0.0f, 0.0f, 0.0f};  // the controller's place in the world, units (the hand bone is pinned there)
+	NiMatrix33 rot = NiMatrix33::Identity();  // the controller's turn in the world (x right, y forward, z up)
 	bool grip = false;                  // the grip is closed
 	bool busy = false;                  // it holds something already (the engine's grab, the inventory's)
 };

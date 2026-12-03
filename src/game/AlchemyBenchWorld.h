@@ -68,8 +68,4 @@ bool WarmMenu(UInt32 mortarBase);
 bool PlaceForHarness(const NiPoint3& eyes, const NiMatrix33& eyesRot, float forwardMetres, float rightMetres,
                      float unitsPerMetre);
 
-// The harness: the loose ingredient lying nearest the eyes within `metres`
-// (the cell's list walked once), 0 for none.
-UInt32 NearestLooseIngredient(const NiPoint3& eyes, float metres, float unitsPerMetre);
-
 }  // namespace obvr::game::alchemy_world

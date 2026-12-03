@@ -5,6 +5,7 @@
 #include "core/AddressSpace.h"
 #include "core/Log.h"
 #include "game/GameAddresses.h"
+#include "game/GameLoadCount.h"
 #include "game/SkillCreditLogic.h"
 #include "game/WalkersLink.h"
 #include "obse/NativeMenuApi.h"
@@ -17,6 +18,7 @@ namespace {
 constexpr UInt32 kInterfaceMessaging = 4;
 constexpr UInt32 kMessagePostLoad = 0;
 constexpr UInt32 kMessagePostPostLoad = 9;  // right after every plugin's PostLoad
+constexpr UInt32 kMessagePostLoadGame = 8;  // a game loaded (obse/NativeMenuApi.h, PluginAPI.h)
 constexpr UInt32 kMessagingSinceObse = 17;
 
 obse::MessagingApi* g_messaging = nullptr;
@@ -70,6 +72,10 @@ void OnPluginMessage(obse::MessagingApi::Message* message) {
 }
 
 void OnObseMessage(obse::MessagingApi::Message* message) {
+	if (message != nullptr && message->type == kMessagePostLoadGame) {
+		NoteGameLoaded();  // game/GameLoadCount.h
+		return;
+	}
 	if (message != nullptr && message->type == kMessagePostPostLoad && g_messaging != nullptr) {
 		// After every plugin's PostLoad, where Walkers listens to OBVR.
 		SayVrToWalkers();

@@ -14,6 +14,7 @@
 #include "game/AlchemyUnseenMenu.h"
 #include "game/FirstPersonHide.h"
 #include "game/GameAddresses.h"
+#include "game/GameLoadCount.h"
 #include "game/GameSound.h"
 #include "game/KeptOnBody.h"
 #include "game/MeleeHits.h"
@@ -78,6 +79,13 @@ struct Bench {
 	bool tipValid = false;
 	UInt32 lastSeenRef = 0;  // the last bench in reach, for the log
 	UInt32 lastForgotten = 0;  // a kind whose bowl was forgotten, for the log
+	UInt32 loads = 0;          // GameLoadCount() as last seen
+	// The harness's feed: the reference dropped from the pack, let go once its
+	// 3D is attached (FeedForHarness), and whether a menu was up when it was fed.
+	UInt32 feedRef = 0;
+	NiPoint3 feedAt = {0.0f, 0.0f, 0.0f};
+	float feedWaited = 0.0f;
+	bool feedInMenu = false;
 	// The bench's own cost per frame since the last mark (QueryPerformanceCounter
 	// round the step): frames, the sum and the worst, apart for frames that made a
 	// potion or warmed the menu (the game's own work, 4-60 ms).
@@ -125,20 +133,26 @@ void Buzz(AlchemyBenchOut& out, int hand, float amplitude, float seconds) {
 	}
 }
 
+// The record forgotten said, each kind with its count in the pack (nothing lost).
+void SayForgotten(Bench& b, const char* why) {
+	if (Budget(b)) {
+		OBVR_LOG("Alchemy bench: the bowl's record forgotten (%s) - %u ingredients stay in the pack", why,
+		         b.record.count);
+	}
+	for (UInt32 i = 0; i < b.record.count; ++i) {
+		b.lastForgotten = b.record.slots[i].form;
+		if (Budget(b)) {
+			OBVR_LOG("Alchemy bench: forgotten %08X - x%u in the pack", b.record.slots[i].form,
+			         PlayerItemCount(reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(b.record.slots[i].form))));
+		}
+	}
+}
+
 // Everything of the bench's out of the world, the record forgotten (its items
 // are in the pack): the bench off, a load, a cell change.
 void Forget(Bench& b, const char* why) {
 	if (b.record.count > 0 || b.record.state == alchemy::BenchState::PotionReady || alchemy_scene::PestleHeld()) {
-		if (Budget(b)) {
-			OBVR_LOG("Alchemy bench: the bowl's record forgotten (%s) - %u ingredients stay in the pack", why,
-			         b.record.count);
-		}
-		for (UInt32 i = 0; i < b.record.count && b.lines > 0; ++i) {
-			--b.lines;
-			b.lastForgotten = b.record.slots[i].form;
-			OBVR_LOG("Alchemy bench: forgotten %08X - x%u in the pack", b.record.slots[i].form,
-			         PlayerItemCount(reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(b.record.slots[i].form))));
-		}
+		SayForgotten(b, why);
 	}
 	alchemy_scene::DropAll();
 	const UInt32 revision = b.record.revision + 1;
@@ -170,9 +184,7 @@ void StepPestle(Bench& b, const AlchemyBenchFrame& f, const bool (&closedNow)[2]
 		return;
 	}
 	const char* why = "";
-	if (FindFirstPersonNode("Weapon") == nullptr) {
-		why = "the first-person hand's \"Weapon\" node is not there";
-	} else if (alchemy_scene::TakePestle(b.model, why)) {
+	if (alchemy_scene::TakePestle(b.model, why)) {
 		return;
 	}
 	if (Budget(b)) {
@@ -186,12 +198,22 @@ int ToolTip(Bench& b, const AlchemyBenchFrame& f, vr::GrindInput& g) {
 	g.tool = false;
 	g.tipValid = false;
 	if (alchemy_scene::PestleHeld()) {
-		const NiAVObject* const weapon = FindFirstPersonNode("Weapon");
-		if (weapon == nullptr) {
+		if (!f.hand[0].valid) {
 			return -1;
 		}
+		// Held upright in the fist: its top along the controller's up (z), its
+		// tip out under the little finger (G, the headset decides). The
+		// first-person "Weapon" node was tried first and stood 25 cm from the
+		// hand in Full VR (the drawn arms are the body's, 20261203-200700-slot2).
+		static const NiMatrix33 kYOntoZ = [] {
+			NiMatrix33 r{};
+			r.data[0][0] = 1.0f;
+			r.data[1][2] = -1.0f;
+			r.data[2][1] = 1.0f;
+			return r;
+		}();
 		NiPoint3 tip{};
-		alchemy_scene::PlacePestle(b.model, weapon->worldTransform.rot, weapon->worldTransform.pos, tip);
+		alchemy_scene::PlacePestle(b.model, f.hand[0].rot * kYOntoZ, f.hand[0].pos, tip);
 		g.tool = true;
 		g.tipValid = true;
 		g.tip = alchemy_scene::ToBowl(b.model, tip, f.unitsPerMetre);
@@ -476,31 +498,58 @@ void Trace(Bench& b, const AlchemyBenchFrame& f) {
 
 // ---- The frame ----
 
-// The harness ([Debug] AlchemyBenchPlace, a mark named alchemy-feed): the
-// loose ingredient nearest the eyes taken as let go 10 cm over the bowl's
-// mouth, still - the rest of its way (the bowl's rules, the take, the copy)
-// is the real one. A scripted hand's pull of a second thing lying beside the
-// mortar took the mortar (20261203-131146-slot2); the hand's own release is
-// proven by the first ingredient of each scenario.
-UInt32 FeedForHarness(const Bench& b, const AlchemyBenchFrame& f, alchemy_world::Held& last) {
-	const UInt32 ref = alchemy_world::NearestLooseIngredient(f.eyes, 3.0f, f.unitsPerMetre);
-	if (ref == 0) {
-		OBVR_LOG("Alchemy bench: fed - nothing: no loose ingredient within 3 m");
-		return 0;
+// The harness ([Debug] AlchemyBenchPlace, a mark "alchemy-feed-<form id>"):
+// one of that kind dropped from the pack 10 cm over the bowl's mouth (the
+// inventory grab's own drop, game::DropItemForm) and taken as let go there,
+// still - the rest of its way (the bowl's rules, the take, the copy) is the
+// real one. A scripted pull of a second thing lying beside the mortar took the
+// mortar (20261203-131146-slot2), and a carrot dropped by the console landed
+// 14.9 m off (20261203-200650-slot1); the hand's own release is proven by the
+// first ingredient of each scenario.
+// Let go only once its 3D is attached: the drop queues the model's load, and
+// a reference taken into the pack in the frame it was dropped left the queue
+// attaching to a reference no more (the crash in TES::IsCellLoaded from
+// QueuedReference::Attach, 0x0043F8C0 from 0x0043B000, 20261203-201217-slot2).
+void StartFeed(Bench& b, const AlchemyBenchFrame& f) {
+	const UInt32 formId = alchemy::FeedFormOfMark(f.mark);
+	UInt8* const form = reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(formId));
+	const NiTransform& w = b.model.root->worldTransform;
+	b.feedAt = alchemy_scene::BowlTopWorld(b.model) + w.rot * NiPoint3{0.0f, 0.0f, 0.10f * f.unitsPerMetre};
+	b.feedRef = form != nullptr && PlayerItemCount(form) > 0 ? DropItemForm(form, b.feedAt) : 0;
+	b.feedWaited = 0.0f;
+	b.feedInMenu = f.menuUp;
+	if (b.feedRef == 0) {
+		OBVR_LOG("Alchemy bench: fed - nothing: %08X not in the pack or not dropped", formId);
 	}
+}
+
+// The fed reference once its 3D is attached (0 before, and after 3 s without).
+UInt32 FeedForHarness(Bench& b, const AlchemyBenchFrame& f, alchemy_world::Held& last) {
+	constexpr float kFeedWaitSeconds = 3.0f;
+	const UInt32 ref = b.feedRef;
 	NiPoint3 centre{};
 	float radius = 0.0f;
-	RefWorldBound(ref, centre, radius);
+	if (!RefWorldBound(ref, centre, radius)) {
+		b.feedWaited += f.dt;
+		if (b.feedWaited >= kFeedWaitSeconds) {
+			OBVR_LOG("Alchemy bench: fed - %08X dropped, its 3D not attached after %.1f s: left where it lies", ref,
+			         static_cast<double>(b.feedWaited));
+			b.feedRef = 0;
+		}
+		return 0;
+	}
+	b.feedRef = 0;
 	last = alchemy_world::Held{};
 	last.ref = ref;
 	last.base = RefBaseForm(ref);
 	last.item = true;
-	last.ingredient = true;
-	last.radius = radius;
-	const NiTransform& w = b.model.root->worldTransform;
-	last.pos = alchemy_scene::BowlTopWorld(b.model) + w.rot * NiPoint3{0.0f, 0.0f, 0.10f * f.unitsPerMetre};
-	OBVR_LOG("Alchemy bench: fed - %08X (form %08X) taken as let go 10 cm over the bowl", ref,
-	         alchemy_menu::FormIdOfForm(last.base));
+	last.ingredient = RefBaseFormType(ref) == addr::kFormTypeIngredient;
+	last.radius = radius > 0.0f ? radius : 5.0f;
+	last.pos = b.feedAt;
+	OBVR_LOG("Alchemy bench: fed - %08X (form %08X) dropped from the pack, its 3D attached after %.2f s, taken as let "
+	         "go 10 cm over the bowl%s",
+	         ref, alchemy_menu::FormIdOfForm(last.base), static_cast<double>(b.feedWaited),
+	         b.feedInMenu ? " (fed under a menu)" : "");
 	return ref;
 }
 
@@ -517,8 +566,19 @@ void FindBench(Bench& b, const AlchemyBenchFrame& f, BenchInput& in) {
 	              alchemy_world::FindInReach(b.candidates, f.eyes, kReachMetres, f.unitsPerMetre, b.model);
 	in.inReach = b.haveModel ? b.model.formId : 0;
 	b.lastSeenRef = b.haveModel ? b.model.ref : b.lastSeenRef;
+	// A load can bring back the same reference and 3D with the saved state laid
+	// over them (20261203-200043-slot1): the load itself ends the record.
+	const UInt32 loads = GameLoadCount();
+	const bool loaded = loads != b.loads;
+	b.loads = loads;
+	b.feedRef = loaded ? 0 : b.feedRef;  // a fed reference does not outlive a load
 	in.recordGone = b.record.bench != 0 &&
-	                (cellChanged || !alchemy_world::StillTheSame(b.recordRef, b.record.bench, b.recordRoot));
+	                (cellChanged || loaded || !alchemy_world::StillTheSame(b.recordRef, b.record.bench, b.recordRoot));
+	if (in.recordGone) {
+		SayForgotten(b, loaded       ? "a game loaded"
+		                : cellChanged ? "the cell changed"
+		                              : "the mortar or its 3D is no more");
+	}
 }
 
 void FeedView(Bench& b) {
@@ -572,11 +632,13 @@ void StepBenchFrame(Bench& b, const AlchemyBenchFrame& f, AlchemyBenchOut& out, 
 	FindBench(b, f, in);
 	alchemy_world::Held last = b.held;
 	UInt32 released = alchemy_world::FollowHeld(b.held, b.haveModel ? b.model.ref : 0, f.dt, f.unitsPerMetre);
-	if (released == 0 && b.haveModel && f.placeAtMark && f.mark != nullptr &&
-	    alchemy::MarkStartsWith(f.mark, "alchemy-feed")) {
-		released = FeedForHarness(b, f, last);
+	if (b.haveModel && f.placeAtMark && f.mark != nullptr && alchemy::MarkStartsWith(f.mark, "alchemy-feed")) {
+		StartFeed(b, f);
 	}
-	if (released != 0 && b.haveModel && released != b.model.ref && last.item && !f.menuUp) {
+	const bool fed = released == 0 && b.feedRef != 0 && b.haveModel;
+	released = fed ? FeedForHarness(b, f, last) : released;
+	const bool menuAtRelease = f.menuUp || (fed && b.feedInMenu);
+	if (released != 0 && b.haveModel && released != b.model.ref && last.item && !menuAtRelease) {
 		const NiPoint3 at = alchemy_scene::ToBowl(b.model, last.pos, f.unitsPerMetre);
 		const float inner =
 			alchemy::BowlInnerMetres(b.model.bowl, b.model.root->worldTransform.scale, f.unitsPerMetre);

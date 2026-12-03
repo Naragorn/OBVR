@@ -313,6 +313,7 @@ add_library(OBVR SHARED
 	src/game/MeleeSweep.cpp
 	src/game/TorchFire.cpp
 	src/game/AlchemyBench.cpp
+	src/game/GameLoadCount.cpp
 	src/game/AlchemyBenchScene.cpp
 	src/game/AlchemyBenchWorld.cpp
 	src/game/AlchemyPredict.cpp

@@ -559,6 +559,17 @@ void TestPestle() {
 	Check(g.z > kVanillaBowl.rimZ - 1.0f && g.z < kPestleTop.z, "held over the rim, under its top");
 }
 
+
+void TestFeedMark() {
+	std::printf("feed mark\n");
+	Check(FeedFormOfMark("alchemy-feed-00033666") == 0x00033666, "the kind named");
+	Check(FeedFormOfMark("alchemy-feed-0003365D-in-menu") == 0x0003365D, "a suffix after the kind");
+	Check(FeedFormOfMark("alchemy-feed") == 0, "no kind: any");
+	Check(FeedFormOfMark("alchemy-feed-carrot") == 0, "not hexadecimal: any");
+	Check(FeedFormOfMark("alchemy-feed-123456789") == 0, "past eight digits: any");
+	Check(FeedFormOfMark("alchemy-place") == 0 && FeedFormOfMark(nullptr) == 0, "another mark or none: 0");
+}
+
 }  // namespace
 
 int main() {
@@ -580,6 +591,7 @@ int main() {
 	TestView();
 	TestGeometry();
 	TestPestle();
+	TestFeedMark();
 	if (g_failures != 0) {
 		std::printf("%d FAILED\n", g_failures);
 		return 1;

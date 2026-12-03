@@ -536,6 +536,29 @@ inline NiPoint3 Unit(const NiPoint3& v) {
 	return l > 1e-6f ? v * (1.0f / l) : NiPoint3{0.0f, 0.0f, 1.0f};
 }
 
+// The harness's feed mark (game/AlchemyBench.cpp FeedForHarness):
+// "alchemy-feed-<form id in hex>[-anything]" names the kind to feed, 0 when
+// it names none ("alchemy-feed", "alchemy-feed-x"): any kind then.
+inline UInt32 FeedFormOfMark(const char* mark) {
+	static const char kPrefix[] = "alchemy-feed-";
+	if (!MarkStartsWith(mark, kPrefix)) {
+		return 0;
+	}
+	UInt32 value = 0;
+	UInt32 digits = 0;
+	for (const char* c = mark + sizeof(kPrefix) - 1; *c != '\0' && *c != '-'; ++c, ++digits) {
+		const int nibble = *c >= '0' && *c <= '9'   ? *c - '0'
+		                   : *c >= 'a' && *c <= 'f' ? *c - 'a' + 10
+		                   : *c >= 'A' && *c <= 'F' ? *c - 'A' + 10
+		                                            : -1;
+		if (nibble < 0 || digits >= 8) {
+			return 0;
+		}
+		value = (value << 4) | static_cast<UInt32>(nibble);
+	}
+	return value;
+}
+
 // The first make of a session reads the menu's file (59 ms, spec Probe 2):
 // made once, unseen and taken down at once, while the player walks up to a
 // bench, so it never lands on the drop. Only with no menu up.
