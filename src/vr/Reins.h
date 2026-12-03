@@ -326,8 +326,9 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 	// The pull and the steering, of the hands on the reins and seen.
 	float steerWay = 0.0f;
 	if (hands.held == 2) {
-		// Both to a side, or the right rein further back than the left: to the right.
-		steerWay = (hands.side[0] + hands.side[1]) * 0.5f + (hands.back[0] - hands.back[1]) * 0.5f;
+		// Both to a side (their mean), or the right rein further back than the
+		// left (the whole difference): to the right.
+		steerWay = (hands.side[0] + hands.side[1]) * 0.5f + (hands.back[0] - hands.back[1]);
 		v.pull = hands.back[0] < hands.back[1] ? hands.back[0] : hands.back[1];
 	} else if (hands.held == 1) {
 		const int i = hands.counted[0] ? 0 : 1;

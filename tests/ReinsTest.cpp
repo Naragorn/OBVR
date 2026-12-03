@@ -257,6 +257,12 @@ void TestSteer() {
 	two.Put(kLeft, Home(kLeft));
 	v = two.Step();
 	Check(v.right && !v.left, "the right rein drawn back alone: turning right");
+	Check(v.steer == 1.0f && v.turnShare == 1.0f, "one rein 20 cm back past the other: the full turn, as 20 cm to a side");
+	two.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.12f, 0.0f});
+	v = two.Step();
+	Check(v.right && Near(v.steer, 0.5f, 0.06f), "one rein 12 cm back: half the turn");
+	two.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.20f, 0.0f});
+	v = two.Step();
 	Check(!v.slowedNow && two.state.gait == vr::ReinsGait::Stand && !v.back, "and that is no pull on both reins");
 	two.Put(kRight, Home(kRight));
 	two.Put(kLeft, Home(kLeft) + NiPoint3{0.0f, -0.20f, 0.0f});

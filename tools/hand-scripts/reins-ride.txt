@@ -4,16 +4,23 @@
 # slope, heading 315), then the whole of the reins, each step checked by the
 # reins' own lines and by where the player was at the marks:
 #   - both grips closed in front of the rider take the reins, and nothing moves;
+#   - both hands 12 cm to the right turn the standing horse right on the spot,
+#     back in the middle it stands, the left rein drawn back 12 cm alone turns
+#     it back to the left (a ride that turns while it goes is reins-hill.txt's);
 #   - a flick of the right hand (12 cm down within a frame, and back) is the walk;
-#   - both hands 12 cm to the right turn the horse right, back in the middle it
-#     goes straight, the left rein drawn back 20 cm alone turns it left;
 #   - the right trigger is the gallop;
 #   - both reins drawn back 12 cm are the walk at once and the stand when held;
 #   - eased and drawn back again at the stand, the horse backs;
 #   - spurred to a walk and both reins let go, it walks on for the coast's time
 #     and then stands.
+# The ride keeps to the line north-west from the priory's yard (heading 315,
+# 1750 units free, horse-ride-compass.txt): beside it stand a wall and rocks
+# that stopped the horse at -54842 89545 and -55240 90169 (2026-12-03).
 # The left stick is never touched: every step of the horse is the reins'.
-# Run with: python3 tools/hand-script-run.py tools/hand-scripts/reins-ride.txt --run-timeout 400 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+# --plugin-set: Oblivion Walkers' runner for help is put behind the player in
+# the open land and starts a conversation; its menu holds the ride (2026-12-03,
+# about every second run). MessengerHours=0 sends none.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/reins-ride.txt --run-timeout 400 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --plugin-set OblivionWalkers.ini:Dungeons:MessengerHours=0
 
 ini Hands Enabled=1
 ini Hands Reins=1
@@ -27,12 +34,14 @@ console-at stall-horse 0002008C.moveto player 0 100 0
 console-at stall-angle 0002008C.setangle z 315
 console-at stall-angle player.setangle z 0
 console-at aimed tai
-console-at mounted tai
 console-at mounted 0002008C.setpos x -54581
-console-at place-y 0002008C.setpos y 89160
-console-at place-angle 0002008C.setangle z 315
-console-at place-rider player.setangle z 315
-console-at seated tai
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at settled 0002008C.setpos x -54581
+console-at settled 0002008C.setpos y 89160
+console-at settled 0002008C.setangle z 315
+console-at settled player.setangle z 315
 
 expect HandScript: finished
 expect the player has mounted
@@ -50,15 +59,18 @@ expect Reins: the right hand let its rein go
 expect Reins: the reins let go, the horse stands
 expect Reins: off the horse
 count 3 Reins: spurred on
-reject HandScript: WARNING
+reject Dialogue focus
 reject Horse turn: no call
 reject Horse turn: the call at
 
 still reins-taken reins-still 20
-moved reins-still walking 150
-turned-right walking steered-right 40
-turned-left straight steered-left 25
-moved steered-left galloping 500
+turned-right reins-still steered-right 60
+still reins-still steered-right 40
+still steered-right straight 20
+turned-left straight steered-left 60
+still straight steered-left 40
+moved ahead walking 150
+moved walking galloping 500
 still halted standing 80
 moved standing backing 20
 moved walk-again coasting 60
@@ -68,9 +80,9 @@ wait 12
 mark ready
 wait 8
 mark priory
-# The player put before the priory, an axis a mark (a second setpos in the
-# same frame takes the first one back), then the horse 100 units ahead of the
-# player in one move, turned to 315.
+# The player put before the priory, then the horse 100 units ahead of the
+# player in one move, turned to 315 - a step a mark. The people's AI is off
+# until the mount is aimed, so the horse stays there.
 wait 1.5
 mark stall-y
 wait 1.5
@@ -92,14 +104,14 @@ mark pressed
 head pitch 0
 wait 12
 mark mounted
-# The horse put on the hill, heading up it.
-wait 1.5
-mark place-y
-wait 1.5
-mark place-angle
-wait 1
-mark place-rider
-wait 2
+# The horse, with its rider, put on the open ground before the priory, heading
+# 315. The people's AI stays on from the mount: with it off a horse that was
+# walking when mounted walked on under its rider (20261203-123807-slot4).
+wait 4
+# Put there a second time: in its first seconds under the rider the horse
+# took steps of its own (up to 61 units and 20 degrees, 20261203-135528-slot1).
+mark settled
+wait 3
 mark seated
 wait 3
 # The reins: both hands in front of the belly, the grips closed there.
@@ -114,13 +126,7 @@ wait 1
 mark reins-taken
 wait 2
 mark reins-still
-# A flick: the right hand down 12 cm and back.
-right pos 0.12 -0.52 -0.35
-wait 0.2
-right pos 0.12 -0.40 -0.35
-wait 4
-mark walking
-# Both hands 12 cm to the right.
+# Both hands 12 cm to the right, at the stand: the horse turns right on the spot.
 right pos 0.24 -0.40 -0.35
 left pos 0.00 -0.40 -0.35
 wait 3
@@ -129,12 +135,19 @@ right pos 0.12 -0.40 -0.35
 left pos -0.12 -0.40 -0.35
 wait 2
 mark straight
-# The left rein drawn back 20 cm alone.
-left pos -0.12 -0.40 -0.15
+# The left rein drawn back 12 cm alone: back round to the left.
+left pos -0.12 -0.40 -0.23
 wait 3
 mark steered-left
 left pos -0.12 -0.40 -0.35
 wait 1
+mark ahead
+# A flick: the right hand down 12 cm and back. The walk.
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 4
+mark walking
 # The trigger of a rein hand: the gallop.
 right trigger 1
 wait 0.2

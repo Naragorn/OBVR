@@ -129,3 +129,56 @@ def parallel_problem(parallel: bool, no_steamvr: bool, headless: bool, plugins: 
     if game_dir_given:
         return "--parallel makes its own game folder; --game-dir cannot be given with it"
     return None
+
+
+def plugin_set_parts(spec: str) -> Optional[Tuple[str, str, str, str]]:
+    """--plugin-set FILE:Section:Key=Value as (file, section, key, value), or None when it is not one.
+
+    FILE is an INI's name in the plugin folder, no path. The value may hold ':' and '='."""
+    parts = spec.split(":", 2)
+    if len(parts) != 3 or "=" not in parts[2]:
+        return None
+    name, section = parts[0].strip(), parts[1].strip()
+    key, value = (piece.strip() for piece in parts[2].split("=", 1))
+    if not name or not section or not key or "/" in name or "\\" in name or not name.lower().endswith(".ini"):
+        return None
+    return name, section, key, value
+
+
+def plugin_set_problem(parallel: bool, specs: Sequence[str]) -> Optional[str]:
+    """Why the run's --plugin-set lines cannot be done as asked, or None."""
+    if specs and not parallel:
+        return ("--plugin-set changes an INI in a parallel run's own game folder; without --parallel it would "
+                "change the player's")
+    for spec in specs:
+        if plugin_set_parts(spec) is None:
+            return f"--plugin-set: {spec!r} is not FILE:Section:Key=Value with FILE an INI's name"
+    return None
+
+
+def ini_with_key(text: str, section: str, key: str, value: str) -> str:
+    """An INI's text with Key=Value in [Section]: the key's line rewritten where it stands, added under the
+    section's header when the section has none, the section added at the end when the file has none.
+    Names match whatever their case; a commented line is no key; the file's line ends are kept."""
+    end = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(end) if text else []
+    if lines and lines[-1] == "":
+        lines.pop()
+    wanted = f"{key}={value}"
+    header = None
+    inside = False
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            inside = stripped[1:-1].strip().lower() == section.lower()
+            if inside and header is None:
+                header = i
+        elif inside and not stripped.startswith(";") and "=" in stripped \
+                and stripped.split("=", 1)[0].strip().lower() == key.lower():
+            lines[i] = wanted
+            return end.join(lines) + end
+    if header is None:
+        lines += [f"[{section}]", wanted]
+    else:
+        lines.insert(header + 1, wanted)
+    return end.join(lines) + end

@@ -107,6 +107,7 @@ The OBVR column names the INI key (OBVR.ini). A key's default is what ships.
 | No hit blur | (`NoHitBlur`) | Blur on a hit [?] | comfort |
 | Animation vignette | Vignette while the game animates the camera (`AnimationVignette`). | None | comfort |
 | Riding | Horse bob reduced (`HorseBob=0.3`). | Full bob [?] | comfort |
+| Riding by the reins | On a horse, close a grip in front of you to take a rein. Move the hands to steer, flick or pull the trigger to speed up, draw back to slow, stop and back up (`[Hands] Reins`). The stick still rides. Not tried in the headset yet. | Keys or the stick only | by hand |
 | Death | The view stays still and turns grey (`DeathViewStill`, `DeathGrey`). | The camera falls with the body [?] | comfort |
 
 ## Menus, HUD and talking

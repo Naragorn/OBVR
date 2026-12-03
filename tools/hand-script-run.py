@@ -388,6 +388,17 @@ class Run:
             shutil.copyfile(source, self.plugins / source.name)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
             self.notes.append(f"plugin under test: {source} ({digest}) put into the slot's plugin folder")
+        for spec in self.args.plugin_set:
+            name, section, key, value = mirror.plugin_set_parts(spec)
+            target = self.plugins / name
+            if not target.is_file():
+                self.notes.append(f"plugin setting: no {name} in the slot's plugin folder - [{section}] {key} not set")
+                continue
+            with open(target, "r", encoding="latin-1", newline="") as handle:
+                text = handle.read()
+            with open(target, "w", encoding="latin-1", newline="") as handle:
+                handle.write(mirror.ini_with_key(text, section, key, value))
+            self.notes.append(f"plugin setting: [{section}] {key}={value} in the slot's {name}")
 
     def prepare_prefix(self) -> None:
         """The slot's Proton prefix: a copy of the player's, made once (again with
@@ -978,6 +989,12 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--exclusive", action="store_true")
     p.add_argument("--lock-wait", type=float, default=1800.0)
     p.add_argument("--plugin", action="append", default=[], metavar="FILE")
+    # --plugin-set FILE:Section:Key=Value (repeatable): one setting of another
+    # plugin's INI in that mirror's plugin folder, the player's copy with that
+    # line changed - "OblivionWalkers.ini:Dungeons:MessengerHours=0" keeps
+    # Walkers' runner for help from starting a conversation in the open land.
+    # An INI the player does not have is left out and said in the summary.
+    p.add_argument("--plugin-set", action="append", default=[], metavar="FILE:Section:Key=Value")
     p.add_argument("--fresh-prefix", action="store_true")
     # --record SECONDS: the right eye filmed for that long from every mark
     # ([Debug] Record, render/EyeRecorder.h), at the game's own pace; the run
@@ -1007,6 +1024,9 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     for plugin in args.plugin:
         if not Path(plugin).is_file():
             p.error(f"--plugin: no file {plugin}")
+    problem = mirror.plugin_set_problem(args.parallel, args.plugin_set)
+    if problem is not None:
+        p.error(problem)
     return args
 
 
