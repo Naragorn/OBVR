@@ -1,0 +1,436 @@
+# Alchemy at the mortar
+
+Status: **spec and two probes (2026-12-03), nothing of the feature built.**
+Addresses are Oblivion.exe 1.2.0.416. Marks: **R** read (in the EXE's bytes,
+the reconstructed source `tes4decomp-public`, a game file, or a harness log),
+**D** derived from what was read, **G** guessed.
+
+Nadi's decisions (2026-12-03):
+1. Every mortar and pestle in reach is a bench: one lying in the world (on a
+   table, or put down by the player) and one held in the off hand.
+2. A card over the mortar shows what the bowl's content would make (the
+   potion's name and effects) whenever the content changes.
+3. A short spec and two probes first; stage 1 is built afterwards, on the
+   probes' results.
+
+Design reference: the rival mod Chasms VR Oblivion
+(`docs/design/alchemy.md` in github.com/chasmlol/chasms-vr-oblivion, MIT,
+Rust; ideas only, no code taken). It draws the mortar and pestle as two
+pieces of its own, makes the game's alchemy menu for a moment to work the
+potion out, and presses the menu's Create in code.
+
+## What the player does and sees (stage 1)
+
+1. The player stands at a mortar (on a table, on the floor, or held in the
+   off hand). Nothing about it changes until an ingredient comes near.
+2. The player takes an ingredient (from the world, or from the tablet's
+   inventory into the hand) and lets go of it over the bowl's mouth. It drops
+   into the bowl, the game's "ingredient down" sound plays from the mortar,
+   a short buzz in the hand. It lies in the bowl as itself, shrunk to fit.
+3. The card appears over the mortar: the potion's name and its effects, as
+   the game's alchemy menu would show them for this bowl at the player's
+   skill. With nothing shared yet, it says so ("Nothing in common yet" - the
+   wording is for the player, see AGENTS.md "Words the player reads").
+4. Up to four kinds, each once (the game's menu rule). A fifth kind, or a
+   second of a kind in the bowl, does not go in: it drops beside the bowl as
+   any let-go thing does, and a short double buzz says no.
+5. The player takes the pestle from the bowl with the main hand and works it
+   round in the bowl. Each turn crunches (the game's sound), the hand buzzes
+   while it grinds, the ingredients shrink.
+6. All ground: the potion is made by the game (skill use, the message, the
+   sound, the potion record or the one already made, the ingredients taken
+   from the pack), and its bottle rises out of the mortar to be taken. With
+   no shared effect nothing is made: the card has said so all along; the
+   ingredients stay in the bowl, ground (see "The failure case").
+7. An ingredient can be taken back out of the bowl by reaching into it with
+   the free hand before it is ground.
+
+## Probe 1: the model - one shape or two?
+
+**Question.** Can OBVR hide the model's pestle and hang a pestle copy in the
+hand, or is the pestle baked into the mortar's mesh?
+
+**Answer: the pestle is its own shape in four of the five vanilla mortar
+models; the novice mortar has it in the bowl's shape; every mortar's
+collision is one convex body, so the bowl is solid to Havok.**
+
+Evidence:
+- The records (R, Oblivion.esm read with a script, 2026-12-03): the mortars
+  (APPA type 0) are Novice 000105E3 and 000C7968 (`MortarPestleNovice.NIF`),
+  Apprentice 0006E312, Journeyman 0006EE57, Expert 0006EE60, Master 0006EE68
+  (`MortarPestle<Quality>.NIF`), and the Mixing Bowl 00081E6E / 00081E6F
+  (`LowerClassBowl02.NIF`, a mortar by its record, with no pestle at all).
+  Nadi's Linux load order adds Maskar's Oblivion Overhaul's
+  `MOO\Clutter\Alchemy\mortarpestle.nif`, InfinitumCompendium's "Penny's
+  Mortar and Pestle" (the master's model) and Better Cities' Mixing Bowl (R,
+  the same script over the plugins).
+- The files (R, the BSA read and the NIFs parsed with a script): Apprentice,
+  Journeyman, Expert, Master: a root node, one `bhkCollisionObject` with one
+  `bhkRigidBody` on one `bhkConvexVerticesShape`, and two `NiTriStrips`, each
+  with its own texture. Novice: the same root and collision, one
+  `NiTriStrips` (one texture) whose triangles fall into two unconnected
+  pieces with exactly the two shapes' extents. Mixing Bowl: two shapes,
+  collision a `bhkListShape` of seven boxes.
+- In the game (R, `alchemy-probe-tree.txt`, run
+  `artifacts/hand-script/alchemy-probe-tree/20261203-120312-slot4`, PASS; the
+  four dropped at the feet, `Debug.AlchemyProbe` at mark `alchemy-tree`):
+
+  ```
+  apparatus FF000F88, base 0006E312 type 0, scale 1.00
+  tree 0 BSFadeNode@@ "BASE Clutter\MagesGuild\MortarPestleApprentice.NIF" ... r 7.28, collision bhkCollisionObject@@
+  tree 1 NiTriStrips@@ "MortarPestleNovice:2" ... 185 vertices, data bound -0.43 0.00 -1.62 r 5.94   <- the bowl
+  tree 1 NiTriStrips@@ "MortarPestleNovice:3" ... 140 vertices, data bound 1.89 -0.07 0.74 r 5.31    <- the pestle
+  its Havok body's world box 219.89 -1612.79 -257.55 to 236.54 -1597.34 -243.65
+  apparatus FF000F87, base 000105E3 type 0
+  tree 1 NiTriStrips@@ "MortarPestleNovice:0" ... 442 vertices, data bound 0.00 0.00 0.00 r 7.08   <- both in one
+  ```
+  The master's two shapes are the same (185 and 140 vertices, the same
+  bounds). The shape names are leftovers ("MortarPestleNovice:N" in every
+  quality), so the pestle is found by its place, not its name: the second
+  `NiTriStrips`, the smaller bound, centred above and beside the bowl's.
+- Measurements (D, from the file's vertices, object space, game units; 1 unit
+  = 1.43 cm): the bowl spans x -5.07..4.21, y -4.64..4.64, z -5.60..2.37, so
+  its axis is at x -0.43; the rim at z 2.37, outer radius about 4.6 (6.6 cm),
+  inner about 4.0 (5.7 cm); the inner floor about z -5.0, about 7.4 deep
+  (10.5 cm). The pestle runs 10.4 units (14.9 cm) from its tip
+  (-0.52, -0.07, -3.76), resting near the floor, to (4.51, -0.02, 5.36) over
+  the rim. The Havok shape stands 1.6-3.4 units beyond the mesh on every side
+  (R, OBVR's `Measure:` line in the create run).
+
+**What it means for the build (D):**
+- Apprentice to Master: hide the pestle shape (its hidden flag, bit 0 at
+  +0x18, as OBVR hides first-person nodes) and hang a clone of that shape in
+  the main hand, as KeptOnBody hangs its copies. Medium, low risk (both done
+  elsewhere in OBVR).
+- Novice (the commonest mortar): one shape. Two honest routes: (a) clone the
+  shape twice and in each clone collapse the other piece's vertices onto one
+  point (each clone needs its own `NiTriStripsData`; the pieces are found by
+  connectivity once per model and cached) - medium, with the engine unknown
+  whether a clone shares its geometry data (open question 4); (b) keep the
+  model whole and grind with the closed hand round an invisible pestle -
+  small, honest, less physical. Recommended: (a), its first step being the
+  probe of the data sharing, (b) the fallback that probe can force. The
+  Mixing Bowl and mod models with one piece use (b).
+- One convex hull round bowl and pestle: nothing can lie in the bowl by
+  physics. The contents must be posed by OBVR (open question 1).
+
+## Probe 2: the potion without the menu on screen
+
+**Answer: route (a) works. The game's own `AlchemyMenu`, made and taken
+down within one call in the hand update, gives the potion exactly as the
+open menu shows it, and its own `CreatePotion` makes it. No menu mode seen
+by the game, nothing drawn, nothing left changed once two fields are put
+back. Its cost is the catch: 4-6 ms per call, 59 ms the first time in a
+session.**
+
+How the menu works it out (R, the reconstructed source; the shipped bytes
+checked for CreatePotion, DoClick, Close, the destructor and
+PopFromEnterStack): `AlchemyMenu::Create` (0x00593810) reads
+`Data\Menus\dialog\Alchemy.xml` into a tile tree, attaches the menu
+(`Menu::SetMenuTile`, which for a modal menu pushes 0x410 onto the
+interface's enter stack: `AddToEnterStack` sets menu mode 3 and the menu
+background flag at 0x00B42D54) and starts its fade (`PrepForVisibility`, a
+timer). Choosing an ingredient (`RepairMenu::SelectIngredient`) sets
+`pIngredientItem[slot]` and calls `UpdateIngredient` (0x00594F00), which with
+`full` runs `UpdateListofEffects` (0x00593CD0). `CreatePotion` (0x00594CA0) is
+the Create button. The menu's destructor (vtable 0x00A6B1B4 slot 0,
+0x005936F0) pops it from the stack (forced; on an empty stack that sets menu
+mode 4 and the background flag), unregisters it and deletes its tiles.
+
+Routes:
+- (a) the game's menu made unseen, used and taken down in the same call (the
+  rival's route): exactly the game's numbers, name, value, weight, Create and
+  potion merging; the risk is the interface's state.
+- (b) OBVR's own copy of `UpdateListofEffects` (the effect matching, the
+  engine's `CalculatePotion*` formulas called) and of `CreatePotion` (eight
+  engine calls): no menu at all; the risk is drifting from the game and
+  twice the addresses.
+- What else hooks the menu: OBVR's own stack hooks (VRMenuBridge) are
+  installed only with `Debug.NativeMenuLifecycleProbe` (R, Plugin.cpp).
+  MenuQue is loaded in the Linux game (R, Data/OBSE/Plugins) and in Nadi's
+  Windows order; whether it raises an "opened" event for a menu living one
+  call is not known (G). The runs logged no error and no script reacted
+  visibly (R, the Linux game's mods only).
+
+The proof (R, `alchemy-probe-create.txt`, run
+`artifacts/hand-script/alchemy-probe-create/20261203-120417-slot2`, PASS; the
+apprentice mortar dropped at the feet):
+
+```
+interface before - menu mode 1, background 0, stack 0 0 0 (depth 0), 0 timers, alchemy menu none
+interface with the menu made - menu mode 3, background 1, stack 1040 0 0 (depth 1), 1 timers, alchemy menu loaded
+predicted - "Restore Fatigue", 2 ingredients, weight 0.200, Create on (user1 2)
+predicted effect 0 - "Restore Fatigue": "Restore Fatigue 3 pts for 4 secs on Self"
+made and filled in 59048 us, read 18 us, taken down in 148 us
+interface after the take-down - menu mode 4, background 1, stack 0 0 0, 0 timers, alchemy menu none
+the take-down left differences 0A0          <- menu mode and background, nothing else
+interface restored - menu mode 1, background 0 ...; after the restore, differences 000
+[alchemy-after, a second later] against before the last probe, differences 000
+[alchemy-create: Apple x3 + Carrot x2]
+before Create, ingredient 0003365D x3, 00033666 x2 in the pack
+Create - the potion is new (00000000), x0 in the pack before
+after Create, ingredient 0003365D x2, 00033666 x1 in the pack
+Create made FF000F8E, x1 in the pack
+made and filled in 3884 us, read and made 6545 us, taken down in 170 us
+[alchemy-create-four: + Potato + Rice]
+to make - "Restore Fatigue", 4 ingredients ... the potion matches one made before (FF000F8E)
+after Create: 0003365D x1, 00033666 x0, 0003368C x0, 00033690 x0; Create made FF000F8E, x1 in the pack
+made and filled in 5249 us, read and made 2550 us
+[alchemy-create-fail: Human Heart + Orange, nothing shared]
+to make - "Name Potion", 2 ingredients, weight 1.100, Create off (user1 1)
+no effect shared - Create not pressed; not made, 000CD51C x1, 0007588E x1
+```
+
+Every `HandScript: state` line at the marks says `menu 0` and `active menu
+none`; the monitor pictures at the marks show no menu. The real menu for
+comparison (R, `alchemy-probe-menu.txt`, run
+`artifacts/hand-script/alchemy-probe-menu/20261203-120422-slot4`, PASS: every
+vanilla apparatus taken out, the apprentice mortar in the pack,
+`player.equipitem` on it opens the menu the game's way): `the open menu's
+mortar 0006E312, alembic 0, calcinator 0, retort 0`, `open menu - "Restore
+Fatigue", 2 ingredients, weight 0.200, Create on`, `"Restore Fatigue 3 pts for
+4 secs on Self"`; its picture `03-alchemy-menu-game.png` shows that line. The
+two agree. Only this mortar, these ingredients and this skill were compared.
+
+What the take-down needs (R, the runs): the fade timer cleared
+(`InterfaceManager::ClearTimer` 0x00583CF0) before the destructor, the
+mortar's `ItemChange` freed by OBVR (the destructor frees only the
+ingredients'), menu mode (InterfaceManager +0x08) and the background flag
+(0x00B42D54) put back. The destructor itself leaves the stack, the tile under
+the cursor, the top menu and the timers as they were.
+
+What it costs (R; one harness game, Linux, Proton, no SteamVR): the first
+make in a session 59 ms (the XML read and parsed), then 3.9 / 5.2 / 4.9 ms to
+make the menu and set the ingredients, 0.02 ms to read it, 2.6-6.5 ms for
+Create (the game's own, with its inventory change and message), 0.15-0.17 ms
+to take it down. **In the headset that is a stutter (11 ms a frame).**
+
+**Recommended route: (b) for the card, (a) for Create.** The card on every
+change through OBVR's own copy of the rules (pure logic, microseconds,
+tested), checked against the game's menu at every Create (a self-check line
+when they differ). Create through the game's menu, where its message and
+sound accompany a one-time stall. The first route (a) of a session made while
+the player walks up to a bench, so the 59 ms cold read never lands on the
+drop. Other options weighed: keeping the menu alive between changes (its
+tiles hang under the menu root and would be drawn, G) and caching the parsed
+XML (an engine change, larger).
+
+## The rules taken from the game
+
+| Rule | Where the game has it | Mark |
+|---|---|---|
+| A mortar is needed; the best of each apparatus kind the player carries is used | `Actor::EquipObject` 0x005FAEA0, APPA case: `InventoryChanges::GetBestApparatus` for each of the four kinds, `AlchemyMenu::Create(mortar, alembic, calcinator, retort)`; without a mortar the `sNoMortor` box | R (source) |
+| Not in combat unless `iAllowAlchemyDuringCombat` | same place: `IsPlayerCharacterInCombat` and `sCanNotEquipAlchemy` | R (source) |
+| Four ingredient slots, each kind once | `pIngredientItem[4]`; `RepairMenu::SelectIngredient` 0x005D0A20 empties another slot holding the same kind | R (source) |
+| How many effects of each ingredient count | `MagicSystem::GetWortcraftEffectCount` 0x0041BA00 by the Alchemy skill's level: the `iWortcraftMaxEffects*` settings | R (source) |
+| The potion: effects shared by any two ingredients among the known ones; a master's single ingredient gives its first effect | `UpdateListofEffects` 0x00593CD0 | R (source) |
+| Strength: mortar quality and luck-modified skill (`CalculatePotionStrength`), then the retort (beneficial), alembic (hostile) and calcinator (both) per effect; each magnitude and duration rounded, at least 1 | same | R (source) |
+| Name: the first effect's name unless the player typed one; the value `strength * fPotionGoldValueMult`; weight the ingredients' mean | same, `UpdateIngredient` 0x00594F00 | R (source) |
+| Create: skill use (`UseSkill(ALCHEMY, potion creation)`), the potions-made stat, an existing potion with the same effects and name reused (`DoesPotionMatch` 0x0044A750), else the new one registered as a created form (`AddCreatedBaseObject`, so it is in the save), with `Potion01.NIF` or `PotionPoison.NIF`; `sPotionSucceded` shown, the create sound; one of each ingredient removed | `CreatePotion` 0x00594CA0 | R (bytes and source) |
+| No shared effect: the Create button is off; nothing is made, nothing lost | `UpdateListofEffects` sets the button's user1 to 1; `CreatePotion` checks nothing itself | R (source) |
+| `sPotionFailed` ("Your potion failed and your ingredients were lost") | defined in the settings, no reader found in the reconstructed source (grep over `src/`) | R (grep), D: unused by 1.2.0416 |
+| Ingredients lying in the world are someone's | the pickup through `TESObjectREFR::Activate` reads the owner and hands an owned item to the crime (GameAddresses.h kRefActivate notes) | R (OBVR notes) |
+
+The rival's failure rule (the game's failure words, one of each ingredient
+lost) is its own design: the vanilla menu never fails, it only refuses. Stage
+1 follows the game: nothing shared, nothing made, nothing lost (D).
+
+## States and transitions
+
+Per mortar ("bench"); at most four benches live at once (G: a cap, nothing
+measured). Every visible change follows the no-flicker rule (global
+CLAUDE.md, docs/flicker-inventory.md): prepared, then shown; the old state
+stays until the new one is ready.
+
+| State | What is in the world | The card | Entered when | Left when |
+|---|---|---|---|---|
+| Idle | the game's mortar as the game draws it | none | a mortar is in reach (the player's cell, 150 cm) | an ingredient is let go over its mouth -> Filling; out of reach -> gone |
+| Filling | the ingredients in the bowl, posed by OBVR; pestle in the bowl | name and effects, or "nothing in common yet" | the first ingredient goes in | the pestle grinds -> Grinding; the last ingredient taken out -> Idle |
+| Grinding | as Filling, the ingredients shrinking | unchanged | a stroke with the pestle in a filled bowl | all ground and an effect shared -> Made; all ground, none shared -> Ground (failure) |
+| Made | the bottle rising out of the bowl (0.9 s), then waiting above the rim | the card fades out as the bottle rises | Create ran (one frame, see "Making the potion") | the bottle taken -> Idle; not taken in 45 s -> the bottle goes to the pack (G: the rival lets it fall to the game) |
+| Ground (failure) | the ground ingredients stay in the bowl | "nothing in common" stays | all ground, nothing shared | an ingredient added (it may share now) -> Grinding; taken out -> Filling |
+
+Transitions, each with its frames:
+
+- **Ingredient over the bowl -> in the bowl.** The decision is the release
+  (as the mouth's eat and the chest's stow: `vr::StepStow`): let go with the
+  hand's centre over the mouth's disc (radius of the bowl's inner rim plus 2
+  cm, D from Probe 1) and above the rim, not faster than 2.5 m/s (the
+  rival's number, G for us). Frame N: the release seen, the bowl's rules
+  asked (`alchemy::BowlTakes`); frame N: the ingredient's reference posed in
+  the bowl and its Havok body made keyframed (or its collision taken off -
+  open question 1) before the frame's draw, so no frame shows it falling.
+  The card's new text is worked out on the same frame (route b, cheap) but
+  its overlay is painted into the back texture first and swapped in only
+  when painted: the old card stays until then.
+- **Taken back out.** The free hand closed inside the bowl's mouth takes
+  the top ingredient (the hand's grab, as today). The card keeps the old
+  text until the new one is painted.
+- **The mortar picked up with content.** The mortar is a small object
+  (form type 0x13, radius under 21 units: `game::IsSmallHeldObject`), so the
+  hand holds it fixed (holding-objects-spec part 4). The contents are posed
+  from the mortar's node every frame after the hold has placed it, so they
+  move with it in the same frame. Tipped past 60 degrees, they spill: each
+  ingredient's body is given back to Havok with the bowl's speed.
+- **Held mortar in the off hand.** The same bench; the pestle in the main
+  hand. Grinding with the off hand moving is allowed (D: the stroke is
+  measured relative to the bowl).
+- **Walking away.** Out of reach (150 cm from the mortar's mouth, G) the
+  bench sleeps: the card goes (fade out), the contents stay posed in the
+  bowl as world references (they are where they lie). Back in reach, the
+  bench wakes with the same contents (a refresh of the card, old text first).
+- **A cell change** (door, fast travel): the contents are world references
+  in the mortar's cell; they stay there, posed where the bench left them.
+  Whether Havok lets them fall when the cell loads again is open question 2.
+- **Saving and loading mid-way.** The contents are ordinary world
+  references (their place and ownership save with the cell). What the save
+  does not keep is that they are "in a bowl" and how far they are ground.
+  Stage 1: after a load, ingredients found inside a mortar's bowl volume are
+  taken as in it, unground (D; no co-save). A co-save record (as the potion
+  belt's 'OBPB') is stage 2.
+- **A menu opens** (pause, inventory, dialogue, the game's own alchemy
+  menu): the bench freezes, the card is hidden with the other world overlays
+  as menus hide them, the unseen menu is never made while any menu is up
+  (`alchemy::UnseenMenuAllowed`). Closing the menu shows the card again as it
+  was. The game's own alchemy menu (from the inventory) works as ever.
+- **Combat starts** while ingredients are in the bowl: grinding goes on, the
+  potion is not made (the game's rule); the card's last line says "Not while
+  fighting" (wording G), the bowl waits and tries again once combat ends.
+
+## The card
+
+- **What:** the potion's name (the game's: the first effect's name, or a
+  name the player gave it - stage 1 never asks for a name) and each effect's
+  line as the menu writes it (the effect tile's text: name, magnitude,
+  duration, e.g. "Restore Fatigue 5 pts for 9 secs"; R from the menu's tile
+  text, see Probe 2), with the effect's icon from the game's `Icons\` path
+  (the tile's user1). With nothing shared: one line, no name.
+- **Where:** 12 cm above the bowl's rim, turned to the eyes about the up
+  axis only (it never tilts with the head), 14 cm wide (G, to be tried in
+  the headset).
+- **How it appears:** an OBVR overlay (`ui::CanvasOverlay`, as the enemy
+  bars and the hint signs). Painted first, shown after: hidden (alpha 0)
+  until its first picture is in the texture, then faded in over 0.15 s;
+  a change repaints into the texture while the old picture stays up; out of
+  reach it fades out over 0.15 s and only then is the overlay hidden.
+- **Why OBVR's own painter and not the game's menu tiles:** the game's menu
+  can only live for one call (Probe 2), its tiles are gone before the frame
+  is drawn, and making it per change costs 4-6 ms. The text comes from route
+  (b) in the game's own wording (the effect name, "pts", "secs", "on Self" as
+  the menu's effect line has them - to be matched against route (a)'s tile
+  text by the self-check); the picture is OBVR's (the enemy bar's gold frame).
+
+## The grinding gesture
+
+- The pestle's tip (from Probe 1's pestle shape: its lower end) within 2.5 cm
+  of the bowl's floor (D: the floor from Probe 1, the rival's number) counts
+  while it moves: the path length of the tip in the bowl's own frame, round,
+  back and forth or pounding (vertical counts half), capped at 0.8 m/s (the
+  rival's numbers, G for us).
+- **A stroke** is 9 cm of path (about one turn round a bowl of 6 cm inner
+  radius at 2/3 of the radius, D). **Four strokes per ingredient** (G, the
+  rival's "three or four"); the ingredients shrink to 40 % (G) linearly.
+- **Haptics:** a light texture while grinding (amplitude with speed), one
+  pulse per stroke (OBVR's `ContactPulse`).
+- **Sound:** the game's organic crunch per stroke (the rival names
+  `COrganicSmall`, G for our load order: to be read from the sound records).
+- Pure logic in a `GrindLogic.h` (stroke counting from tip samples), tested
+  with recorded paths.
+
+## Making the potion
+
+Create goes Probe 2's route (a): the game's own `AlchemyMenu` made unseen,
+its ingredients set as its own selection sets them, `CreatePotion` called,
+the menu taken down, menu mode and the background flag put back - all in one
+call in the hand update, never in a render. The card's prediction goes route
+(b), OBVR's own copy of the rules, checked against the menu at every Create. The ingredients in the bowl are taken
+into the pack first (the game's own pickup, ownership and crime included,
+`game::TakeIntoInventory`), silently; Create then removes one of each, as
+the menu does. The bottle: the made potion leaves the pack into the world
+(`RemoveItem` with drop, as the console's Drop) at the mouth of the bowl,
+its body keyframed while OBVR raises it 12 cm over 0.9 s.
+
+## Performance
+
+| What | When | Cost (measured / guessed) |
+|---|---|---|
+| Finding benches (mortars within reach) | once a second, the player's cell walk the torches already do | G: well under 0.1 ms |
+| A release over a bowl | on the release event | trivial |
+| The potion worked out (unseen menu) | only when the bowl's content changes | R: route (a) 4-6 ms per make, 59 ms the first in a session; route (b): G, microseconds |
+| The card's painting | only when its text changes | G: under 1 ms on the paint thread (as the enemy bars) |
+| Posing contents, the pestle, grinding | every frame while a bench has content or the pestle is held | G: a few node writes; per eye nothing |
+| Create | once per potion | as the predict, plus the game's own Create |
+
+Nothing of it runs per eye. Nothing allocates per frame.
+
+## Harness scenarios
+
+Built now (the probes): `alchemy-probe-tree.txt`, `alchemy-probe-create.txt`,
+`alchemy-probe-menu.txt`. For stage 1 (to be written with it):
+- `alchemy-drop-in.txt`: an ingredient held over the bowl and let go; it is
+  posed in the bowl from that frame (a per-frame log of its place: never
+  below the floor, never outside the bowl), the card's text logged.
+- `alchemy-refuse.txt`: a fifth kind and a second of a kind dropped: refused.
+- `alchemy-grind.txt`: the pestle taken, circles scripted with `right pos`
+  steps; strokes counted against the path; the potion made, counts before
+  and after, the bottle above the rim.
+- `alchemy-carry.txt`: the mortar with content picked up in the off hand and
+  walked 2 m; the contents' offsets from the bowl constant every frame.
+- `alchemy-menu-up.txt`: the pause menu opened mid-way: no unseen menu made,
+  the card hidden, shown again after.
+- Each with the flicker check: the card's state per frame (alpha, text
+  generation) logged, no frame with an empty card or the old text after a
+  new one.
+
+## Stages after 1
+
+- Stage 2: the alembic, calcinator and retort within 75 cm of the mortar
+  count (the best of each kind, as `GetBestApparatus` does for the pack);
+  the co-save of a bowl's content and grinding.
+- Stage 3: the recipe note (the rival's idea: what the player can make from
+  what they carry, worked out with the same unseen menu).
+- Stage 4: naming the potion with the VR keyboard (the menu's name field).
+
+## Cost, model and effort
+
+| Part | Cost | Builds on | Risk | Model / effort |
+|---|---|---|---|---|
+| Bench finding, bowl rules, state machine (pure logic + tests) | small | the cell walk, `alchemy::BowlTakes` | low | Sonnet 5.5, medium: ordinary logic with tests |
+| Contents posed in the bowl (keyframed refs, spill) | medium | HeldObject's node posing, the stow's release | Havok bodies of posed refs (open question 1) | Opus 5.5, high: engine physics unknowns |
+| The pestle in the hand (the novice: plus its split) | medium | KeptOnBody's / the torch's copies | the novice's single shape (a clone sharing its data) | Opus 5.5, high |
+| Grinding gesture | small | haptics, game sounds | feel in the headset | Sonnet 5.5, medium |
+| The card's prediction (route b: the effect matching, the engine's potion formulas, the self-check against route a) | medium | `UpdateListofEffects` as read above | drifting from the game; the self-check shows it | Opus 5.5, high: formulas exact to the game |
+| The card (overlay, painter, fade) | medium | CanvasOverlay, EnemyHealthPainter | flicker on change (the rule), text wrapping | Sonnet 5.5, high: the no-flicker proof |
+| Making the potion (route a, from the probe's code) | small | the probe's code | other plugins reacting to a menu living one call (MenuQue, G) | Opus 5.5, medium |
+| The bottle rising and being taken | small | the drop, HeldObject | the bottle's Havok while raised | Sonnet 5.5, medium |
+| Harness scenarios and the flicker check | medium | the probes' scenarios | the harness has no real hands: feel untested | Sonnet 5.5, medium |
+
+Stage 1 as a whole: **large** (G: about five working units as above).
+
+## Open questions
+
+1. **Posed contents and Havok.** An ingredient posed in the bowl has a
+   Havok body that wants to fall (the mortar's hull is solid). Keyframe it,
+   take its collision off while in the bowl, or disable the reference and
+   draw a copy? The cheapest probe: pose one with its body keyframed and log
+   its place over 5 s. Not run yet.
+2. **Cell reload.** Do posed contents stay in the bowl after leaving the
+   cell and coming back (Havok settles them on load)? Not run.
+3. **MenuQue and route (a).** Does MenuQue (or another OBSE plugin) send
+   OnMenuOpen-style events for a menu living one call? Not measured; Nadi's
+   Windows load order is the one to check.
+4. **The novice split.** Does a clone of the novice's `NiTriStrips` share its
+   `NiTriStripsData` (then collapsing vertices in the clone cuts the world's
+   mortar too)? The first step of the pestle work.
+5. **Ingredients from the pack.** Stage 1 takes them from the world and the
+   tablet's hand. Should a hand reaching into a pouch at the hip give them
+   too? Nadi's call.
+6. **Failure.** The game refuses (nothing made, nothing lost); the rival
+   invents a failure (ingredients lost, `sPotionFailed`). Stage 1 follows the
+   game; Nadi decides if the bench should be harsher.
+7. **Grinding numbers** (strokes per ingredient, stroke length, speed cap)
+   are the rival's or guesses; the headset decides.
+8. **Unverified:** Windows (the runs were Linux, Proton, no SteamVR); higher
+   skills (more known effects) and the alembic, calcinator and retort (the
+   probe passes none); a UI mod's Alchemy.xml (DarNified, NorthernUI): a mod
+   that renumbers the menu's tile ids breaks the tile reads, not the potion.
