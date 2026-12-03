@@ -631,7 +631,7 @@ void TestMirrorCamera() {
 	Check(r.tabletTouch.mirror == MirrorGesture::None && !r.controls.menuClick, "the finger at the glass: nothing yet");
 	f.right.position.z = at + 0.06f;
 	r = mode.Update(f, s);
-	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "lifted: a photo");
+	Check(r.tabletTouch.mirror == MirrorGesture::Shot && r.tabletTouch.camera.shot, "lifted: a photo");
 	Check(!r.controls.menuClick && r.tabletTouch.event != TabletTouchEvent::Tap,
 	      "and nothing clicked on the game's page underneath");
 	f.right.position.z = at + 0.01f;
@@ -654,14 +654,14 @@ void TestMirrorCamera() {
 	r = mode.Update(f, s);
 	f.right.buttonsPressed = 1ull << openvr::kButtonA;
 	r = mode.Update(f, s);
-	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "the right A: a photo");
+	Check(r.tabletTouch.camera.shot, "the right A: a photo");
 	r = mode.Update(f, s);
-	Check(r.tabletTouch.mirror == MirrorGesture::None, "held: no second one");
+	Check(!r.tabletTouch.camera.shot, "held: no second one");
 	f.right.buttonsPressed = 0;
 	r = mode.Update(f, s);
 	f.left.buttonsPressed = 1ull << openvr::kButtonA;
 	r = mode.Update(f, s);
-	Check(r.tabletTouch.mirror == MirrorGesture::Shot, "the left A: a photo too");
+	Check(r.tabletTouch.camera.shot, "the left A: a photo too");
 	Check(r.dropGate == DropGate::None, "and no drop said for the inventory underneath");
 	bool clicked = r.controls.menuClick;
 	for (int i = 0; i < 5; ++i) {
@@ -679,7 +679,7 @@ void TestMirrorCamera() {
 	r = mode.Update(f, s);
 	f.right.position.z = at + 0.06f;
 	r = mode.Update(f, s);
-	Check(r.tabletTouch.mirror == MirrorGesture::None, "a tap on the mirror's frame: no photo");
+	Check(r.tabletTouch.mirror == MirrorGesture::None && !r.tabletTouch.camera.shot, "a tap on the mirror's frame: no photo");
 	// The page's own tab chosen: a tap on the same place is the game's.
 	HandMode page;
 	HandModeFrame g = TabletFrameUp();
@@ -697,7 +697,7 @@ void TestMirrorCamera() {
 	r = page.Update(g, s);
 	g.left.buttonsPressed = 1ull << openvr::kButtonA;
 	r = page.Update(g, s);
-	Check(r.tabletTouch.mirror == MirrorGesture::None && r.dropGate == DropGate::Drop,
+	Check(!r.tabletTouch.camera.shot && r.dropGate == DropGate::Drop,
 	      "the left A on the page: the inventory's drop as before, no photo");
 	// Held while the Mirror tab is chosen: no photo from that press.
 	g.right.position = NiPoint3{(516.0f - 500.0f) * 0.0005f, (1000.0f - 164.0f) * 0.0005f, 0.0f};
@@ -705,8 +705,80 @@ void TestMirrorCamera() {
 	r = page.Update(g, s);
 	g.right.trigger = 0.0f;
 	r = page.Update(g, s);
-	Check(r.tabletTab == TabletTab::Mirror && r.tabletTouch.mirror == MirrorGesture::None,
+	Check(r.tabletTab == TabletTab::Mirror && !r.tabletTouch.camera.shot,
 	      "the A still held as the mirror is chosen: no photo");
+}
+
+// The camera's buttons on the glass through the hand mode (vr/MirrorCameraUi.h):
+// the finger's tip put on each button's middle, as the layer's pixel maps to
+// the hand's place here (0.5 mm a pixel, the page's middle at x 500).
+struct ButtonPlace {
+	HandMode& mode;
+	HandModeFrame& f;
+	const HandSettings& s;
+	float at;
+	HandModeResult Step() { return mode.Update(f, s); }
+	// Hover, touch, lift on the pixel (x, y): the frames' results.
+	HandModeResult Down(float x, float y) {
+		f.right.position = NiPoint3{(x - 500.0f) * 0.0005f, (1000.0f - y) * 0.0005f, at + 0.08f};
+		Step();
+		f.right.position.z = at + 0.01f;
+		return Step();
+	}
+	HandModeResult Up() {
+		f.right.position.z = at + 0.06f;
+		return Step();
+	}
+};
+
+void TestMirrorCameraButtons() {
+	std::printf("The camera's buttons on the mirror's glass in the hand mode\n");
+	const HandSettings s = PlainSettings();
+	HandModeFrame f = TabletFrameUp();
+	f.dtSeconds = 1.0f / 90.0f;
+	SetTabs(f.tablet, TabsFor(TabsWanted{true, true, false, true}));  // page, mirror
+	HandMode mode;
+	f.right.position = NiPoint3{(516.0f - 500.0f) * 0.0005f, (1000.0f - 164.0f) * 0.0005f, 0.0f};
+	f.right.trigger = 1.0f;
+	mode.Update(f, s);
+	f.right.trigger = 0.0f;
+	HandModeResult r = mode.Update(f, s);
+	Check(r.tabletTab == TabletTab::Mirror, "the mirror chosen");
+	const MirrorCameraLayout l = MirrorCameraLayoutOf(MirrorPageOf(f.tablet.paper).glass, 1.0f / 0.0005f);
+	Check(l.valid && Near(l.shutter.r, 40.0f, 0.01f), "the buttons laid out on the test's glass at 2000 pixels a metre");
+	ButtonPlace b{mode, f, s, -0.5f + 0.08f};
+	r = b.Down(l.shutter.x, l.shutter.y);
+	Check(r.tabletTouch.camera.held == MirrorButton::Shutter && !r.tabletTouch.camera.shot,
+	      "the finger on the shutter: drawn pressed, no photo yet");
+	r = b.Up();
+	Check(r.tabletTouch.camera.shot && r.tabletTouch.camera.pressed == MirrorButton::Shutter && !r.controls.menuClick,
+	      "lifted: the photo, from the shutter, nothing clicked underneath");
+	r = b.Down(l.lens.x, l.lens.y);
+	r = b.Up();
+	Check(r.tabletTouch.camera.flip && !r.tabletTouch.camera.shot, "the lens: the camera turned, no photo");
+	r = b.Down(l.timer.x, l.timer.y);
+	r = b.Up();
+	Check(r.tabletTouch.camera.timerChanged && r.tabletTouch.camera.timerOn, "the timer: on");
+	r = b.Down(l.shutter.x, l.shutter.y);
+	r = b.Up();
+	Check(!r.tabletTouch.camera.shot && r.tabletTouch.camera.counting && r.tabletTouch.camera.tick &&
+	          r.tabletTouch.camera.digit == 3,
+	      "the shutter with the timer on: the count starts at 3");
+	f.right.position = NiPoint3{0.15f, -0.30f, 0.2f};
+	int shots = 0;
+	int ticks = 0;
+	for (int i = 0; i < 300; ++i) {
+		r = mode.Update(f, s);
+		shots += r.tabletTouch.camera.shot ? 1 : 0;
+		ticks += r.tabletTouch.camera.tick ? 1 : 0;
+	}
+	Check(shots == 1 && ticks == 2, "three seconds on: the 2's and the 1's ticks, then one photo");
+	// The menu closed and opened again: the timer still on.
+	f.menuMode = false;
+	mode.Update(f, s);
+	f.menuMode = true;
+	r = mode.Update(f, s);
+	Check(r.tabletTouch.camera.timerOn, "the menu closed and opened: the timer still on");
 }
 
 void TestHolds() {
@@ -1096,6 +1168,7 @@ int main() {
 	TestTabs();
 	TestMirrorTab();
 	TestMirrorCamera();
+	TestMirrorCameraButtons();
 	TestTouch();
 	TestLaserYields();
 	TestScroll();

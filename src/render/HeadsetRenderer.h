@@ -205,7 +205,7 @@ public:
 	// the controllers (render/TabletQuad.h); which eyes had it (1 the left, 2
 	// the right), and the tablet's frame they drew in.
 	void SetTablet(const TabletQuadFrame& frame) { m_tablet.Set(frame); }
-	void PrepareTablet(void* device) { m_tablet.Prepare(device); }
+	void PrepareTablet(void* device, bool mirror) { m_tablet.Prepare(device, mirror); }
 	UInt32 TakeTabletDrawnEyes() { return m_tablet.TakeDrawnEyes(); }
 	UInt32 TabletSerial() const { return m_tablet.Serial(); }
 	// The mirror page on the tablet (docs/mirror-spec.md, stage 2's way in): whether
