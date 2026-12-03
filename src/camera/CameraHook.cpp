@@ -4215,12 +4215,12 @@ void StepReachOpen(const Config& config, bool handsInWorld, bool menuIsUp) {
 }
 
 // Whether the body goes for what is up now (camera::BodyAwayForMenus): it
-// stays with the hands in the game's menus in Full VR, not in a
-// conversation.
-bool BodyAwayNow(const Config& config, bool menuMode, bool dialogue) {
+// stays with the hands in the game's menus in Full VR, a conversation and
+// its barter too.
+bool BodyAwayNow(const Config& config, bool menuMode) {
 	UInt32 stack[game::kMenuStackEntries];
 	const UInt32 count = menuMode ? game::MenuStackEntries(stack, game::kMenuStackEntries) : 0;
-	return BodyAwayForMenus(config.fullVrMode, config.hands.handsInMenus, menuMode, stack, count, dialogue);
+	return BodyAwayForMenus(config.fullVrMode, config.hands.handsInMenus, menuMode, stack, count);
 }
 
 // Exhaustion instead of the collapse and the paralysis fall
@@ -7295,12 +7295,11 @@ void BeforeFirstScenePass() {
 	hands::StepKeptOnBodyFrame(GetConfig(), g_weaponFrame.equippedWeaponForm, g_weaponFrame.equippedForBody);
 	// The body first: it moves the whole third-person skeleton, and the corrections below on Spine2 and Head want
 	// to sit on top of that. The menu question is asked again here because the camera pass does not run on menu
-	// frames, and a decision from before the menu opened would stand the body under a camera the dialogue moved.
+	// frames, and a decision from before the menu opened would keep the body under a menu that takes it (Esc).
 	g_bodyShownThisFrame = false;
 	{
 		const Config::BodySettings& body = GetConfig().body;
-		const bool bodyAway =
-			BodyAwayNow(GetConfig(), game::IsMenuMode(), game::DialogCameraCallPending() || g_handsInMenus.awayForDialog);
+		const bool bodyAway = BodyAwayNow(GetConfig(), game::IsMenuMode());
 		const bool wanted = g_bodyWanted && body.visible && !bodyAway &&
 		                    mem::LooksLikeObjectAddress(reinterpret_cast<UInt32>(g_bodyCameraNode));
 		if (wanted) {
@@ -11086,7 +11085,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 
 	g_bodyWanted = game::VisibleBodyWanted(
 		config.body.visible, isThirdPerson,
-		BodyAwayNow(config, game::IsMenuMode(), game::DialogCameraCallPending() || g_handsInMenus.awayForDialog));
+		BodyAwayNow(config, game::IsMenuMode()));
 	g_bodyCameraNode = cameraNode;
 	g_bodyFirstEyeStep = NiPoint3{0.0f, 0.0f, 0.0f};
 

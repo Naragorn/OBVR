@@ -162,7 +162,7 @@ inline TabletScrollFrame ScrollFrameOf(const HandModeFrame& f, const HandSetting
                                        bool keptRight = false, bool keptOnTop = false) {
 	TabletScrollFrame g;
 	g.allowed = s.enabled && s.tablet.enabled && f.inWorld && !f.settingsMenuOpen;
-	g.handsEmpty = !f.meleeHeld && !f.torchHeld && !f.holdingObject && !f.bothHandsOnHandle;
+	g.handsEmpty = !WeaponInHand(f) && !f.torchHeld && !f.holdingObject && !f.bothHandsOnHandle;
 	g.menuMode = f.menuMode;
 	g.tabletUp = f.tablet.up;
 	g.tracked = f.left.valid && f.right.valid && f.headValid;

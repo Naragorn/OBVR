@@ -3857,3 +3857,34 @@ if(NOT MSVC)
 	target_compile_options(bloom_filter_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME bloom_filter COMMAND bloom_filter_test)
+
+# The tablet's two-grip unroll with the bare fists drawn (vr/MenuPlace.h
+# ScrollFrameOf's gate), frame by frame through the hand mode.
+add_executable(tablet_scroll_fists_test
+	TabletScrollFistsTest.cpp
+	../src/vr/HandMode.cpp
+	../src/vr/HandSides.cpp
+	../src/vr/HandLags.cpp
+	../src/vr/HeadOffset.cpp
+	../src/vr/Quaternion.cpp
+	../src/core/Rotation.cpp
+	../src/core/Smoothing.cpp
+)
+target_include_directories(tablet_scroll_fists_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_scroll_fists_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_scroll_fists COMMAND tablet_scroll_fists_test)
+
+# The body and its arms through a conversation and a merchant's barter
+# (camera/FrameLogic.h BodyAwayForMenus), frame by frame.
+add_executable(body_in_conversation_test
+	BodyInConversationTest.cpp
+	../src/camera/FrameLogic.cpp
+	../src/core/Rotation.cpp
+)
+target_include_directories(body_in_conversation_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(body_in_conversation_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME body_in_conversation COMMAND body_in_conversation_test)

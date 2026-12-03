@@ -1526,6 +1526,61 @@ the body's bounds. Headset: the arms through the controller's losses, the legs i
 jump on the spot, a look down to each side - and read the new lines. The dropout's
 hold is an estimate until its lines are read.
 
+### Changed 2026-12-03: the arms gone in a conversation and its barter (Nadi, Windows headset 2026-12-03)
+
+Nadi: "in dialogen und inv verschwanden auf einmal meine arme. fix." His OBVR.log (main 84b2b53c)
+[R]: at each of the four conversations (5513, 7271, 8417, 9849) "Hands: menu Dialog (0x3F1) - the
+hands stay - pinned and drawn as in the world", and in the same frames "Body: the engine's head
+tracking given back to the player" (5506, 7265, 8411, 9843) - the body went - and at each close
+"Body IK: the lean starts over - the body was away" (5713, 7435, 8885, 10003). The barter at 8572
+("a merchant's barter opened over the dialogue", the list of the merchant's goods and the
+player's - an inventory) lies inside the third of them. In the F1-F4 inventory the body stayed
+(no such lines around 2343-3115, 3223-3520, 3720-3830, 4026-4755, 5820-6496, 6616-7132,
+7895-8327).
+
+Why: `camera::MenuTakesTheBody` named the Dialog and Persuasion menus (2026-10-28: "their camera is
+the engine's and stands elsewhere"), and `BodyAwayForMenus` asks every entry of the stack - so the
+conversation and every menu over it (the barter, a box) took the body while the hands stayed. With
+the body went the only arms drawn: [Hands] HideArms hides the first-person ones, the body's arms
+reach the hands (BodyIk). The 2026-10 reason no longer holds: the camera's base is held at the eyes
+for a conversation, zoom or not (CameraHook "Dialogue view", since 2026-10-07), and the menu frames
+build on what the last world frame was (since 2026-11-28).
+
+Fix: the race menu alone of those takes the body (its face view is the engine's camera);
+`BodyAwayForMenus` no longer takes the engine's dialogue camera call either (it went on through a
+conversation's first frames - flicker-inventory PB-2's per-frame boolean, now gone from the body's
+decision). Outside Full VR or with HandsInMenus off every menu still takes it.
+
+Tests: body_in_conversation_test, frame by frame through the conversation as his log had it (the
+approach, menu mode with the stack read empty, the Dialog menu with and without the camera call,
+the barter, a box over it, back, persuasion, closed): before 8 of 12 frames with the body away
+while the hands stay, after none; the Esc menu over a conversation and the race menu still take it,
+the setting off and outside Full VR too. frame_logic_test's rows for the old rule changed with it.
+
+Harness: tools/hand-scripts/arms-in-menus.txt (Rohssan's shop: the world, the F1-F4 inventory on
+the tablet, the conversation, its barter, a box over it, back) with films.
+- Before (main 84b2b53c, plugin ac20ceda830e0252): 20261203-152904-slot1 FAIL - "Body: at the mark -
+  shown" at the 7 marks outside the conversation (world and the F1-F4 inventory: both arms reach
+  their hands), "away for the menus" at talking, barter, box, box-answered and back-in-dialogue
+  while "the hands shown, pinned 1"; the film rec-world shows the robed arms and hands, rec-talking
+  neither. In rec-inventory_closed (the A that opens the conversation 1.0 s after the mark) the
+  hands and arms are in the lower third up to frame 72 and gone from frame 73 to the film's end (72
+  frames; the share of sleeve and blade pixels there 2.0-2.4 % before, 0.7-0.8 % after) - the
+  "auf einmal".
+- After (plugin b8c9f4a2c27e83ba): 20261203-153259-slot1 PASS - "shown" at all 12 marks, both arms
+  "reach its hand" at talking, barter, box, box-answered and back-in-dialogue as in the world, the
+  player's head tracking kept stopped ("tracking 1, stopped 1"). rec-inventory_closed: no frame
+  without them (the share 2.0-2.2 % on every frame); tools/film-flicker.py finds no one-frame flash
+  in either run.
+- Films, 1/10 speed, before beside after: artifacts/arms-inv-1203/ in the main checkout
+  (dialogue-opens-before-after-slow10.mp4, barter-before-after-slow10.mp4).
+- Not verified: the headset. The stand-in runs at a steady 72 Hz with no controllers of its own;
+  how the body looks under a conversation's panel and the NPC's eyes on it is the headset's to say.
+  Seen in the before films: with the harness's robe (--clothed) no hand was in the picture either
+  once the body went; why the robe's first-person hands were not drawn then was not read. With
+  Nadi's gauntlets the first-person hands stayed (his log: "Menu near shapes: first person - Hand
+  under Hand (0001C6D6)" in the conversation) - hands without arms.
+
 ## 2026-11-19: the stump's stand-in bones crashed the engine - fixed
 
 The forearm stump and the glove elbows (game/ArmStump.cpp) put static nodes of OBVR's into the
@@ -1563,6 +1618,8 @@ Findings:
    of `DialogCameraCallPending` hides the whole body for that frame. [R; D; a flicker was not
    seen] Fix: an explicit Shown / Away state with entry and exit conditions and a log line on
    each change.
+   (2026-12-03: the pending dialogue camera and awayForDialog are no longer part of it - a
+   conversation keeps the body, see "Changed 2026-12-03" above.)
 3. **The arms' rest takes over after half a second** (P5). Until the rest is taken, the roll
    is measured from the animation's frame; afterwards from the rest ("Before the rest is taken
    (the first half second, IKTorso off) the animation's frame as before", line 1189). At the
