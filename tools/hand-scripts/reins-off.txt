@@ -1,0 +1,164 @@
+# The reins switched off (docs/riding-reins-spec.md, section 2: "Off with
+# [Hands] Reins=0"): reins-ride.txt's mount and every one of its hand moves -
+# both grips closed in front of the rider, both hands 12 cm to the right, the
+# left rein drawn back, the flick, the trigger, the pull, the pull held, the
+# reins let go - with the reins off. Nothing of it reaches the horse: no rein
+# is taken, the view does not turn, the horse does not walk. It is the way the
+# game rode before the reins (the stick alone), and the film beside
+# reins-ride.txt's.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/reins-off.txt --run-timeout 400 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --plugin-set OblivionWalkers.ini:Dungeons:MessengerHours=0
+
+ini Hands Enabled=1
+ini Hands Reins=0
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory 0002008B.disable
+console-at priory 0002008A.disable
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted 0002008C.setpos x -54581
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at settled 0002008C.setpos x -54581
+console-at settled 0002008C.setpos y 89160
+console-at settled 0002008C.setangle z 315
+console-at settled player.setangle z 315
+console-at aligned 0002008C.setangle z 315
+console-at aligned player.setangle z 315
+
+expect HandScript: finished
+expect the player has mounted
+reject Reins: on a horse
+reject Reins: the right hand took a rein
+reject Reins: the left hand took a rein
+reject Reins: spurred on
+# The game's own turn calls stay as they are: the reins put their hook in only the
+# first time they ride (camera/hands/Reins.cpp).
+reject Horse turn:
+reject Dialogue focus
+
+still reins-taken reins-still 20
+gazed reins-still steered-right 10
+still reins-still steered-right 10
+gazed straight steered-left 10
+still straight steered-left 10
+still ahead walking 20
+still walking galloping 20
+still galloping standing 20
+still standing backing 20
+still eased walk-again 20
+still walk-again coasted 20
+still reins-taken rested 20
+
+wait 12
+mark ready
+wait 8
+mark priory
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+head yaw 0
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+wait 4
+mark settled
+wait 3
+mark seated
+# From here reins-ride.txt's hand moves, step for step, with the reins off.
+wait 3
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+right rot 0 0 0
+left rot 0 0 0
+wait 1
+right grip 1
+left grip 1
+wait 1
+mark reins-taken
+wait 2
+mark reins-still
+right pos 0.24 -0.40 -0.35
+left pos 0.00 -0.40 -0.35
+wait 3
+mark steered-right
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+wait 2
+mark straight
+left pos -0.12 -0.40 -0.23
+wait 3
+mark steered-left
+left pos -0.12 -0.40 -0.35
+wait 0.5
+mark aligned
+wait 1
+mark ahead
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 4
+mark walking
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark galloping
+right pos 0.12 -0.40 -0.23
+left pos -0.12 -0.40 -0.23
+wait 0.3
+mark slowed
+wait 1.5
+mark halted
+wait 2
+mark standing
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+wait 1
+right pos 0.12 -0.40 -0.23
+left pos -0.12 -0.40 -0.23
+wait 4
+mark backing
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+wait 1.5
+mark eased
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark walk-again
+right grip 0
+left grip 0
+wait 1.5
+mark coasting
+wait 3
+mark coasted
+wait 2
+mark rested
+right a 1
+wait 0.3
+right a 0
+wait 5
+mark dismounted

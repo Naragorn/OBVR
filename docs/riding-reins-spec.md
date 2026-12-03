@@ -93,6 +93,7 @@ Harness, on the priory's hill (results in section 5):
 | Scenario | What it rides |
 |---|---|
 | `reins-ride.txt` | the reins alone: take, steer right at a stand, straight, steer left by one rein, flick to a walk, trigger to a gallop, slow, stand, back, let go and coast |
+| `reins-off.txt` | the reins switched off (`Reins=0`): the mount and every hand move of `reins-ride.txt`, step for step; nothing may reach the horse |
 | `reins-hill.txt` | the reins up and down the hill: gallop up, turn round by the reins, ride down |
 | `horse-ride-compass.txt` | the stick in every direction: ahead, left, right, back, the diagonals, the gallop |
 
@@ -125,13 +126,37 @@ The stick, for comparison (`horse-ride-compass.txt`): 2.5 s left at a stand 148.
 degrees, right 149.0 to 149.4, 0.8 to 2.3 units moved; the diagonals 1.5 s each 79.2 to 81.9
 degrees while riding; backing 3 s 126 to 173 units; the gallop 1194 to 1348 units.
 
+**The reins off** (`reins-off.txt`, 20261203-190419-slot1, on the deployed OBVR.dll
+27dc0aa2): the same hand moves moved the horse 0.0 units and turned it and the eyes 0.0
+degrees in every step, 0.0 units over the whole ride; the reins never saw the horse (each
+mark's reins line says "not riding"), and the game's two turn calls stayed as they are (no
+"Horse turn:" line: the hook goes in only once the reins ride). The same checks read on the
+reins-on run's log find 14 problems, so the scenario tells the two apart. `reins-ride.txt`
+right after it on the same DLL
+(20261203-190710-slot1), measured over the same marks with the runner's own parsers:
+
+| Step (marks) | Reins off | Reins on |
+|---|---|---|
+| Both hands 12 cm right, 3 s at a stand (`reins-still` to `steered-right`) | 0.0 degrees, 0.0 units | 100.6 degrees right (the eyes 101.1), 0.0 units |
+| One rein 12 cm back, 3 s (`straight` to `steered-left`) | 0.0 degrees, 0.0 units | 100.6 degrees left (the eyes 101.2), 0.0 units |
+| Flick, then 4.2 s (`ahead` to `walking`) | 0.0 units | 299.5 units |
+| Trigger, then 2.2 s (`walking` to `galloping`) | 0.0 units | 933.5 units |
+| Both reins back and held, 3.8 s (`galloping` to `standing`) | 0.0 units | 102.5 units to the stand |
+| Eased, drawn back again, held, 5 s (`standing` to `backing`) | 0.0 units | 166.9 units backwards |
+| Let go at the walk, 4.5 s (`walk-again` to `coasted`), then 2 s more | 0.0 units | 186.0 units, then 0.0 |
+| The whole ride (`reins-taken` to `rested`) | 0.0 units | 1500.6 units |
+
+Both runs were filmed (`--record 3 --clothed`); the films of the two side by side are on an
+evidence page, not in Git.
+
 **Which runs passed.**
 
 | Scenario | Passed | Failed, and why |
 |---|---|---|
 | `reins-hill.txt` | 20261203-182952-slot1 (main merged in), 20261203-180857-slot1 (as it is now); 20261203-123807-slot2, 20261203-124630-slot1 (placed once) | 20261203-180621-slot1, 20261203-135448-slot2: the game ended, see below |
 | `horse-ride-compass.txt` | 20261203-183147-slot1 (main merged in), 20261203-181057-slot1 (as it is now); 20261203-120724-slot2, 20261203-123807-slot3, 20261203-124550-slot4, 20261203-135528-slot1 | 20261203-120120-slot2: the game ended |
-| `reins-ride.txt` | 20261203-184719-slot1 (main 6729fe2d, the deployed OBVR.dll 27dc0aa2), 20261203-182713-slot1 (main merged in), 20261203-182020-slot1 (as it is now); 20261203-172813-slot3 (the other horses still there); 20261203-125825-slot1 (the turns at the walk); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | 20261203-181554-slot1: the horse turned of its own and left the free line |
+| `reins-off.txt` | 20261203-190419-slot1 (the deployed OBVR.dll 27dc0aa2, filmed) | none |
+| `reins-ride.txt` | 20261203-190710-slot1 (the deployed OBVR.dll, filmed), 20261203-184719-slot1 (main 6729fe2d, the deployed OBVR.dll 27dc0aa2), 20261203-182713-slot1 (main merged in), 20261203-182020-slot1 (as it is now); 20261203-172813-slot3 (the other horses still there); 20261203-125825-slot1 (the turns at the walk); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | 20261203-181554-slot1: the horse turned of its own and left the free line |
 
 Since 17:28 the three ran one slot game at a time, nothing beside them. The unit tests ran
 plain and optimized under AddressSanitizer and UBSan, 381 of 381 each
@@ -178,8 +203,9 @@ or the harness, except the game that ended, whose cause is not known.
   out-of-memory kill at 18:07 (its two kills at 13:47 and 13:55 were of Steam's web helper,
   not of the game), so the earlier reading "part of the out-of-memory kill" was wrong.
   Cause not known. In the last one, Oblivion Walkers had just set a horde of eight walkers
-  going. The runner keeps only `OBVR.log`; the other plugins' logs in a slot are written
-  over by the slot's next run.
+  going. The runner kept only `OBVR.log` then; the other plugins' logs in a slot were
+  written over by the slot's next run. Since 6a91d952 it keeps them in the run's
+  `plugin-logs/`.
 
 ## 6. Open
 
@@ -201,6 +227,7 @@ or the harness, except the game that ended, whose cause is not known.
   and logs the heading would show how often; the probe of the turn's callers
   (`Debug.HorseTurnProbe`) would show who turns it. Small.
 - **The game ending in the harness** in its first 45 s in the world (3 of 45 runs, no crash
-  log). Keeping the slot's other plugin logs with the run is the cheapest next step.
+  log). The runner keeps the slot's other plugin logs with the run now (`plugin-logs/`,
+  6a91d952), so the next such end leaves them to read. No end since (two runs).
 - The trigger of a rein hand also reaches the game as Attack. The game ignores it in the
   saddle; if a mod allows mounted combat, the trigger has to be taken from the game there.
