@@ -1615,11 +1615,11 @@ locals, and the solve's forearm: rotations), the left hand on the handle (`LeftH
 two bones of one skeleton, the build cancelled), the drop's carry (controller poses), the
 camera, view, laser, mirror and Havok sites (rotations of OBVR's own or the engine's camera), the
 reach box (objects and doors: no race - `GetOrientation` 0x004D7AF0 lays it on NPCs only), the
-hand-fit probe (debug, pinned hands), the weapon rest (locals). The cut marks (game/CutMarks.cpp
-`IntoFrame`) do take the actor root's transpose, but which frame the engine's decal angle is in
-is open: `BSTempEffectGeometryDecal::InitializeUsingData` (0x0056ECD0) builds its projection
-from the direction as passed and applies it to world positions, which reads as the world's frame,
-not the node's - for any actor turned, build or none. Not changed; a picture decides it.
+hand-fit probe (debug, pinned hands), the weapon rest (locals). The cut marks (game/CutMarks.cpp) took the actor root's transpose (`IntoFrame`) for the decal's turn;
+the engine's decal (0x0056ECD0, 0x0056D9E0) builds its frame from the direction as passed and applies it
+to world positions, so that was wrong for every turned actor, build or none (2026-12-03, cut-mark-turned.txt:
+the turn logged "in its root's frame" differed from the world's by up to 3.1 rad at heading 135, Imperial
+and Wood Elf; unturned equal). Now the world's turn, no root read (tests/CutMarkTest.cpp TestTurnedActors).
 
 Open, a decision (not built): the body IK writes its solved bones as rotations - the arms' upper
 arm, forearm and hand, the legs' thigh and calf (BodyIkLogic.h `SolveLimb`: orthonormal frames,
