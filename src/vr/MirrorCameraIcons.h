@@ -3,7 +3,7 @@
 // The camera's icons on the Mirror tab's glass (vr/MirrorCameraUi.h,
 // docs/mirror-spec.md 20.6): one texture made once on the CPU, as the
 // mirror's dust is (vr/MirrorDust.h) - no file to ship, no shader. Eight
-// square cells side by side in two rows: the shutter's ring, its disc, the
+// square cells side by side in two rows: the shutter's ring (on a dark round), its disc, the
 // lens's turn (two curved arrows on a dark round), the self-timer (a
 // stopwatch with a 3 on a dark round), the count's 1, 2 and 3 (white, a dark
 // edge round them, readable on a bright picture), and one left empty.
@@ -166,8 +166,13 @@ inline void Over(Texel& t, float alpha, float grey) {
 
 inline constexpr float kStroke = 0.035f;  // half a line's width, cell units
 inline constexpr float kShadow = 0.030f;  // the shadow's reach past it
-inline constexpr float kShadowAlpha = 0.45f;
-inline constexpr float kRoundAlpha = 0.45f;  // the small buttons' dark round
+// More opaque since 2026-12-03 (Nadi: "die buttons mehr opaque" - at 0.45 the
+// picture behind showed through the rounds): a stronger shadow, the small
+// buttons' round nearly solid, and a dark round inside the shutter's ring too,
+// under its disc.
+inline constexpr float kShadowAlpha = 0.65f;
+inline constexpr float kRoundAlpha = 0.80f;      // the small buttons' dark round
+inline constexpr float kRingRoundAlpha = 0.55f;  // the shutter's, between its ring and disc
 
 // A line drawing of `distance` (to the lines' middles): white strokes over a
 // soft shadow.
@@ -182,6 +187,7 @@ inline Texel IconTexel(MirrorIcon icon, P p, float texel) {
 	switch (icon) {
 	case MirrorIcon::Ring: {
 		const float ring = fromMiddle - 0.44f;
+		Over(t, kRingRoundAlpha * Cover(fromMiddle - 0.44f, texel), 0.0f);
 		Lines(t, ring < 0.0f ? -ring : ring, texel);
 		break;
 	}

@@ -437,15 +437,17 @@ void TestIcons() {
 	std::vector<UInt32> again(texels.size());
 	FillMirrorCameraIcons(again.data());
 	Check(again == texels, "the same texels every time");
-	Check(Alpha(At(texels, MirrorIcon::Ring, 0.5f, 0.5f)) == 0, "the ring: clear in its middle (the disc shows there)");
+	const UInt32 ringMiddle = At(texels, MirrorIcon::Ring, 0.5f, 0.5f);
+	Check(Alpha(ringMiddle) > 125 && Alpha(ringMiddle) < 155 && Grey(ringMiddle) == 0,
+	      "the ring: a dark round in its middle, under the disc (2026-12-03: the buttons more opaque)");
 	Check(Alpha(At(texels, MirrorIcon::Ring, 0.94f, 0.5f)) == 255 && Grey(At(texels, MirrorIcon::Ring, 0.94f, 0.5f)) == 255,
 	      "and white on its line");
 	Check(Alpha(At(texels, MirrorIcon::Ring, 0.02f, 0.02f)) == 0, "clear in its corners");
 	Check(Grey(At(texels, MirrorIcon::Disc, 0.5f, 0.5f)) == 255 && Alpha(At(texels, MirrorIcon::Disc, 0.5f, 0.5f)) == 255,
 	      "the disc: solid white");
 	const UInt32 lensRound = At(texels, MirrorIcon::Lens, 0.5f, 0.5f);
-	Check(Alpha(lensRound) > 90 && Alpha(lensRound) < 140 && Grey(lensRound) == 0,
-	      "the lens's middle: its dark round, see-through");
+	Check(Alpha(lensRound) > 190 && Alpha(lensRound) < 215 && Grey(lensRound) == 0,
+	      "the lens's middle: its dark round, mostly opaque (2026-12-03: the buttons more opaque)");
 	Check(Grey(At(texels, MirrorIcon::Lens, 0.5f, 0.25f)) == 255, "and the arrows' arc white at its top");
 	Check(Grey(At(texels, MirrorIcon::Timer, 0.5f + 0.22f, 0.55f)) == 255, "the stopwatch's face white at its edge");
 	Check(Alpha(At(texels, MirrorIcon::Timer, 0.02f, 0.02f)) == 0, "the round's corners clear");

@@ -2208,6 +2208,15 @@ smaller, higher click: 0.06 s, 0.08 RMS. Both made by the script, nothing record
 tick is in the self-check's and the doctors' lists (48 files). **Neither was listened to here**: the
 headset judges them.
 
+**A real snap, buttons more opaque (2026-12-03 evening).** Nadi after the headset: the selfie camera
+works, but the snap "muss noch mehr nach schnappschuss klingen", and "die buttons mehr opaque". The
+snap is now a recording: one shot of an Olympus E-1 digital SLR, CC0 (Internet Archive
+CameraShutterSound; the cut and the levels in `assets/sounds/README.txt`), 0.205 s, its loudest 50 ms
+at 0.16 RMS as the synthesised one was [M]; `tools/make-shutter-sound.py` makes only the tick now. The
+buttons: the small buttons' dark round from 0.45 to 0.80 alpha, the white lines' shadow from 0.45 to
+0.65, and a dark round of 0.55 inside the shutter's ring, under its disc (vr/MirrorCameraIcons.h;
+mirror_camera_ui_test red before, green after). Not seen or heard in the headset yet.
+
 **Cost.** Per frame: the step and the layout (a few dozen float operations) and four more tablet
 pieces in each eye, five while the count runs. Measured [M]: the scenario run twice side by side in
 parallel slots, once with the buttons drawn (20261203-154703-slot2) and once with the same logic but
