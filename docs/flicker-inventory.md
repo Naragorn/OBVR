@@ -186,7 +186,7 @@ These stay listed; nothing was changed in their code.
 | NEW-1 | The tablet's overlay stand-in is eaten by the room panel's return prime: when the eyes miss the tablet (TAB-5), the next frame's `TabletOnOverlay` asks the overlay to stand in, but `StepOverlayReturn` sees "no longer held" and primes it - handed, hidden (`camera/hands/ControlsOut.cpp:459-465`, `vr/TabletOverlayGate.h:70-73`; each is a "Hud: back after the tablet" line, log:3395, 3402, 3403, 5863). So a one-frame miss never gets its stand-in, a longer one gets it a frame late, and the frame both eyes have the tablet again the overlay still shows over it (`TakeDrawnBoth` is last frame's, `render/TabletQuad.h:172`). R; D the frames. | S2 | **Fixed** (flicker-tab-1130, see below): the stand-in shows the frame the eyes miss it, fed while hidden; the "doubled as it comes back" frame is not what the code does (R: the decision reads this frame's captures) |
 | NEW-2 | The reverse of MM-1: a trigger still held as a touch menu gives way to a button menu (a list closing into the main menu, a message box) counts as a pull on the button menu's first frame, because the button press is reset with `triggerWas` false (`vr/HandMode.cpp:1205-1208`). R; D. | S2 | **Fixed** with MM-1; a trigger held in the world as a menu opens too |
 | NEW-3 | The tablet's refusal line is said once a session and cannot tell its two reasons apart ("no viewport, or a corner behind the eye", `render/TabletQuad.cpp:445-450`), so a run cannot say which happened. R. | S0 | **Fixed** with TAB-5: each refusal is said with its reason and frame (12 lines), the near-plane cut as it begins and ends per eye (24 lines) |
-| NEW-4 | SteamVR's interleaved reprojection: 54 "Compositor: SteamVR shows every frame twice" lines in the session. A doubled-frame judder, not a state change; performance, not this list. R. | - | Not a state change |
+| NEW-4 | SteamVR's interleaved reprojection: 54 "Compositor: SteamVR shows every frame twice" lines in the session. A doubled-frame judder, not a state change; performance, not this list. R. | - | Not a state change. **2026-12-03:** part of what showed was OBVR's - the late pose wait predicted the head and the hands to the wrong moment (11 ms short at full rate, 22 to 33 ms at half rate on the Dream Air, flipping by a period from frame to frame); the compositor puts the head right, not the hands: the arms flickered in heavy scenes. Fixed on arms-judder-1203 (docs/late-pose-wait.md, "2026-12-03"). The doubled frame itself stays: performance |
 | NEW-5 | The free end taken on a page held at its middle (spec 24.4): the roll-up's share started from where the scroll began, so with the palms about as close as together (the free end is half the page's width from the holding palm) it read nothing - the page gone at the grab, closed the next frame; taken further out it jumped too (tablet_scroll_test had 1 to 0.64). R: `vr/TabletScroll.h` StepHeld at db418f6; D the geometry. | S2 | **Fixed** with TAB-10 (flicker-tab-1130) |
 | NEW-6 | The free hand letting go while it rolls the page up: the page fully open again in one frame (`amount = 1`). R: `vr/TabletScroll.h` StepHeld at db418f6. | S2 | **Fixed** with TAB-10: it opens again at the unroll's pace |
 | NEW-7 | The gesture's end, fully open and one hand let go: the page moves from the hands' middle onto the keeping palm in one frame - half its width, 17 cm (PlaceBetweenHands, then PlaceTablet's middle on the palm, spec 24.4). R; D the distance. | S2 | Open: glide the place over the unroll's time. Small-medium; touches the hold Nadi asked for ("in der Hand") - decision |
@@ -1600,3 +1600,70 @@ Read: every change from db418f6 to 162f37c (in test5) and the WIP 74fd6e1 (this 
   OBVRHarness.obse made writable by hand to go on).
 - **Suite.** 356 of 356, plain and under ASan/UBSan (the review's build).
 
+
+## LOAD-BLACK (2026-12-03): the loading screen's black over the whole view
+
+Nadi in the headset, Windows, real SteamVR, DLL b04f7ae5 (main 84b2b53c): "der schwarze screen
+nach dem laden füllt nicht die komplette vr sicht. mehr schwarz". Log:
+`artifacts/win-run-1203/OBVR.log` (not in Git).
+
+- **Which black (R, log).** An in-game load (a door, a wait, coc) shows no loading art in the
+  headset: the held eyes are blacked out behind the loading screen (`[Render] LoadingBlack`,
+  `camera::HeldLoadingBlackWanted`; log:5251, 5343 and 7769 "the held eyes blacked out behind a
+  loading screen"), the 2D layer stays hidden while a game loads. That black is the "black
+  screen". The game's fade from black after it went to the compositor and covered the view
+  already (`vr/ScreenFade.h`, "Screen fade: the view black with the game's fade").
+- **Cause (R, code; D for what SteamVR shows).** The black was only a picture: the held pair,
+  overwritten black (`EyeMirror::BlackOut`) and submitted with `m_heldPose`, the pose of the last
+  world frame (`render/HeadsetRenderer.cpp` `SubmitHeldEyes`). A posed picture is reprojected by
+  the compositor to where that pose looked, so it stays put in the room: as the head turns during
+  the load, its edge comes into view and the compositor's background shows beyond it. When the load
+  stalls the game's thread the compositor fades its grid in, OBVR's dark dome in its place (grid
+  alpha 0.91 one second into the first load, log:1631), around the frozen black picture. That is
+  "does not fill the whole view" (derived: not seen on a compositor capture).
+- **Second, smaller (R, log).** The first frame after the loading screen closes the engine is still
+  in menu mode with nothing on the stack; the world is drawn and the fader is kept out of its 2D,
+  but the view's fade was only sent on frames without menu mode, so that one frame showed the
+  world and the HUD at full light before the black (log:1684-1803: "OpenVR overlays shown ...
+  obvr.hud" one frame, "the view black with the game's fade" the next). Reproduced in the harness
+  (20261203-153330-slot3, the old DLL: "obvr.hud" shown after "the load is done", the fade a frame
+  later).
+- **Fix.** The load's black is the compositor's fade as well: while the held eyes are black for a
+  load (`vr::HeldPairBlackAfter`: blacked this frame or held black since), `StepScreenFade` sends
+  alpha 1 - the view, not a picture, so wherever the head turns and whether or not frames come
+  (read: Valve's SteamVR_LoadLevel.cs fades the foreground black and then cuts to the grid with the
+  black staying). It is kept until the world is shown again and then lifts over at least
+  `kLoadBlackLiftSeconds` (0.25 s; a long first frame counts as 0.05 s), the game's fader winning
+  when darker - no snap from black to the half-faded world (0.45 at the door's load, log:5366).
+  Independent of `[Look] FadesInView` (that switch is the game's faders'). And
+  `vr::ViewFadeWorldFrame`: a frame with the world shown, no load and menu mode with nothing on top
+  counts as the world's, so the fader's fade is sent on the first frame after a load. The fade is
+  stepped once a frame before the eyes go out (`camera/ViewFade.cpp`, out of CameraHook.cpp; the
+  overlays read `ViewFadeNow` for HUD-3).
+- **Log.** "Render: the held eyes blacked out behind a loading screen (frame N) - ...; the whole
+  view black with the compositor's fade" and "Screen fade: the load's black let go (frame N) - the
+  world shown again, the view lifts over at least 0.25 s", 12 lines a session; with `[Debug]
+  LoadTrace` "View fade trace: frame N - held, held black, loading, menu mode, top, world's, faders,
+  the load's black, the compositor" on every frame something is decided, 600 a session.
+- **Tests.** screen_fade_test: `TestHeldPairBlack`, `TestWorldFrame`, `TestLoadingBlack`,
+  `TestDoorLoad` (the door's load of the log frame by frame: black from the loading screen's first
+  frame to the bridged frame after it, no frame lifting faster than the rate, one clear),
+  `TestMenuLoadFirstFrame` (the frame after a main-menu load black with the fader),
+  `TestPauseMenuUnchanged`. Red on the old rule: 13 failing checks; green after: 57 of 57.
+  hud_fade_test unchanged (0 of 43 failed).
+- **Harness (Linux, headless, `--no-steamvr`, load-black-view.txt).** Old DLL (main,
+  20261203-153330-slot3): no compositor fade during either coc load (the black only in the held
+  picture), and after the main menu's load "obvr.hud" shown on the frame after "the load is done",
+  the fade a frame later. New (20261203-154706-slot3, PASS): per the "View fade trace", the
+  compositor at 1.00 from the loading screen's first frame through the bridged black pair to the
+  first world frame - frames 1199-1320 (122 frames) and 1798-1930 (133) - then the game's fade,
+  the clear sent once; the main menu's load sent 1.00 on frame 348, the first after it (menu mode,
+  nothing on top). The largest step down in a frame, 0.15, is the game's own fader (0.71 to 0.56),
+  not the lift. The eye pictures are the same in both runs (black at l1c and l1d, the world at
+  arrived1): what changed is the compositor's, which the stand-in does not draw.
+- **Only the headset shows** whether the compositor's fade at 1 indeed covers the whole view in
+  both eyes during a load (and its grid, the dark dome, during a stall), and that turning the head
+  during a load shows no edge. The stand-in runtime draws no fade; the harness shows the decisions
+  per frame only. The dark dome is now black during in-game loads too (it showed only around the
+  black picture's edge before); a load from the main menu keeps its loading art (flat picture, no
+  held pair, no load black).

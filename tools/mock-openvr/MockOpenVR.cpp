@@ -17,10 +17,15 @@
 // game to the headset's rate as the compositor does. Its beats are the
 // moments the poses are handed out; the vsync each belongs to is the
 // headset's running start later (MockRuntime.h, Headset::runningStartMs).
+// With OBVR_MOCK_MOTION or OBVR_MOCK_THROTTLE it paces, moves and reports as
+// SteamVR does, and OBVR_MOCK_TRACE writes a line a frame (MockMotion.h).
 //
 // Never part of a release (tools/package-release.* do not know it).
 
+#include <cstdio>
+
 #include "MockControllers.h"
+#include "MockMotion.h"
 #include "MockRuntime.h"
 
 #include "platform/Win32Min.h"
@@ -30,20 +35,52 @@ namespace {
 using namespace obvr;
 using namespace obvr::mockvr;
 
+constexpr UInt32 kFramesKept = 8;
+
 struct State {
 	Headset headset = MakeHeadset(kDefaultHeadset);
 	ControllerSet controllers = ControllerSet::None;  // OBVR_MOCK_CONTROLLERS (MockControllers.h)
+	Motion motion = Motion::None;                     // OBVR_MOCK_MOTION (MockMotion.h)
+	UInt32 throttle = 0;                              // OBVR_MOCK_THROTTLE
+	FILE* trace = nullptr;                            // OBVR_MOCK_TRACE
 	Overlays overlays;
 	Actions actions;
 	bool clockStarted = false;
 	UInt64 origin = 0;
+	UInt64 pathOrigin = 0;  // the motion's and the trace's clock: from VR_InitInternal
 	UInt32 frames = 0;
+	bool haveBeat = false;
+	UInt64 lastBeat = 0;
+	FrameRecord records[kFramesKept];
 };
 
 State g_state;
 
 UInt64 Now() { return static_cast<UInt64>(ReadPerformanceCounter()); }
 UInt64 Frequency() { return static_cast<UInt64>(ReadPerformanceFrequency()); }
+
+// The motion's and the trace's clock: seconds since VR_InitInternal.
+double PathSeconds(UInt64 tick) {
+	const UInt64 frequency = Frequency();
+	return frequency != 0 ? (static_cast<double>(tick) - static_cast<double>(g_state.pathOrigin)) /
+	                            static_cast<double>(frequency)
+	                      : 0.0;
+}
+
+// SteamVR's pacing (MockMotion.h): with the motion or the throttle on.
+bool SteamVrPacing() { return g_state.motion != Motion::None || g_state.throttle != 0; }
+
+FrameRecord& CurrentRecord() { return g_state.records[g_state.frames % kFramesKept]; }
+
+void WriteTraceLine(const FrameRecord& record) {
+	if (g_state.trace == nullptr || record.index == 0) {
+		return;
+	}
+	char line[256];
+	TraceLine(line, sizeof(line), record);
+	std::fputs(line, g_state.trace);
+	std::fflush(g_state.trace);
+}
 
 // ----------------------------------------------------------------- system
 
@@ -62,8 +99,13 @@ void __stdcall GetProjectionRaw(int eye, float* left, float* right, float* top, 
 
 openvr::HmdMatrix34 __stdcall GetEyeToHeadTransform(int eye) { return EyeToHead(g_state.headset, eye); }
 
-void __stdcall GetDeviceToAbsoluteTrackingPose(int, float, openvr::TrackedDevicePose* poses, UInt32 count) {
-	FillPoses(poses, count);
+void __stdcall GetDeviceToAbsoluteTrackingPose(int, float secondsAhead, openvr::TrackedDevicePose* poses,
+                                                UInt32 count) {
+	if (g_state.motion == Motion::None) {
+		FillPoses(poses, count);
+		return;
+	}
+	FillMovingPoses(poses, count, PathSeconds(Now()) + static_cast<double>(secondsAhead), g_state.controllers);
 }
 
 UInt32 __stdcall GetTrackedDeviceIndexForControllerRole(int role) {
@@ -118,8 +160,28 @@ openvr::IVRSystemFnTable* SystemTable() {
 
 void __stdcall SetTrackingSpace(int) {}
 
-// Returns on the next beat of the headset's rate: most of the way asleep, the
-// last millisecond in yields (MockRuntime.h, SleepMsBefore).
+// The beat the wait ends on and when it returns: the old rule, or SteamVR's
+// with the motion or the throttle on (MockMotion.h, WaitBeat).
+Beat NextBeat(UInt64 now, UInt64 frequency) {
+	if (!SteamVrPacing()) {
+		Beat beat;
+		beat.tick = NextFrameTick(g_state.origin, now, frequency, g_state.headset.displayHz);
+		beat.returnAt = beat.tick;
+		return beat;
+	}
+	const double period = static_cast<double>(frequency) / static_cast<double>(g_state.headset.displayHz);
+	const double runningStart = static_cast<double>(g_state.headset.runningStartMs) * static_cast<double>(frequency) /
+	                            1000.0;
+	const Beat beat = WaitBeat(g_state.origin, now, period, g_state.throttle, runningStart, true, !g_state.haveBeat,
+	                           g_state.lastBeat);
+	g_state.haveBeat = true;
+	g_state.lastBeat = beat.index;
+	return beat;
+}
+
+// Returns on the frame's beat: most of the way asleep, the last millisecond in
+// yields (MockRuntime.h, SleepMsBefore) - at once for a late call SteamVR's
+// rule gives its beat.
 int __stdcall WaitGetPoses(openvr::TrackedDevicePose* renderPoses, UInt32 renderCount,
                            openvr::TrackedDevicePose* gamePoses, UInt32 gameCount) {
 	const UInt64 frequency = Frequency();
@@ -128,21 +190,47 @@ int __stdcall WaitGetPoses(openvr::TrackedDevicePose* renderPoses, UInt32 render
 		g_state.clockStarted = true;
 		g_state.origin = now;
 	}
-	const UInt64 target = NextFrameTick(g_state.origin, now, frequency, g_state.headset.displayHz);
-	const UInt32 sleepMs = SleepMsBefore(now, target, frequency);
+	const Beat beat = NextBeat(now, frequency);
+	const UInt32 sleepMs = SleepMsBefore(now, beat.returnAt, frequency);
 	if (sleepMs != 0) {
 		Sleep(sleepMs);
 	}
-	while (Now() < target) {
+	while (Now() < beat.returnAt) {
 		Sleep(0);
 	}
+	WriteTraceLine(CurrentRecord());  // the frame before this one is complete
 	++g_state.frames;
-	FillPoses(renderPoses, renderCount);
+	FrameRecord& record = CurrentRecord();
+	record = FrameRecord{};
+	record.index = g_state.frames;
+	record.beat = beat.index;
+	record.callSeconds = PathSeconds(now);
+	record.endSeconds = PathSeconds(Now());
+	record.vsyncSeconds = PathSeconds(beat.tick) + static_cast<double>(g_state.headset.runningStartMs) / 1000.0;
+	record.throttle = g_state.throttle;
+	if (g_state.motion == Motion::None) {
+		FillPoses(renderPoses, renderCount);
+	} else {
+		// SteamVR's render poses: the frame's first view. Drawn with these
+		// unless it is submitted with a pose of its own.
+		record.drawnForSeconds = RenderPosesSeconds(g_state.headset, record.vsyncSeconds, g_state.throttle);
+		FillMovingPoses(renderPoses, renderCount, record.drawnForSeconds, g_state.controllers);
+	}
 	FillPoses(gamePoses, gameCount);
 	return openvr::kCompositorErrorNone;
 }
 
-int __stdcall Submit(int, const openvr::Texture* texture, const openvr::VRTextureBounds*, int) {
+// The frame's last submit, and the moment the pose it came with belongs to.
+int __stdcall Submit(int, const openvr::Texture* texture, const openvr::VRTextureBounds*, int flags) {
+	if (g_state.frames != 0 && SteamVrPacing()) {
+		FrameRecord& record = CurrentRecord();
+		record.submitSeconds = PathSeconds(Now());
+		if ((flags & openvr::kSubmitTextureWithPose) != 0 && texture != nullptr && g_state.motion != Motion::None) {
+			const auto* withPose = reinterpret_cast<const openvr::VRTextureWithPose*>(texture);
+			record.drawnForSeconds = HeadTimeFromPose(withPose->deviceToAbsoluteTracking);
+			record.withPose = true;
+		}
+	}
 	return SubmitResult(texture);
 }
 
@@ -151,7 +239,17 @@ void __stdcall ClearLastSubmittedFrame() {}
 bool __stdcall GetFrameTiming(openvr::CompositorFrameTiming* timing, UInt32 framesAgo) {
 	const UInt64 frequency = Frequency();
 	const double seconds = frequency != 0 ? static_cast<double>(Now()) / static_cast<double>(frequency) : 0.0;
-	return FillFrameTiming(g_state.headset, timing, framesAgo, g_state.frames, seconds);
+	if (!SteamVrPacing()) {
+		return FillFrameTiming(g_state.headset, timing, framesAgo, g_state.frames, seconds);
+	}
+	// The kept frame, as SteamVR tells it (MockMotion.h, FillRecordedTiming).
+	if (timing == nullptr || timing->size != sizeof(openvr::CompositorFrameTiming) || framesAgo >= g_state.frames ||
+	    framesAgo >= kFramesKept) {
+		return false;
+	}
+	const double origin = frequency != 0 ? static_cast<double>(g_state.pathOrigin) / static_cast<double>(frequency) : 0.0;
+	FillRecordedTiming(g_state.headset, g_state.records[(g_state.frames - framesAgo) % kFramesKept], origin, timing);
+	return true;
 }
 
 void __stdcall FadeToColor(float, float, float, float, float, bool) {}
@@ -336,6 +434,30 @@ Headset HeadsetFromEnvironment() {
 	                         Environment("OBVR_MOCK_GPU_MS", gpu, sizeof(gpu)));
 }
 
+// The motion, the throttle and the trace (MockMotion.h), from the environment.
+void MotionFromEnvironment() {
+	char motion[32], throttle[32], trace[520];
+	g_state.motion = MotionByName(Environment("OBVR_MOCK_MOTION", motion, sizeof(motion)));
+	g_state.throttle = ThrottleByText(Environment("OBVR_MOCK_THROTTLE", throttle, sizeof(throttle)));
+	g_state.pathOrigin = Now();
+	const char* path = Environment("OBVR_MOCK_TRACE", trace, sizeof(trace));
+	if (path[0] != 0 && fopen_s(&g_state.trace, path, "w") == 0 && g_state.trace != nullptr) {
+		char header[320];
+		TraceHeader(header, sizeof(header), g_state.headset, g_state.throttle, g_state.motion, g_state.pathOrigin,
+		            Frequency());
+		std::fputs(header, g_state.trace);
+		std::fflush(g_state.trace);
+	}
+}
+
+void CloseTrace() {
+	if (g_state.trace != nullptr) {
+		WriteTraceLine(CurrentRecord());
+		std::fclose(g_state.trace);
+		g_state.trace = nullptr;
+	}
+}
+
 void* TableOf(Interface kind) {
 	switch (kind) {
 		case Interface::System: return SystemTable();
@@ -358,15 +480,20 @@ void* TableOf(Interface kind) {
 extern "C" {
 
 __declspec(dllexport) UInt32 __cdecl VR_InitInternal(int* error, int) {
+	CloseTrace();
 	g_state = State{};
 	g_state.headset = HeadsetFromEnvironment();
 	char controllers[32];
 	g_state.controllers = ControllersByName(Environment("OBVR_MOCK_CONTROLLERS", controllers, sizeof(controllers)));
+	MotionFromEnvironment();
 	SetError(error, openvr::kInitErrorNone);
 	return 1;
 }
 
-__declspec(dllexport) void __cdecl VR_ShutdownInternal() { g_state = State{}; }
+__declspec(dllexport) void __cdecl VR_ShutdownInternal() {
+	CloseTrace();
+	g_state = State{};
+}
 
 __declspec(dllexport) void* __cdecl VR_GetGenericInterface(const char* interfaceVersion, int* error) {
 	void* const table = TableOf(InterfaceByName(interfaceVersion));

@@ -1,0 +1,106 @@
+# The tablet's two-grip unroll with the bare fists drawn (Nadi's Windows run
+# of 2026-12-03: "die inv geste ging nicht" - OBVR.log 3924-4000, "the fists
+# are up", then four tries "the scroll not begun - a hand holds something"):
+# nothing in the weapon slot, the fists raised by the weapon hand's fist
+# ([Hands] Fists, fist-block-contact.txt) and kept up by keeping it closed,
+# then the hands together at the inventory ring and both grips closed at
+# once - the menus open and the tablet unrolls between the hands as they
+# move apart (tablet-scroll.txt's opening), and is rolled up again. Then a
+# sword equipped while the fists are up comes out drawn, and the same try is
+# refused: a hand holds something. Eye pictures at each mark.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/tablet-scroll-fists.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands Fists=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet Figure=off
+ini Tablet Unroll=sideways
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands RightHandGripX=0
+ini Hands RightHandGripY=0
+ini Hands RightHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Hands StowRight=0
+ini Hands StowForward=0.45
+ini Hands StowUp=-0.30
+ini Hands StowRadius=0.20
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+console player.unequipitem 00000C0C
+console player.unequipitem 00025231
+console player.unequipitem 000229B3
+console-at sword player.equipitem 00000C0C
+
+expect HandScript: finished
+expect Fist: the weapon hand closed - fists up
+expect Tablet: the scroll began with the fists drawn - the hands hold nothing
+count 2 Tablet: the scroll sends the menu key
+expect Tablet: unrolling between the hands
+expect Tablet: the Inventory page read
+expect the scroll not begun - a hand holds something (the weapon drawn)
+count 1 the scroll not begun - a hand holds something
+reject HandScript: WARNING
+
+# The scripted weapon hand is an Index: its fist is its fingers (vr::FistFingersOf).
+right index 1
+wait 20
+right curl 1
+wait 2
+mark fists_up
+left pos -0.06 -0.30 -0.45
+right pos 0.06 -0.30 -0.45
+left rot 0 0 0
+right rot 0 0 0
+wait 1
+mark ready
+left grip 1
+right grip 1
+wait 0.6
+left pos -0.16 -0.30 -0.45
+right pos 0.16 -0.30 -0.45
+wait 0.4
+mark half
+left pos -0.24 -0.30 -0.45
+right pos 0.24 -0.30 -0.45
+wait 0.4
+mark open
+left grip 0
+wait 0.6
+mark held_right
+# Rolled up by the left hand at the free end (tablet-scroll.txt's close).
+left pos 0.07 -0.30 -0.45
+wait 0.4
+left grip 1
+wait 0.2
+left pos 0.00 -0.30 -0.45
+wait 0.2
+right pos 0.15 -0.30 -0.45
+wait 0.2
+left pos 0.03 -0.30 -0.45
+right pos 0.08 -0.30 -0.45
+wait 0.5
+mark closed
+left grip 0
+right grip 0
+wait 2
+# A sword equipped while the fists are up comes out drawn: the same try is refused.
+mark sword
+wait 4
+mark sword_drawn
+left pos -0.06 -0.30 -0.45
+right pos 0.06 -0.30 -0.45
+wait 1
+left grip 1
+right grip 1
+wait 0.6
+mark sword_try
+left grip 0
+right grip 0
+wait 1

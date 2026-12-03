@@ -13,12 +13,18 @@ Both onsets aligned 8 ms in, 0.5 s long, normalised to 0.95 of full scale,
 an 80 ms fade out, 16-bit mono 48 kHz.
 
 shutter.wav - the camera's snap when a photo is taken on the hand menu's
-Mirror tab (render/MirrorGlassPass.cpp, docs/mirror-spec.md 20). No
-recording: synthesised by tools/make-shutter-sound.py (two clicks of
-band-limited noise 70 ms apart, a low thump under the first, a short ring
-on the second; 0.16 s, normalised to 0.8 of full scale, 16-bit mono
-48 kHz), so there is no source and no licence to carry. Made again with
-that script; `--check` says whether the file is what it makes.
+Mirror tab (render/MirrorCameraPass.cpp, docs/mirror-spec.md 20), and
+timer-tick.wav - the self-timer's tick once a second while it counts
+(camera/hands/MirrorCameraOut.cpp). No recordings: both synthesised by
+tools/make-shutter-sound.py, so there is no source and no licence to carry.
+The snap (remade 2026-12-03, Nadi: "der schnappschuss sound ist schlecht"):
+a phone camera's mechanical "ch-chk" - two clicks 62 ms apart, each a struck
+small metal part (damped resonances from 1.6 to 9.6 kHz rung by a 1.5 ms
+noise burst) over a short low knock, a faint whirr between them, two early
+reflections and a low-pass at 11 kHz; 0.17 s, silent after 0.12 s, peak 0.9,
+its loudest 50 ms at 0.16 RMS against the slap's 0.32. The tick: one smaller,
+higher click, 0.06 s, 0.08 RMS. 16-bit mono 48 kHz. Made again with that
+script; `--check` says whether the files are what it makes.
 
 The exhaustion's gasps and pants (game/ExhaustionLogic.h) are the game's
 own sounds, NPCHumanGaspMale and NPCHumanGaspFemale, played through its

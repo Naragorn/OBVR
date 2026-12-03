@@ -25,6 +25,10 @@
 //   right|left thumb <b> <m> <t>     the thumb joint by joint (0..1 each), as the
 //                                    full skeleton gives it; a negative first
 //                                    value goes back to the curl alone
+//   right|left real                  that controller as the runtime gives it,
+//                                    pose and buttons (the stand-in's moving
+//                                    one, OBVR_MOCK_MOTION); any other line of
+//                                    that hand makes it the script's again
 //   head yaw|pitch <degrees>         a synthetic head, turned
 //   head spin <degrees a frame>      and turning: the yaw advanced by this
 //                                    much every frame until a head yaw or
@@ -137,6 +141,8 @@ struct ScriptHand {
 	// `right index 1`: the controller is an Index (its rings on the
 	// trackpads); else a controller with a stick and no trackpad ring.
 	bool index = false;
+	// `right real`: the runtime's controller instead of all of the above.
+	bool real = false;
 };
 
 struct ScriptHead {
@@ -224,6 +230,7 @@ enum class HandField : UInt8 {
 	Little,
 	Index,
 	Force,
+	Real,
 };
 
 enum class HeadField : UInt8 {
@@ -343,7 +350,7 @@ constexpr FieldName kHandFields[] = {
 	{"trackpad", HandField::Trackpad, 1}, {"present", HandField::Present, 1},
 	{"curl", HandField::Curl, 1},     {"thumb", HandField::Thumb, 3},
 	{"little", HandField::Little, 1},     {"index", HandField::Index, 1},
-	{"force", HandField::Force, 1},
+	{"force", HandField::Force, 1},       {"real", HandField::Real, 0},
 };
 
 // A `head` line into its step: the field and its values. Null when read,
@@ -700,6 +707,7 @@ inline UInt32 ScriptStallMs(const HandScriptRun& run, const HandScriptEvents& ev
 
 inline void ApplyHandField(ScriptHand& hand, const ScriptStep& s) {
 	const float* v = s.values;
+	hand.real = s.hand == HandField::Real;
 	switch (s.hand) {
 	case HandField::Pos:
 		hand.position = NiPoint3{v[0], v[1], v[2]};
@@ -751,6 +759,8 @@ inline void ApplyHandField(ScriptHand& hand, const ScriptStep& s) {
 		break;
 	case HandField::Force:
 		hand.force = v[0];
+		break;
+	case HandField::Real:
 		break;
 	}
 }

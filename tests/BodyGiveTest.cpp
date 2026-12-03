@@ -492,6 +492,80 @@ void TestRotation() {
 	Check(same, "no turn gives the bone's own rotation back");
 }
 
+bool SameMatrix(const NiMatrix33& a, const NiMatrix33& b, float tolerance = 0.0005f) {
+	for (int r = 0; r < 3; ++r) {
+		for (int c = 0; c < 3; ++c) {
+			if (!Near(a.data[r][c], b.data[r][c], tolerance)) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+// The race's build laid into the actor's matrices: Oblivion scales the root's
+// rotation matrix by the race's weight across (x, y) and its height along z
+// (Oblivion.esm: a male Wood Elf 0.95 across - measured in the harness on
+// Anguilon, every bone's world rotation of determinant 0.9025 - a male Nord
+// 1.10 across, an Altmer 1.10 tall, c22e047d). Every bone's world matrix
+// carries it: root * build * the chain's rotations.
+NiMatrix33 Build(float across, float tall) {
+	NiMatrix33 s = NiMatrix33::Identity();
+	s.data[0][0] = across;
+	s.data[1][1] = across;
+	s.data[2][2] = tall;
+	return s;
+}
+
+void CheckRaceBuild(const char* race, float across, float tall) {
+	std::printf("The rotation written under a parent built as a %s (%.2f across, %.2f tall)\n", race,
+	            static_cast<double>(across), static_cast<double>(tall));
+	const NiMatrix33 root = ik::TurnAbout(NiPoint3{0.0f, 0.0f, 1.0f}, 0.7f);
+	const NiMatrix33 parent = root * Build(across, tall) * ik::TurnAbout(NiPoint3{1.0f, 0.0f, 0.0f}, 0.4f);
+	const NiMatrix33 local = ik::TurnAbout(NiPoint3{0.0f, 1.0f, 0.0f}, 0.2f) * ik::TurnAbout(NiPoint3{1.0f, 0.0f, 0.0f}, 0.5f);
+	const NiMatrix33 bone = parent * local;
+	Check(SameMatrix(TurnedLocalRot(parent, bone, kZero), local), "no turn writes the bone's own local back");
+	const NiPoint3 turn{0.0f, -0.2f, 0.1f};
+	const NiMatrix33 turned = parent * TurnedLocalRot(parent, bone, turn);
+	Check(SameMatrix(turned, TurnMatrix(turn) * bone), "turned, the bone's world is its world turned - nothing else");
+	Check(Near(Determinant(turned), Determinant(bone)),
+	      "the turned part keeps its size: its world's determinant stays the race's");
+	const NiPoint3 across1 = turned * NiPoint3{1.0f, 0.0f, 0.0f};
+	const NiPoint3 across0 = bone * NiPoint3{1.0f, 0.0f, 0.0f};
+	Check(Near(ik::Length(across1), ik::Length(across0)), "a length on the part is as long turned as before");
+}
+
+void TestRaceBuild() {
+	CheckRaceBuild("male Wood Elf", 0.95f, 0.90f);
+	CheckRaceBuild("male Nord", 1.10f, 1.06f);
+	CheckRaceBuild("Altmer", 1.00f, 1.10f);
+	CheckRaceBuild("Imperial", 1.00f, 1.00f);
+	std::printf("A parent collapsed to nothing\n");
+	NiMatrix33 flat = NiMatrix33::Identity();
+	flat.data[2][2] = 0.0f;
+	const NiMatrix33 local = TurnedLocalRot(flat, ik::TurnAbout(NiPoint3{1.0f, 0.0f, 0.0f}, 0.5f), NiPoint3{0.0f, 0.1f, 0.0f});
+	bool finite = true;
+	for (int r = 0; r < 3; ++r) {
+		for (int c = 0; c < 3; ++c) {
+			finite = finite && ik::Finite(local.data[r][c]);
+		}
+	}
+	Check(finite, "its turned local stays a number (the transpose stands in, as InverseMatrix has it)");
+}
+
+void TestKeptSize() {
+	std::printf("Whether a turned part kept its size\n");
+	Check(GiveKeptSize(0.9025f, 0.9025f), "a male Wood Elf's 0.9025 kept: kept");
+	Check(GiveKeptSize(1.0f, 1.0f), "an Imperial's 1.0 kept: kept");
+	Check(GiveKeptSize(0.9025f, 0.9050f), "within a percent: kept (float rounding)");
+	Check(!GiveKeptSize(0.9025f, 0.7351f), "0.7351 after 0.9025 (what the transpose wrote, measured): changed");
+	Check(!GiveKeptSize(1.21f, 1.7716f), "a male Nord's grown by the transpose: changed");
+	Check(GiveKeptSize(-1.0f, -1.0f), "a mirrored matrix kept: kept");
+	Check(!GiveKeptSize(-1.0f, 1.0f), "a mirrored matrix turned back over: changed");
+	Check(!GiveKeptSize(0.0f, 0.0f), "a matrix of no size cannot be judged: not kept");
+	Check(!GiveKeptSize(kNan, 1.0f) && !GiveKeptSize(1.0f, kNan), "nor one that is not a number");
+}
+
 void TestPusher() {
 	std::printf("A pusher from frame to frame\n");
 	GivePusherMemory m;
@@ -554,6 +628,8 @@ int main() {
 	TestJoint();
 	TestSomeone();
 	TestRotation();
+	TestRaceBuild();
+	TestKeptSize();
 	TestPusher();
 	TestPushersNow();
 	std::printf("%d failure(s)\n", g_failures);

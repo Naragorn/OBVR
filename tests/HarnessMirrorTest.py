@@ -51,6 +51,18 @@ class MirrorPlan(unittest.TestCase):
         self.assertEqual(plan["Crash Logs"], "dir")
         self.assertEqual(plan["OBNG-logs"], "dir")
 
+    def test_settings_files_plugins_write_in_data_are_copies(self):
+        # Oblivion Walkers rewrites OblivionWalkers.ini and .cfg at every start (2026-12-03):
+        # a link carried a slot's values into the player's Data.
+        plan = m.mirror_plan(root=[("Data", True)],
+                             data=["OblivionWalkers.ini", "OblivionWalkers.CFG", "Some.json", "Oblivion.esm",
+                                   "Meshes", "OBSE"],
+                             obse=["Plugins"])
+        for rel in ("Data/OblivionWalkers.ini", "Data/OblivionWalkers.CFG", "Data/Some.json"):
+            self.assertEqual(plan[rel], "copy", rel)
+        for rel in ("Data/Oblivion.esm", "Data/Meshes"):
+            self.assertEqual(plan[rel], "link", rel)
+
     def test_names_in_another_case(self):
         plan = m.mirror_plan(root=[("data", True), ("OBVR.LOG", False)], data=["obse", "meshes"], obse=["plugins"])
         self.assertEqual(plan, {"data": "dir", "OBVR.LOG": "skip", "data/obse": "dir", "data/meshes": "link",

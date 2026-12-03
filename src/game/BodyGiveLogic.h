@@ -480,10 +480,32 @@ inline NiMatrix33 TurnMatrix(const NiPoint3& turn) {
 
 // A bone's local rotation for its world rotation turned by `turn` (in the
 // world's axes, about the bone's own place) under a parent whose world
-// rotation is given.
+// rotation is given. The parent's matrix is the engine's, and it is no pure
+// rotation: Oblivion lays the race's build into the actor's root matrix - its
+// weight across, its height along (game/NiMath.h, InverseMatrix) - and every
+// bone's world matrix carries it (a male Wood Elf's of determinant 0.9025,
+// measured in the harness 2026-12-03). So its inverse is taken, not its
+// transpose: the transpose left the build squared in the local, and the
+// turned part and all under it came out 0.90 as wide on a male Wood Elf and
+// 1.21 on a male Nord (Nadi's headset run of 2026-12-03: touched heads and
+// arms shrank).
 inline NiMatrix33 TurnedLocalRot(const NiMatrix33& parentWorldRot, const NiMatrix33& boneWorldRot,
                                  const NiPoint3& turn) {
-	return ik::Transposed(parentWorldRot) * TurnMatrix(turn) * boneWorldRot;
+	return InverseMatrix(parentWorldRot) * TurnMatrix(turn) * boneWorldRot;
+}
+
+// Whether a part turned kept its size: the turned bone's world matrix of the
+// same determinant as before the turn (the race's build, within 1 %; a
+// mirrored one's negative on both sides). A matrix of no size before, or a
+// determinant that is not a number, cannot be judged and is not kept. The
+// line a turn's first log says, and what the harness counts.
+inline bool GiveKeptSize(float determinantBefore, float determinantAfter) {
+	if (!ik::Finite(determinantBefore) || !ik::Finite(determinantAfter) ||
+	    (determinantBefore < 1e-6f && determinantBefore > -1e-6f)) {
+		return false;
+	}
+	const float ratio = determinantAfter / determinantBefore;
+	return ratio > 0.99f && ratio < 1.01f;
 }
 
 }  // namespace obvr::game

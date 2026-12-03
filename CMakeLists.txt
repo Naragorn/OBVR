@@ -53,6 +53,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Gestures.cpp
 	src/camera/hands/DragLog.cpp
 	src/camera/HudFadeTrace.cpp
+	src/camera/ViewFade.cpp
 	src/camera/hands/DrawSpeed.cpp
 	src/camera/hands/Grab.cpp
 	src/camera/hands/GrabKeep.cpp
@@ -61,6 +62,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Held.cpp
 	src/camera/hands/HeldBookRead.cpp
 	src/camera/hands/Doors.cpp
+	src/camera/hands/MirrorCameraOut.cpp
 	src/camera/hands/ThrowHits.cpp
 	src/camera/hands/ThrowNoiseRun.cpp
 	src/camera/hands/TorchBlow.cpp

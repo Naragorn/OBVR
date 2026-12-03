@@ -3115,6 +3115,16 @@ if(NOT MSVC)
 endif()
 add_test(NAME mirror_camera COMMAND mirror_camera_test)
 
+# The camera's buttons on the Mirror tab's glass (vr/MirrorCameraUi.h, vr/MirrorCameraIcons.h,
+# docs/mirror-spec.md 20.6): the layout, a press, the self-timer frame by frame, the look, the
+# icons' texels. Pure.
+add_executable(mirror_camera_ui_test MirrorCameraUiTest.cpp)
+target_include_directories(mirror_camera_ui_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_camera_ui_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_camera_ui COMMAND mirror_camera_ui_test)
+
 # The skin build stamp across the mirror's passes (game/MirrorStampLogic.h, docs/mirror-spec.md
 # 15): the palette builder's rule, a frame of two passes played over plain values - every skin
 # built for its pass's camera - and when the renderer's stamp is counted up. Pure.
@@ -3569,6 +3579,18 @@ endif()
 
 add_test(NAME mock_runtime COMMAND mock_runtime_test)
 
+# The stand-in runtime moving and pacing as SteamVR does (tools/mock-openvr/
+# MockMotion.h), and OBVR's late pose prediction against it.
+add_executable(mock_motion_test MockMotionTest.cpp)
+
+target_include_directories(mock_motion_test PRIVATE ../src ../tools/mock-openvr)
+
+if(NOT MSVC)
+	target_compile_options(mock_motion_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME mock_motion COMMAND mock_motion_test)
+
 # The backend against the stand-in runtime itself: openvr_mock.dll is built
 # here as well, beside the test, and loaded through LoadLibrary - so Windows
 # only, like the backend's own test.
@@ -3857,6 +3879,37 @@ if(NOT MSVC)
 	target_compile_options(bloom_filter_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME bloom_filter COMMAND bloom_filter_test)
+
+# The tablet's two-grip unroll with the bare fists drawn (vr/MenuPlace.h
+# ScrollFrameOf's gate), frame by frame through the hand mode.
+add_executable(tablet_scroll_fists_test
+	TabletScrollFistsTest.cpp
+	../src/vr/HandMode.cpp
+	../src/vr/HandSides.cpp
+	../src/vr/HandLags.cpp
+	../src/vr/HeadOffset.cpp
+	../src/vr/Quaternion.cpp
+	../src/core/Rotation.cpp
+	../src/core/Smoothing.cpp
+)
+target_include_directories(tablet_scroll_fists_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(tablet_scroll_fists_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME tablet_scroll_fists COMMAND tablet_scroll_fists_test)
+
+# The body and its arms through a conversation and a merchant's barter
+# (camera/FrameLogic.h BodyAwayForMenus), frame by frame.
+add_executable(body_in_conversation_test
+	BodyInConversationTest.cpp
+	../src/camera/FrameLogic.cpp
+	../src/core/Rotation.cpp
+)
+target_include_directories(body_in_conversation_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(body_in_conversation_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME body_in_conversation COMMAND body_in_conversation_test)
 
 # Riding by the reins: a rein taken in front of the rider, the flick and the
 # trigger as a gait up, steering by the hands' way, the pull as a gait down, a

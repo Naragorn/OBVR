@@ -375,6 +375,11 @@ class Run:
                 target.mkdir(parents=True, exist_ok=True)
             elif action == "link":
                 target.symlink_to(source)
+            elif action == "copy" and target.parent != self.game_dir:
+                # A copy inside Data (a settings file a plugin writes back) goes
+                # beside its own folder; plan order makes that folder first.
+                target.parent.mkdir(parents=True, exist_ok=True)
+                copy_files([source], target.parent)
             elif action == "copy":
                 copies.append(source)
             elif action == "tree":
@@ -388,6 +393,12 @@ class Run:
             shutil.copyfile(source, self.plugins / source.name)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
             self.notes.append(f"plugin under test: {source} ({digest}) put into the slot's plugin folder")
+        for sound in self.args.plugin_sound:
+            source = Path(sound).resolve()
+            (self.plugins / "OBVR_Sounds").mkdir(exist_ok=True)
+            shutil.copyfile(source, self.plugins / "OBVR_Sounds" / source.name)
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+            self.notes.append(f"sound under test: {source} ({digest}) put into the slot's OBVR_Sounds")
         for spec in self.args.plugin_set:
             name, section, key, value = mirror.plugin_set_parts(spec)
             target = self.plugins / name
@@ -989,6 +1000,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--exclusive", action="store_true")
     p.add_argument("--lock-wait", type=float, default=1800.0)
     p.add_argument("--plugin", action="append", default=[], metavar="FILE")
+    # --plugin-sound FILE: a sound under test into the slot's OBVR_Sounds (assets/sounds).
+    p.add_argument("--plugin-sound", action="append", default=[], metavar="FILE")
     # --plugin-set FILE:Section:Key=Value (repeatable): one setting of another
     # plugin's INI in that mirror's plugin folder, the player's copy with that
     # line changed - "OblivionWalkers.ini:Dungeons:MessengerHours=0" keeps

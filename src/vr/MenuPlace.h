@@ -9,6 +9,7 @@
 
 #include "vr/HandMode.h"
 #include "vr/MirrorCameraLogic.h"
+#include "vr/MirrorCameraUi.h"
 #include "vr/MirrorPage.h"
 #include "vr/TabletBook.h"
 #include "vr/TabletScroll.h"
@@ -162,7 +163,7 @@ inline TabletScrollFrame ScrollFrameOf(const HandModeFrame& f, const HandSetting
                                        bool keptRight = false, bool keptOnTop = false) {
 	TabletScrollFrame g;
 	g.allowed = s.enabled && s.tablet.enabled && f.inWorld && !f.settingsMenuOpen;
-	g.handsEmpty = !f.meleeHeld && !f.torchHeld && !f.holdingObject && !f.bothHandsOnHandle;
+	g.handsEmpty = !WeaponInHand(f) && !f.torchHeld && !f.holdingObject && !f.bothHandsOnHandle;
 	g.menuMode = f.menuMode;
 	g.tabletUp = f.tablet.up;
 	g.tracked = f.left.valid && f.right.valid && f.headValid;
@@ -370,17 +371,29 @@ inline TabletTab StepTabletTabs(TabletTabState& state, const HandModeFrame& f, c
 // The mirror's page is OBVR's own glass: nothing the hand does while it is
 // shown - the trigger, the stick, the left A's drop - reaches the game's page
 // underneath, which stays as it was. An A on either controller is the camera's
-// shutter there instead (vr::StepMirrorButton; a tap or a swipe of the same
-// frame comes first). Applied to the frame's answer last.
+// shutter there instead (vr::StepMirrorButton). The finger's gesture and the A
+// go through the camera's page (vr::StepMirrorCameraUi: the self-timer, the
+// buttons' look) into r.tabletTouch.camera, what the camera acts on. Applied
+// to the frame's answer last.
 inline void KeepMirrorFromGame(HandModeResult& r, const HandModeFrame& f, MirrorTouchState& mirror) {
 	const bool aDown = (f.right.valid && ButtonADown(f.right.buttonsPressed)) ||
 	                   (f.left.valid && ButtonADown(f.left.buttonsPressed));
-	const bool shot = StepMirrorButton(mirror, r.tabletTab == TabletTab::Mirror, aDown);
-	if (r.tabletTab != TabletTab::Mirror) {
+	const bool shown = r.tabletTab == TabletTab::Mirror;
+	MirrorCameraUiFrame camera;
+	camera.shown = shown;
+	camera.finger = r.tabletTouch.mirror;
+	camera.fingerButton = mirror.button;
+	camera.aPressed = StepMirrorButton(mirror, shown, aDown);
+	camera.held = MirrorHeldButton(mirror);
+	camera.dtSeconds = f.dtSeconds;
+	r.tabletTouch.camera = StepMirrorCameraUi(mirror.ui, camera);
+	r.tabletTouch.camera.touchBegan = mirror.began && shown;
+	r.tabletTouch.camera.touchX = mirror.startX;
+	r.tabletTouch.camera.touchY = mirror.startY;
+	r.tabletTouch.camera.touchButton = mirror.button;
+	mirror.began = false;
+	if (!shown) {
 		return;
-	}
-	if (shot && r.tabletTouch.mirror == MirrorGesture::None) {
-		r.tabletTouch.mirror = MirrorGesture::Shot;
 	}
 	r.dropGate = DropGate::None;
 	r.menuScroll = 0;
@@ -403,6 +416,8 @@ inline MirrorGesture StepMirrorFinger(MirrorTouchState& state, const MenuTarget&
 		const float y = onFace.pixelY + t.pixelTop;
 		in.onGlass = onFace.inside && glass.valid && x >= glass.left && x <= glass.right && y >= glass.top &&
 		             y <= glass.bottom;
+		const float perMetre = t.quad.width > 0.0f ? t.pixelWidth / t.quad.width : 0.0f;
+		in.under = in.onGlass ? MirrorButtonAt(MirrorCameraLayoutOf(glass, perMetre), x, y) : MirrorButton::None;
 	}
 	in.fingerOut = fingerOut;
 	in.depth = onFace.depth;

@@ -39,11 +39,17 @@ struct Giving {
 	// How far the head bone or a wrist stands from where the animation had
 	// it, after this frame's writes: the turn reached the bones under it.
 	float movedUnits = 0.0f;
+	// Each joint's world matrix's determinant before and after its last
+	// write: the race's build it carries, which a turn must keep
+	// (GiveKeptSize; Nadi's headset run of 2026-12-03, touched parts shrank).
+	float sizeBefore[kGiveJointCount] = {};
+	float sizeAfter[kGiveJointCount] = {};
 };
 
 struct GiveMemory {
 	Giving who[kGiveActorsMost];
 	UInt32 linesLeft = 60;
+	UInt32 sizeLinesLeft = 8;
 	// The step's cost between two marks.
 	double costSeconds = 0.0;
 	double worstSeconds = 0.0;
@@ -173,10 +179,27 @@ void WriteJoint(Giving& g, UInt32 joint, NiAVObject* node) {
 	if (node == nullptr || !(turn.LengthSquared() > 0.0f)) {
 		return;
 	}
+	g.sizeBefore[joint] = Determinant(node->worldTransform.rot);
 	NiTransform local = node->localTransform;
 	local.rot = TurnedLocalRot(node->parent->worldTransform.rot, node->worldTransform.rot, turn);
 	WriteLocal(g.write[joint], local);
 	UpdateNodeTransforms(node);
+	g.sizeAfter[joint] = Determinant(node->worldTransform.rot);
+}
+
+// A write that changed the size of the part it turned, said (at most eight
+// times a session): what the harness counts to be none.
+void SaySizeChanged(GiveMemory& m, const Giving& g) {
+	for (UInt32 j = 0; j < kGiveJointCount && m.sizeLinesLeft > 0; ++j) {
+		if (g.sizeBefore[j] != 0.0f && !GiveKeptSize(g.sizeBefore[j], g.sizeAfter[j])) {
+			--m.sizeLinesLeft;
+			OBVR_LOG("Body give: %08X's %s CHANGED SIZE with its turn - its world matrix of determinant %.4f, %.4f "
+			         "before",
+			         RefIdOf(g.actor), kJointName[j], static_cast<double>(g.sizeAfter[j]),
+			         static_cast<double>(g.sizeBefore[j]));
+			return;
+		}
+	}
 }
 
 const char* TouchedPart(UInt32 joint) {
@@ -216,9 +239,12 @@ void SayTurned(GiveMemory& m, Giving& g) {
 			g.saidTurned = true;
 			--m.linesLeft;
 			OBVR_LOG("Body give: %08X - its %s turned past %.0f degrees; the bone under it stands %.1f units from "
-			         "where the animation has it (%s)",
+			         "where the animation has it (%s); the part %s (its world matrix of determinant %.4f, %.4f "
+			         "before - the race's build)",
 			         RefIdOf(g.actor), kJointName[j], static_cast<double>(kGiveSaidDegrees),
-			         static_cast<double>(g.movedUnits), g.movedUnits > 0.1f ? "the bones moved" : "THE BONES DID NOT MOVE");
+			         static_cast<double>(g.movedUnits), g.movedUnits > 0.1f ? "the bones moved" : "THE BONES DID NOT MOVE",
+			         GiveKeptSize(g.sizeBefore[j], g.sizeAfter[j]) ? "keeps its size" : "CHANGED SIZE",
+			         static_cast<double>(g.sizeAfter[j]), static_cast<double>(g.sizeBefore[j]));
 			return;
 		}
 	}
@@ -280,6 +306,10 @@ void StepOne(GiveMemory& m, const LivingRef& who, const GiveFrame& f) {
 	}
 	g->seen = true;
 	g->seconds += f.dtSeconds;
+	for (UInt32 j = 0; j < kGiveJointCount; ++j) {
+		g->sizeBefore[j] = 0.0f;  // a joint not written this frame is not judged
+		g->sizeAfter[j] = 0.0f;
+	}
 	WriteJoint(*g, kGiveNeck, nodes.joint[kGiveNeck]);
 	for (UInt32 arm = 0; arm < 2; ++arm) {
 		WriteJoint(*g, GiveUpperJoint(arm), nodes.joint[GiveUpperJoint(arm)]);
@@ -287,6 +317,7 @@ void StepOne(GiveMemory& m, const LivingRef& who, const GiveFrame& f) {
 	}
 	g->movedUnits = MovedUnits(bones, nodes);
 	SayTurned(m, *g);
+	SaySizeChanged(m, *g);
 }
 
 void SayAtMark(GiveMemory& m) {

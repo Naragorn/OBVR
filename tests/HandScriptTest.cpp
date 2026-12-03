@@ -795,11 +795,31 @@ void TestLoadAndHitch() {
 	      "the edges read: load 0 and 1000, hitch 5000 and half a millisecond");
 }
 
+// `right real` / `left real`: the runtime's controller (the stand-in's moving
+// one, tools/mock-openvr/MockMotion.h) until another line of that hand.
+void TestRealHands() {
+	std::printf("Real hands\n");
+	HandScript s;
+	Check(Parses("right real\nleft real\nwait 0.1\nright pos 0.1 -0.4 -0.3\nwait 0.1\n", s) && s.steps.size() == 5 &&
+	          s.steps[0].op == ScriptOp::Hand && s.steps[0].hand == HandField::Real && s.steps[0].right &&
+	          s.steps[1].hand == HandField::Real && !s.steps[1].right,
+	      "right real and left real read, no values");
+	Check(FailsOnLine("right real 1\n") == 1, "real takes no value");
+	HandScriptRun run;
+	HandScriptEvents ev;
+	Check(!run.pose.right.real && !run.pose.left.real, "the script's own hands at the start");
+	StepHandScript(s, run, 0.011f, ev);
+	Check(run.pose.right.real && run.pose.left.real, "both the runtime's from their lines on");
+	StepHandScript(s, run, 0.1f, ev);
+	Check(!run.pose.right.real && run.pose.left.real, "another right line: the right the script's again, the left still real");
+}
+
 }  // namespace
 
 int main() {
 	TestStartLine();
 	TestLoadAndHitch();
+	TestRealHands();
 	TestEyeDumpSeries();
 	TestEndsLine();
 	TestParseCommands();

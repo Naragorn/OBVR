@@ -1,0 +1,95 @@
+# The arms in the game's menus and in a conversation (Nadi's Windows run of
+# 2026-12-03: "in dialogen und inv verschwanden auf einmal meine arme"): with
+# [Body] Visible=1 and HandsInMenus the hands stay pinned in the inventory,
+# a conversation and a merchant's barter, and the body - whose arms are the
+# only arms drawn, [Hands] HideArms hides the first-person ones - has to stay
+# with them. Rohssan in the Imperial City (merchant-barter.txt's set-up): the
+# world, the inventory opened with the left B on the tablet, closed, the
+# conversation, its barter, a box over the barter, back in the conversation.
+# At each mark "Body: at the mark" says whether the body was shown and "Body
+# IK: at the mark" what each arm does; the head looks down at the hands so
+# the films (--record) show the arms.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/arms-in-menus.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --run-timeout 300 --clothed --record 2
+
+ini Hands Enabled=1
+ini Hands HandsInMenus=1
+ini Hands HideArms=1
+ini Body Visible=1
+ini Body HideArms=1
+ini Tablet Enabled=1
+ini Look ContainerInWorld=1
+ini Render UnpausedMenus=1
+console-at ready coc ICMarketDistrictAFightingChance
+console-at cell set gamehour to 12
+console-at placed player.moveto 0001D15A 0 -90 0
+console-at turned player.setangle z 0
+console-at talking ClickMenuButton "#8" 1009
+console-at barter MessageBox "OBVR arms test" "Yes" "No"
+console-at box ClickMenuButton "#4" 1001
+console-at box-answered ClickMenuButton "#33" 1008
+
+expect HandScript: finished
+expect Hands: menu F1-F4 stack entry (0x001) - the hands stay - pinned and drawn as in the world
+expect Hands: menu Dialog (0x3F1) - the hands stay - pinned and drawn as in the world
+expect Barter: a merchant's barter opened over the dialogue
+expect Barter: a merchant's barter closed
+count 12 Body: at the mark - shown
+reject Body: at the mark - away for the menus
+reject Body: at the mark - not shown
+reject Body IK: at the mark - the right arm left to the body
+reject Body IK: at the mark - the left arm left to the body
+reject HandScript: WARNING
+
+wait 10
+mark ready
+wait 12
+mark cell
+wait 10
+mark placed
+wait 12
+mark turned
+wait 4
+right pos 0.15 -0.30 -0.35
+right rot 62 29 0
+left pos -0.15 -0.30 -0.35
+left rot 0 0 0
+head yaw 0
+head pitch -30
+wait 3
+mark world
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark inventory
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark inventory_closed
+head pitch -10
+wait 1
+right a 1
+wait 0.3
+right a 0
+wait 3
+right a 1
+wait 0.3
+right a 0
+wait 4
+head pitch -30
+wait 4
+mark talking
+wait 6
+head pitch -30
+wait 6
+mark barter
+wait 12
+mark box
+wait 12
+mark box-answered
+wait 6
+head pitch -30
+wait 6
+mark back-in-dialogue
+wait 2

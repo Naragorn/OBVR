@@ -171,10 +171,49 @@ struct TabletTouchVerdict {
 };
 
 // The finger on the Mirror tab's glass (vr/MirrorCameraLogic.h
-// StepMirrorTouch): a tap takes a photo, a swipe up or down turns the camera.
-// Kept here, beside the page's touch, so the hand mode carries both.
-enum class MirrorGesture : UInt8 { None, Shot, Flip };
+// StepMirrorTouch): a tap takes a photo, a swipe up or down turns the camera,
+// and the camera's buttons drawn on the glass (vr/MirrorCameraUi.h) do what
+// they show - Timer: the self-timer's button toggled. Kept here, beside the
+// page's touch, so the hand mode carries both.
+enum class MirrorGesture : UInt8 { None, Shot, Flip, Timer };
 enum class MirrorTouchPhase : UInt8 { Idle, Down, Swiped };
+// The camera's buttons on the glass: the shutter, the lens's turn above it,
+// the self-timer beside it.
+enum class MirrorButton : UInt8 { None, Shutter, Lens, Timer };
+
+// The self-timer and the shutter's press (vr::StepMirrorCameraUi): whether
+// the timer is on (kept for the session), its count running and how far, and
+// the shutter's press animation since the last photo (negative: none).
+struct MirrorCameraUiState {
+	bool timerOn = false;
+	bool counting = false;
+	float countSeconds = 0.0f;
+	float pulseSeconds = -1.0f;
+};
+
+// What the camera's page does this frame (vr::StepMirrorCameraUi), for the
+// camera (a photo, the lens turned), the log and the sound (the timer's tick,
+// its cancel, a button pressed), and the pieces drawn (vr::MirrorCameraPiecesOf).
+struct MirrorCameraReport {
+	bool shot = false;          // a photo now
+	bool flip = false;          // the other lens now
+	bool tick = false;          // the self-timer's count began or reached its next second
+	bool cancelled = false;     // the self-timer's count stopped without a photo
+	bool timerChanged = false;  // the self-timer's button toggled it
+	MirrorButton pressed = MirrorButton::None;  // the button whose press fired this frame
+	MirrorButton held = MirrorButton::None;     // the button under a finger that is down on it
+	bool timerOn = false;
+	bool counting = false;
+	UInt8 digit = 0;            // the count shown, 3 to 1; 0 none
+	float pulseSeconds = -1.0f; // the shutter's press animation, since the photo; negative none
+	// A touch went down on the glass this frame: where (metres from the face's
+	// middle, right and down) and on which button - for the log, what a
+	// scenario's finger and the headset's are checked by.
+	bool touchBegan = false;
+	float touchX = 0.0f;
+	float touchY = 0.0f;
+	MirrorButton touchButton = MirrorButton::None;
+};
 
 struct MirrorTouchState {
 	MirrorTouchPhase phase = MirrorTouchPhase::Idle;
@@ -184,6 +223,12 @@ struct MirrorTouchState {
 	float seconds = 0.0f;
 	TabletContactState contact;
 	bool buttonWasDown = false;  // an A button, for the shutter's press (vr::StepMirrorButton)
+	// The camera's button the touch went down on, and whether the finger is
+	// still over it (a press that slides off does nothing).
+	MirrorButton button = MirrorButton::None;
+	bool onButton = false;
+	bool began = false;  // the touch went down at the last step (KeepMirrorFromGame reads and clears it)
+	MirrorCameraUiState ui;  // the self-timer, outliving the touch
 };
 
 struct TabletTouchState {
@@ -220,8 +265,17 @@ struct TabletTouchReport {
 	float markShare = 0.0f;
 	float markX = 0.0f;
 	float markY = 0.0f;
-	MirrorGesture mirror = MirrorGesture::None;  // a photo or a turn of the camera on the Mirror tab
+	MirrorGesture mirror = MirrorGesture::None;  // the finger's gesture on the Mirror tab's glass
+	MirrorCameraReport camera{};                 // what the camera's page does with it (KeepMirrorFromGame)
 };
+
+// The touch let go (the menu closed, the hand mode reset): everything but the
+// self-timer's setting, which a camera app keeps.
+inline TabletTouchState FreshTabletTouch(const TabletTouchState& old) {
+	TabletTouchState fresh;
+	fresh.mirror.ui.timerOn = old.mirror.ui.timerOn;
+	return fresh;
+}
 
 // StepLaserPress measures in shares of a layer height of at least one unit:
 // the finger's way goes in as millimetres, and this height makes one of its

@@ -188,4 +188,10 @@ struct HandModeFrame {
 	bool swimArms = false;
 };
 
+// A weapon in the hand: a blade or a blunt weapon drawn. meleeHeld counts the
+// bare fists drawn as well (game::MeleeInHand, for the strikes) - nothing in
+// the slot - and a hand with the fists up holds nothing (Nadi's Windows run
+// of 2026-12-03: four tries of the tablet's unroll refused with the fists up).
+inline bool WeaponInHand(const HandModeFrame& f) { return f.meleeHeld && f.equipped != EquippedKind::Nothing; }
+
 }  // namespace obvr::vr

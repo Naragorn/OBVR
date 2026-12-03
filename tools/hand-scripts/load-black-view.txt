@@ -1,0 +1,54 @@
+# The black of a loading screen over the whole view (Nadi, 2026-12-03, Windows headset: "der schwarze
+# screen nach dem laden füllt nicht die komplette vr sicht. mehr schwarz"). The held eyes blacked out
+# behind a loading screen were a picture handed to the compositor with the last world frame's pose, so
+# the compositor pinned the black in the room and its edge came into view as the head turned during the
+# load. Now the black is the compositor's fade as well (vr/ScreenFade.h, camera/ViewFade.cpp): the whole
+# view, while the eyes are black for the load, and it lifts over at least 0.25 s once the world is back.
+# The stand-in runtime does not draw the compositor's fade (--no-steamvr): this run shows the per-frame
+# decisions ([Debug] LoadTrace: "View fade trace" a frame, "Load trace" rows), the change lines and the
+# eye pictures (EyeDump) before, during and after two coc loads; the head turned 60 degrees during the
+# first load is where the old picture showed its edge in the headset.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/load-black-view.txt --headless --no-steamvr --parallel --plugin <dir>/OBVR.dll
+
+ini Hands Enabled=1
+ini Debug LoadTrace=1
+ini Debug EyeDump=1
+ini Render LoadingBlack=1
+ini Look FadesInView=1
+console-at go1 coc WeynonPrioryHouse
+console-at go2 coc ImperialDungeon01
+
+expect HandScript: finished
+expect the held eyes blacked out behind a loading screen
+expect the whole view black with the compositor's fade
+expect Screen fade: the load's black let go
+expect View fade trace: frame
+reject HandScript: WARNING
+
+wait 12
+mark world
+mark go1
+wait 0.05
+mark l1a
+head yaw 60
+wait 0.3
+mark l1b
+wait 0.6
+mark l1c
+head yaw 0
+wait 1.5
+mark l1d
+wait 8
+mark arrived1
+mark go2
+wait 0.1
+mark l2a
+wait 0.3
+mark l2b
+wait 0.6
+mark l2c
+wait 1.5
+mark l2d
+wait 8
+mark arrived2
+wait 1
