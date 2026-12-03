@@ -1,6 +1,6 @@
 # Alchemy at the mortar
 
-Status: **spec and two probes (2026-12-03), nothing of the feature built.**
+Status: **spec and two probes (2026-12-03); stage 1's bench built on branch alchemy-1203 (see "Stage 1's bench as built"), the card on alchemy-card-1203 (merged in). [Alchemy] Enabled=0 by default until the first headset run.**
 Addresses are Oblivion.exe 1.2.0.416. Marks: **R** read (in the EXE's bytes,
 the reconstructed source `tes4decomp-public`, a game file, or a harness log),
 **D** derived from what was read, **G** guessed.
@@ -537,6 +537,161 @@ is a decision with a headset test, not part of this change.
   the eyes see them, how it sits against the world (depth, no occlusion by
   the table: an overlay is always on top), and the hand-over's cost under
   the real runtime.
+
+## Stage 1's bench as built (branch alchemy-1203, 2026-12-03)
+
+Code: `game/AlchemyBenchLogic.h` (the state machine, pure), `vr/AlchemyGrind.h`
+(the gesture and the lift-out, pure), `game/AlchemyBench.{h,cpp}` (the frame),
+`game/AlchemyBenchWorld.{h,cpp}` (benches found, the grab followed, the make),
+`game/AlchemyBenchScene.{h,cpp}` (the copies, the pestle),
+`game/AlchemyUnseenMenu.{h,cpp}` (the probe's menu code, now shared by the probe
+and the bench), `camera/hands/AlchemyBenchHands.cpp` (the hands; called where
+the probe was called in UpdateHandMode, before the grab, so a claimed grip is no
+engine grab). What the card reads: `game/AlchemyBenchView.h`.
+
+**The content's route, chosen (D): the ingredients are in the pack from the
+moment they go in; the bowl shows OBVR's copies.** An ingredient let go over
+the mouth is taken into the pack the game's way at once
+(`TakeIntoInventoryQuietly`: its activation, owner and crime the game's; the
+game's ITMIngredientDown 00089772 at the mortar instead of the pickup sound),
+and a copy of its model (`LoadModelCopy`, its collision object let go) hangs
+under the mortar's root node in the bowl, shrinking to 40 % as it is ground.
+The bench keeps only a record (which kinds, how far ground). Why: the copies
+have no Havok body, so open questions 1 and 2 (posed references falling,
+settling on a cell reload) do not arise; the copies go wherever the mortar's
+node goes (carried, on a table); and nothing can be lost - when the record goes
+the ingredients are simply in the pack. Route A (world references posed in the
+bowl, keyframed) was **not probed**: route B removes the risk by construction;
+the evidence for B is the per-frame trace below. What B gives up: an
+ingredient cannot fall out of a tipped bowl (stage 2 if wanted).
+
+**Save, load, cell change (D, chosen):** stage 1 keeps no record across them.
+At a load (the player out of the world), a cell change, or the mortar's 3D
+made anew, the record is forgotten and the copies go; the ingredients are in
+the pack ("Alchemy bench: forgotten <form> - x<n> in the pack"). Also when
+another bowl gets an ingredient (one record at a time) and when the bench is
+switched off. Walking away keeps it; coming back finds it as it was.
+
+**The states** (`alchemy::BenchState`, the view's values): Empty, Filled,
+Grinding, PotionReady (a bottle waits; the potion is in the pack already),
+Ground (all ground, nothing shared: nothing made, nothing lost, grinding does
+nothing more, the ingredients can be taken out; another ingredient makes it
+Grinding again). A menu up freezes everything (no drop, no stroke, no lift, the
+bottle's time stands); the game's answer to a make already asked is taken even
+then. Not in combat: the ground bowl waits (`PlayerInCombat`) and the make is
+asked when the fight ends (`iAllowAlchemyDuringCombat` not read: G). A make
+the game refused (the engine not as read, a menu) is not asked again until the
+content changes (no 4-6 ms per frame).
+
+**Reach** 2 m from the eyes (G; the spec's 150 cm left a mortar at a standing
+player's feet out: 1.66 m, 20261203-124427-slot2). Mortars found by a walk of
+the player's cell once a second within 4 m; per frame only those (at most 8)
+are measured, the model read again only when the mortar or its 3D changes.
+
+**The pestle** (apprentice to master: the model's second shape, the smaller
+bound): the main hand's grip closing within 10 cm of its grip point (two thirds
+up from the tip, G) hides the model's shape (app-culled bit, with OBVR's
+reference on it) and hangs its clone under the mortar's root, placed each frame
+from the first-person "Weapon" node (its y the pestle's axis, the tip out of
+the little-finger side, G - the harness trace says where the tip is). The grip
+opening, the bench out of reach or a menu: put back. While held, that hand's
+grip is the bench's (no engine grab).
+
+**The novice and the bowls without a pestle** grind with the closed hand
+(Nadi's fallback): a hand closed inside the mouth of a bowl with content is the
+bench's (no engine grab, so it does not lift the mortar); moved round near the
+floor it grinds. The split (Nadi's first choice) is probed, not built: a hand
+script mark `alchemy-split*` clones the novice's one shape and logs whether the
+clone shares its `NiTriStripsData` ("Alchemy bench: split probe - ..."). **Not
+run yet.**
+
+**Taking one back out:** a hand closed inside the mouth of a bowl with content
+and lifted 6 cm over the rim having ground less than half a stroke takes the top
+ingredient: one of it dropped from the pack into that hand (`DropItemForm`, held
+as the inventory's grab holds one).
+
+**The bottle:** Create puts the potion in the pack (the game's); a copy of its
+model rises from the floor to 12 cm over the rim in 0.9 s (eased out, never
+sinking); a hand closing within 10 cm of it gets one dropped from the pack into
+the hand. Left there 45 s, walked away from, or the next ingredient put in: the
+copy goes, the potion stays in the pack. Chosen over a world bottle with a
+keyframed body: no Havok on a rising bottle, and "goes to the inventory if left"
+costs nothing (it is there).
+
+**Create:** the bench's own mortar's quality (not the best in the pack: a
+design choice, D), its ingredients in the bowl's order (the effects' order
+follows it), the card's prediction checked against the menu before
+`CreatePotion` (`alchemy::CheckMenuAgainstPrediction`, the card agent's). The
+first make of a session's 59 ms file read happens once while the player is
+within 4 m of a mortar ("the game's alchemy menu warmed"; measured 49-112 ms in
+the harness runs, the interface after 000).
+
+**Feel numbers** (constants named in `vr/AlchemyGrind.h` and
+`game/AlchemyBench.cpp`, not settings until the headset decides, open question
+7): stroke 9 cm, 4 strokes an ingredient, the tip counts within 2.5 cm over the
+floor (10 cm under it, 2 cm outside the wall), 0.8 m/s cap, 5 mm jitter dead
+band, an up-and-down move counts half; haptics 0.8 a stroke, 0.15-0.5 every
+0.1 s while grinding, 0.5 on an ingredient in, a double beat (0.09 s apart) on
+a refusal; COrganicSmall 00097C61 per stroke.
+
+**Tests** (red first, green now; plain and ASan, 385/385 2026-12-03 13:46):
+`alchemy_bench_test` - every state and flow frame by frame with the view's
+no-flicker invariants checked on every frame (a state that contradicts the
+content, content changed without the revision, a share going back): filling,
+refusals (a kind twice, a fifth, not an ingredient), 200 frames of the same
+drop (one take), 50 frames of a lift (one give), grinding and making, 50
+strokes in one frame, nothing shared, combat, a menu (incl. the answer taken
+under it, a minute with the bottle not running out), walking away, another
+bench, a load, the pack losing a kind, the bottle (taken, 45 s with jittered
+frames 1/120-1/30, walked away, the next ingredient), a refused make not
+asked again, the geometry and the pestle's turn. `alchemy_grind_test` -
+circles at 90, 72, 30 Hz and jittered frame times (19 strokes each of 1.8 m),
+20 s of a still hand with 2 mm noise (0 strokes), a frame lost in every 30 (18
+against 19, no jump), a 3 m/s flick (capped: 17), pounding (12.8 cm of 48
+counted: the dead band eats the turns), outside the band, the lift.
+
+**Harness** (`--headless --no-steamvr --parallel`; evidence lines: "Alchemy
+bench trace:" per frame after each mark with [Debug] AlchemyBenchTrace,
+"MISMATCH" on any frame where the record and the copies shown differ, "cost
+before mark"):
+- `alchemy-bench-place.txt` **PASS** (20261203-125159-slot2): the mortar set
+  down by `[Debug] AlchemyBenchPlace`, found as a bench, its bowl's top and
+  pestle grip logged in the hand script's frame, the menu warmed (54.9 ms,
+  interface 000).
+- `alchemy-bench-drop.txt`: the first ingredient's real path proven
+  (20261203-131146-slot2 and two runs before): an apple pulled into the right
+  hand, let go over the bowl - "let go over the bowl of FF000F87 - into the
+  pack quietly (no owner), its copy in the bowl; 1 in it now", the copy
+  `Clutter\Apple01.NIF` at scale 0.24. A scripted pull of a second thing lying
+  beside the mortar took the mortar itself, so the next ingredients come by
+  `alchemy-feed*` marks (the nearest loose ingredient taken as let go 10 cm over
+  the mouth; the rules, the take and the copy the real ones). **The run with
+  the feed has not run** (see below).
+- `alchemy-bench-grind.txt`, `alchemy-bench-menu-up.txt`,
+  `alchemy-bench-load.txt`: written; their runs at 13:50 never reached the
+  world ("the script did not start within 240 s") and the batch was stopped by
+  the system for low memory. **Not run.** The grind's circle is a first guess
+  (`tools/gen-alchemy-grind.py`); its trace will say where the pestle's tip is.
+- `alchemy-probe-create.txt` **PASS** after the menu code moved
+  (20261203-124502-slot1).
+- Not written: carrying the mortar with content (the copies are children of
+  its root, so they follow by construction - unproven in a run), the novice's
+  fist bench, films (`--record`).
+
+**Performance:** the bench's own step is timed every frame
+(QueryPerformanceCounter round it; frames that call the game's menu counted
+apart) and said at each mark ("Alchemy bench: cost before mark ..."). **No
+number yet** - the runs that would give it did not run. Per frame: at most 8
+distance checks, one grab read, with content the copies' transforms written
+only when they change; the cell walk once a second; nothing per eye; no
+allocation per frame (copies are made on events).
+
+**Unverified:** everything in the headset (feel, the pestle's turn in the
+hand, the haptics, whether a closed hand in the bowl is ever meant as a grab of
+the mortar); Windows; the novice split; carrying; the mixing bowl's and mods'
+bowl numbers (from the bound's ratios, G); filling a mortar held in the off
+hand (the engine's one grab holds the mortar, so the main hand cannot hold an
+ingredient as well - only grinding works on a held mortar in stage 1).
 
 ## The grinding gesture
 
