@@ -42,8 +42,6 @@
 // period's way against the world - the arms flickering in heavy scenes.
 // Pure; covered by pose_prediction_test.
 
-#include <cmath>
-
 #include "core/Types.h"
 
 namespace obvr::vr {
@@ -110,6 +108,9 @@ inline constexpr double kWaitBlockedSeconds = 0.0005;
 // beat's: the display's period is not exactly its nominal one, and the
 // compositor's hand-out is not exactly on time.
 inline constexpr double kBeatGridSlack = 0.05;
+// A grid laid more beats ago than this (a quarter of an hour at 90 Hz) is
+// not trusted: the return is taken as it is.
+inline constexpr double kBeatGridMostBeats = 80000.0;
 
 // The beat a wait that returned at `returned` after waiting `waited` seconds
 // ended on, for the next prediction. `gridAnchor` is the last blocking wait's
@@ -123,7 +124,14 @@ inline double BeatOfWaitEnd(double& gridAnchor, double returned, double waited, 
 	if (!(gridAnchor > 0.0) || !(period > 0.0) || returned < gridAnchor) {
 		return returned;
 	}
-	return gridAnchor + std::floor((returned - gridAnchor) / period + kBeatGridSlack) * period;
+	// Whole beats since the anchor; not negative here, so the cast floors it
+	// (an int's conversion, not std::floor's call: the whole prediction took
+	// 68 ns a frame with the call, 9 with the conversion, 32-bit x87).
+	const double beats = (returned - gridAnchor) / period + kBeatGridSlack;
+	if (!(beats < kBeatGridMostBeats)) {
+		return returned;
+	}
+	return gridAnchor + static_cast<double>(static_cast<int>(beats)) * period;
 }
 
 // Seconds from `now` to the photons of the frame being updated, its first

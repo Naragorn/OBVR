@@ -236,6 +236,9 @@ void TestBeatOfWaitEnd() {
 	      "a return 0.3 ms before a grid beat: that beat");
 	Check(Near(BeatOfWaitEnd(anchor, 10.005, 0.0001, kPeriod90), 10.005), "a return before the grid: taken as it is");
 	Check(Near(BeatOfWaitEnd(anchor, 12.0, 0.0001, 0.0), 12.0), "no period: taken as it is");
+	const double longAfter = anchor + 90000.0 * kPeriod90 + 0.0004;
+	Check(Near(BeatOfWaitEnd(anchor, longAfter, 0.0001, kPeriod90), longAfter),
+	      "a grid laid 90000 beats ago is not trusted: taken as it is");
 }
 
 void TestFramesFullRate90() {

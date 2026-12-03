@@ -187,9 +187,52 @@ timing the prediction reads is a frame behind there) - SteamVR's own
 prediction misses those too. From the grid of beats alone: 5 frames 0.2 to
 5.5 ms off instead of 74.
 
+**Harness** [M] (tools/hand-scripts/arms-judder-half-rate.txt, Linux, headless,
+the stand-in Dream Air at 90 Hz moving and pacing as SteamVR does: the right
+hand sweeping 20 cm either side at 1 Hz, up to 1.26 m/s; the head and both
+hands the runtime's; read with tools/hand-display-lag.py between the marks
+`sweep` and `sweep_end`). The offset of the drawn right hand from where the
+controller is when each view is lit:
+
+| | lit after the drawn-for moment: first / last view | offset at the first view, p50 / p90 / max | at every view, p50 / p90 / max | frame-to-frame jumps |
+|---|---|---|---|---|
+| full rate, before (main's prediction, OBVR.dll 82708a2c, 20261203-173349-slot1) | 11.1 / 11.1 ms | 10.0 / 13.8 / 14.0 mm | the same (one view) | 0 of 719 |
+| full rate, after (2a2f0cd7, 20261203-173354-slot4) | 0.0 / 0.0 ms | 0.0 / 0.0 / 1.1 mm | the same | 0 of 719 |
+| half rate, before (20261203-173235-slot1) | 33.3 / 44.4 ms | 29.5 / 41.2 / 41.8 mm | 33.4 / 53.3 / 55.7 mm | 0 of 359 |
+| half rate, after (20261203-173210-slot2) | 0.0 / 11.1 ms | 0.0 / 0.0 / 0.6 mm | 0.3 / 13.3 / 14.0 mm | 0 of 359 |
+
+The "before" DLL is this branch with main's prediction put back (the submit
+pacing's running start, no half rate, the wait's return as the beat). The
+commit's own DLL (764eae03, the grid's floor an int's conversion) again:
+full rate 20261203-173812-slot3 0.0 / 0.0 / 1.2 mm, half rate
+20261203-173807-slot2 0.0 / 0.0 / 0.8 mm at the first view and up to 14.0 at
+the second, no jumps. In all six runs the drawn hand bone sat where the frame's controller pose put it
+([Debug] HandLagTrace: 0.000 units apart over 240 frames): the offset is the
+prediction's alone. The stand-in's scene is light and its hook falls at the
+same place every frame, so the frame-to-frame flips of the headset capture do
+not happen there (0 jumps before and after); pose_prediction_test runs those
+with the hook jittering across the beat. The game window and OBVR's eye
+pictures cannot show any of this: a frame is drawn consistent with the moment
+it was predicted for, and the offset appears only when the compositor turns
+the picture to the head of the moment it is lit - in the headset.
+
+Cost [M]: the prediction with the beat grid 9 to 14 ns a frame instead of 3.3
+(the pure functions, ten million frames, clang -O2 32-bit SSE2 as the DLL,
+under a load average of 7 from other runs); `std::floor` there cost 68 ns on
+x87 and was replaced by an int's conversion. No new OpenVR call with
+SubmitPastVsync=1 (the default) - the frame timing is the one the submit
+pacing already reads; with SubmitPastVsync=0 one GetFrameTiming a frame (not
+measured).
+
 What only the headset shows: whether the arms are calm at half rate now. The
 second view of every frame is still a period behind - that is the half rate
-itself, and motion smoothing's to fill.
+itself, and motion smoothing's to fill. The next Windows log tells whether
+the prediction lands: "Poses: the late pose wait predicts to 29.1 ms after the
+frame's wait" (40.2 at half rate); and "the late wait's head was ... from the
+one predicted before it", which compares OBVR's head with SteamVR's own for
+the same frame, read 0.0 to 2.2 mm and 0.00 to 0.81 degrees in its sampled
+lines on 2026-12-03 with the two aimed 11 ms or more apart - aimed at the same
+moment now, it should read less [G].
 
 ## Not known yet
 
