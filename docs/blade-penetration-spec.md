@@ -327,9 +327,10 @@ PASS on run 20261108-110657 (Linux, headless).
     the same for every decal. A longer life is that game setting, not one
     per mark.
   - **The slash mark's direction is unverified.** The picture's arm mark
-    stands along the arm. The u row (the frame's first row) and the space
-    the turn is computed in (the actor root's frame) are derived, not
-    checked.
+    stands along the arm. The u row (the frame's first row) is derived, not
+    checked. The turn is taken in the world's frame, as the engine's decal
+    projects world positions (fixed 2026-12-03; it was the actor root's
+    transpose, wrong on every turned actor).
   - **Not every call laid one at once:** the first two cloth marks left
     the count at 0.
   - The decal is 15 units across, fixed by the EXE.

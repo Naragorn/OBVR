@@ -4,6 +4,7 @@
 // cut, the texture by material, and where along a cut the marks go - only
 // once the blade went in.
 
+#include <cmath>
 #include <cstdio>
 
 #include "game/CutMarkLogic.h"
@@ -157,12 +158,65 @@ void TestShapes() {
 
 }  // namespace
 
+
+// The turn is the world's: the engine's decal (0x0056ECD0 InitializeUsingData,
+// 0x0056D9E0 InitializeUsingADG) takes the point and direction as passed and
+// projects the geometry's WORLD positions with a frame built from that
+// direction, so the angle must be measured in that same frame. The first
+// version carried both into the actor root's frame (the transpose of its
+// world rotation, which Actor::Update 0x004D7C50 also gives the race's build)
+// before taking the angle; on any turned actor the long side then lay off the
+// cut, by the heading, and more where a build made the transpose no inverse.
+NiPoint3 RootTransposeTimes(float heading, float weight, float height, const NiPoint3& v) {
+	// root = Rz(heading) * diag(weight, weight, height), data[r][c]; its transpose times v
+	const float c = math::Cos(heading);
+	const float s = math::Sin(heading);
+	const float m[3][3] = {{c * weight, -s * weight, 0.0f}, {s * weight, c * weight, 0.0f}, {0.0f, 0.0f, height}};
+	return NiPoint3{m[0][0] * v.x + m[1][0] * v.y + m[2][0] * v.z, m[0][1] * v.x + m[1][1] * v.y + m[2][1] * v.z,
+	                m[0][2] * v.x + m[1][2] * v.y + m[2][2] * v.z};
+}
+
+float AlongCut(const NiPoint3& d, float turn, const NiPoint3& cut) {
+	NiPoint3 r[3];
+	EngineDecalFrame(d, r);
+	const NiPoint3 across = cut - r[2] * Dot(cut, r[2]);
+	const NiPoint3 u = DecalLongAxis(d, turn);
+	return Abs(Dot(u, across)) / std::sqrt(Dot(across, across));
+}
+
+void TestTurnedActors() {
+	std::printf("the turn on turned actors is the world's\n");
+	const NiPoint3 d{0.0f, -1.0f, 0.2f};
+	const NiPoint3 cut{0.7f, 0.0f, 0.7f};
+	const float headings[4] = {0.0f, 1.5707963f, 2.3561945f, -0.7f};
+	const float builds[3][2] = {{1.0f, 1.0f}, {0.95f, 0.95f}, {1.0f, 1.06f}};
+	bool worldAligns = true;
+	bool oldMisses = false;
+	bool oldRightWhenStraight = false;
+	for (const float h : headings) {
+		for (const auto& b : builds) {
+			worldAligns = worldAligns && AlongCut(d, CutMarkAngle(cut, d), cut) > 0.999f;
+			const float old = CutMarkAngle(RootTransposeTimes(h, b[0], b[1], cut), RootTransposeTimes(h, b[0], b[1], d));
+			const bool straight = h == 0.0f && b[0] == 1.0f && b[1] == 1.0f;
+			if (straight) {
+				oldRightWhenStraight = AlongCut(d, old, cut) > 0.999f;
+			} else {
+				oldMisses = oldMisses || AlongCut(d, old, cut) < 0.99f;
+			}
+		}
+	}
+	Check(worldAligns, "the turn taken in the world lays the long side along the cut, for every actor heading and build");
+	Check(oldRightWhenStraight, "the old root-frame turn agreed on an unturned, build 1.0 actor (why it went unseen)");
+	Check(oldMisses, "the old root-frame turn put the long side off the cut on turned or race-built actors");
+}
+
 int main() {
 	TestFrame();
 	TestAngle();
 	TestTexture();
 	TestPlanner();
 	TestShapes();
+	TestTurnedActors();
 	if (g_failures != 0) {
 		std::printf("%d FAILED\n", g_failures);
 		return 1;

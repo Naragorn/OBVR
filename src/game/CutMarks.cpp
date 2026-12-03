@@ -25,13 +25,6 @@ constexpr UInt32 kDecalsOnSkinned = 0x00B06F5C;
 
 UInt32 Read(UInt32 address) { return *reinterpret_cast<const UInt32*>(address); }
 
-NiPoint3 IntoFrame(const NiMatrix33& rot, const NiPoint3& v) {
-	// rot's transpose times v: the world direction in the node's own frame
-	return NiPoint3{rot.data[0][0] * v.x + rot.data[1][0] * v.y + rot.data[2][0] * v.z,
-	                rot.data[0][1] * v.x + rot.data[1][1] * v.y + rot.data[2][1] * v.z,
-	                rot.data[0][2] * v.x + rot.data[1][2] * v.y + rot.data[2][2] * v.z};
-}
-
 // Measured once a run (the spec, step 3): what the engine's decal call asks
 // of each geometry before it lays a decal on it (0x004CF1A0): its skin
 // (+0xB8), the word after it (+0xBC, asked to be set), its property of type
@@ -145,8 +138,14 @@ bool LayCutMarkOn(UInt32 actor, UInt32 node, const CutMark& mark, const NiPoint3
 		std::snprintf(why, whySize, "bDecalsOnSkinnedGeometry is off - no decals on bodies");
 		return false;
 	}
-	const NiMatrix33& rot = reinterpret_cast<const NiAVObject*>(node)->worldTransform.rot;
-	const float angle = CutMarkAngle(IntoFrame(rot, cutWorld), IntoFrame(rot, mark.direction));
+	// The turn is the world's. The engine's decal (0x0056ECD0 InitializeUsingData,
+	// 0x0056D9E0 InitializeUsingADG) takes the point and direction as passed
+	// and projects the geometry's world positions with a frame built from that
+	// direction; carrying the cut into the actor root's frame first (a
+	// transpose, no inverse on a race's build, Actor::Update 0x004D7C50) put
+	// the mark's long side off the cut on every turned actor
+	// (tests/CutMarkTest.cpp TestTurnedActors).
+	const float angle = CutMarkAngle(cutWorld, mark.direction);
 	SayGeometries(node);
 	// Each shape round the point asked on its own: from the root, the
 	// engine's walk spends iMaxDecalsPerFrame on the FaceGen shapes and
@@ -178,8 +177,8 @@ bool LayCutMarkOn(UInt32 actor, UInt32 node, const CutMark& mark, const NiPoint3
 	// What the call answers is not whether it laid one (its last path
 	// returns what a release left in al, 0x004CF9xx): the decals under the
 	// node say it (DecalsUnder, SayGeometries).
-	std::snprintf(why, whySize, "asked of the engine on %s (decals under it %u -> %u at once), turned %.2f rad in its "
-	              "root's frame (%.2f in the world's)",
+	std::snprintf(why, whySize, "asked of the engine on %s (decals under it %u -> %u at once), turned %.2f rad in the "
+	              "world's frame (%.2f from the mark's own cut)",
 	              toShapes ? names : "the root (no shape round the point)", before, DecalsUnderNode(node),
 	              static_cast<double>(angle), static_cast<double>(mark.angle));
 	return true;
