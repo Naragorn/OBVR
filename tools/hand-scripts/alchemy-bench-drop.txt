@@ -136,9 +136,93 @@ wait 1.5
 mark carrot_in
 wait 0.5
 right pos 0.25 -0.40 -0.25
-# The left hand closed in the bowl and lifted out: the carrot back.
-left pos 0.60 -1.00 -0.40
+# The left hand closed in the bowl and lifted out: the carrot back. It comes
+# in far over the bowl and down a centimetre at a time: the scripted hand's
+# jump of a metre in one frame (its body keyframed through it) shoved the
+# mortar 2.5 to 21 cm from the frame of the jump, before the hand was near
+# (20261203-203426-slot2's trace, -202941-slot1, -202357-slot3).
+left pos 0.60 -0.60 -0.40
 wait 0.5
+left pos 0.60 -0.610 -0.40
+wait 0.02
+left pos 0.60 -0.620 -0.40
+wait 0.02
+left pos 0.60 -0.630 -0.40
+wait 0.02
+left pos 0.60 -0.640 -0.40
+wait 0.02
+left pos 0.60 -0.650 -0.40
+wait 0.02
+left pos 0.60 -0.660 -0.40
+wait 0.02
+left pos 0.60 -0.670 -0.40
+wait 0.02
+left pos 0.60 -0.680 -0.40
+wait 0.02
+left pos 0.60 -0.690 -0.40
+wait 0.02
+left pos 0.60 -0.700 -0.40
+wait 0.02
+left pos 0.60 -0.710 -0.40
+wait 0.02
+left pos 0.60 -0.720 -0.40
+wait 0.02
+left pos 0.60 -0.730 -0.40
+wait 0.02
+left pos 0.60 -0.740 -0.40
+wait 0.02
+left pos 0.60 -0.750 -0.40
+wait 0.02
+left pos 0.60 -0.760 -0.40
+wait 0.02
+left pos 0.60 -0.770 -0.40
+wait 0.02
+left pos 0.60 -0.780 -0.40
+wait 0.02
+left pos 0.60 -0.790 -0.40
+wait 0.02
+left pos 0.60 -0.800 -0.40
+wait 0.02
+left pos 0.60 -0.810 -0.40
+wait 0.02
+left pos 0.60 -0.820 -0.40
+wait 0.02
+left pos 0.60 -0.830 -0.40
+wait 0.02
+left pos 0.60 -0.840 -0.40
+wait 0.02
+left pos 0.60 -0.850 -0.40
+wait 0.02
+left pos 0.60 -0.860 -0.40
+wait 0.02
+left pos 0.60 -0.870 -0.40
+wait 0.02
+left pos 0.60 -0.880 -0.40
+wait 0.02
+left pos 0.60 -0.890 -0.40
+wait 0.02
+left pos 0.60 -0.900 -0.40
+wait 0.02
+left pos 0.60 -0.910 -0.40
+wait 0.02
+left pos 0.60 -0.920 -0.40
+wait 0.02
+left pos 0.60 -0.930 -0.40
+wait 0.02
+left pos 0.60 -0.940 -0.40
+wait 0.02
+left pos 0.60 -0.950 -0.40
+wait 0.02
+left pos 0.60 -0.960 -0.40
+wait 0.02
+left pos 0.60 -0.970 -0.40
+wait 0.02
+left pos 0.60 -0.980 -0.40
+wait 0.02
+left pos 0.60 -0.990 -0.40
+wait 0.02
+left pos 0.60 -1.00 -0.40
+wait 0.02
 left pos 0.60 -1.010 -0.40
 wait 0.02
 left pos 0.60 -1.020 -0.40

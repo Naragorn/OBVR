@@ -494,6 +494,15 @@ void Trace(Bench& b, const AlchemyBenchFrame& f) {
 	         static_cast<double>(b.tip.y), static_cast<double>(b.tip.z), b.grindVerdict.inBowl ? 1 : 0,
 	         static_cast<double>(b.grind.path), haveBottle ? 1 : 0, static_cast<double>(bottleIn.z),
 	         b.lift[0].closedInBowl ? 1 : 0, b.lift[1].closedInBowl ? 1 : 0);
+	// Where the mortar and the hands are (the hand script's frame): what moved it.
+	const NiPoint3 root = b.haveModel ? InScriptFrame(f, b.model.root->worldTransform.pos) : NiPoint3{};
+	const NiPoint3 right = InScriptFrame(f, f.hand[0].pos);
+	const NiPoint3 left = InScriptFrame(f, f.hand[1].pos);
+	OBVR_LOG("Alchemy bench trace: frame %u, the mortar's root at %.3f %.3f %.3f, the main hand at %.3f %.3f %.3f, "
+	         "the other at %.3f %.3f %.3f",
+	         b.frame, static_cast<double>(root.x), static_cast<double>(root.y), static_cast<double>(root.z),
+	         static_cast<double>(right.x), static_cast<double>(right.y), static_cast<double>(right.z),
+	         static_cast<double>(left.x), static_cast<double>(left.y), static_cast<double>(left.z));
 }
 
 // ---- The frame ----

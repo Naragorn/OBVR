@@ -839,6 +839,102 @@ mark made
 right grip 0
 wait 1
 mark pestle_back
+# Out of the bowl a centimetre at a time: a scripted hand jumping a metre in
+# one frame shoved the mortar (alchemy-bench-drop, 20261203-203426-slot2).
+right pos 0.594 -1.465 -0.404
+wait 0.02
+right pos 0.594 -1.455 -0.404
+wait 0.02
+right pos 0.594 -1.445 -0.404
+wait 0.02
+right pos 0.594 -1.435 -0.404
+wait 0.02
+right pos 0.594 -1.425 -0.404
+wait 0.02
+right pos 0.594 -1.415 -0.404
+wait 0.02
+right pos 0.594 -1.405 -0.404
+wait 0.02
+right pos 0.594 -1.395 -0.404
+wait 0.02
+right pos 0.594 -1.385 -0.404
+wait 0.02
+right pos 0.594 -1.375 -0.404
+wait 0.02
+right pos 0.594 -1.365 -0.404
+wait 0.02
+right pos 0.594 -1.355 -0.404
+wait 0.02
+right pos 0.594 -1.345 -0.404
+wait 0.02
+right pos 0.594 -1.335 -0.404
+wait 0.02
+right pos 0.594 -1.325 -0.404
+wait 0.02
+right pos 0.594 -1.315 -0.404
+wait 0.02
+right pos 0.594 -1.305 -0.404
+wait 0.02
+right pos 0.594 -1.295 -0.404
+wait 0.02
+right pos 0.594 -1.285 -0.404
+wait 0.02
+right pos 0.594 -1.275 -0.404
+wait 0.02
+right pos 0.594 -1.265 -0.404
+wait 0.02
+right pos 0.594 -1.255 -0.404
+wait 0.02
+right pos 0.594 -1.245 -0.404
+wait 0.02
+right pos 0.594 -1.235 -0.404
+wait 0.02
+right pos 0.594 -1.225 -0.404
+wait 0.02
+right pos 0.594 -1.215 -0.404
+wait 0.02
+right pos 0.594 -1.205 -0.404
+wait 0.02
+right pos 0.594 -1.195 -0.404
+wait 0.02
+right pos 0.594 -1.185 -0.404
+wait 0.02
+right pos 0.594 -1.175 -0.404
+wait 0.02
+right pos 0.594 -1.165 -0.404
+wait 0.02
+right pos 0.594 -1.155 -0.404
+wait 0.02
+right pos 0.594 -1.145 -0.404
+wait 0.02
+right pos 0.594 -1.135 -0.404
+wait 0.02
+right pos 0.594 -1.125 -0.404
+wait 0.02
+right pos 0.594 -1.115 -0.404
+wait 0.02
+right pos 0.594 -1.105 -0.404
+wait 0.02
+right pos 0.594 -1.095 -0.404
+wait 0.02
+right pos 0.594 -1.085 -0.404
+wait 0.02
+right pos 0.594 -1.075 -0.404
+wait 0.02
+right pos 0.594 -1.065 -0.404
+wait 0.02
+right pos 0.594 -1.055 -0.404
+wait 0.02
+right pos 0.594 -1.045 -0.404
+wait 0.02
+right pos 0.594 -1.035 -0.404
+wait 0.02
+right pos 0.594 -1.025 -0.404
+wait 0.02
+right pos 0.594 -1.015 -0.404
+wait 0.02
+right pos 0.594 -1.005 -0.404
+wait 0.02
 right pos 0.60 -1.00 -0.40
 wait 0.5
 right pos 0.60 -1.010 -0.40

@@ -592,10 +592,16 @@ are measured, the model read again only when the mortar or its 3D changes.
 bound): the main hand's grip closing within 10 cm of its grip point (two thirds
 up from the tip, G) hides the model's shape (app-culled bit, with OBVR's
 reference on it) and hangs its clone under the mortar's root, placed each frame
-from the first-person "Weapon" node (its y the pestle's axis, the tip out of
-the little-finger side, G - the harness trace says where the tip is). The grip
-opening, the bench out of reach or a menu: put back. While held, that hand's
-grip is the bench's (no engine grab).
+from the controller's pose (the pestle's axis along the controller's up, the
+tip under the little finger, G). The first-person "Weapon" node was tried
+first: in Full VR the drawn arms are the body's and it stood 25 cm from the
+hand (20261203-200700-slot2). The grip opening, the bench out of reach or a
+menu: put back. While held, that hand's grip is the bench's (no engine grab).
+
+**A load ends the record**: a load can bring back the same mortar reference
+and 3D with the saved state over them (20261203-200043-slot1), so xOBSE's
+PostLoadGame message (8) counts loads (`game::GameLoadCount`) and a new count
+forgets the bowl like a cell change.
 
 **The novice and the bowls without a pestle** grind with the closed hand
 (Nadi's fallback): a hand closed inside the mouth of a bowl with content is the
@@ -634,7 +640,7 @@ band, an up-and-down move counts half; haptics 0.8 a stroke, 0.15-0.5 every
 0.1 s while grinding, 0.5 on an ingredient in, a double beat (0.09 s apart) on
 a refusal; COrganicSmall 00097C61 per stroke.
 
-**Tests** (red first, green now; plain and ASan, 385/385 2026-12-03 13:46):
+**Tests** (red first, green now; plain and ASan, 390/390 2026-12-03 20:35 with main merged in):
 `alchemy_bench_test` - every state and flow frame by frame with the view's
 no-flicker invariants checked on every frame (a state that contradicts the
 content, content changed without the revision, a share going back): filling,
@@ -644,47 +650,71 @@ strokes in one frame, nothing shared, combat, a menu (incl. the answer taken
 under it, a minute with the bottle not running out), walking away, another
 bench, a load, the pack losing a kind, the bottle (taken, 45 s with jittered
 frames 1/120-1/30, walked away, the next ingredient), a refused make not
-asked again, the geometry and the pestle's turn. `alchemy_grind_test` -
+asked again, the geometry and the pestle's turn, the feed mark's kind. `alchemy_grind_test` -
 circles at 90, 72, 30 Hz and jittered frame times (19 strokes each of 1.8 m),
 20 s of a still hand with 2 mm noise (0 strokes), a frame lost in every 30 (18
 against 19, no jump), a 3 m/s flick (capped: 17), pounding (12.8 cm of 48
 counted: the dead band eats the turns), outside the band, the lift.
 
 **Harness** (`--headless --no-steamvr --parallel`; evidence lines: "Alchemy
-bench trace:" per frame after each mark with [Debug] AlchemyBenchTrace,
-"MISMATCH" on any frame where the record and the copies shown differ, "cost
-before mark"):
-- `alchemy-bench-place.txt` **PASS** (20261203-125159-slot2): the mortar set
-  down by `[Debug] AlchemyBenchPlace`, found as a bench, its bowl's top and
-  pestle grip logged in the hand script's frame, the menu warmed (54.9 ms,
-  interface 000).
-- `alchemy-bench-drop.txt`: the first ingredient's real path proven
-  (20261203-131146-slot2 and two runs before): an apple pulled into the right
-  hand, let go over the bowl - "let go over the bowl of FF000F87 - into the
-  pack quietly (no owner), its copy in the bowl; 1 in it now", the copy
-  `Clutter\Apple01.NIF` at scale 0.24. A scripted pull of a second thing lying
-  beside the mortar took the mortar itself, so the next ingredients come by
-  `alchemy-feed*` marks (the nearest loose ingredient taken as let go 10 cm over
-  the mouth; the rules, the take and the copy the real ones). **The run with
-  the feed has not run** (see below).
-- `alchemy-bench-grind.txt`, `alchemy-bench-menu-up.txt`,
-  `alchemy-bench-load.txt`: written; their runs at 13:50 never reached the
-  world ("the script did not start within 240 s") and the batch was stopped by
-  the system for low memory. **Not run.** The grind's circle is a first guess
-  (`tools/gen-alchemy-grind.py`); its trace will say where the pestle's tip is.
+bench trace:" per frame after each mark with [Debug] AlchemyBenchTrace - the
+state, the copies, the tip, and the mortar's root and both hands in the hand
+script's frame -, "MISMATCH" on any frame where the record and the copies
+shown differ, "cost before mark"). All five **PASS** on one build (main merged
+in, OBVR.dll f8d7a89a, 2026-12-03 20:37-20:41), no MISMATCH in any:
+- `alchemy-bench-place.txt` (20261203-203902-slot1): the mortar set down,
+  found as a bench, the menu warmed (47.0 ms, interface 000).
+- `alchemy-bench-drop.txt` (20261203-203714-slot1): an apple pulled into the
+  right hand and let go over the bowl - into the pack quietly, its copy in the
+  bowl; the carrot fed (`alchemy-feed-00033666`: one dropped from the pack 10 cm
+  over the mouth and let go there once its 3D is attached); the left hand closed
+  in the bowl and lifted: the carrot back into it; a second apple refused.
+- `alchemy-bench-grind.txt` (20261203-203734-slot2): the pestle taken, the
+  circle round the floor (the tip in band on 503 traced frames), "Restore
+  Fatigue" made through the unseen menu (5.9 ms), the bottle risen and taken
+  into the hand, the pestle put back.
+- `alchemy-bench-menu-up.txt` (20261203-203922-slot2): a carrot fed under the
+  inventory stays out; fed again after it closed, it goes in (2 in the bowl).
+- `alchemy-bench-load.txt` (20261203-204039-slot1): the apple in, saved, the
+  save loaded: the record forgotten ("a game loaded"), the apple x2 in the pack.
 - `alchemy-probe-create.txt` **PASS** after the menu code moved
   (20261203-124502-slot1).
 - Not written: carrying the mortar with content (the copies are children of
   its root, so they follow by construction - unproven in a run), the novice's
   fist bench, films (`--record`).
 
-**Performance:** the bench's own step is timed every frame
-(QueryPerformanceCounter round it; frames that call the game's menu counted
-apart) and said at each mark ("Alchemy bench: cost before mark ..."). **No
-number yet** - the runs that would give it did not run. Per frame: at most 8
-distance checks, one grab read, with content the copies' transforms written
-only when they change; the cell walk once a second; nothing per eye; no
-allocation per frame (copies are made on events).
+What the first runs of these (20261203-195639 to -200043) failed on, and the
+fixes: the console's `player.drop` threw the fed carrot 14.9 m away (now the
+feed drops from the pack over the bowl); taking a fed reference in the frame it
+was dropped crashed in `TES::IsCellLoaded` from `QueuedReference::Attach`
+(0x0043F8C0 from 0x0043B000: the queued model attached to a reference no
+more - now it waits for the 3D, one frame in the runs); a load kept the record
+(now `GameLoadCount`); the pestle's tip stood 25 cm off (now the controller's
+pose); scripted hands jumping a metre in one frame shoved or flung the mortar
+(now they come in a centimetre a frame).
+
+**Open: a hand in the bowl shoves the mortar.** The hands' bodies push it
+while a hand goes into the 11 cm bowl: 6.7 cm in the passing drop run
+(-203714-slot1), 8.6 cm in -201944-slot1, 21 cm in -202357-slot3 (that run's
+hand also came in by a jump). The lift counts a hand within 3 cm outside the
+inner wall, so the runs pass while the shove stays under that - a margin, not a
+guarantee. Tried and taken out: putting the mortar in the player's collision
+group while a hand is near (`game::PassDroppedBody`, the dropped weapon's way) -
+it still moved 14 cm (-202941-slot1), and in the grind run its group came back
+by the node's bound grown with the bottle, the hand inside its shape: the mortar
+flew 5 m (-203107-slot1). A fix wants the hands' bodies to leave the bench's
+mortar alone by its Havok shape, not its node bound; the headset decides
+whether players notice it at all.
+
+**Performance** (the bench's own step, QueryPerformanceCounter round it, the
+five runs above): mean 1.1-2.7 us a frame (16.2 us in the grind run, which logs
+a trace line every frame), worst 0.46-1.24 ms on the frames that take an
+ingredient in or drop one (the model copy and the take). Apart: the frame that
+warms the game's menu, 45.1-48.1 ms once when a mortar first comes within 4 m,
+and the make, 5.9 ms. **The warm frame is a 45 ms hitch** - moved from the
+first make to the approach, not removed; open. Per frame otherwise: at most 8
+distance checks, one grab read, the copies' transforms written only when they
+change; the cell walk once a second; nothing per eye; no allocation per frame.
 
 **Unverified:** everything in the headset (feel, the pestle's turn in the
 hand, the haptics, whether a closed hand in the bowl is ever meant as a grab of
