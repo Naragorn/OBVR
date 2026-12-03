@@ -405,7 +405,7 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	state.tabletQuadShare = quad.valid ? state.tabletDrawnShare : 0.0f;
 	links.headsetRenderer.SetTablet(quad);
 	if (config.hands.tablet.enabled && config.hands.tablet.inScene && game::TopVisibleMenu() == game::kMenuIdMain) {
-		links.headsetRenderer.PrepareTablet(render::GetGameDevice());  // the game's paper, before the first open
+		links.headsetRenderer.PrepareTablet(render::GetGameDevice(), config.hands.tablet.mirror);  // the paper, before the first open
 	}
 	SayTabletState(state.tabletLines, hand, frame, config.hands.tablet.inScene, links.rolesSwapped);
 	SayMirrorCamera(state.mirrorCamera, hand, frame.tablet, state.tabletDrawnShare);  // docs/mirror-spec.md 20.6

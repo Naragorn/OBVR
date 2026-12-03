@@ -173,10 +173,12 @@ public:
 	// wait for them (the main menu): the paper made at the tablet's first draw
 	// cost that frame about 12 ms (tablet-open-hitch.txt, 2026-11-20). Once;
 	// later calls are free.
-	void Prepare(void* device) {
+	void Prepare(void* device, bool mirror) {
 		Paper(device);
 		Dust(device);
-		CameraIcons(device);
+		if (mirror) {
+			CameraIcons(device);  // the camera's buttons: only with the Mirror tab on
+		}
 	}
 
 	// The eyes the tablet was drawn into since the last asking (1 the left, 2

@@ -46,19 +46,19 @@ bool TakeMirrorGestures(MirrorCameraState& c, bool pageUp) {
 	const bool turned = flips % 2 == 1;
 	if (turned) {
 		c.lens = vr::StepMirrorLens(c.lens, vr::MirrorGesture::Flip);
-		c.blinkTicks = ReadPerformanceCounter();
 		OBVR_LOG("Mirror: the camera turned to the %s", vr::MirrorLensName(c.lens));
 	}
-	if (shots == 0) {
-		return turned;
-	}
-	if (!MirrorPhotoBusy() && vr::AskMirrorPhoto(c.photo)) {
-		c.blinkTicks = ReadPerformanceCounter();
+	bool asked = false;
+	if (shots > 0 && !MirrorPhotoBusy() && vr::AskMirrorPhoto(c.photo)) {
+		asked = true;
 		const bool snapped = game::PlayPluginWave(vr::kMirrorShutterWave);
 		OBVR_LOG("Mirror: a photo asked (%s) - the next picture at full size%s", vr::MirrorLensName(c.lens),
 		         snapped ? "" : "; the shutter's sound could not be played (OBVR_Sounds\\shutter.wav missing?)");
-	} else {
-		OBVR_LOG("Mirror: a tap on the glass while a photo is on its way - not taken");
+	} else if (shots > 0) {
+		OBVR_LOG("Mirror: a shutter press while a photo is on its way - not taken");
+	}
+	if (vr::MirrorBlinkStarts(turned, asked)) {
+		c.blinkTicks = ReadPerformanceCounter();
 	}
 	return turned;
 }

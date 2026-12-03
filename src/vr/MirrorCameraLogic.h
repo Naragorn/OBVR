@@ -261,6 +261,13 @@ inline std::uint32_t MirrorShadeLevelAt(float seconds) {
 	return static_cast<std::uint32_t>(share * static_cast<float>(kMirrorShadeLevel) + 0.5f);
 }
 
+// Whether this pass starts the blink (again): a photo asked or the lens
+// turned - in the middle of a blink too, so a lens turned during a photo's
+// blink goes dark again at once and the old lens's picture is never shown the
+// wrong way round. The shutter's buttons on the glass do not blink: they are
+// the tablet's pieces, not the picture (vr/MirrorCameraUi.h).
+inline bool MirrorBlinkStarts(bool turned, bool photoAsked) { return turned || photoAsked; }
+
 // The colour the glass's vertices take: opaque, the level in all three.
 inline std::uint32_t MirrorShadeColour(std::uint32_t level) {
 	level = level > 0xFF ? 0xFF : level;

@@ -16,8 +16,11 @@ namespace {
 // up, centimetres from the glass's middle), and the glass's own size and place.
 void SayButtonsPlace(MirrorCameraOutState& state, const vr::UiRect& crop, const vr::UiRect& glass, float perMetre) {
 	const bool mark = test::HandScriptMarkedThisFrame();
+	if (state.placeSaid && !mark) {
+		return;  // said: nothing more to work out this frame
+	}
 	const vr::MirrorCameraLayout l = vr::MirrorCameraLayoutOf(glass, perMetre);
-	if ((state.placeSaid && !mark) || !l.valid) {
+	if (!l.valid) {
 		return;
 	}
 	state.placeSaid = true;

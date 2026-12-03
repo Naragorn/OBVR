@@ -252,6 +252,35 @@ void SayFirstDrawn(bool leftEye, UInt32 count, const EyePiece& first, const d3d9
 // picture's camera, with projective coordinates.
 enum class PieceKind : UInt8 { Plain, Layer, Paper, Dust, Glass, GlassLaid, Camera };
 
+// The textures a piece may be drawn from this eye (null: not made, or no
+// reflection): the dust, the camera's icons, the reflection, the game's paper,
+// the layer.
+struct PieceTextures {
+	void* dust;
+	void* icons;
+	void* glass;
+	void* paper;
+	void* layer;
+};
+
+// A piece's kind and texture. False for the dust or the camera's icons while
+// their texture is not made: the piece is not drawn.
+bool PieceLookOf(const TabletQuadPiece& piece, const PieceTextures& t, PieceKind& kind, void*& texture) {
+	if ((piece.dust && t.dust == nullptr) || (piece.camera && t.icons == nullptr)) {
+		return false;
+	}
+	const bool onPaper = piece.paper && t.paper != nullptr;
+	const bool reflects = piece.glass && t.glass != nullptr;
+	kind = piece.dust     ? PieceKind::Dust
+	       : piece.camera ? PieceKind::Camera
+	       : reflects     ? PieceKind::Glass
+	       : onPaper      ? PieceKind::Paper
+	       : piece.textured && !piece.paper ? PieceKind::Layer
+	                                        : PieceKind::Plain;
+	texture = piece.dust ? t.dust : piece.camera ? t.icons : reflects ? t.glass : onPaper ? t.paper : t.layer;
+	return true;
+}
+
 // Where a piece's projected corners lie in the eye's pixels, and the eye's
 // viewport and place: what the mirror's pass reads of this eye (MirrorPage).
 vr::GlassOnScreen GlassSeenIn(const EyePiece& piece, const d3d9::Viewport& viewport, const NiPoint3& eye) {
@@ -492,7 +521,6 @@ bool TabletQuad::DrawEye(void* device, const ControllerModels::WorldView& view, 
 	void* textures[kTabletPieces] = {};
 	void* const paper = Paper(device);
 	void* const dust = Dust(device);
-	void* const icons = CameraIcons(device);
 	const int picture = vr::GlassPictureFor(leftEye, m_glassTexture[1] != nullptr);
 	void* const glass = m_glassTexture[picture];
 	UInt32 count = 0;
@@ -514,19 +542,14 @@ bool TabletQuad::DrawEye(void* device, const ControllerModels::WorldView& view, 
 		if (!piece.valid) {
 			continue;
 		}
-		if ((piece.dust && dust == nullptr) || (piece.camera && icons == nullptr)) {
+		// The icons made the first time a piece asks for them (Prepare makes them
+		// at the main menu when the mirror is on).
+		const PieceTextures own{dust, piece.camera ? CameraIcons(device) : nullptr, glass, paper, m_frame.texture};
+		if (!PieceLookOf(piece, own, kinds[count], textures[count])) {
 			continue;  // no dust texture: the glass stays clean; no icons: no buttons
 		}
-		const bool onPaper = piece.paper && paper != nullptr;
-		const bool reflects = piece.glass && glass != nullptr;
-		kinds[count] = piece.dust     ? PieceKind::Dust
-		               : piece.camera ? PieceKind::Camera
-		               : reflects     ? PieceKind::Glass
-		               : onPaper      ? PieceKind::Paper
-		               : piece.textured && !piece.paper ? PieceKind::Layer
-		                                                : PieceKind::Plain;
-		textures[count] = piece.dust ? dust : piece.camera ? icons : reflects ? glass : onPaper ? paper : m_frame.texture;
-		const UInt32 colour = reflects ? m_glassShade : onPaper ? piece.tint : piece.colour;
+		const bool reflects = kinds[count] == PieceKind::Glass;
+		const UInt32 colour = reflects ? m_glassShade : kinds[count] == PieceKind::Paper ? piece.tint : piece.colour;
 		// Each corner's colour, u, v and q first (the laid glass's from its
 		// world corners), then the corners projected and cut at the near plane.
 		TabletVertex corners[4];

@@ -379,6 +379,41 @@ void TestLook() {
 	Check(!p[0].valid && !p[4].valid, "no layout: nothing drawn");
 }
 
+// The lens turned in the middle of a photo's blink, frame by frame at 90 Hz:
+// the glass dark again at once, back a whole blink later; the buttons' side
+// (the shutter's dip) runs on untouched and the turn goes out.
+void TestBlink() {
+	std::printf("the lens turned mid-blink\n");
+	Check(!MirrorBlinkStarts(false, false) && MirrorBlinkStarts(true, false) && MirrorBlinkStarts(false, true) &&
+	          MirrorBlinkStarts(true, true),
+	      "a photo asked or the lens turned starts the blink");
+	float start = -1.0f;
+	UInt32 level[40] = {};
+	for (int frame = 0; frame < 40; ++frame) {
+		const float now = static_cast<float>(frame) * kFrame;
+		if (MirrorBlinkStarts(frame == 9, frame == 0)) {
+			start = now;
+		}
+		level[frame] = MirrorShadeLevelAt(start >= 0.0f ? now - start : -1.0f);
+	}
+	Check(level[0] == 0 && level[5] == 0, "the photo: the glass dark for its first 60 ms");
+	Check(level[8] > 0 && level[8] < kMirrorShadeLevel, "coming back at 0.09 s");
+	Check(level[9] == 0 && level[14] == 0, "the lens turned at 0.1 s: dark again at once, for 60 ms");
+	Check(level[15] > 0 && level[31] < kMirrorShadeLevel && level[32] == kMirrorShadeLevel,
+	      "back whole a full blink after the turn, not after the photo");
+	bool neverAbove = true;
+	for (int frame = 9; frame < 32; ++frame) {
+		neverAbove = neverAbove && level[frame] <= level[frame + 1];
+	}
+	Check(neverAbove, "after the turn the glass only brightens: no step back to dark on the way");
+	MirrorCameraUiState s;
+	StepMirrorCameraUi(s, Frame(MirrorGesture::Shot, MirrorButton::Shutter));
+	Run run;
+	Idle(s, 8, run);
+	const MirrorCameraReport r = StepMirrorCameraUi(s, Frame(MirrorGesture::Flip, MirrorButton::Lens));
+	Check(r.flip && !r.shot && r.pulseSeconds > 0.0f, "on the buttons' side: the turn goes out, the shutter's dip runs on");
+}
+
 UInt32 Alpha(UInt32 t) { return t >> 24; }
 UInt32 Grey(UInt32 t) { return (t >> 16) & 0xFFu; }
 
@@ -454,6 +489,7 @@ int main() {
 	TestStep();
 	TestTimer();
 	TestLook();
+	TestBlink();
 	TestIcons();
 	std::printf(g_failures == 0 ? "mirror_camera_ui_test: all passed\n" : "mirror_camera_ui_test: %d FAILED\n", g_failures);
 	return g_failures == 0 ? 0 : 1;
