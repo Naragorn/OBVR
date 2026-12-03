@@ -23,6 +23,10 @@ extern "C" double __cdecl tan(double value);
 // (2026-10-09). Wanted by the weapon's swing-through (vr/WeaponWeight.h),
 // whose exact oscillator step decays by it.
 extern "C" double __cdecl exp(double value);
+// pow is C89 and in every msvcrt too: the alchemy card's prediction works the
+// game's potion formulas out with it (game/AlchemyPredictLogic.h), as the game
+// does with its own CRT's.
+extern "C" double __cdecl pow(double base, double exponent);
 
 #else
 
@@ -39,6 +43,7 @@ inline float Cos(float radians) { return static_cast<float>(cos(static_cast<doub
 inline float Sqrt(float value) { return static_cast<float>(sqrt(static_cast<double>(value))); }
 inline float Tan(float radians) { return static_cast<float>(tan(static_cast<double>(radians))); }
 inline float Exp(float value) { return static_cast<float>(exp(static_cast<double>(value))); }
+inline double Pow(double base, double exponent) { return pow(base, exponent); }
 
 // Only ever used to turn a projection tangent into a readable number of
 // degrees for the log. Nothing depends on its precision, which is why the

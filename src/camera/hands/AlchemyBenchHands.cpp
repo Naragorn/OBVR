@@ -1,5 +1,6 @@
 #include "camera/hands/AlchemyBenchHands.h"
 
+#include "camera/hands/Alchemy.h"
 #include "core/Log.h"
 #include "game/AlchemyBench.h"
 #include "game/AlchemyProbe.h"
@@ -40,6 +41,7 @@ void Pulse(const HandStep& step, bool rightRole, bool rolesSwapped, float amplit
 void StepAlchemyBenchHands(const HandStep& step, const HandShared& shared, const vr::HandModeFrame& frame,
                            const AlchemyBenchLinks& links) {
 	game::ProbeAlchemyAtMark(test::HandScriptMarkName());
+	StepAlchemy(step, shared, frame);  // the card over the mortar and its check (camera/hands/Alchemy.h)
 	const Config& config = step.config;
 	vr::HandModeResult& hand = shared.hand;
 	game::AlchemyBenchFrame f;

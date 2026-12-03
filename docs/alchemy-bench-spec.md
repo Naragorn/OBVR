@@ -320,6 +320,224 @@ Transitions, each with its frames:
   the menu's effect line has them - to be matched against route (a)'s tile
   text by the self-check); the picture is OBVR's (the enemy bar's gold frame).
 
+## The card's prediction (built, branch alchemy-card-1203)
+
+The potion the bowl would make, from OBVR's own copy of the game's rule -
+route (b) - fed by the game's records and settings at run time.
+
+- **Pure:** `game/AlchemyPredictLogic.h` (`PredictPotion`: which effects, in
+  what order, magnitude, duration, poison, value) and
+  `game/AlchemyPredictText.h` (the name and each effect line in the menu's
+  words). Read for understanding in the reconstructed source, checked in the
+  shipped bytes (rea-all `0x593cd0.c`, `0x46afc0.c`); no code copied. The
+  rule as built, each point R from the bytes unless marked:
+  - known effects per ingredient: `iWortcraftMaxEffects*` by the skill level
+    of the Alchemy skill's **base** value (`iSkill*Min`);
+  - a master (level 4, base value) with one ingredient: its first effect;
+  - else the present pairs of slots in the menu's nested order (0-1, 1-2,
+    1-3, 0-2, 2-3, 0-3, then 1-2, 2-3, 1-3 and 2-3 again for a missing slot
+    0 or 1), first's effect i against second's j under the known count; a
+    match (the same id, and the same actor value when the **first** has the
+    skill/attribute flag 0x180000) adds a copy of the first's effect unless
+    the potion has it (HasEffect: its own actor-value rule, disabled effects
+    skipped);
+  - strength `fPotionMortPestleMult * mortar quality + luck-modified skill`,
+    the quality being the record's float **truncated to a byte** (10, 25, 50,
+    75, 100 in Oblivion.esm, R read with a script);
+  - poison: every enabled effect hostile;
+  - per effect the apparatus set (retort 1, alembic 2, calcinator 3, retort
+    and calcinator 4, alembic and calcinator 5), **kept from the effect
+    before** when this one's apparatus is missing (the bytes set it to 0
+    once, before the loop) - derived to change no number, since the kept set
+    then multiplies by a quality of 0 (D, from the formulas);
+  - by the setting's NO_DURATION / NO_MAGNITUDE one of the three formulas, or
+    none (1 and 1); the formulas' own quirks kept (set 5 adds the
+    calcinator's term twice; set 1 with a hostile effect takes the alembic's
+    line in the duration formula; a poison gets no apparatus bonus but the
+    calcinator's);
+  - each rounded half up, at least 1; the value `(int)(strength *
+    fPotionGoldValueMult)`;
+  - the name: the first effect's (`Fortify`, `Restore`, `Drain`, `Absorb`,
+    `Damage` + the actor value's name for those families), `sNamePotion`
+    with none; the line: name, ` %d pts|pt|%|ft`, ` for %d secs|sec`, ` on
+    Self|Touch|Target` unless a poison.
+- **Readers:** `game/AlchemyPredictRead.cpp` (the ingredients' effect lists
+  through the game's dynamic cast, each effect's id, range, actor value,
+  script data, its setting's flags and base cost; the player's base Alchemy
+  `0x005F1910` and luck-modified skill `0x005E0430`, both the game's own
+  functions; the qualities through `TESQualityForm::GetFormQuality`
+  `0x0046E3F0`; actor value names `0x00565CC0`; entry bytes checked) and
+  `game/AlchemyPredictSettings.cpp` (17 floats, 9 ints, 18 strings of the
+  GameSettingCollection, each checked by its own name, read on every
+  prediction - a mod's or `setgs`'s value counts at once). Nothing of the
+  game's numbers is written into OBVR.
+- **Arithmetic (G):** the game's x87 code runs at Direct3D 9's 24-bit
+  precision; OBVR's is float per step, double where the reconstructed source
+  keeps one, `pow` from msvcrt where the game has its own CRT's. They can
+  differ only at a .5 boundary of a rounding; the check below would show it.
+- **The check at every Create:** `alchemy::CheckMenuAgainstPrediction(menu,
+  when)` compares the prediction for the menu's own slots and apparatus with
+  what the menu shows (name, every effect line, the Create button, the
+  value). A difference is logged ("Alchemy predict: ... DIFFERS ...", at most
+  16 a session); with `[Debug] AlchemyPredictCheck=1` every comparison and
+  the menu's lines are logged. **The bench's Create (route a, the core's
+  part) calls it after the ingredients are set and before `CreatePotion`.**
+- **The check table:** `[Debug] AlchemyPredictCheck=1` and
+  `AlchemyPredictCases=` (cases separated by `;`): at a mark `alchemy-check*`
+  the game's own menu, opened the game's way, is filled with each case in
+  turn as its own selection fills it, read and compared
+  (`game/AlchemyPredictCheck.cpp`, scenarios
+  `alchemy-predict-table-{a,b,c,d}.txt`). `tools/alchemy-predict-fixtures.py`
+  turns the runs' logs into `tests/AlchemyPredictFixtures.inc`, which
+  `alchemy_predict_test` runs through the pure function.
+
+### How exactly it matches
+
+R, the runs of 2026-12-03 (Linux, Proton, no SteamVR, the harness's game
+with Nadi's Linux load order; DLL of branch alchemy-card-1203): **504 of 504
+cases match the game's own menu** in name, every effect line, the Create
+button and the value; `tests/AlchemyPredictFixtures.inc` (generated from the
+four logs) makes `alchemy_predict_test` reproduce all 504 from the inputs OBVR
+read.
+
+| Run (apparatus) | Skill / luck steps | Cases a step | Matched |
+|---|---|---|---|
+| a: apprentice mortar (25) | 5/50, 30/50, 55/50, 80/50, 100/50, 55/0, 40/100 | 18 | 126 of 126 (`alchemy-predict-table-a/20261203-124852-slot2`) |
+| b: master mortar, alembic, calcinator, retort (100 each) | the same | 18 | 126 of 126 (`-table-b/20261203-125544-slot4`) |
+| c: novice mortar (10), journeyman retort (50), apprentice calcinator (25) | the same | 18 | 126 of 126 (`-table-c/20261203-125549-slot1`) |
+| d: expert mortar (75), expert alembic (75) | the same | 18 | 126 of 126 (`-table-d/20261203-125624-slot2`) |
+
+The 18 cases (the scenario files list them): Apple + Carrot; Apple + Pear
+(the fourth effects, expert up); Nightshade + Harrada (a poison); Bone Marrow
++ Harrada (three hostile, Paralyze duration only); Human Heart + Orange
+(nothing); Alkanet + Arrowroot (Restore Intelligence vs Agility: no match);
+Alkanet + Watcher's Eye (Light in feet); Alkanet + Foxglove (percent);
+Clannfear Claws + Mandrake (Cure Disease, neither magnitude nor duration);
+Aster Bloom + Bergamot (Dispel, magnitude only); Carrot + Blister Pod
+(Night-Eye, duration only); four ingredients (Apple, Pear, Bone Marrow,
+Harrada: the pair order, a mixed potion); Apple alone (a master's single
+ingredient); Apple + Cheese Wheel (Damage Luck, Fortify Willpower: the
+attribute prefixes); Felldew + Greenmote (script effects, base cost 0);
+Probe 2's four; three ingredients; Blackberry + Fire Salts. 380 had Create
+on, 124 off.
+
+What the runs showed beyond the plan (R):
+- **The game's settings are not vanilla in this load order** (Maskar's
+  Oblivion Overhaul): `fPotionMortPestleMult` 0.125, `fPotionGoldValueMult`
+  0.1, `fMagicCostScale` 1.28, `fPotionT1MagMult` 8, the apparatus factors
+  changed too. A copy with vanilla's numbers written in would have been wrong
+  in nearly every case; read at run time, it matches.
+- **AddActorValues.dll hooks `ActorValue::GetActorValueName` (0x00565CC0)**:
+  the first run failed the entry check. The readers only call that entry, so
+  a plugin's jump there is the game's function as the game itself calls it
+  and is taken (logged once); other bytes still refuse.
+- A script effect's base cost of 0 makes the duration infinite; x86's
+  truncation gives 0x80000000 and the menu's rule lifts it to 1 ("Felldew
+  Effect for 1 sec on Self"). The copy says so explicitly (the conversion is
+  undefined in C++; the ASan build caught it).
+- Not covered (unverified): a rounding exactly at a .5 boundary where x87
+  and OBVR's float steps part (none met in 504); a player-typed name (the
+  bench never asks); Open/Lock effects (no ingredient has them); a UI mod
+  that renumbers the menu's tiles (the check reads them, the prediction does
+  not); Windows.
+
+### What it costs
+
+R, the card run `alchemy-card/20261203-125147-slot1` (the `[Debug]` trace,
+2704 frames at the stand-in's 72 Hz; no SteamVR, so the overlay calls go to
+the stand-in runtime):
+
+| What | When | Measured |
+|---|---|---|
+| The prediction and the words (readers, rule, text) | on a change of content, once a second while up | 9-43 us, mean 12 us (28 builds) |
+| The effect icons | on a change | 3 us cached; 139-245 us when a DDS is read the first time |
+| The card's picture (paint 640x320 and upload) | only when what it says changed | 368-419 us, mean 404 us (5 paints) |
+| The step, the card hidden or under a menu | every frame | 0.6 us mean |
+| The step, the card up | every frame | 142 us mean, worst 2.3 ms |
+
+The 142 us a frame while up is `CanvasOverlay::Show`'s hand-over: it passes
+the texture to OpenVR (interop bracket, `SetOverlayTexture`) on **every**
+frame, as it does for the enemy bars and the signs, whether or not the
+picture changed (D: the card's own work is the 0.6 us of the hidden frames).
+The worst frame (2.3 ms) is the stand-in's once-a-second walk of the cell's
+references (`Debug.AlchemyCardTest` only; the bench's view has none) - G,
+not separated by the trace. Under SteamVR the hand-over is not measured.
+Handing the texture over only after a repaint would take that cost off every
+overlay of this kind; it is CanvasOverlay's behaviour for all of them, so it
+is a decision with a headset test, not part of this change.
+
+## The card as built (branch alchemy-card-1203)
+
+- **Route: OBVR's own overlay** (`ui::CanvasOverlay`, as the enemy bars, the
+  holster and hint signs), not the game's info element. Why: the game's tiles
+  live in its 2D menu layer, which in VR is a flat panel elsewhere, not a
+  thing in the room over the mortar; the card has to hang over the bowl,
+  turned to the eyes, and CanvasOverlay already does that with its paint,
+  upload and fade (cheaper: nothing new to build or reverse-engineer). The
+  game's own effect icons are used (the effect setting's `TESIcon`, loaded
+  and cached by `game::ItemIcon`, shrunk to 32 px).
+- **Files:** `ui/AlchemyCardLogic.h` (pure: the fade, which content is
+  painted, a gap, a menu; the place; the ground bar's steps),
+  `ui/AlchemyCardPainter.{h,cpp}` (the words for the player and the
+  picture), `ui/AlchemyCardSource.{h,cpp}` (the bench's view or the stand-in;
+  the content built on a change), `ui/AlchemyCard.{h,cpp}` (the frame step),
+  `camera/hands/Alchemy.{h,cpp}` (the check table and the card, called from
+  the bench's own step `camera/hands/AlchemyBenchHands.cpp`, so
+  UpdateHandMode does not grow; the card's overlay warms itself once at the
+  first world frame instead of joining CameraHook's warm list).
+- **What it says** (AGENTS.md "Words the player reads"): the game's name for
+  the potion (gold; a poison's in green with a "Poison" tag), up to five
+  effect lines in the game's own words with the effect's icon ("+2 more"
+  past five), a thin bar for the ground share while the pestle works; with
+  one ingredient and nothing yet "Nothing yet / Add another ingredient.",
+  with more "Nothing in common / These won't make a potion."
+- **Where:** 12 cm over the bowl's top (the mortar model's rim, Probe 1),
+  upright and turned to the eyes about the up axis only; 18 cm wide (G: the
+  spec's 14 cm grown so the lines' letters are 3-4 mm; the headset decides).
+  The picture is bottom-aligned on its canvas, so the card's lower edge does
+  not move when what it says grows or shrinks.
+- **States, frame by frame (Nadi's no-flicker rule):** hidden until wanted
+  (a bench up with ingredients, Filled or Grinding, a prediction, the head
+  seen, Full VR, in the world) and a content exists; the alpha is given
+  before the overlay is shown and starts at one frame's step (0.07 at 90
+  Hz), rising to 1 in 0.15 s; a new content is copied and painted within the
+  same `Show` call (paint and upload before the compositor sees the frame),
+  so the old picture is up until the new one is in the texture; a gap in the
+  view shorter than 0.12 s changes nothing; out of reach it fades out over
+  0.15 s carrying the **old** content (a newer one is not painted while
+  fading out) and is hidden only at 0; wanted again mid-fade it rises from
+  where it was; a menu hides it at once and gives it back as it was; a long
+  frame moves the fade by at most 0.1 s; NaN, negative and zero steps are 0.
+- **Cost by construction:** the prediction runs only when the bench's
+  revision, the mortar or the ground bar's twentieth changes, and once a
+  second while up (the skill can change); the picture is repainted only when
+  what it says changed (compared field by field); no allocation per frame
+  (the views, the candidate and the potion text are made once); nothing per
+  eye.
+- **Logs:** a bounded 24 lines (content changes, appears, gone);
+  `[Debug] AlchemyCardTrace=1` writes each frame's phase, alpha, overlay
+  state, content and painted revisions, the view's revision and the step's
+  time; at every hand script mark a line with the state and the measured
+  costs, and the picture as painted (`OBVR-AlchemyCard-<mark>.bmp`).
+- **Stand-in until the bench feeds the view:** `[Debug] AlchemyCardTest=<up
+  to four ingredient form ids>` shows the card over the nearest mortar of the
+  player's cell (3 m, searched once a second) as if those lay in its bowl.
+- **Evidence (R, `alchemy-card.txt`, run `alchemy-card/20261203-125147-slot1`,
+  PASS):** Apple + Carrot "Restore Fatigue" faded in over 10 frames (72 Hz,
+  the first at 0.09), then four ingredients, "Nothing in common", "Nothing
+  yet", the alchemy menu over it (hidden at once, 213 frames, back at full),
+  the stand-in emptied (faded out over 10 frames, then hidden). Over the 1864
+  traced frames: no frame up at alpha 0 or without a content, no frame whose
+  painted content lagged the newest outside a fade-out, no dip in a fade-in,
+  no rise in a fade-out, no frame down outside a menu while shown. The
+  pictures as painted are beside the log (`OBVR-AlchemyCard-<mark>.png`).
+- **Only a headset shows** (an overlay is composed by SteamVR, which a
+  `--no-steamvr` run does not run; its film has no card): the card in the
+  room over the bowl, its size and legibility at arm's length, the fades as
+  the eyes see them, how it sits against the world (depth, no occlusion by
+  the table: an overlay is always on top), and the hand-over's cost under
+  the real runtime.
+
 ## The grinding gesture
 
 - The pestle's tip (from Probe 1's pestle shape: its lower end) within 2.5 cm
@@ -356,8 +574,8 @@ its body keyframed while OBVR raises it 12 cm over 0.9 s.
 |---|---|---|
 | Finding benches (mortars within reach) | once a second, the player's cell walk the torches already do | G: well under 0.1 ms |
 | A release over a bowl | on the release event | trivial |
-| The potion worked out (unseen menu) | only when the bowl's content changes | R: route (a) 4-6 ms per make, 59 ms the first in a session; route (b): G, microseconds |
-| The card's painting | only when its text changes | G: under 1 ms on the paint thread (as the enemy bars) |
+| The potion worked out (unseen menu) | only when the bowl's content changes | R: route (a) 4-6 ms per make, 59 ms the first in a session; route (b): R 9-43 us ("The card's prediction", What it costs) |
+| The card's painting | only when its text changes | R: 0.4 ms on the game's thread (paint and upload); the overlay's hand-over 0.14 ms every frame it is up (stand-in runtime) |
 | Posing contents, the pestle, grinding | every frame while a bench has content or the pestle is held | G: a few node writes; per eye nothing |
 | Create | once per potion | as the predict, plus the game's own Create |
 

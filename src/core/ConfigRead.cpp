@@ -46,7 +46,7 @@ void ReadText(const char* section, const char* key, char* buffer, UInt32 capacit
 	// The count of characters copied cannot tell an absent key from a present
 	// empty one - both copy nothing - so the default is a sentinel no INI
 	// line carries, and absence is its coming back.
-	char read[256];
+	char read[1024];  // the alchemy check's case list runs to some 400 characters
 	GetPrivateProfileStringA(section, key, "\x01", read, sizeof(read), path);
 	if (read[0] == '\x01') {
 		return;
