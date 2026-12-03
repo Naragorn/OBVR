@@ -258,6 +258,9 @@ void TestFormulas() {
 	      "Paralyze (duration only) 1 sec at 56.25");
 	Check(RoundHalfUpAtLeastOne(2.5f) == 3 && RoundHalfUpAtLeastOne(2.49f) == 2 && RoundHalfUpAtLeastOne(0.3f) == 1,
 	      "half up, at least 1");
+	Check(RoundHalfUpAtLeastOne(1.0f / 0.0f) == 1 && RoundHalfUpAtLeastOne(-1.0f / 0.0f) == 1 &&
+	          RoundHalfUpAtLeastOne(3e9f) == 1,
+	      "out of an int's range (a script effect's cost of 0): 1, as x86's truncation makes it");
 }
 
 void TestEquipmentSets() {

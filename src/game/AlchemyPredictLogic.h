@@ -400,8 +400,15 @@ inline void PotionMagnitude(float& mag, float cost, float strength, int set, boo
 }
 
 // The menu's rounding: truncated, plus one when the rest is at least a half;
-// then at least 1.
+// then at least 1. A value out of an int's range (a script effect's base cost
+// of 0 makes the duration infinite) truncates as x86 does, to the "integer
+// indefinite" 0x80000000, which the rule then lifts to 1 - as the game's menu
+// shows it (Felldew + Greenmote, the check table) - without the undefined
+// conversion in C++.
 inline SInt32 RoundHalfUpAtLeastOne(float value) {
+	if (!(value > -2147483648.0f && value < 2147483648.0f)) {  // NaN too
+		return 1;
+	}
 	SInt32 whole = static_cast<SInt32>(value);
 	whole += static_cast<double>(value) - static_cast<double>(whole) < 0.5 ? 0 : 1;
 	return whole < 1 ? 1 : whole;

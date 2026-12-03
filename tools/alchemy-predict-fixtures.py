@@ -64,7 +64,7 @@ def read(paths):
                         continue
                     key = (path, m.group(1))
                     if key not in cases:
-                        cases[key] = {"label": f"{path.split('/')[-2] if '/' in path else path}: {m.group(1)}",
+                        cases[key] = {"label": f"{'/'.join(path.split('/')[-3:-1]) if '/' in path else path}: {m.group(1)}",
                                       "settings": current_settings, "effects": [], "lines": {}}
                         order.append(key)
                     case = cases[key]

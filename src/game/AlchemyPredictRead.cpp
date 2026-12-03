@@ -53,13 +53,20 @@ const Entry kEntries[] = {
 bool Looks(UInt32 a) { return mem::LooksLikeObjectAddress(a); }
 UInt32 Read(UInt32 a) { return *reinterpret_cast<const UInt32*>(a); }
 
+// Only called, never patched: another plugin's jump at an entry is the game's
+// function as the game itself now calls it (AddActorValues.dll hooks
+// GetActorValueName in Nadi's Linux load order, 2026-12-03), so it is taken;
+// anything else is not the code read.
 bool EntriesAsRead() {
 	static int s_verified = 0;
 	if (s_verified == 0) {
 		s_verified = 1;
 		for (const Entry& e : kEntries) {
-			if (!mem::Verify(e.address, e.bytes, sizeof(e.bytes))) {
-				mem::ReportForeignCode("Alchemy predict", e.address);
+			const bool hooked = *reinterpret_cast<const UInt8*>(e.address) == 0xE9;
+			if (hooked) {
+				OBVR_LOG("Alchemy predict: %08X starts with another plugin's jump - called as the game calls it",
+				         e.address);
+			} else if (!mem::Verify(e.address, e.bytes, sizeof(e.bytes))) {
 				OBVR_LOG("Alchemy predict: the code at %08X is not as read - the card has no prediction", e.address);
 				s_verified = -1;
 			}
