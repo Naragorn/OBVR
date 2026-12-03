@@ -1237,6 +1237,8 @@ if(Python3_Interpreter_FOUND)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/HandScriptRunnerTest.py)
 	add_test(NAME grass_flicker_map
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/GrassFlickerMapTest.py)
+	add_test(NAME hand_fit_reader
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/HandFitReaderTest.py)
 endif()
 
 add_executable(water_vr_test_plan_test WaterVRTestPlanTest.cpp)
@@ -3628,6 +3630,15 @@ if(NOT MSVC)
 	target_compile_options(weapon_rest_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME weapon_rest COMMAND weapon_rest_test)
+
+# [Debug] HandFitProbe's arithmetic: a bone and the drawn weapon read in the
+# controller's own axes (vr/HandFitProbeLogic.h).
+add_executable(hand_fit_probe_test HandFitProbeTest.cpp)
+target_include_directories(hand_fit_probe_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(hand_fit_probe_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME hand_fit_probe COMMAND hand_fit_probe_test)
 
 # The hold along the weapon a handover left, kept in the co-save and taken
 # after a load (vr/HandoverHoldSave.h, game/QuickKeyPages.cpp 'OBWH').

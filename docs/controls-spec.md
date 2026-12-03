@@ -6635,3 +6635,131 @@ Not verified (needs a per-frame log or the headset):
 - The death reload and the eyes: the tester's log; then a harness death with a
   per-frame trace of the delivery mode per eye.
 - Every item above in the headset; none was run for this audit.
+
+## Open bug, 2026-12-03: "feels awkward swinging no matter where I calibrate my wrists" (a tester on Discord; Nadi the same)
+
+A tester on beta 10: "Could we see a better way of calibrating hands in the future? Feels
+awkward swinging no matter where I calibrate my wrists." Nadi, the same day: "i noticed this
+too that swords and everything seems way off."
+
+[M] measured or read, [D] derived from it, [G] guessed.
+
+**What decides how a sword lies in the fist.** The hand fit (`RightHandRoll/Pitch/Yaw`,
+`RightHandGrip*`; Adjust hands, `FitHandToPose`) says only where the hand's bone goes on the
+controller. The blade is the animation's Weapon node on top of that bone
+(`HoldWeaponAtRest`). So the fit is the one thing a player has to get the blade's angle
+right, and he sets it by eye on a frozen hand. [M, the code]
+
+**The instrument.** `[Debug] HandFitProbe=<frames>` (camera/hands/HandFitProbe.h,
+vr/HandFitProbeLogic.h, hand_fit_probe_test): for that many frames after each mark, each
+hand's bone against where its controller puts it (cm, degrees), the Weapon node's place and
+the blade's line in the right controller's axes (x right, y forward, z up), and the blade's
+line in the hand bone's own axes - the game's hold, which no fit changes.
+`tools/hand-scripts/hand-fit-probe.txt` draws the longsword and holds it through a turned
+controller, the head pitched, turned, leaned and crouched, a walk and a swing;
+`tools/hand-fit.py <OBVR.log>` reads it into a row a mark (hand_fit_reader).
+
+**The pin does what the fit says** (runs 20261203-103835-slot2 with the default fit,
+20261203-103838-slot4 with Nadi's fit of 2026-11-15 and 20261203-110217-slot4 with his fit
+of 2026-12-02, the build of test6-water-msaa-1202 f4643d6f with the probe; 30 frames a
+mark; the same in all three): [M]
+
+| Mark | Right bone off its controller | Left bone | Blade turned against "drawn" | Its grip moved |
+| --- | --- | --- | --- | --- |
+| fists, drawn, controller turned 30/20/40 degrees | 0.00 cm, at most 0.04 degrees | 0.00 cm, 0.04 | 0.0 degrees | 0.0 cm |
+| head pitched 40 down, turned 60, leaned 20 cm, crouched to 1.15 m | 0.00 cm, 0.04 | 0.00 cm, 0.04 | 0.0 | 0.0 |
+| walking | 0.00 cm, 0.04 | 0.00 cm, 0.04 | 0.0 | 0.0 |
+| a swing of 40 cm in 0.06 s | 10.00 cm | 4.2 to 7.7 cm, 3.6 to 16.8 degrees | 0.0 | 10.0 cm |
+| after the swing | 0.00 cm, 0.03 | 0.00 cm, 0.04 | 0.0 | 0.0 |
+
+Nothing moves the hands or the blade off the fit while the hand is still. In the swing the
+right hand trails by the weapon's weight, at its cap of 0.10 m (`WeaponWeight=40`, the
+Elven Longsword's 36; vr/WeaponWeight.h), and the left hand rests on the passing blade
+(game/BladeContactLogic.h): both as built. The Windows log of 2026-12-02 agrees: the right
+hand's bone 10.5 units behind the controller and 3.3 aside is the live fit's grip. The
+drawn longsword in 99 harness run logs from 2026-10-27 to 2026-11-26, all with the
+2026-11-15 fit, reads 25 degrees off the controller's forward every time ("Measure:
+blade"), as the probe does now (24.9): no regression. [M]
+
+**The game's hold** (the same in all three runs, at every mark): the blade's line in the right
+hand bone's axes is 0.211 0.031 0.977 - the bone's z, tipped 12 degrees towards the
+fingers - and the Weapon node sits 8.8 2.8 1.1 cm from the bone in its axes. With these two
+the blade in the controller's axes follows from any fit: blade = calibration x line, grip =
+the fit's grip + calibration x place. Checked against the measured runs of the 2026-11-15
+fit (blade -0.143 0.907 0.396 measured, 0.395 computed; grip 0.4 -12.7 -1.6 cm measured,
+0.5 -12.7 -1.5 computed) and of the 2026-12-02 fit (blade -0.185 0.823 0.537 and grip
+-0.7 -8.3 -1.7 cm, measured and computed alike), and against the Windows log of 2026-12-02, whose "Weapon node
+read" and "Torch node read" lines carry the same lines in another order of axes (x z -y):
+right -0.185 0.537 -0.823 read, -0.185 0.537 -0.823 computed from the live fit; left
+0.267 0.593 -0.760 read, 0.267 0.595 -0.758 computed with the right hand's line mirrored
+(a b c in the right bone is a b -c in the left). [M the runs and the log, D the rule]
+
+**What a controller's own grip is.** SteamVR ships each controller's grip pose with its
+render model (`<SteamVR>/drivers/indexcontroller/resources/rendermodels/valve_controller_knu_1_0_right/*.json`,
+`<SteamVR>/resources/rendermodels/oculus_quest2_controller_right/*.json`; `component_local`
+against the raw pose OBVR reads, OpenVR axes). In OBVR's controller axes (`FromOpenXR`),
+with the fist's axis the grip pose's -Z (OpenXR: little finger to thumb through the fist)
+and the palm its X: [M the files, D the conversion; the two small angles of the Index's
+turn, 2.1 and 0.3 degrees, left out]
+
+| Controller, component | The fist's axis (the blade) | Rise above forward | Palm's centre from the origin |
+| --- | --- | --- | --- |
+| Index, `grip` (`handgrip` has the same turn, 5 cm further forward) | 0.00 0.96 0.27 | 15.4 degrees | 13.0 cm back, 1.5 cm down |
+| Quest 2 / Pro / Rift S, `openxr_grip` | 0.00 0.94 0.35 | 20.6 degrees | 10.2 cm back, 0.7 cm aside |
+| Quest 2 / Pro / Rift S, `handgrip` (= `grip`) | 0.00 1.00 0.09 | 5.0 degrees | 9.7 cm back |
+
+**The fits against it.** Nadi's fits, all on Index controllers (the Windows INI and its
+backups in the plugin folder), and the default: [D from the measured hold; the rows marked
+[M] were run]
+
+| Fit | Blade in the controller | Rise | Blade off the Index's grip | The sword's grip off its palm centre |
+| --- | --- | --- | --- | --- |
+| default (0 / 0 / 90, grip 0) | -0.03 0.21 0.98 [M] | 77.7 degrees | 62.5 degrees | 22.1 cm |
+| 2026-09-25 (`OBVR.ini.bak-2026-09-25-before-new-user`) | -0.12 0.96 0.26 | 15.0 | 6.9 | 9.4 cm |
+| 2026-11-15 (`OBVR.ini.bak-2026-11-15-perf`; the Linux INI's since) | -0.14 0.91 0.40 [M] | 23.3 | 11.6 | 0.6 cm |
+| 2026-12-02 (the live Windows INI) | -0.19 0.82 0.54 [M] | 32.5 | 20.6 | 4.8 cm |
+
+- **One default for every controller, and it fits none**: the blade stands 78 degrees up
+  out of the controller, 22 cm from where the hand is. Nobody can play on the defaults;
+  every player has to fit by eye.
+- **Fits by eye scatter.** The same player on the same controllers: 6.9, 11.6 and 20.6
+  degrees off, each fit about 9 degrees more upright than the one before; the left hand
+  turned 15.7 and then 43.0 degrees from one fit to the next, and stands 27 degrees off
+  the mirrored Index grip in the live fit. One fit had the turn nearly right and the place
+  9 cm off, the next the place right and the turn off: the frozen hand shows no blade and
+  no handle to line up with, and a blade 10 to 20 degrees more upright than the handle has
+  to be swung with the wrist bent forward.
+- The live Windows fit changed on 2026-12-02 between the session whose log ended 14:46
+  (`OBVR.log.prev`: the blade -0.244 0.476 -0.845 in the log's axes, a rise of 28
+  degrees) and the INI backup of 15:38 (32.5 degrees): Nadi's "way off" came with his
+  furthest fit. [M the files; G that this is what he felt, the headset has to say]
+
+**Read:** no fault in the pin; the cause is the calibration's design - no usable default,
+and a fit whose result (the blade's angle) the player cannot see while he makes it.
+
+**The fit that is the Index's grip**, computed (the blade's line onto the fist's axis, the
+palm's side kept, the Weapon node onto the palm's centre), for a headset check:
+`RightHandRoll=1.0184 RightHandPitch=62.4245 RightHandYaw=89.1900 RightHandGripX=0.0271
+RightHandGripY=-0.1813 RightHandGripZ=0.0577`, `LeftHandRoll=178.9816 LeftHandPitch=62.4245
+LeftHandYaw=90.8100 LeftHandGripX=-0.0271 LeftHandGripY=-0.1813 LeftHandGripZ=0.0577`. It
+has the turn of the 2026-09-25 fit (6.9 degrees from it) and the place of the 2026-11-15
+one (0.6 cm). For a Quest's `openxr_grip`: 1.1542 / 57.2169 / 89.3075, grip 0.0201 -0.1596
+0.0659 (left 178.8458 / 57.2169 / 90.6925, grip x -0.0201). [D; not in a headset]
+
+**Open:** the hold was read for a one-handed sword only (the Elven Longsword); a
+two-hander, a blunt weapon, the bow hand and the fists may sit differently in the bone.
+Which of a Quest's two grip poses feels right is the headset's to say.
+
+**Proposed, to decide:**
+
+1. *The default fit from the controller's own grip pose.* Read the component
+   (`IVRRenderModels::GetComponentState`, "openxr_grip", else "grip", else "handgrip")
+   once per controller, and put the hand so that the blade runs along the fist's axis and
+   the Weapon node sits at the palm's centre. A player who never fits starts with a sword
+   that lies in his fist, "reset both hands" gives it back, a fit made by hand stays; a
+   controller without the component keeps today's default. Medium: the function table
+   grows by one call, a pure unit computes the fit, the stand-in runtime gets a component.
+2. *A "Blade angle" row* that turns the fit about the palm's axis in steps, for the one
+   thing people want to tune. Small.
+3. *The guide shows what is fitted:* the sword, or a handle through the fist, drawn in the
+   frozen hand. Small to medium.

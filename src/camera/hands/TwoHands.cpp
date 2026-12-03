@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "camera/hands/HandFitProbe.h"
 #include "camera/hands/HandLagTrace.h"
 #include "camera/hands/HandoverHold.h"
 #include "core/Config.h"
@@ -891,6 +892,7 @@ void AfterHandPins(TwoHandState& s, const TwoHandEnv& env, const vr::HandSetting
 	LogHalfSwordArrival(s, env);
 	TraceSwitchFrames(s, env, cameraRot, cameraPos);
 	TraceHandLag(env.hand, hands, cameraRot, cameraPos, sharedGripMetres, perMetre, env.deltaSeconds, env.mirrored);
+	ProbeHandFit(env.hand, hands, cameraRot, cameraPos, sharedGripMetres, perMetre, env.mirrored);
 	game::StepPhysicsStepTimes(GetConfig().physicsStepTimes,
 	                           test::HandScriptMarkedThisFrame() ? test::HandScriptMarkName() : nullptr);
 }

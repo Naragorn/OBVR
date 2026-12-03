@@ -503,6 +503,10 @@ struct Config {
 	// the hands and the weapon against where the controllers put them, a line
 	// a frame (camera/hands/HandLagTrace.h). 0 off.
 	UInt32 handLagTraceFrames = 0;
+	// [Debug] HandFitProbe: for this many frames after each hand-script mark, how
+	// the hands and the drawn weapon lie in the controllers' axes, one line a
+	// frame (camera/hands/HandFitProbe.h). 0 off.
+	UInt32 handFitProbeFrames = 0;
 	// [Hands] PhysicsEvenSteps (game/PhysicsPlan.h): every frame's physics in
 	// equal steps no longer than the step, so a thrown thing does not stutter
 	// below the step's rate. Off: the engine's own plan.
