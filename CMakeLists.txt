@@ -307,6 +307,7 @@ add_library(OBVR SHARED
 	src/game/MeleeHits.cpp
 	src/game/MeleeSweep.cpp
 	src/game/TorchFire.cpp
+	src/game/AlchemyBench.cpp
 	src/game/AlchemyProbe.cpp
 	src/game/TorchKeep.cpp
 	src/game/FatigueCost.cpp
