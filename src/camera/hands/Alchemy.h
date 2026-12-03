@@ -1,10 +1,10 @@
 #pragma once
 
-// The alchemy bench's frame in the hand update (docs/alchemy-bench-spec.md):
-// the probe at its marks (game/AlchemyProbe.h), the prediction's check table
-// at its marks (game/AlchemyPredict.h) and the card over the mortar
-// (ui/AlchemyCard.h). One call from UpdateHandMode, so the bench's parts grow
-// here and not there.
+// The card's part of the alchemy bench in the hand update
+// (docs/alchemy-bench-spec.md), after the bench's own step
+// (camera/hands/AlchemyBenchHands.h, which also runs the probe): the
+// prediction's check table at its marks (game/AlchemyPredict.h) and the card
+// over the mortar (ui/AlchemyCard.h).
 
 #include "camera/hands/HandStep.h"
 #include "ui/AlchemyCard.h"  // the card's overlay, warmed with the others

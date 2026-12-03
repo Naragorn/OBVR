@@ -111,7 +111,7 @@
 #include "game/WeaponShape.h"
 #include "game/FirstPersonDepth.h"
 #include "game/FirstPersonHide.h"
-#include "camera/hands/Alchemy.h"
+#include "camera/hands/AlchemyBenchHands.h"
 #include "game/FlameProbe.h"
 #include "game/BillboardTime.h"
 #include "game/GrassCone.h"
@@ -4976,9 +4976,9 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		                active && !frame.settingsMenuOpen && !g_rings.quickMenu.open && !menuIsUp && frame.inWorld,
 		                frame);
 	}
-	// At a hand script's mark: its picture (camera/hands/ScriptPicture.h); the alchemy bench (camera/hands/Alchemy.h).
+	// At a hand script's mark: its picture (camera/hands/ScriptPicture.h). The alchemy bench, before the grab (its claimed grips are no grab) and Debug.AlchemyProbe.
 	hands::LogHandScriptPicture(handStep, handShared, frame, g_nearItem);
-	hands::StepAlchemy(handStep, handShared, frame);
+	hands::StepAlchemyBenchHands(handStep, handShared, frame, hands::AlchemyBenchLinks{g_inventoryHold, g_handRolesSwapped, fitting, &ForgetTaken});
 
 	// The item a hand reaches for (game::FindNearestItem, ranked by PickRank),
 	// held steady from frame to frame (game::StepPickHold): the pick is aimed
@@ -8394,7 +8394,7 @@ UInt32 BuildWarmList(const Config& config, WarmEntry* out, UInt32 capacity) {
 	wants.vignette = config.look.snapTurnVignette || config.hands.teleport.vignette;
 	wants.crosshair = config.tracker.crosshair;
 	wants.settingsMenu = config.tracker.renderToHeadset;
-	WarmEntry all[15 + game::kEnemyHealthBarsMax];
+	WarmEntry all[14 + game::kEnemyHealthBarsMax];
 	UInt32 n = 0;
 	auto canvas = [&](render::OverlayWarmKind kind, ui::CanvasOverlay& layer) {
 		all[n++] = WarmEntry{kind, layer.Name(), layer.Width(), layer.Height(), &layer, nullptr, nullptr, nullptr};
@@ -8420,8 +8420,8 @@ UInt32 BuildWarmList(const Config& config, WarmEntry* out, UInt32 capacity) {
 	canvas(render::OverlayWarmKind::FullVrPanel, g_holster.fitLayer);
 	canvas(render::OverlayWarmKind::FullVrPanel, g_held.stowSpotLayer);
 	canvas(render::OverlayWarmKind::FullVrPanel, g_holster.signLayer);
-	for (ui::CanvasOverlay& layer : g_walkersShake.signLayers) canvas(render::OverlayWarmKind::FullVrPanel, layer);
-	canvas(render::OverlayWarmKind::FullVrPanel, ui::AlchemyCardLayer());
+	canvas(render::OverlayWarmKind::FullVrPanel, g_walkersShake.signLayers[0]);
+	canvas(render::OverlayWarmKind::FullVrPanel, g_walkersShake.signLayers[1]);
 	canvas(render::OverlayWarmKind::FullVrPanel, g_kickHold.menuHoldLayer);
 	canvas(render::OverlayWarmKind::FullVrPanel, g_hints.signLayer);
 	g_biteFlash.SetIdentity("obvr.biteflash", "OBVR Bite Flash", true);
@@ -8438,7 +8438,7 @@ UInt32 BuildWarmList(const Config& config, WarmEntry* out, UInt32 capacity) {
 }
 
 void MaybeWarmOverlays(const Config& config, bool loading) {
-	WarmEntry list[15 + game::kEnemyHealthBarsMax];
+	WarmEntry list[14 + game::kEnemyHealthBarsMax];
 	const UInt32 count = BuildWarmList(config, list, sizeof(list) / sizeof(list[0]));
 	vr::OpenVRBackend& backend = g_headTracker.GetBackendForFrame();
 	void* const device = render::GetGameDevice();

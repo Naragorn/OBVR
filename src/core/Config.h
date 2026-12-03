@@ -622,6 +622,18 @@ struct Config {
 	bool alchemyProbe = false;
 	// Up to four ingredient form ids, hexadecimal, space separated.
 	char alchemyProbeIngredients[64] = {};
+	// [Alchemy] Enabled: every mortar within reach is a bench - an ingredient let
+	// go over its bowl goes in, the pestle (or the closed hand) grinds, the game
+	// makes the potion (game/AlchemyBench.h, docs/alchemy-bench-spec.md). Off by
+	// default until the first headset run.
+	bool alchemyBench = false;
+	// Debug.AlchemyBenchPlace: at a hand script mark named alchemy-place the
+	// nearest mortar is set down at a fixed place before the player's feet (for
+	// the harness's bench scenarios). Off by default.
+	bool alchemyBenchPlace = false;
+	// Debug.AlchemyBenchTrace: this many frames of "Alchemy bench trace:" lines
+	// after each hand script mark (the bench's state every frame). 0 none.
+	UInt32 alchemyBenchTrace = 0;
 	// Debug.AlchemyPredictCheck: every check of the card's prediction against
 	// the game's alchemy menu logged, matches too, and at a hand script mark
 	// named alchemy-check* the open menu filled with each case of

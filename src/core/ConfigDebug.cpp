@@ -53,6 +53,8 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 	config.alchemyProbe = config_read::ReadBool("Debug", "AlchemyProbe", config.alchemyProbe, path);
 	config_read::ReadText("Debug", "AlchemyProbeIngredients", config.alchemyProbeIngredients,
 	                      sizeof(config.alchemyProbeIngredients), path);
+	config.alchemyBenchPlace = config_read::ReadBool("Debug", "AlchemyBenchPlace", config.alchemyBenchPlace, path);
+	config.alchemyBenchTrace = config_read::ReadUInt("Debug", "AlchemyBenchTrace", config.alchemyBenchTrace, path);
 	ReadAlchemyCardDebug(config, path);
 }
 

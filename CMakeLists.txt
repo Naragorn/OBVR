@@ -209,6 +209,7 @@ add_library(OBVR SHARED
 	src/game/PlayerStagger.cpp
 	src/game/StaggerSides.cpp
 	src/camera/hands/PotionBelt.cpp
+	src/camera/hands/AlchemyBenchHands.cpp
 	src/game/HitShader.cpp
 	src/game/ArrowShield.cpp
 	src/game/BlockCone.cpp
@@ -312,11 +313,14 @@ add_library(OBVR SHARED
 	src/game/MeleeSweep.cpp
 	src/game/TorchFire.cpp
 	src/game/AlchemyBench.cpp
+	src/game/AlchemyBenchScene.cpp
+	src/game/AlchemyBenchWorld.cpp
 	src/game/AlchemyPredict.cpp
 	src/game/AlchemyPredictCheck.cpp
 	src/game/AlchemyPredictRead.cpp
 	src/game/AlchemyPredictSettings.cpp
 	src/game/AlchemyProbe.cpp
+	src/game/AlchemyUnseenMenu.cpp
 	src/game/TorchKeep.cpp
 	src/game/FatigueCost.cpp
 	src/game/BillboardTime.cpp

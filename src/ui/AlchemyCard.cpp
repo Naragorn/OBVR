@@ -35,6 +35,7 @@ struct Card {
 	UInt32 benchRef = 0;
 	SInt32 groundSteps = -1;
 	float sinceBuild = 0.0f;   // a rebuild once a second: the player's skill can change
+	bool warmed = false;       // the overlay's texture handed to the compositor once (CanvasOverlay::Warm)
 	bool havePose = false;
 	vr::openvr::HmdMatrix34 pose{};
 	UInt32 lines = 24;         // the bounded log
@@ -153,6 +154,15 @@ void StepAlchemyCard(const camera::hands::HandStep& step, const camera::hands::H
 	LARGE_INTEGER start;
 	QueryPerformanceCounter(&start);
 	Card& c = TheCard();
+	CanvasOverlay& layer = AlchemyCardLayer();
+	// Warmed at the first world frame (the bench's step runs from there), so the
+	// first hand-over's import (90-110 ms on Windows, render/OverlayWarmup.h)
+	// never lands on the card's first showing; CameraHook's warm list is left as it is.
+	if (!c.warmed && step.config.warmOverlays && step.active && frame.inWorld && !step.menuIsUp) {
+		c.warmed = true;  // tried once; a failed warm-up leaves the first Show to hand it over
+		const render::OverlayWarmResult r = layer.Warm(step.backend, render::GetGameDevice());
+		OBVR_LOG("Alchemy card: the overlay's warm-up - %s", render::OverlayWarmResultName(r));
+	}
 	const game::AlchemyBenchView& v = alchemy_card::SourceView(step.dt);
 	UpdateContent(c, v, step.dt);
 	// Filling, grinding, and all ground with nothing shared ("nothing in common" stays); not
@@ -167,7 +177,6 @@ void StepAlchemyCard(const camera::hands::HandStep& step, const camera::hands::H
 	in.contentRevision = c.pendingRevision;
 	in.seconds = step.dt;
 	const CardOutput out = alchemy_card::StepCard(c.logic, in);
-	CanvasOverlay& layer = AlchemyCardLayer();
 	const bool placed = out.show && PlaceCard(c, step, shared, v);
 	if (placed) {
 		if (out.paintRevision != c.shownRevision && out.paintRevision == c.pendingRevision) {
