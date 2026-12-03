@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 #include "core/MathFns.h"
+#include "game/AlchemyBench.h"
 #include "game/FirstPersonHide.h"
 #include "game/HandBodies.h"
 #include "game/HandBodyLogic.h"
@@ -44,6 +45,32 @@ game::WeaponHandBody WeaponHandPusher(WorldPushState& state, const NiPoint3& gri
 	}
 	state.weaponHandWhy = body.why;
 	return body;
+}
+
+// The hands' bodies out of the world: all of them while a dropped weapon
+// waits for its body (below), and a hand working at the alchemy bench's mortar
+// (game::AlchemyBenchKeepsHandOut, vr::StepKeepOut) - its body shoved the
+// mortar from under itself (alchemy-bench-grind 20261203-204354-slot2).
+void KeepBodiesOut(game::HandBodyFrame& bodies, bool all) {
+	const bool out[3] = {all || game::AlchemyBenchKeepsHandOut(0), all || game::AlchemyBenchKeepsHandOut(0),
+	                     all || game::AlchemyBenchKeepsHandOut(1)};
+	const game::HandBodySlot slots[3] = {game::HandBodySlot::RightHand, game::HandBodySlot::Weapon,
+	                                     game::HandBodySlot::LeftHand};
+	for (int i = 0; i < 3; ++i) {
+		bool& valid = bodies.valid[static_cast<int>(slots[i])];
+		valid = valid && !out[i];
+	}
+}
+
+// A pusher with a body in the world pushes by its body, not by rays; a hand
+// the bench keeps out pushes by neither.
+void PushOnlyWithoutBody(game::PushFrame& push, const game::HandBodyReport& live, bool bodyBlade) {
+	const int main = static_cast<int>(bodyBlade ? game::HandBodySlot::Weapon : game::HandBodySlot::RightHand);
+	bool& mainPush = push.valid[static_cast<int>(game::Pusher::WeaponHand)];
+	bool& otherPush = push.valid[static_cast<int>(game::Pusher::OtherHand)];
+	mainPush = mainPush && !live.live[main] && !game::AlchemyBenchKeepsHandOut(0);
+	otherPush = otherPush && !live.live[static_cast<int>(game::HandBodySlot::LeftHand)] &&
+	            !game::AlchemyBenchKeepsHandOut(1);
 }
 
 }  // namespace
@@ -223,11 +250,7 @@ WorldPushOutput StepWorldPush(WorldPushState& state, const HandStep& step, const
 	// (PassDroppedBody), and a hand moving on would knock it away in that
 	// step (weapon-drop-sweep.txt, 2026-10-25: 148 to 290 units/s with the
 	// group alone). Two or three frames; back in once it passes through.
-	if (links.droppedWeaponRef != 0) {
-		for (int slot = 0; slot < static_cast<int>(game::HandBodySlot::Count); ++slot) {
-			bodies.valid[slot] = false;
-		}
-	}
+	KeepBodiesOut(bodies, links.droppedWeaponRef != 0);
 	const game::HandBodyReport live = game::StepHandBodies(bodies);
 	if (frame.inWorld && !menuIsUp) {
 		game::StepPlayerCapsule(config.hands.bodyRadiusScale);
@@ -235,12 +258,7 @@ WorldPushOutput StepWorldPush(WorldPushState& state, const HandStep& step, const
 	if (bodies.enabled) {
 		links.measureBodies(bodies, bodyBlade, test::HandScriptMarkedThisFrame());
 	}
-	if (live.live[static_cast<int>(bodyBlade ? game::HandBodySlot::Weapon : game::HandBodySlot::RightHand)]) {
-		push.valid[static_cast<int>(game::Pusher::WeaponHand)] = false;
-	}
-	if (live.live[static_cast<int>(game::HandBodySlot::LeftHand)]) {
-		push.valid[static_cast<int>(game::Pusher::OtherHand)] = false;
-	}
+	PushOnlyWithoutBody(push, live, bodyBlade);
 	game::StepWorldPush(pushing, push);
 	return WorldPushOutput{inPlace};
 }

@@ -35,7 +35,7 @@ src/camera/hands/Teleport.cpp	StepTeleport	175
 src/camera/hands/TwoHands.cpp	StepTwoHands	234
 src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	103
 src/camera/hands/WeaponRelease.cpp	StepRelease	521
-src/camera/hands/WorldPush.cpp	StepWorldPush	196
+src/camera/hands/WorldPush.cpp	StepWorldPush	187
 src/core/Config.cpp	(file lines)	1532
 src/core/Config.cpp	Config::Load	177
 src/core/Config.cpp	(file globals)	2

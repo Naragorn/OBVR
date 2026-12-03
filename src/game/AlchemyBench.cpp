@@ -16,6 +16,7 @@
 #include "game/GameAddresses.h"
 #include "game/GameLoadCount.h"
 #include "game/GameSound.h"
+#include "game/GrabPhysics.h"
 #include "game/KeptOnBody.h"
 #include "game/MeleeHits.h"
 #include "game/NearbyItems.h"
@@ -54,6 +55,7 @@ struct Bench {
 	vr::GrindState grind;
 	vr::LiftState lift[2];
 	vr::LiftSettings liftSettings;
+	vr::KeepOutSettings keepOut;
 	alchemy_world::Candidates candidates;
 	float scanIn = 0.0f;
 	UInt32 cell = 0;
@@ -63,6 +65,8 @@ struct Bench {
 	NiAVObject* recordRoot = nullptr;
 	alchemy_world::Held held;
 	bool gripWas[2] = {false, false};
+	bool keptOut[2] = {false, false};  // vr::StepKeepOut's, per hand
+	UInt32 stillBody = 0;              // the mortar's body while a hand is kept out
 	int liftHand = 0;
 	int bottleHand = 0;
 	MakeAnswer answer = MakeAnswer::None;  // the make's answer, for the next frame's step
@@ -306,6 +310,12 @@ void StepHands(Bench& b, const AlchemyBenchFrame& f, BenchInput& in, AlchemyBenc
 		StepGrinding(b, f, in, out);
 		StepBottleReach(b, f, in, out, closedNow);
 	}
+	for (int i = 0; i < 2; ++i) {
+		const AlchemyBenchHand& h = f.hand[i];
+		b.keptOut[i] = b.haveModel && h.valid &&
+		               vr::StepKeepOut(b.keptOut[i], alchemy_scene::ToBowl(b.model, h.pos, f.unitsPerMetre), b.keepOut);
+	}
+	b.stillBody = b.keptOut[0] || b.keptOut[1] ? RefBodyOf(b.model.ref) : 0;
 	b.gripWas[0] = f.hand[0].grip;
 	b.gripWas[1] = f.hand[1].grip;
 }
@@ -622,6 +632,8 @@ void SayCost(Bench& b, const char* mark) {
 void StepBenchFrame(Bench& b, const AlchemyBenchFrame& f, AlchemyBenchOut& out, bool& heavy) {
 	++b.frame;
 	if (!f.inWorld || !f.enabled) {
+		b.keptOut[0] = b.keptOut[1] = false;
+		b.stillBody = 0;
 		if (b.record.bench != 0 || b.haveModel || alchemy_scene::PestleHeld()) {
 			Forget(b, f.inWorld ? "the bench switched off" : "out of the world: a load");
 		}
@@ -696,6 +708,10 @@ void StepBenchFrame(Bench& b, const AlchemyBenchFrame& f, AlchemyBenchOut& out, 
 }  // namespace
 
 const AlchemyBenchView& CurrentAlchemyBenchView() { return State().view; }
+
+bool AlchemyBenchKeepsHandOut(int hand) { return hand >= 0 && hand < 2 && State().keptOut[hand]; }
+
+UInt32 AlchemyBenchStillBody() { return State().stillBody; }
 
 void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
 	Bench& b = State();

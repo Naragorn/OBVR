@@ -2,6 +2,7 @@
 
 #include "core/AddressSpace.h"
 #include "core/Log.h"
+#include "game/AlchemyBench.h"
 #include "game/GrabPhysics.h"
 #include "game/PlayerTeleport.h"
 
@@ -117,7 +118,7 @@ bool ReadPickBody(UInt32 collidable, UInt32& body, UInt32& motionType, UInt32& l
 }
 
 bool KickBodyByBlade(UInt32 body, const NiPoint3& unitsPerSecond) {
-	return LooksLikeObject(body) && body != HeldBody() && !DroppedBodyPassing(body) &&
+	return LooksLikeObject(body) && body != HeldBody() && !DroppedBodyPassing(body) && body != AlchemyBenchStillBody() &&
 	       Push(body, unitsPerSecond, Pusher::WeaponHand, true);
 }
 
@@ -149,7 +150,7 @@ void StepWorldPush(bool enabled, const PushFrame& frame) {
 					continue;
 				}
 				const UInt32 body = BodyOfCollidable(hit.collidable);
-				if (body == 0 || body == held || DroppedBodyPassing(body)) {
+				if (body == 0 || body == held || DroppedBodyPassing(body) || body == AlchemyBenchStillBody()) {
 					continue;
 				}
 				bool seen = false;

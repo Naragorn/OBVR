@@ -54,4 +54,15 @@ struct AlchemyBenchOut {
 
 void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out);
 
+// Whether a hand (0 main, 1 other) stands out of the world this frame - no
+// Havok body, no ray push - for working at the bench's mortar
+// (vr::StepKeepOut); the hands' bodies read it after the bench's step.
+bool AlchemyBenchKeepsHandOut(int hand);
+
+// The bench's mortar's rigid body while a hand stands out at it (0 else): the
+// hands' pushes and kicks leave it alone (game/WorldPush.cpp, as the held
+// body) - the hand's contact kick lifted it with the open hand rising out of
+// the bowl (alchemy-bench-grind 20261203-205002-slot2).
+UInt32 AlchemyBenchStillBody();
+
 }  // namespace obvr::game

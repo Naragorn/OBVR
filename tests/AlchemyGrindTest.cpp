@@ -251,7 +251,44 @@ void TestLift() {
 
 }  // namespace
 
+void TestKeepOut() {
+	std::printf("hands kept out of the world near the mortar\n");
+	const KeepOutSettings k;
+	const float mid = -k.middleBelowRimMetres;
+	Check(!StepKeepOut(false, NiPoint3{0.0f, 0.0f, 0.60f}, k), "a hand 60 cm over the bowl: in the world");
+	Check(StepKeepOut(false, NiPoint3{0.0f, 0.0f, -0.02f}, k), "a hand in the bowl: out");
+	Check(StepKeepOut(false, NiPoint3{0.0f, 0.29f, mid}, k), "29 cm beside its middle: out");
+	Check(!StepKeepOut(false, NiPoint3{0.0f, 0.31f, mid}, k), "31 cm beside, not out yet: stays in");
+	Check(StepKeepOut(true, NiPoint3{0.0f, 0.35f, mid}, k), "out, 35 cm away: stays out");
+	Check(!StepKeepOut(true, NiPoint3{0.0f, 0.37f, mid}, k), "out, 37 cm away: back in");
+	// A hand going round the bowl and lifted out a centimetre a frame: one
+	// change out and one back, never back and forth.
+	bool out = false;
+	int changes = 0;
+	for (int i = 0; i < 200; ++i) {
+		const float a = 0.2f * static_cast<float>(i);
+		NiPoint3 hand{0.03f * std::cos(a), 0.03f * std::sin(a), -0.08f};
+		if (i >= 100) {
+			hand.z = -0.08f + 0.01f * static_cast<float>(i - 100);
+		}
+		if (i < 40) {
+			hand.z = 0.60f - 0.017f * static_cast<float>(i);
+		}
+		const bool now = StepKeepOut(out, hand, k);
+		changes += now != out ? 1 : 0;
+		out = now;
+	}
+	Check(changes == 2 && !out, "in, out once while it works, in once when lifted away");
+	// Out before the hand's body can touch the mortar, and back in only past
+	// it: the body reaches 13 units along the hand and 2.5 round (0.19 m from
+	// the grip at 70 units a metre - every way it points), the apprentice
+	// mortar 0.105 m from its middle to its rim's edge (13 x 13 x 16.7 cm).
+	Check(k.enterMetres >= 0.19f + 0.105f, "out before the body reaches the mortar");
+	Check(k.leaveMetres > k.enterMetres + 0.05f, "back in 5 cm or more further out");
+}
+
 int main() {
+	TestKeepOut();
 	TestCircles();
 	TestStillNoise();
 	TestGap();

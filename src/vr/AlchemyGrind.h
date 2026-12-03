@@ -168,4 +168,26 @@ inline bool StepLift(LiftState& l, const LiftInput& in, float innerRadius, const
 	return ground < 0.5f * grind.strokeMetres;
 }
 
+// A hand near the mortar stands out of the world: its Havok body and its ray
+// push leave the bench's mortar alone (camera/hands/WorldPush.cpp, as for a
+// dropped weapon). The hand working in the bowl shoved the mortar 2.5 to 21 cm
+// from under itself, and the bottle's hand then took the mortar
+// (alchemy-bench-grind 20261203-204354-slot2, alchemy-bench-drop
+// -202357-slot3). Measured from the mortar's middle, in the bowl's frame
+// (metres from the rim's centre, z up): out within `enterMetres`, back in only
+// past `leaveMetres` - where the body (0.19 m from the grip, any way it
+// points) cannot touch the apprentice mortar (0.105 m from its middle to its
+// rim's edge), so it never comes back inside the mortar's shape.
+struct KeepOutSettings {
+	float enterMetres = 0.30f;
+	float leaveMetres = 0.36f;
+	float middleBelowRimMetres = 0.06f;
+};
+
+inline bool StepKeepOut(bool wasOut, const NiPoint3& handInBowl, const KeepOutSettings& s) {
+	const NiPoint3 d{handInBowl.x, handInBowl.y, handInBowl.z + s.middleBelowRimMetres};
+	const float limit = wasOut ? s.leaveMetres : s.enterMetres;
+	return d.x * d.x + d.y * d.y + d.z * d.z < limit * limit;
+}
+
 }  // namespace obvr::vr

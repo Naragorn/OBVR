@@ -693,18 +693,26 @@ more - now it waits for the 3D, one frame in the runs); a load kept the record
 pose); scripted hands jumping a metre in one frame shoved or flung the mortar
 (now they come in a centimetre a frame).
 
-**Open: a hand in the bowl shoves the mortar.** The hands' bodies push it
-while a hand goes into the 11 cm bowl: 6.7 cm in the passing drop run
-(-203714-slot1), 8.6 cm in -201944-slot1, 21 cm in -202357-slot3 (that run's
-hand also came in by a jump). The lift counts a hand within 3 cm outside the
-inner wall, so the runs pass while the shove stays under that - a margin, not a
-guarantee. Tried and taken out: putting the mortar in the player's collision
-group while a hand is near (`game::PassDroppedBody`, the dropped weapon's way) -
-it still moved 14 cm (-202941-slot1), and in the grind run its group came back
-by the node's bound grown with the bottle, the hand inside its shape: the mortar
-flew 5 m (-203107-slot1). A fix wants the hands' bodies to leave the bench's
-mortar alone by its Havok shape, not its node bound; the headset decides
-whether players notice it at all.
+**A hand at the mortar stands out of the world** (`vr::StepKeepOut`,
+`game::AlchemyBenchKeepsHandOut`, read by camera/hands/WorldPush.cpp): within
+30 cm of the mortar's middle (6 cm under the rim) a hand has no Havok body and
+no ray push, the way the hands' bodies stand out while a dropped weapon waits,
+and the mortar's own body is left alone by every push and contact kick
+(`game::AlchemyBenchStillBody`, checked in game/WorldPush.cpp beside the held
+body - the hand's contact kick lifted it with the open hand rising out of the
+bowl, 20261203-205002-slot2);
+back in only past 36 cm, where its body (0.19 m from the grip, any way it
+points) cannot touch the apprentice mortar (0.105 m from its middle to its
+rim's edge, G for the bigger mortars). Without it the hand working in the bowl
+shoved the mortar: 6.7 cm in a drop run that passed (-203714-slot1), 8.6 cm in
+-201944-slot1, 21 cm in -202357-slot3, and in the grind run -204354-slot2 the
+circling hand moved it 5.6 cm and the bottle's hand then took the mortar up -
+both scenarios failed about one run in two. Tried first and taken out: the
+mortar in the player's collision group while a hand is near
+(`game::PassDroppedBody`) - it still moved 14 cm (-202941-slot1), and its group
+came back by the node's bound grown with the bottle, the hand inside its shape:
+the mortar flew 5 m (-203107-slot1). What the hand standing out costs: a hand
+at the bench pushes nothing else there either (in the headset unverified).
 
 **Performance** (the bench's own step, QueryPerformanceCounter round it, the
 five runs above): mean 1.1-2.7 us a frame (16.2 us in the grind run, which logs
