@@ -1,5 +1,7 @@
 #include "game/AlchemyBench.h"
 
+#include <windows.h>
+
 #include <cstdio>
 
 #include "core/AddressSpace.h"
@@ -75,6 +77,16 @@ struct Bench {
 	NiPoint3 tip = {0.0f, 0.0f, 0.0f};  // the tool's tip in the bowl, metres
 	bool tipValid = false;
 	UInt32 lastSeenRef = 0;  // the last bench in reach, for the log
+	UInt32 lastForgotten = 0;  // a kind whose bowl was forgotten, for the log
+	// The bench's own cost per frame since the last mark (QueryPerformanceCounter
+	// round the step): frames, the sum and the worst, apart for frames that made a
+	// potion or warmed the menu (the game's own work, 4-60 ms).
+	UInt32 costFrames = 0;
+	double costSumUs = 0.0;
+	double costWorstUs = 0.0;
+	UInt32 heavyFrames = 0;
+	double heavyWorstUs = 0.0;
+	bool heavyNow = false;  // this frame called the game's menu
 };
 
 Bench& State() {
@@ -120,6 +132,12 @@ void Forget(Bench& b, const char* why) {
 		if (Budget(b)) {
 			OBVR_LOG("Alchemy bench: the bowl's record forgotten (%s) - %u ingredients stay in the pack", why,
 			         b.record.count);
+		}
+		for (UInt32 i = 0; i < b.record.count && b.lines > 0; ++i) {
+			--b.lines;
+			b.lastForgotten = b.record.slots[i].form;
+			OBVR_LOG("Alchemy bench: forgotten %08X - x%u in the pack", b.record.slots[i].form,
+			         PlayerItemCount(reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(b.record.slots[i].form))));
 		}
 	}
 	alchemy_scene::DropAll();
@@ -344,6 +362,7 @@ void Apply(Bench& b, const AlchemyBenchFrame& f, const BenchVerdict& v, UInt32 r
 	}
 	if (v.makeNow) {
 		b.answer = alchemy_world::MakePotion(b.model.baseForm, b.record, b.answerPotion);
+		b.heavyNow = true;
 	}
 	if (v.bottleGone) {
 		alchemy_scene::DropBottle();
@@ -375,6 +394,10 @@ NiPoint3 InScriptFrame(const AlchemyBenchFrame& f, const NiPoint3& world) {
 }
 
 void SayAtMark(const Bench& b, const AlchemyBenchFrame& f) {
+	if (b.lastForgotten != 0) {
+		OBVR_LOG("Alchemy bench: at mark %s - %08X (of a bowl forgotten) x%u in the pack", f.mark, b.lastForgotten,
+		         PlayerItemCount(reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(b.lastForgotten))));
+	}
 	if (!b.haveModel) {
 		const UInt32 ref = b.candidates.count > 0 ? b.candidates.refs[0] : 0;
 		const auto* const node =
@@ -506,12 +529,28 @@ void FeedView(Bench& b) {
 	}
 }
 
-}  // namespace
+double Microseconds(LARGE_INTEGER from, LARGE_INTEGER to) {
+	static const double perSecond = [] {
+		LARGE_INTEGER q;
+		QueryPerformanceFrequency(&q);
+		return static_cast<double>(q.QuadPart);
+	}();
+	return static_cast<double>(to.QuadPart - from.QuadPart) * 1.0e6 / perSecond;
+}
 
-const AlchemyBenchView& CurrentAlchemyBenchView() { return State().view; }
+void SayCost(Bench& b, const char* mark) {
+	OBVR_LOG("Alchemy bench: cost before mark %s - %u frames, mean %.1f us, worst %.1f us; %u frames with the game's "
+	         "menu (a potion made or the menu warmed), worst %.0f us",
+	         mark, b.costFrames, b.costFrames > 0 ? b.costSumUs / b.costFrames : 0.0, b.costWorstUs, b.heavyFrames,
+	         b.heavyWorstUs);
+	b.costFrames = 0;
+	b.costSumUs = 0.0;
+	b.costWorstUs = 0.0;
+	b.heavyFrames = 0;
+	b.heavyWorstUs = 0.0;
+}
 
-void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
-	Bench& b = State();
+void StepBenchFrame(Bench& b, const AlchemyBenchFrame& f, AlchemyBenchOut& out, bool& heavy) {
 	++b.frame;
 	if (!f.inWorld || !f.enabled) {
 		if (b.record.bench != 0 || b.haveModel || alchemy_scene::PestleHeld()) {
@@ -573,11 +612,39 @@ void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
 		BenchModel nearest;
 		if (alchemy_scene::ReadBenchModel(b.candidates.refs[0], nearest)) {
 			alchemy_world::WarmMenu(nearest.baseForm);
+			b.heavyNow = true;
 		}
 		b.warmed = true;  // tried once a session; a refusal is in the log
 	}
 	FeedView(b);
 	Trace(b, f);
+	heavy = b.heavyNow;
+	b.heavyNow = false;
+}
+
+}  // namespace
+
+const AlchemyBenchView& CurrentAlchemyBenchView() { return State().view; }
+
+void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
+	Bench& b = State();
+	LARGE_INTEGER t0, t1;
+	QueryPerformanceCounter(&t0);
+	bool heavy = false;
+	StepBenchFrame(b, f, out, heavy);
+	QueryPerformanceCounter(&t1);
+	const double us = Microseconds(t0, t1);
+	if (heavy) {
+		++b.heavyFrames;
+		b.heavyWorstUs = us > b.heavyWorstUs ? us : b.heavyWorstUs;
+	} else {
+		++b.costFrames;
+		b.costSumUs += us;
+		b.costWorstUs = us > b.costWorstUs ? us : b.costWorstUs;
+	}
+	if (f.mark != nullptr && f.enabled) {
+		SayCost(b, f.mark);
+	}
 }
 
 }  // namespace obvr::game

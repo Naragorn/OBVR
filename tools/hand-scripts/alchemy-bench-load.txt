@@ -1,0 +1,73 @@
+# The alchemy bench across a save and a load (game/AlchemyBench.h,
+# docs/alchemy-bench-spec.md "Saving and loading mid-way"): an apple let go
+# into the bowl as alchemy-bench-drop.txt does - it is in the pack from that
+# moment, the bowl shows a copy -, the game saved and that save loaded. Stage 1
+# keeps no record across a load: the bowl's record is forgotten, its copy
+# gone, and the apple is still in the pack (x2: the one left and the one that
+# went in). Nothing lost.
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-bench-load.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands GripByPull=1
+ini Hands PullToHand=1
+ini Alchemy Enabled=1
+ini Debug AlchemyBenchPlace=1
+ini Debug AlchemyBenchTrace=6
+console-at settle CloseAllMenus
+console player.additem 0006E312 1
+console player.additem 0003365D 2
+console player.additem 00033666 1
+console-at settle player.drop 0003365D 1
+console-at apple_held player.drop 0006E312 1
+console-at apple_in save AlchemyBenchLoad
+console-at saved load AlchemyBenchLoad
+
+expect HandScript: finished
+count 1 into the pack quietly
+expect Alchemy bench: the bowl's record forgotten
+expect Alchemy bench: forgotten 0003365D - x
+expect Alchemy bench: at mark loaded - 0003365D (of a bowl forgotten) x2 in the pack
+reject Alchemy bench: MISMATCH
+reject HandScript: WARNING
+reject CRASH
+
+wait 15
+mark settle
+wait 1
+# The apple at the feet into the right hand.
+head pitch -50
+right pos 0.00 -1.00 -0.50
+wait 0.3
+right pos 0.00 -1.22 -0.73
+right rot -80 0 0
+wait 1.5
+mark apple_near
+right grip 0.9
+wait 4
+head pitch 0
+right rot 0 0 0
+right pos 0.25 -0.40 -0.25
+wait 1
+mark apple_held
+wait 2
+mark alchemy-place
+wait 4
+mark placed
+head pitch -45
+# Over the bowl's mouth (its top at about 0.60 -1.48 -0.40 from the level eyes; the held thing
+# hangs about 8 cm nearer the player than the hand) - from above, so the
+# held thing does not push the mortar on the way.
+right pos 0.60 -1.00 -0.48
+wait 0.5
+right pos 0.60 -1.33 -0.48
+wait 1.5
+mark over_bowl
+right grip 0
+wait 1.5
+mark apple_in
+wait 3
+mark saved
+wait 15
+mark loaded
+wait 1
+mark end

@@ -4,10 +4,10 @@
 # 0.40 m before the eyes and 0.60 m to the right, beside the drops ([Debug] AlchemyBenchPlace), the apple let go over the
 # bowl's mouth: into the pack quietly, its copy lying in the bowl from that
 # frame (the trace: "1 in the bowl, 1 copies" every frame after, never a
-# MISMATCH). A second apple let go over the bowl: refused (that kind is in it
-# already) and drops as let go. A carrot (00033666) goes in as the second
-# kind. Last the closed left hand reaches into the bowl and lifts out: the top
-# one (the carrot) back into the hand.
+# MISMATCH). A carrot (00033666) goes in as the second kind; a second apple
+# is refused (that kind is in it already) and stays where it lay. Last the
+# closed left hand reaches into the bowl and lifts out: the top one (the
+# carrot) back into the hand.
 # Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-bench-drop.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
 
 ini Hands Enabled=1
@@ -22,11 +22,12 @@ console player.additem 0003365D 2
 console player.additem 00033666 1
 console-at settle player.drop 0003365D 1
 console-at apple_held player.drop 0006E312 1
-console-at apple_in player.drop 0003365D 1
-console-at second_dropped player.drop 00033666 1
+console-at apple_in player.drop 00033666 1
+console-at carrot_in player.drop 0003365D 1
 
 expect HandScript: finished
 expect Alchemy bench: placed - the mortar
+expect Alchemy bench: fed - 
 count 2 into the pack quietly
 expect Alchemy bench: a copy of 0003365D
 expect Alchemy bench: a copy of 00033666
@@ -74,50 +75,20 @@ mark over_bowl
 right grip 0
 wait 1.5
 mark apple_in
-# The second apple, dropped at the feet: pulled in, let go over the bowl.
-# The hand away from the mortar first, up and to the left, so the reach's
-# pick lets go of it (else the pull takes the mortar).
+# The carrot and a second apple: a scripted pull of a second thing lying
+# beside the mortar took the mortar itself (20261203-131146-slot2), so these
+# are fed ([Debug] AlchemyBenchPlace, a mark named alchemy-feed: the loose
+# ingredient nearest the eyes taken as let go 10 cm over the bowl - the
+# bowl's rules, the take and the copy are the real ones).
 right pos -0.20 -0.60 -0.30
-wait 1
-head pitch -50
-right pos 0.00 -1.00 -0.50
-wait 0.3
-right pos 0.00 -1.22 -0.73
-right rot -80 0 0
-wait 1.5
-right grip 0.9
-wait 4
-right rot 0 0 0
-head pitch -45
-right pos 0.60 -1.00 -0.48
-wait 0.5
-right pos 0.60 -1.33 -0.48
-wait 1.5
-mark second_over_bowl
-right grip 0
-wait 1.5
-mark second_dropped
-# The carrot.
-right pos -0.20 -0.60 -0.30
-wait 1
-head pitch -50
-right pos 0.00 -1.00 -0.50
-wait 0.3
-right pos 0.00 -1.22 -0.73
-right rot -80 0 0
-wait 1.5
-right grip 0.9
-wait 4
-right rot 0 0 0
-head pitch -45
-right pos 0.60 -1.00 -0.48
-wait 0.5
-right pos 0.60 -1.33 -0.48
-wait 1.5
-mark carrot_over_bowl
-right grip 0
+wait 2
+mark alchemy-feed-carrot
 wait 1.5
 mark carrot_in
+wait 0.5
+mark alchemy-feed-apple
+wait 1.5
+mark second_refused
 right pos 0.25 -0.40 -0.25
 # The left hand closed in the bowl and lifted out: the carrot back.
 left pos 0.60 -1.00 -0.40

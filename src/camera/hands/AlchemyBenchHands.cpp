@@ -41,7 +41,6 @@ void Pulse(const HandStep& step, bool rightRole, bool rolesSwapped, float amplit
 void StepAlchemyBenchHands(const HandStep& step, const HandShared& shared, const vr::HandModeFrame& frame,
                            const AlchemyBenchLinks& links) {
 	game::ProbeAlchemyAtMark(test::HandScriptMarkName());
-	StepAlchemy(step, shared, frame);  // the card over the mortar and its check (camera/hands/Alchemy.h)
 	const Config& config = step.config;
 	vr::HandModeResult& hand = shared.hand;
 	game::AlchemyBenchFrame f;
@@ -61,6 +60,9 @@ void StepAlchemyBenchHands(const HandStep& step, const HandShared& shared, const
 	f.forgetTaken = links.forgetTaken;
 	game::AlchemyBenchOut out;
 	game::StepAlchemyBench(f, out);
+	// The card over the mortar (camera/hands/Alchemy.h) after the bench: it
+	// reads this frame's view, never the one before (no frame of a stale card).
+	StepAlchemy(step, shared, frame);
 	// A claimed grip is the bench's: the engine's grab does not take the mortar up.
 	for (int i = 0; i < 2; ++i) {
 		if (out.claim[i] && hand.grabWanted && hand.grabWithLeftHand == (i == 1)) {

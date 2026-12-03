@@ -8,6 +8,7 @@
 #include "core/Log.h"
 #include "core/MathFns.h"
 #include "core/Memory.h"
+#include "game/AlchemyPredict.h"
 #include "game/AlchemyUnseenMenu.h"
 #include "game/ConsoleLine.h"
 #include "game/GameAddresses.h"
@@ -166,6 +167,9 @@ alchemy::MakeAnswer MakePotion(UInt32 mortarBase, const alchemy::BenchRecord& r,
 		return alchemy::MakeAnswer::Refused;
 	}
 	alchemy_menu::FillIngredients(menu.menu, forms, r.count);
+	// The card's prediction against the game's own menu, the slots in the
+	// bowl's order (the effects' order follows it): a line when they differ.
+	alchemy::CheckMenuAgainstPrediction(menu.menu, "create");
 	const char* const name = alchemy_menu::TileText(Read(menu.menu + alchemy_menu::kMenuNameText), 0x0FDE);
 	char named[64];
 	std::snprintf(named, sizeof(named), "%s", name);
