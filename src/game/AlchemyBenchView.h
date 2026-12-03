@@ -16,7 +16,7 @@
 
 namespace obvr::game {
 
-// The bench's states as the view carries them (AlchemyBenchState in
+// The bench's states as the view carries them (alchemy::BenchState in
 // game/AlchemyBenchLogic.h has the same values).
 enum class AlchemyBenchViewState : UInt8 {
 	None = 0,         // no bench in reach
@@ -24,6 +24,8 @@ enum class AlchemyBenchViewState : UInt8 {
 	Filled = 2,       // ingredients in the bowl, nothing ground yet
 	Grinding = 3,     // the pestle has ground a share of them
 	PotionReady = 4,  // a potion made, its bottle waiting over the bowl
+	Ground = 5,       // all ground and nothing shared: nothing made, the ingredients stay
+	                  // (the game's rule: nothing made, nothing lost)
 };
 
 struct AlchemyBenchView {
