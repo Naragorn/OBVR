@@ -481,8 +481,10 @@ is a decision with a headset test, not part of this change.
   `ui/AlchemyCardPainter.{h,cpp}` (the words for the player and the
   picture), `ui/AlchemyCardSource.{h,cpp}` (the bench's view or the stand-in;
   the content built on a change), `ui/AlchemyCard.{h,cpp}` (the frame step),
-  `camera/hands/Alchemy.{h,cpp}` (the bench's one call from UpdateHandMode:
-  the probe, the check table, the card).
+  `camera/hands/Alchemy.{h,cpp}` (the check table and the card, called from
+  the bench's own step `camera/hands/AlchemyBenchHands.cpp`, so
+  UpdateHandMode does not grow; the card's overlay warms itself once at the
+  first world frame instead of joining CameraHook's warm list).
 - **What it says** (AGENTS.md "Words the player reads"): the game's name for
   the potion (gold; a poison's in green with a "Poison" tag), up to five
   effect lines in the game's own words with the effect's icon ("+2 more"
