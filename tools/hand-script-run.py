@@ -375,6 +375,11 @@ class Run:
                 target.mkdir(parents=True, exist_ok=True)
             elif action == "link":
                 target.symlink_to(source)
+            elif action == "copy" and target.parent != self.game_dir:
+                # A copy inside Data (a settings file a plugin writes back) goes
+                # beside its own folder; plan order makes that folder first.
+                target.parent.mkdir(parents=True, exist_ok=True)
+                copy_files([source], target.parent)
             elif action == "copy":
                 copies.append(source)
             elif action == "tree":

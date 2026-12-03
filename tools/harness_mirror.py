@@ -30,6 +30,10 @@ _WRITTEN_FOLDERS = ("obvr-performance-*", "obvr-backup")
 _LOG_FOLDERS = ("*-logs", "crash logs")
 # In the plugin folder: one run's own files, and what plugins wrote there.
 _PLUGIN_LEFT_OUT = ("obvr-test.ini", "obvr-handscript.txt", "openvr_mock.dll", "*.log", "obvr-recording-*.txt")
+# Loose settings files in Data that plugins write back at every start (Oblivion
+# Walkers rewrites OblivionWalkers.ini and .cfg from its plugin INI, 2026-12-03):
+# a link would carry a run's values into the player's game, so they are copies.
+_DATA_WRITTEN = ("*.ini", "*.cfg", "*.json", "*.toml")
 
 
 def _matches(name: str, patterns: Sequence[str]) -> bool:
@@ -40,7 +44,8 @@ def mirror_plan(root: Iterable[Tuple[str, bool]], data: Iterable[str], obse: Ite
     """Relative path -> what the mirror holds there, from the names in the game
     folder ((name, is a folder)), in its Data and in Data/OBSE:
       'link'  a link to the player's file or folder (only read)
-      'copy'  a copy of the file (the game folder's own: executables, INIs)
+      'copy'  a copy of the file (the game folder's own: executables, INIs; and
+              the settings files in Data that plugins write back)
       'tree'  a copy of the whole folder (the plugins, which write beside themselves)
       'dir'   an empty folder of the mirror's own
       'skip'  nothing (what a game writes)"""
@@ -63,7 +68,7 @@ def mirror_plan(root: Iterable[Tuple[str, bool]], data: Iterable[str], obse: Ite
             obse_name = name
             plan[f"{data_name}/{name}"] = "dir"
         else:
-            plan[f"{data_name}/{name}"] = "link"
+            plan[f"{data_name}/{name}"] = "copy" if _matches(name, _DATA_WRITTEN) else "link"
     if obse_name is None:
         return plan
     for name in obse:
