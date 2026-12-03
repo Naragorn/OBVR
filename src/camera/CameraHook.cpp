@@ -111,7 +111,7 @@
 #include "game/WeaponShape.h"
 #include "game/FirstPersonDepth.h"
 #include "game/FirstPersonHide.h"
-#include "game/AlchemyProbe.h"
+#include "camera/hands/AlchemyBenchHands.h"
 #include "game/FlameProbe.h"
 #include "game/BillboardTime.h"
 #include "game/GrassCone.h"
@@ -4976,9 +4976,9 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		                active && !frame.settingsMenuOpen && !g_rings.quickMenu.open && !menuIsUp && frame.inWorld,
 		                frame);
 	}
-	// At a hand script's mark: its picture (camera/hands/ScriptPicture.h) and Debug.AlchemyProbe.
+	// At a hand script's mark: its picture (camera/hands/ScriptPicture.h). The alchemy bench, before the grab (its claimed grips are no grab) and Debug.AlchemyProbe.
 	hands::LogHandScriptPicture(handStep, handShared, frame, g_nearItem);
-	game::ProbeAlchemyAtMark(test::HandScriptMarkName());
+	hands::StepAlchemyBenchHands(handStep, handShared, frame, hands::AlchemyBenchLinks{g_inventoryHold, g_handRolesSwapped, fitting, &ForgetTaken});
 
 	// The item a hand reaches for (game::FindNearestItem, ranked by PickRank),
 	// held steady from frame to frame (game::StepPickHold): the pick is aimed

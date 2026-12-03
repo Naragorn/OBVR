@@ -1,13 +1,521 @@
-#include "game/AlchemyBenchView.h"
+#include "game/AlchemyBench.h"
+
+#include <cstdio>
+
+#include "core/AddressSpace.h"
+#include "core/Log.h"
+#include "core/MathFns.h"
+#include "core/Memory.h"
+#include "game/AlchemyBenchLogic.h"
+#include "game/AlchemyBenchScene.h"
+#include "game/AlchemyBenchWorld.h"
+#include "game/AlchemyUnseenMenu.h"
+#include "game/FirstPersonHide.h"
+#include "game/GameAddresses.h"
+#include "game/GameSound.h"
+#include "game/KeptOnBody.h"
+#include "game/MeleeHits.h"
+#include "game/PlayerTeleport.h"
+#include "game/TakeItem.h"
+#include "vr/AlchemyGrind.h"
 
 namespace obvr::game {
-
 namespace {
-AlchemyBenchView g_benchView;
+
+using alchemy::BenchInput;
+using alchemy::BenchRecord;
+using alchemy::BenchVerdict;
+using alchemy::MakeAnswer;
+using alchemy_scene::BenchModel;
+
+// Reach and the rest (spec "States and transitions"; G until the headset).
+constexpr float kReachMetres = 1.5f;  // a mortar this near the eyes is a bench (spec: 150 cm)
+constexpr float kWarmMetres = 4.0f;   // mortars this near are found, and the unseen menu warmed (G)
+constexpr float kScanSeconds = 1.0f;  // the cell walked for mortars once a second
+constexpr float kPestleReachMetres = 0.10f;
+constexpr float kBottleReachMetres = 0.10f;
+constexpr float kMissingCheckSeconds = 1.0f;
+constexpr float kGrindBuzzSeconds = 0.1f;
+// Oblivion.esm's sounds (its SOUN records, read 2026-12-03): ITMIngredientDown
+// "fx\itm\itm_ingredient_down.wav"; COrganicSmall, the organic collisions.
+constexpr UInt32 kSoundIngredientDown = 0x00089772;
+constexpr UInt32 kSoundGrindStroke = 0x00097C61;
+
+struct Bench {
+	BenchRecord record;
+	alchemy::BenchSettings settings;
+	vr::GrindState grind;
+	vr::LiftState lift[2];
+	vr::LiftSettings liftSettings;
+	alchemy_world::Candidates candidates;
+	float scanIn = 0.0f;
+	UInt32 cell = 0;
+	BenchModel model;  // the bench in reach this frame (when haveModel)
+	bool haveModel = false;
+	UInt32 recordRef = 0;  // the record's mortar reference and its 3D when the content went in
+	NiAVObject* recordRoot = nullptr;
+	alchemy_world::Held held;
+	bool gripWas[2] = {false, false};
+	int liftHand = 0;
+	int bottleHand = 0;
+	MakeAnswer answer = MakeAnswer::None;  // the make's answer, for the next frame's step
+	UInt32 answerPotion = 0;
+	bool warmed = false;
+	float missingIn = 0.0f;
+	float buzzIn = 0.0f;
+	UInt32 trace = 0;
+	UInt32 frame = 0;
+	UInt32 lines = 80;
+	AlchemyBenchView view;
+	vr::GrindVerdict grindVerdict;
+	NiPoint3 tip = {0.0f, 0.0f, 0.0f};  // the tool's tip in the bowl, metres
+	bool tipValid = false;
+};
+
+Bench& State() {
+	static Bench b;
+	return b;
+}
+
+bool Budget(Bench& b) {
+	if (b.lines == 0) {
+		return false;
+	}
+	--b.lines;
+	return true;
+}
+
+float Metres(const NiPoint3& a, const NiPoint3& b, float upm) {
+	return upm > 0.0f ? math::Sqrt((a - b).LengthSquared()) / upm : 1e9f;
+}
+
+bool BenchHere(const Bench& b) { return b.haveModel && b.record.bench == b.model.formId; }
+
+int NearestHand(const AlchemyBenchFrame& f, const NiPoint3& at) {
+	if (!f.hand[1].valid) {
+		return 0;
+	}
+	if (!f.hand[0].valid) {
+		return 1;
+	}
+	return (f.hand[0].pos - at).LengthSquared() <= (f.hand[1].pos - at).LengthSquared() ? 0 : 1;
+}
+
+void Buzz(AlchemyBenchOut& out, int hand, float amplitude, float seconds) {
+	if (hand >= 0 && hand < 2 && amplitude > out.buzz[hand]) {
+		out.buzz[hand] = amplitude;
+		out.buzzSeconds[hand] = seconds;
+	}
+}
+
+// Everything of the bench's out of the world, the record forgotten (its items
+// are in the pack): the bench off, a load, a cell change.
+void Forget(Bench& b, const char* why) {
+	if (b.record.count > 0 || b.record.state == alchemy::BenchState::PotionReady || alchemy_scene::PestleHeld()) {
+		if (Budget(b)) {
+			OBVR_LOG("Alchemy bench: the bowl's record forgotten (%s) - %u ingredients stay in the pack", why,
+			         b.record.count);
+		}
+	}
+	alchemy_scene::DropAll();
+	const UInt32 revision = b.record.revision + 1;
+	b.record = BenchRecord{};
+	b.record.revision = revision;
+	b.grind = vr::GrindState{};
+	b.lift[0] = b.lift[1] = vr::LiftState{};
+	b.recordRef = 0;
+	b.recordRoot = nullptr;
+	b.answer = MakeAnswer::None;
+	b.haveModel = false;
+	b.model = BenchModel{};
+	b.view = AlchemyBenchView{};
+	b.view.revision = revision;
+}
+
+// ---- The hands: the pestle, the closed hand in the bowl, the bottle ----
+
+void StepPestle(Bench& b, const AlchemyBenchFrame& f, const bool (&closedNow)[2]) {
+	const AlchemyBenchHand& main = f.hand[0];
+	if (alchemy_scene::PestleHeld()) {
+		if (!main.grip || !main.valid || !b.haveModel) {
+			alchemy_scene::PutPestleBack();
+		}
+		return;
+	}
+	if (!b.haveModel || b.model.tool != alchemy::GrindTool::Pestle || !closedNow[0] || main.busy || !main.valid ||
+	    Metres(main.pos, alchemy_scene::PestleGripWorld(b.model), f.unitsPerMetre) > kPestleReachMetres) {
+		return;
+	}
+	const char* why = "";
+	if (FindFirstPersonNode("Weapon") == nullptr) {
+		why = "the first-person hand's \"Weapon\" node is not there";
+	} else if (alchemy_scene::TakePestle(b.model, why)) {
+		return;
+	}
+	if (Budget(b)) {
+		OBVR_LOG("Alchemy bench: the pestle not taken - %s", why);
+	}
+}
+
+// The tool's tip this frame, in the bowl: the pestle's, or a closed hand's
+// that closed in the bowl (a bowl without its own pestle). -1 for none.
+int ToolTip(Bench& b, const AlchemyBenchFrame& f, vr::GrindInput& g) {
+	g.tool = false;
+	g.tipValid = false;
+	if (alchemy_scene::PestleHeld()) {
+		const NiAVObject* const weapon = FindFirstPersonNode("Weapon");
+		if (weapon == nullptr) {
+			return -1;
+		}
+		NiPoint3 tip{};
+		alchemy_scene::PlacePestle(b.model, weapon->worldTransform.rot, weapon->worldTransform.pos, tip);
+		g.tool = true;
+		g.tipValid = true;
+		g.tip = alchemy_scene::ToBowl(b.model, tip, f.unitsPerMetre);
+		return 0;
+	}
+	if (b.model.tool != alchemy::GrindTool::Fist) {
+		return -1;
+	}
+	for (int i = 0; i < 2; ++i) {
+		if (f.hand[i].grip && b.lift[i].closedInBowl) {
+			g.tool = true;
+			g.tipValid = f.hand[i].valid;
+			g.tip = alchemy_scene::ToBowl(b.model, f.hand[i].pos, f.unitsPerMetre);
+			return i;
+		}
+	}
+	return -1;
+}
+
+void StepGrinding(Bench& b, const AlchemyBenchFrame& f, BenchInput& in, AlchemyBenchOut& out) {
+	vr::GrindSettings gs;
+	const float scale = b.model.root->worldTransform.scale;
+	gs.floorMetres = alchemy::BowlFloorMetres(b.model.bowl, scale, f.unitsPerMetre);
+	gs.innerRadiusMetres = alchemy::BowlInnerMetres(b.model.bowl, scale, f.unitsPerMetre);
+	vr::GrindInput g;
+	g.dt = f.dt;
+	const int toolHand = ToolTip(b, f, g);
+	b.grindVerdict = vr::StepGrind(b.grind, g, gs);
+	b.tip = g.tip;
+	b.tipValid = g.tipValid;
+	const bool content = BenchHere(b) && b.record.count > 0;
+	in.strokes = content ? b.grindVerdict.strokes : 0;
+	b.buzzIn -= f.dt;
+	if (in.strokes > 0 && toolHand >= 0) {
+		Buzz(out, toolHand, 0.8f, 0.03f);
+		PlaySoundFormAt(kSoundGrindStroke, b.model.ref, alchemy_scene::BowlTopWorld(b.model));
+	} else if (content && b.grindVerdict.grinding && toolHand >= 0 && b.buzzIn <= 0.0f) {
+		const float speed = b.grindVerdict.speed / 0.8f;
+		Buzz(out, toolHand, 0.15f + 0.35f * (speed < 1.0f ? speed : 1.0f), 0.02f);
+		b.buzzIn = kGrindBuzzSeconds;
+	}
+	// A closed hand in a bowl with content, lifted out without grinding, takes
+	// the top one back (vr::StepLift); while closed in the bowl its grip is the
+	// bench's, so the engine's grab does not take the mortar up.
+	const bool closedNow[2] = {f.hand[0].grip && !b.gripWas[0], f.hand[1].grip && !b.gripWas[1]};
+	for (int i = 0; i < 2; ++i) {
+		const AlchemyBenchHand& h = f.hand[i];
+		vr::LiftInput li;
+		li.closed = h.grip && content && !(i == 0 && alchemy_scene::PestleHeld());
+		li.closedNow = closedNow[i] && !h.busy;
+		li.handValid = h.valid;
+		li.hand = alchemy_scene::ToBowl(b.model, h.pos, f.unitsPerMetre);
+		li.strokes = toolHand == i ? b.grindVerdict.strokes : 0;
+		li.pathNow = b.grind.path;
+		if (vr::StepLift(b.lift[i], li, gs.innerRadiusMetres, gs, b.liftSettings)) {
+			in.liftOut = true;
+			b.liftHand = i;
+		}
+		out.claim[i] = out.claim[i] || b.lift[i].closedInBowl;
+	}
+}
+
+void StepBottleReach(Bench& b, const AlchemyBenchFrame& f, BenchInput& in, AlchemyBenchOut& out,
+                     const bool (&closedNow)[2]) {
+	NiPoint3 bottle{};
+	if (b.record.state != alchemy::BenchState::PotionReady || !alchemy_scene::BottleWorld(bottle)) {
+		return;
+	}
+	for (int i = 0; i < 2; ++i) {
+		const AlchemyBenchHand& h = f.hand[i];
+		if (closedNow[i] && !h.busy && h.valid && Metres(h.pos, bottle, f.unitsPerMetre) <= kBottleReachMetres) {
+			in.bottleTaken = true;
+			b.bottleHand = i;
+			out.claim[i] = true;
+			return;
+		}
+	}
+}
+
+void StepHands(Bench& b, const AlchemyBenchFrame& f, BenchInput& in, AlchemyBenchOut& out) {
+	const bool closedNow[2] = {f.hand[0].grip && !b.gripWas[0], f.hand[1].grip && !b.gripWas[1]};
+	if (!b.haveModel || f.menuUp) {
+		alchemy_scene::PutPestleBack();
+		b.lift[0] = b.lift[1] = vr::LiftState{};
+		b.grind.anchored = false;
+		b.tipValid = false;
+	} else {
+		StepPestle(b, f, closedNow);
+		out.claim[0] = out.claim[0] || alchemy_scene::PestleHeld();
+		StepGrinding(b, f, in, out);
+		StepBottleReach(b, f, in, out, closedNow);
+	}
+	b.gripWas[0] = f.hand[0].grip;
+	b.gripWas[1] = f.hand[1].grip;
+}
+
+// ---- The verdict carried out ----
+
+void TakeIn(Bench& b, const AlchemyBenchFrame& f, UInt32 ref, const alchemy_world::Held& last, AlchemyBenchOut& out) {
+	BenchRecord& r = b.record;
+	const char* why = "";
+	if (f.forgetTaken != nullptr) {
+		f.forgetTaken(ref);
+	}
+	// The copy first, from the model the engine has loaded: then the take, in
+	// the same call - the bowl shows it on the frame the world loses it.
+	const bool shown = alchemy_scene::ShowSlot(b.model, r.count - 1, last.base, last.radius, why);
+	UInt32 owner = 0;
+	const TakeResult taken = shown ? TakeIntoInventoryQuietly(ref, &owner) : TakeResult::NotAnItem;
+	if (!shown || taken != TakeResult::Taken) {
+		alchemy::RemoveSlot(r, r.count - 1);
+		++r.revision;
+		r.state = alchemy::ContentState(r);
+		alchemy_scene::SyncSlots(b.model, r);
+		OBVR_LOG("Alchemy bench: %08X not taken into the bowl - %s", ref,
+		         shown ? TakeResultName(taken) : why);
+		return;
+	}
+	b.recordRef = b.model.ref;
+	b.recordRoot = b.model.root;
+	PlaySoundFormAt(kSoundIngredientDown, b.model.ref, alchemy_scene::BowlTopWorld(b.model));
+	Buzz(out, NearestHand(f, alchemy_scene::BowlTopWorld(b.model)), 0.5f, 0.04f);
+	if (Budget(b)) {
+		OBVR_LOG("Alchemy bench: %08X (form %08X) let go over the bowl of %08X - into the pack quietly (%s), its "
+		         "copy in the bowl; %u in it now",
+		         ref, r.slots[r.count - 1].form, b.model.formId,
+		         owner != 0 ? "owned: the game's activation decides any crime" : "no owner", r.count);
+	}
+}
+
+void GiveIntoHand(Bench& b, const AlchemyBenchFrame& f, UInt32 formId, int hand, const char* what,
+                  AlchemyBenchOut& out) {
+	UInt8* const form = reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(formId));
+	const UInt32 ref = form != nullptr && f.hand[hand].valid ? DropItemForm(form, f.hand[hand].pos) : 0;
+	if (ref != 0) {
+		out.dropIntoHand = ref;
+		out.dropHand = hand;
+	}
+	if (Budget(b)) {
+		OBVR_LOG("Alchemy bench: %s %08X %s the %s hand (%08X)", what, formId,
+		         ref != 0 ? "dropped from the pack into" : "NOT dropped into", hand == 0 ? "main" : "other", ref);
+	}
+}
+
+void Apply(Bench& b, const AlchemyBenchFrame& f, const BenchVerdict& v, UInt32 released,
+           const alchemy_world::Held& last, AlchemyBenchOut& out) {
+	if (v.forgotten) {
+		alchemy_scene::DropSlots();
+		if (Budget(b)) {
+			OBVR_LOG("Alchemy bench: the bowl of %08X forgotten - another bowl started (its items are in the pack)",
+			         v.forgottenBench);
+		}
+	}
+	if (v.take) {
+		TakeIn(b, f, released, last, out);
+	}
+	if (v.refuse) {
+		out.doubleBuzz[NearestHand(f, alchemy_scene::BowlTopWorld(b.model))] = true;
+		if (Budget(b)) {
+			OBVR_LOG("Alchemy bench: %08X not into the bowl - %s; it drops as let go", released,
+			         v.why == alchemy::BowlVerdict::Full        ? "the bowl holds four kinds"
+			         : v.why == alchemy::BowlVerdict::AlreadyIn ? "that kind is in it already"
+			                                                    : "not an ingredient");
+		}
+	}
+	if (v.giveBack != 0) {
+		GiveIntoHand(b, f, v.giveBack, b.liftHand, "taken back out:", out);
+	}
+	if (v.makeNow) {
+		b.answer = alchemy_world::MakePotion(b.model.baseForm, b.record, b.answerPotion);
+	}
+	if (v.bottleGone) {
+		alchemy_scene::DropBottle();
+	}
+	if (v.bottle != 0) {
+		const char* why = "";
+		const UInt32 potion = alchemy_menu::LookupForm(v.bottle);
+		if (!alchemy_scene::ShowBottle(b.model, potion, why) && Budget(b)) {
+			OBVR_LOG("Alchemy bench: the bottle of %08X not shown - %s (the potion is in the pack)", v.bottle, why);
+		}
+	}
+	if (v.bottleToHand != 0) {
+		GiveIntoHand(b, f, v.bottleToHand, b.bottleHand, "the bottle", out);
+	}
+}
+
+// ---- The trace (harness evidence, [Debug] AlchemyBenchTrace) ----
+
+// A world point in the hand script's frame: metres from the eyes, x right, y
+// up, z back, about the camera's heading only (tools/hand-scripts: "right pos").
+NiPoint3 InScriptFrame(const AlchemyBenchFrame& f, const NiPoint3& world) {
+	NiPoint3 forward = f.eyesRot * NiPoint3{0.0f, 1.0f, 0.0f};
+	forward.z = 0.0f;
+	const float l = math::Sqrt(forward.LengthSquared());
+	forward = l > 1e-4f ? forward * (1.0f / l) : NiPoint3{0.0f, 1.0f, 0.0f};
+	const NiPoint3 right{forward.y, -forward.x, 0.0f};
+	const NiPoint3 d = (world - f.eyes) * (f.unitsPerMetre > 0.0f ? 1.0f / f.unitsPerMetre : 0.0f);
+	return NiPoint3{d.x * right.x + d.y * right.y, d.z, -(d.x * forward.x + d.y * forward.y)};
+}
+
+void SayAtMark(const Bench& b, const AlchemyBenchFrame& f) {
+	if (!b.haveModel) {
+		OBVR_LOG("Alchemy bench: at mark %s - no bench in reach (%u mortars within %.0f m)", f.mark,
+		         b.candidates.count, static_cast<double>(kWarmMetres));
+		return;
+	}
+	const NiPoint3 top = InScriptFrame(f, alchemy_scene::BowlTopWorld(b.model));
+	const NiPoint3 grip = InScriptFrame(f, alchemy_scene::PestleGripWorld(b.model));
+	const NiPoint3 main = InScriptFrame(f, f.hand[0].pos);
+	OBVR_LOG("Alchemy bench: at mark %s - bench %08X (%s, %s), the bowl's top at %.3f %.3f %.3f in the hand script's "
+	         "frame, the pestle's grip at %.3f %.3f %.3f, the main hand at %.3f %.3f %.3f; state %u, %u in the bowl, "
+	         "ground %.3f, %u of the first kind in the pack",
+	         f.mark, b.model.formId, b.model.path != nullptr ? b.model.path : "?",
+	         b.model.tool == alchemy::GrindTool::Pestle ? "pestle" : "hand", static_cast<double>(top.x),
+	         static_cast<double>(top.y), static_cast<double>(top.z), static_cast<double>(grip.x),
+	         static_cast<double>(grip.y), static_cast<double>(grip.z), static_cast<double>(main.x),
+	         static_cast<double>(main.y), static_cast<double>(main.z), static_cast<UInt32>(b.record.state),
+	         b.record.count, static_cast<double>(alchemy::GroundShare(b.record)),
+	         b.record.count > 0
+	             ? PlayerItemCount(reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(b.record.slots[0].form)))
+	             : 0);
+}
+
+void Trace(Bench& b, const AlchemyBenchFrame& f) {
+	if (f.mark != nullptr) {
+		b.trace = f.traceFrames;
+		SayAtMark(b, f);
+		if (b.haveModel && alchemy::MarkStartsWith(f.mark, "alchemy-split")) {
+			alchemy_scene::ProbeSplit(b.model);
+		}
+	}
+	const bool here = BenchHere(b);
+	const UInt32 shown = alchemy_scene::SlotsShown();
+	// The copies and the record agree on every frame (the no-flicker rule): a
+	// frame where they do not is said whatever the trace.
+	if (here && shown != b.record.count && b.lines > 0) {
+		--b.lines;
+		OBVR_LOG("Alchemy bench: MISMATCH frame %u - %u in the record, %u copies shown", b.frame, b.record.count, shown);
+	}
+	if (b.trace == 0) {
+		return;
+	}
+	--b.trace;
+	NiPoint3 bottle{};
+	const bool haveBottle = alchemy_scene::BottleWorld(bottle);
+	const NiPoint3 bottleIn = haveBottle && b.haveModel ? alchemy_scene::ToBowl(b.model, bottle, f.unitsPerMetre) : NiPoint3{};
+	OBVR_LOG("Alchemy bench trace: frame %u, bench %08X (%s), state %u, %u in the bowl, %u copies, ground %.3f, "
+	         "revision %u, pestle %d, tip %d %.3f %.3f %.3f, in band %d, path %.3f, bottle %d at %.3f m, claims %d %d",
+	         b.frame, b.haveModel ? b.model.formId : 0,
+	         b.haveModel ? (b.model.tool == alchemy::GrindTool::Pestle ? "pestle" : "hand") : "none",
+	         static_cast<UInt32>(b.record.state), b.record.count, shown, static_cast<double>(alchemy::GroundShare(b.record)),
+	         b.record.revision, alchemy_scene::PestleHeld() ? 1 : 0, b.tipValid ? 1 : 0, static_cast<double>(b.tip.x),
+	         static_cast<double>(b.tip.y), static_cast<double>(b.tip.z), b.grindVerdict.inBowl ? 1 : 0,
+	         static_cast<double>(b.grind.path), haveBottle ? 1 : 0, static_cast<double>(bottleIn.z),
+	         b.lift[0].closedInBowl ? 1 : 0, b.lift[1].closedInBowl ? 1 : 0);
+}
+
+// ---- The frame ----
+
+void FindBench(Bench& b, const AlchemyBenchFrame& f, BenchInput& in) {
+	const UInt32 cell = alchemy_world::PlayerCell();
+	const bool cellChanged = cell != b.cell;
+	b.cell = cell;
+	b.scanIn -= f.dt;
+	if (cellChanged || b.scanIn <= 0.0f) {
+		alchemy_world::Scan(b.candidates, f.eyes, kWarmMetres, f.unitsPerMetre);
+		b.scanIn = kScanSeconds;
+	}
+	b.haveModel = f.cameraValid &&
+	              alchemy_world::FindInReach(b.candidates, f.eyes, kReachMetres, f.unitsPerMetre, b.model);
+	in.inReach = b.haveModel ? b.model.formId : 0;
+	in.recordGone = b.record.bench != 0 &&
+	                (cellChanged || !alchemy_world::StillTheSame(b.recordRef, b.record.bench, b.recordRoot));
+}
+
+void FeedView(Bench& b) {
+	b.view = alchemy::ViewOf(b.record, b.haveModel ? b.model.formId : 0,
+	                         b.haveModel ? alchemy_scene::BowlTopWorld(b.model) : NiPoint3{0.0f, 0.0f, 0.0f});
+	if (!b.haveModel) {
+		b.view.up = false;
+	}
+}
+
 }  // namespace
 
-const AlchemyBenchView& CurrentAlchemyBenchView() {
-	return g_benchView;
+const AlchemyBenchView& CurrentAlchemyBenchView() { return State().view; }
+
+void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
+	Bench& b = State();
+	++b.frame;
+	if (!f.inWorld || !f.enabled) {
+		if (b.record.bench != 0 || b.haveModel || alchemy_scene::PestleHeld()) {
+			Forget(b, f.inWorld ? "the bench switched off" : "out of the world: a load");
+		}
+		b.cell = 0;
+		return;
+	}
+	if (f.placeAtMark && f.mark != nullptr && alchemy::MarkStartsWith(f.mark, "alchemy-place")) {
+		alchemy_world::PlaceForHarness(f.eyes, f.eyesRot, 0.45f, f.unitsPerMetre);
+	}
+	BenchInput in;
+	in.dt = f.dt;
+	in.live = true;
+	in.menuUp = f.menuUp;
+	in.answer = b.answer;
+	in.madePotion = b.answerPotion;
+	b.answer = MakeAnswer::None;
+	FindBench(b, f, in);
+	const alchemy_world::Held last = b.held;
+	const UInt32 released =
+		alchemy_world::FollowHeld(b.held, b.haveModel ? b.model.ref : 0, f.dt, f.unitsPerMetre);
+	if (released != 0 && b.haveModel && released != b.model.ref && last.item && !f.menuUp) {
+		const NiPoint3 at = alchemy_scene::ToBowl(b.model, last.pos, f.unitsPerMetre);
+		const float inner =
+			alchemy::BowlInnerMetres(b.model.bowl, b.model.root->worldTransform.scale, f.unitsPerMetre);
+		if (alchemy::OverMouth(at, inner, last.speed, alchemy::MouthSettings{})) {
+			in.drop = alchemy_menu::FormIdOfForm(last.base);
+			in.dropIsIngredient = last.ingredient;
+		}
+	}
+	StepHands(b, f, in, out);
+	b.missingIn -= f.dt;
+	if (b.missingIn <= 0.0f && b.record.count > 0 && !f.menuUp) {
+		in.missing = alchemy_world::MissingMask(b.record);
+		b.missingIn = kMissingCheckSeconds;
+	}
+	in.inCombat = PlayerInCombat();
+	const BenchVerdict v = alchemy::StepBench(b.record, in, b.settings);
+	if (v.forgotten || in.recordGone) {
+		alchemy_scene::DropSlots();
+	}
+	Apply(b, f, v, released, last, out);
+	if (BenchHere(b)) {
+		alchemy_scene::SyncSlots(b.model, b.record);
+		alchemy_scene::PlaceBottle(b.model, b.record.bottleSeconds, b.settings.bottleRiseSeconds, f.unitsPerMetre);
+	} else if (b.record.bench == 0 && alchemy_scene::SlotsShown() > 0) {
+		alchemy_scene::DropSlots();
+	}
+	if (alchemy::WarmMenuNow(b.warmed, b.candidates.count > 0, f.menuUp, true) && b.candidates.count > 0) {
+		BenchModel nearest;
+		if (alchemy_scene::ReadBenchModel(b.candidates.refs[0], nearest)) {
+			alchemy_world::WarmMenu(nearest.baseForm);
+		}
+		b.warmed = true;  // tried once a session; a refusal is in the log
+	}
+	FeedView(b);
+	Trace(b, f);
 }
 
 }  // namespace obvr::game

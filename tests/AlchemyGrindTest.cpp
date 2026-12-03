@@ -149,13 +149,15 @@ void TestPound() {
 		in.tipValid = true;
 		in.dt = 1.0f / 90.0f;
 		const float t = static_cast<float>(i) / 90.0f;
-		// 2 cm up and down twice a second: 8 cm a second, 4 cm counted.
-		in.tip = NiPoint3{0.0f, 0.0f, kS.floorMetres + 0.01f + 0.01f * std::sin(t * 2.0f * 3.14159265f * 2.0f)};
+		// 4 cm up and down twice a second: 16 cm a second, 8 cm counted.
+		in.tip = NiPoint3{0.0f, 0.0f, kS.floorMetres + 0.02f * std::sin(t * 2.0f * 3.14159265f * 2.0f)};
 		strokes += StepGrind(g, in, kS).strokes;
 	}
 	const float counted = static_cast<float>(strokes) * kS.strokeMetres + g.path;
 	std::printf("    3 s of pounding: %.3f m counted\n", static_cast<double>(counted));
-	Check(counted > 0.09f && counted < 0.15f, "pounding counts half its path (about 12 cm of 24)");
+	// Half of 48 cm is 24; the dead band loses up to a centimetre at each of
+	// the 12 turns, so 12 to 24 cm count.
+	Check(counted > 0.11f && counted <= 0.25f, "pounding counts, at most half its path (the dead band eats the turns)");
 }
 
 void TestOutside() {
