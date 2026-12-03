@@ -61,7 +61,9 @@ import os
 import shutil
 import signal
 import subprocess
+import queue
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -671,6 +673,18 @@ class Run:
             raise RuntimeError(f"the script did not start within {self.args.start_timeout} s (no world?)")
         say("Script started.")
 
+        # The marks' pictures, taken in order on their own thread.
+        shots: "queue.Queue[Optional[str]]" = queue.Queue()
+
+        def take_shots() -> None:
+            while True:
+                name = shots.get()
+                if name is None:
+                    return
+                self.shot(name)
+
+        shooter = threading.Thread(target=take_shots, daemon=True)
+        shooter.start()
         seen = 0
         finished = False
         game_ended = False
@@ -693,16 +707,22 @@ class Run:
                 self.marks.append(mark)
                 self.last_mark_at = time.time()
                 say(f"Mark {mark}")
-                self.shot(mark)
-                self.check_still_behind(mark)
-                if mark in spec.background_at and not self.background:
-                    self.start_thief(mark)
+                # The setting first, the picture on the shot thread: a picture
+                # waits for the lock all runs share and takes seconds, and
+                # with the write after it each mark's change came later than
+                # the last (tablet-mirror-tab, 2026-12-03: the pictures 10 to
+                # 12 s apart, marks 1.5 s apart - Figure=beside reached the
+                # game 13 s after its mark, after the scenario had moved on).
                 for section, setting in spec.ini_at.get(mark, []):
                     # Taken up by OBVR's hot reload (ReloadEveryFrames).
                     self.test_ini.write_text(
                         logic.apply_ini_change(self.test_ini.read_text(encoding="utf-8"), section, setting),
                         encoding="utf-8")
                     say(f"  [{section}] {setting} written into OBVR-test.ini")
+                shots.put(mark)
+                self.check_still_behind(mark)
+                if mark in spec.background_at and not self.background:
+                    self.start_thief(mark)
             if done:
                 finished = True
                 break
@@ -721,6 +741,8 @@ class Run:
             self.problems.append(problem)
         if not finished and not self.problems:
             self.problems.append(f"the script did not finish within {self.args.run_timeout} s")
+        shots.put(None)
+        shooter.join()
         self.shot("end")
         self.bring_dumps()
         self.wait_for_films(logic.record_seconds(spec))
