@@ -377,12 +377,36 @@ struct RenderModel {
 	int diffuseTextureId;
 };
 
+// RenderModel_ControllerMode_State_t and RenderModel_ComponentState_t
+// (openvr_capi.h): a component of a render model - a button, the tip, the
+// grip - as two transforms from the device's tracked pose, and
+// EVRComponentProperty bits (1 static, 2 visible).
+struct RenderModelControllerModeState {
+	bool scrollWheelVisible;
+};
+
+struct RenderModelComponentState {
+	HmdMatrix34 trackingToComponentRenderModel;
+	HmdMatrix34 trackingToComponentLocal;
+	UInt32 properties;
+};
+static_assert(sizeof(RenderModelComponentState) == 100, "RenderModel_ComponentState_t is 100 bytes");
+
 struct IVRRenderModelsFnTable {
 	// Index 0: Loading (100) until the model is ready, then None with the
 	// model, which stays valid until FreeRenderModel.
 	int(__stdcall* LoadRenderModel_Async)(const char* name, RenderModel** model);
 	// Index 1.
 	void(__stdcall* FreeRenderModel)(RenderModel* model);
+	// Indices 2 to 13: textures, the models' and components' names - not used.
+	void* unused2to13[12];
+	// Index 14: a component's state for a controller state (all zero for a
+	// part that does not move); false for a model or component SteamVR does
+	// not have. Asked of SteamVR itself 2026-12-03 (client 2.19.6): the local
+	// transform is the model file's "component_local".
+	bool(__stdcall* GetComponentState)(const char* model, const char* component,
+	                                   const VRControllerState* controllerState,
+	                                   const RenderModelControllerModeState* mode, RenderModelComponentState* out);
 };
 
 // ETrackedControllerRole (openvr_capi.h): which hand a controller is.

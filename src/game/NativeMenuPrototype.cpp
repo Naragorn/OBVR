@@ -1,4 +1,5 @@
 #include "game/NativeMenuPrototype.h"
+#include "camera/hands/ControllerGripFit.h"
 #include "camera/hands/Hints.h"
 #include "camera/hands/ViewAfterLoad.h"
 #include <cstring>
@@ -851,8 +852,8 @@ void Tick() {
   static bool s_firstOffered=false, s_firstFit=false;
   {
    const vr::HandSettings& h=GetConfig().hands;
-   const bool fitted=h.handsAdjusted || h.rightHandGripX!=0.0f || h.rightHandGripY!=0.0f ||
-    h.rightHandGripZ!=0.0f || h.leftHandGripX!=0.0f || h.leftHandGripY!=0.0f || h.leftHandGripZ!=0.0f;
+   const bool fitted=ui::HandsCountFitted(h.handsAdjusted,h.rightHandGripX!=0.0f || h.rightHandGripY!=0.0f || h.rightHandGripZ!=0.0f,
+    h.leftHandGripX!=0.0f || h.leftHandGripY!=0.0f || h.leftHandGripZ!=0.0f,camera::hands::HandOnControllerGrip(true),camera::hands::HandOnControllerGrip(false));
    if (ui::FirstHandFitDue(GetConfig().fullVrMode,fitted,PlayerInWorld() && top==0,s_firstOffered,
                            s_open || s_guidePending || s_finishPending || game::HandAdjustActive() ||
                            g_chain.active || g_cardOpen)) {
