@@ -832,32 +832,29 @@ inline bool HandsAwayForMenus(bool handsInMenus, bool menuMode, const UInt32* st
 // The rest of the body stays with the hands in the game's menus (Nadi,
 // 2026-10-28: "Im Inventar und menüs nun auch den restlichen Körper rendern
 // nicht nur Hände wenn das ingame auch schon so eingestellt ist") - where
-// [Body] Visible shows it in the world. Not in a conversation, persuasion or
-// the race menu as well: their camera is the engine's own and stands
-// somewhere else (the dialogue's zoom and turn, the race menu's face view),
-// and a body put under it stands in the picture.
+// [Body] Visible shows it in the world. In a conversation, persuasion and a
+// merchant's barter over them too (Nadi, 2026-12-03: "in dialogen und inv
+// verschwanden auf einmal meine arme"): the hands stayed there and the body
+// went, and with it the only arms drawn - [Hands] HideArms hides the
+// first-person ones. The conversation's view stays at the eyes: the camera's
+// base is held where it was as it began, zoom or not, and the menu frames
+// build on it (camera/CameraHook.cpp, "Dialogue view"). Not the race menu:
+// its face view is the engine's own camera, and a body put under it would
+// stand in the picture.
 inline bool MenuTakesTheBody(UInt32 menuId) {
-	switch (menuId) {
-	case game::kMenuIdDialog:
-	case game::kMenuIdPersuasion:
-	case game::kMenuIdRaceSex:
-		return true;
-	default:
-		return MenuTakesTheHands(menuId);
-	}
+	return menuId == game::kMenuIdRaceSex || MenuTakesTheHands(menuId);
 }
 
 // Whether the body goes for the menus open now: any menu outside Full VR
 // (no hands stay there) and with HandsInMenus off, as before 2026-10-28; with
-// the hands staying, the conversation's approach or one of the above
-// anywhere in the stack. An empty stack read in menu mode keeps it, as the
-// hands.
-inline bool BodyAwayForMenus(bool fullVr, bool handsInMenus, bool menuMode, const UInt32* stack, UInt32 count,
-                             bool dialogue) {
+// the hands staying, one of the above anywhere in the stack. An empty stack
+// read in menu mode keeps it, as the hands; so does the engine's dialogue
+// camera call, which goes on through a conversation's first frames.
+inline bool BodyAwayForMenus(bool fullVr, bool handsInMenus, bool menuMode, const UInt32* stack, UInt32 count) {
 	if (!menuMode) {
 		return false;
 	}
-	if (!fullVr || !handsInMenus || dialogue) {
+	if (!fullVr || !handsInMenus) {
 		return true;
 	}
 	for (UInt32 i = 0; stack != nullptr && i < count; ++i) {

@@ -3875,3 +3875,16 @@ if(NOT MSVC)
 	target_compile_options(tablet_scroll_fists_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME tablet_scroll_fists COMMAND tablet_scroll_fists_test)
+
+# The body and its arms through a conversation and a merchant's barter
+# (camera/FrameLogic.h BodyAwayForMenus), frame by frame.
+add_executable(body_in_conversation_test
+	BodyInConversationTest.cpp
+	../src/camera/FrameLogic.cpp
+	../src/core/Rotation.cpp
+)
+target_include_directories(body_in_conversation_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(body_in_conversation_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME body_in_conversation COMMAND body_in_conversation_test)

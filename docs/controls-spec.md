@@ -3525,12 +3525,28 @@ ESC Optionen Menü erhalten bleiben und nicht ausgeblendet werden".
   den restlichen Körper rendern nicht nur Hände wenn das ingame auch schon so
   eingestellt ist". With `[Body] Visible=1` in Full VR and HandsInMenus on,
   the body stays wherever the hands stay (`camera::BodyAwayForMenus`,
-  `BodyAwayNow` at the camera pass and again at the render), except a
-  conversation, persuasion and the race menu (`camera::MenuTakesTheBody`):
-  their camera is the engine's and stands elsewhere, so a body under it
-  stands in the picture. Outside Full VR, or HandsInMenus off, every menu
-  takes it as before. Log at each harness mark: "Body: at the mark - shown /
-  away for the menus / not shown"; scenario tools/hand-scripts/body-in-menus.txt.
+  `BodyAwayNow` at the camera pass and again at the render), except the race
+  menu (`camera::MenuTakesTheBody`): its face view is the engine's camera, so
+  a body under it stands in the picture. Outside Full VR, or HandsInMenus off,
+  every menu takes it as before. Log at each harness mark: "Body: at the mark
+  - shown / away for the menus / not shown"; scenario
+  tools/hand-scripts/body-in-menus.txt.
+- **A conversation and its barter keep the body too (2026-12-03)**, Nadi's
+  Windows run: "in dialogen und inv verschwanden auf einmal meine arme. fix."
+  Until then a conversation, persuasion and every menu over them (a merchant's
+  barter, a box) took the body while the hands stayed - and with the body the
+  only arms drawn, since [Hands] HideArms hides the first-person ones (his
+  log: "the engine's head tracking given back" at each conversation's open,
+  "the lean starts over - the body was away" at its close, 5506/5713 and
+  8411/8885, the barter between). The reason given in 2026-10 - the engine's
+  dialogue camera standing elsewhere - no longer holds: the camera's base is
+  held at the eyes for the conversation, zoom or not, and the menu frames build
+  on it. The engine's dialogue camera call, which goes on through a
+  conversation's first frames, is no longer asked either. Tests:
+  body_in_conversation_test (frame by frame: the approach, the menu with the
+  stack read empty, talking, the barter, a box over it, persuasion, closed;
+  the Esc menu over it and the race menu still take it). Harness:
+  tools/hand-scripts/arms-in-menus.txt (docs/player-body-spec.md, 2026-12-03).
 - Log: "Hands: menu <name> (0x...) - the hands stay - pinned and drawn as in
   the world" / "- the hands go", "Hands: no menu - the hands as in the
   world"; at a hand script's mark "Hands: at the mark - menu <0|1> (<name>),
