@@ -1606,6 +1606,49 @@ ways.
   someone moving or fighting, creatures, a left-handed player, the walker's
   grip after its step moved (walker-grip-*.txt need Walkers' plugin).
 
+### Fixed: touched parts shrank on races of another build (Nadi's headset run of 2026-12-03)
+
+- **The report** (Windows, real SteamVR, DLL b04f7ae5 = main 84b2b53c, in
+  Anvil's Flowing Bowl): "beim touchen der npcs verkleinern sich deren
+  körperteile, zb am kopf wird der kleiner oder arm". The run's log has only
+  Body give lines at the touches: Anguilon (0000BC7F) head and left arm,
+  Heinrich Oaken-Hull (0000BC74) right arm, Caenlorn (0000BC7B) head.
+- **Measured (harness 2026-12-03, a bone probe, Anguilon 0000A299 placed):**
+  every bone's world matrix of a male Wood Elf has the determinant 0.9025
+  with its world scale 1.0000 - the race's weight, 0.95 across in
+  Oblivion.esm, laid into the actor's matrices as a scale (the same as the
+  race's height in c22e047d, game/NiMath.h `InverseMatrix`). After the turn's
+  write the neck's local read 0.8145 and the neck and head 0.7351: the turned
+  part and everything under it came out 0.90 as wide. The Imperial beggar of
+  the earlier runs reads 1.0000 everywhere, which is why they never showed it.
+- **The cause:** `TurnedLocalRot` took the transpose of the parent's world
+  matrix as its inverse, as the body IK did before c22e047d. For a build
+  other than 1.00 the transpose is no inverse and leaves the build squared in
+  the local: 0.90 as wide on a male Wood Elf or Dark Elf, 1.21 on a male Nord
+  or Orc (derived), the engine's update multiplying it in under the turned
+  bone.
+- **The fix:** the parent's true inverse (`InverseMatrix`): the turned
+  world is the bone's world turned, nothing else, and keeps the race's
+  build. `body_give_test` checks it for a male Wood Elf, a male Nord, an
+  Altmer and an Imperial, and a collapsed parent's fallback.
+- **The log:** each touch's "turned past 5 degrees" line says whether the
+  part kept its size, with its world matrix's determinant after and before
+  the write; a write that changes it says "CHANGED SIZE" (at most eight
+  lines a session), which the scenarios count to be none.
+- **Evidence (Linux, headless, stand-in runtime; the same scenario with the
+  log line and the old transpose, then with the fix):**
+
+  | Scenario | Before (transpose) | After (inverse) |
+  |---|---|---|
+  | `body_give_test` | 11 failures (male Wood Elf, male Nord, Altmer) | 0 failures |
+  | `bodies-give-wood-elf.txt` (bare hand: head from the side, struck, arm, face from the front) | FAIL 20261203-172810-slot2: 12 "CHANGED SIZE", 0.7351 against 0.9025 | PASS 20261203-172810-slot1: 0.9025 kept at every turn |
+  | `bodies-give-blade-wood-elf.txt` | FAIL 20261203-173319-slot3: 10 "CHANGED SIZE" | PASS 20261203-173319-slot2 |
+  | the pressed head's width in the eye picture (`faceheld`, rows 360 and 375) | 71 and 60 px | 78 and 65 px (0.91 and 0.92 of it before; 0.95 squared is 0.9025) |
+  | `bodies-give.txt`, `-blade.txt`, `-off.txt` (the Imperial) | - | PASS 20261203-173523-slot2, -slot1, -173717-slot1; 1.0000 kept |
+
+- **Not run:** SteamVR, Windows, the headset; a male Nord's growth is derived
+  and unit-tested, not run in the game.
+
 ### What it does not do
 
 - Nothing stops a pushed head or arm at a wall, at someone else, or - past
