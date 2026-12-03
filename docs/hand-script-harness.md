@@ -176,6 +176,28 @@ alone. OBVR is given a stand-in for the OpenVR runtime instead:
   hand nobody fitted is laid into (tools/hand-scripts/hand-grip-fit.txt).
   The devices stay unconnected, without a pose or buttons: the hands are
   the hand script's, as always.
+- **Moving and pacing as SteamVR** (since 2026-12-03,
+  tools/mock-openvr/MockMotion.h, unit test `mock_motion`): for runs about
+  when the poses are predicted to and when a frame is lit
+  (tools/hand-scripts/arms-judder-half-rate.txt, docs/late-pose-wait.md).
+  `--env OBVR_MOCK_MOTION=sweep` wakes the headset and tracks the pair of
+  `OBVR_MOCK_CONTROLLERS` on a fixed path: the head 1.6 m up drifting 1 mm/s
+  sideways, the hands with it, the right one sweeping 20 cm either side at
+  1 Hz (up to 1.26 m/s), the left one still. GetDeviceToAbsoluteTrackingPose answers the
+  path at the moment asked for, WaitGetPoses at the frame's first view, and
+  the Dream Air says its 7 ms vsync-to-photons. The script lets them through
+  with `head real`, `right real` and `left real` (any other line of a hand
+  makes it the script's again). `--env OBVR_MOCK_THROTTLE=1` forces SteamVR's
+  half rate (its "interleaved reprojection: always on"): the waits end every
+  second beat, every frame is shown twice, and the frame timing says so
+  (flags 0x114: the throttle and a frame predicted further, as Nadi's
+  0x11C without motion smoothing). With either, a wait called after its beat
+  but before that beat's vsync ends at once on it, as SteamVR's does; without
+  them the stand-in keeps the old pace. `--env OBVR_MOCK_TRACE=Z:/path/file`
+  writes a line a frame - its wait, vsync, last submit and the moment the head
+  it was submitted with belongs to; `tools/hand-display-lag.py <trace> --log
+  <run>/OBVR.log --from-mark A --to-mark B` turns it into how far the drawn
+  right hand was from the controller at each view.
 - **The hands' fit** (since 2026-12-03) is the scenarios' own, not the
   player's: the runner writes the fit the scenarios were made with (the
   Linux game's of 2026-11-15, `HARNESS_HAND_FIT` in
@@ -584,7 +606,7 @@ not checked.
 
 The format is documented at the top of `src/test/HandScript.h`. In short:
 - `wait`
-- `right|left pos|rot|trigger|grip|force|stick|a|b|click|trackpad|present|curl|little` (`little` the little finger's own curl, for a sensor that never reads; negative follows `curl`; `force` the grip's force apart from its pull - `left force 0` closes the fingers without a squeeze, the click from 0.3 as the Index binding; negative follows `grip`)
+- `right|left pos|rot|trigger|grip|force|stick|a|b|click|trackpad|present|curl|little|real` (`little` the little finger's own curl, for a sensor that never reads; negative follows `curl`; `force` the grip's force apart from its pull - `left force 0` closes the fingers without a squeeze, the click from 0.3 as the Index binding; negative follows `grip`; `real` the runtime's own controller, the stand-in's moving one with `OBVR_MOCK_MOTION`, until another line of that hand - since 2026-12-03)
 - `head yaw|pitch|pos|real|face` - `face 1` turns the yaw each frame to the nearest actor in combat with the player (a fighter circling the scripted player stays before the head), a `yaw` ends it; `pos` is the eyes with the head level; pitched or turned, the eyes swing about the neck 8 cm behind and 7.5 cm below them (the Oculus neck model, `ScriptHeadPosition`), as a real headset moves, and the hands stay placed from the level eyes
 - `mark <name>`
 - `dump`

@@ -123,6 +123,10 @@ struct Headset {
 	// before 2026-11-30; a run about dynamic resolution sets one its budget
 	// cannot meet, so the scale moves (render/DynamicResolutionLogic.h).
 	float gpuMs = 0.0f;
+	// Prop_SecondsFromVsyncToPhotons_Float in milliseconds, negative where the
+	// headset's own was never logged (the property then not known, as before
+	// 2026-12-03). The late pose wait predicts that far past the vsync.
+	float vsyncToPhotonsMs = -1.0f;
 };
 
 constexpr const char* kManufacturer = "OBVR";
@@ -145,7 +149,8 @@ inline void SetOptics(Headset& headset, const float left[4], const float right[4
 // IPD read 63.0 mm. Its compositor handed the poses out anywhere from 6 ms to
 // a whole period before the vsync, most often a whole period (890 of 1707
 // samples at 90 Hz read 11 ms): the stand-in reports a whole period, which is
-// no running start, so OBVR holds nothing - as in most of those frames.
+// no running start, so OBVR holds nothing - as in most of those frames. Its
+// vsync-to-photons read 7.00 ms (Nadi's OBVR.log of 2026-12-03).
 //
 // The Beyond: 2568x2568 at 75 Hz, 62 mm, the poses 2.95 to 3.41 ms before the
 // vsync in that run's "Submit pacing" lines - a running start OBVR holds for.
@@ -169,6 +174,7 @@ inline Headset MakeHeadset(HeadsetKind kind, float hz = 0.0f) {
 	headset.eyeHeight = 3376;
 	headset.displayHz = hz > 0.0f ? hz : 72.0f;
 	headset.runningStartMs = 1000.0f / headset.displayHz;
+	headset.vsyncToPhotonsMs = 7.0f;
 	SetOptics(headset, left, right, 63.0f);
 	return headset;
 }
@@ -364,6 +370,10 @@ inline float FloatProperty(const Headset& headset, UInt32 device, int property, 
 	if (device != openvr::kTrackedDeviceIndexHmd) {
 		SetError(error, kPropErrorInvalidDevice);
 		return 0.0f;
+	}
+	if (property == openvr::kPropSecondsFromVsyncToPhotons && headset.vsyncToPhotonsMs >= 0.0f) {
+		SetError(error, kPropErrorSuccess);
+		return headset.vsyncToPhotonsMs / 1000.0f;
 	}
 	if (property != openvr::kPropDisplayFrequency) {
 		SetError(error, kPropErrorUnknownProperty);
