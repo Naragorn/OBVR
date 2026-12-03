@@ -64,7 +64,16 @@ OBVR hears Walkers through the listener the skill exceptions put on every plugin
   removed after. Seen: 'WGVR' taken, Walkers "OBVR says the player plays in VR", the hold of the
   right arm as 'WGRB', the call shown there, the stick locked, bites 1 to 3 as 'WGBT', six strokes
   sent and counted by Walkers "1 of 6" to "shaken off", the let-go as 'WGRB' with none.
-- **Headset:** open (how the call looks, the jolts, the thresholds).
+- **A walker holding the torso:** Oblivion Walkers' `harness/grab-torso.txt` (run by its
+  `tools/grab-together-harness.sh torso` on this harness), 2026-12-03. Red with main 0233be8e:
+  `OblivionWalkers/artifacts/hand-script/grab-torso/20261203-182212-slot2`, "Walkers: 0
+  holder(s)", 16 bites refused, the player walked 105 units in a second with the stick pulled
+  while held. Green with this change (9f7289c5) and Walkers' 82ae806:
+  `.../grab-torso/20261203-182838-slot2`, PASS - "1 holder(s) - left arm 00000000, right arm
+  00000000, body FF000F8A", "held - the stick does not walk", 0 units a second through the pull,
+  "a bite at the torso - N of 8" for each bite. Films of both runs on Walkers' 4.27 page.
+- **Headset:** open (how the call looks, the jolts, the thresholds; a torso holder's lock with
+  no call).
 
 ## Not built
 
