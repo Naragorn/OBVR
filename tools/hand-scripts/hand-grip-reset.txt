@@ -1,0 +1,95 @@
+# A hand with a fit of its own, set back to the built-in values while the game
+# runs, takes its controller's grip from then on (game::StepGripFit: the hand
+# at the built-in values, its controller's fit known). This is what "Reset" on
+# the hands' "Looking good?" page does (game/HandAdjust.cpp
+# ResetHandsToDefaults writes the twelve keys); here the runner writes them
+# into OBVR-test.ini at the mark "reset" and the hot reload reads them again.
+# The hands start with the fit of 2026-12-02 (Nadi's Windows INI then,
+# OBVR.ini.bak-1203-handreset), HandsAdjusted=1 as a player who fitted by eye.
+# The stand-in runtime holds a Quest pair: the model a Quest 3 over Virtual
+# Desktop reports, oculus_quest_plus_controller (a tester's log, 2026-11-11),
+# has the Quest 2's openxr_grip and handgrip to the digit (SteamVR 2.19.6).
+# [Debug] HandFitProbe reads the drawn longsword in the right controller's
+# axes at each mark (tools/hand-fit.py <OBVR.log>): before the reset the fit's
+# own blade, -0.185 0.823 0.537; after it the Quest's openxr_grip, 0.000 0.936
+# 0.352 (a rise of 20.6 degrees), its grip -0.7 -10.2 -0.2 cm.
+#   python3 tools/hand-script-run.py tools/hand-scripts/hand-grip-reset.txt --headless --no-steamvr --parallel \
+#       --plugin <build>/OBVR.dll --env OBVR_MOCK_CONTROLLERS=quest
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands AnalogWalk=1
+ini Hands ArmSwingRun=0
+ini Hands ReachOpens=0
+ini Hands HandsAdjusted=1
+ini Debug HandFitProbe=30
+ini Hands RightHandRoll=-2.1689
+ini Hands RightHandPitch=45.2544
+ini Hands RightHandYaw=98.0775
+ini Hands RightHandGripX=0.0312
+ini Hands RightHandGripY=-0.1473
+ini Hands RightHandGripZ=0.0389
+ini Hands LeftHandRoll=-156.1266
+ini Hands LeftHandPitch=35.4785
+ini Hands LeftHandYaw=102.4171
+ini Hands LeftHandGripX=-0.0309
+ini Hands LeftHandGripY=-0.1607
+ini Hands LeftHandGripZ=0.0053
+console-at ready player.additem 00000C0C 1
+console-at ready player.equipitem 00000C0C
+console-at ready tgm
+ini-at reset Hands RightHandRoll=0
+ini-at reset Hands RightHandPitch=0
+ini-at reset Hands RightHandYaw=90
+ini-at reset Hands RightHandGripX=0
+ini-at reset Hands RightHandGripY=0
+ini-at reset Hands RightHandGripZ=0
+ini-at reset Hands LeftHandRoll=180
+ini-at reset Hands LeftHandPitch=0
+ini-at reset Hands LeftHandYaw=90
+ini-at reset Hands LeftHandGripX=0
+ini-at reset Hands LeftHandGripY=0
+ini-at reset Hands LeftHandGripZ=0
+
+expect HandScript: finished
+expect Hands: the right hand's controller "oculus_quest2_controller_right" has its grip in "openxr_grip"
+expect Hands: the left hand's controller "oculus_quest2_controller_left" has its grip in "openxr_grip"
+expect changed - re-read in
+expect Hands: the right hand has no fit of its own and takes its controller's grip
+expect Hands: the left hand has no fit of its own and takes its controller's grip
+expect Hands: ready weapon done
+expect Fit probe: drawn
+expect Fit probe: reset
+expect Fit probe: after_reset
+expect Fit probe: after_reset_turned
+reject Hands: the right hand's fit was changed from its controller's grip by hand
+reject Hands: the left hand's fit was changed from its controller's grip by hand
+reject HandScript: WARNING
+reject Weapon hold: the dropped
+count 1 Hands: ready weapon sent
+
+wait 12
+left rot 0 0 0
+left pos -0.20 -0.40 -0.30
+right rot 0 0 0
+right pos 0.20 -0.40 -0.30
+wait 1
+mark ready
+wait 8
+# The draw from the hip; the grip stays closed from here on, as a hand's on a hilt.
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.20 -0.40 -0.30
+wait 4
+mark drawn
+wait 2
+mark reset
+wait 4
+mark after_reset
+wait 1
+right rot -30 20 40
+wait 2
+mark after_reset_turned
+wait 1
