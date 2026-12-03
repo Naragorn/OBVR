@@ -20,6 +20,7 @@
 //
 // Never part of a release (tools/package-release.* do not know it).
 
+#include "MockControllers.h"
 #include "MockRuntime.h"
 
 #include "platform/Win32Min.h"
@@ -31,6 +32,7 @@ using namespace obvr::mockvr;
 
 struct State {
 	Headset headset = MakeHeadset(kDefaultHeadset);
+	ControllerSet controllers = ControllerSet::None;  // OBVR_MOCK_CONTROLLERS (MockControllers.h)
 	Overlays overlays;
 	Actions actions;
 	bool clockStarted = false;
@@ -64,7 +66,9 @@ void __stdcall GetDeviceToAbsoluteTrackingPose(int, float, openvr::TrackedDevice
 	FillPoses(poses, count);
 }
 
-UInt32 __stdcall GetTrackedDeviceIndexForControllerRole(int) { return openvr::kTrackedDeviceIndexInvalid; }
+UInt32 __stdcall GetTrackedDeviceIndexForControllerRole(int role) {
+	return ControllerDeviceForRole(g_state.controllers, role);
+}
 int __stdcall GetControllerRoleForTrackedDeviceIndex(UInt32) { return kControllerRoleInvalid; }
 int __stdcall GetTrackedDeviceClass(UInt32 device) { return DeviceClass(device); }
 bool __stdcall IsTrackedDeviceConnected(UInt32 device) { return DeviceClass(device) == kDeviceClassHmd; }
@@ -75,6 +79,11 @@ float __stdcall GetFloatTrackedDeviceProperty(UInt32 device, int property, int* 
 
 UInt32 __stdcall GetStringTrackedDeviceProperty(UInt32 device, int property, char* value, UInt32 capacity,
                                                 int* error) {
+	const char* const model =
+		property == openvr::kPropRenderModelName ? ControllerModel(g_state.controllers, device) : nullptr;
+	if (model != nullptr) {
+		return TextProperty(model, value, capacity, error);
+	}
 	return StringProperty(g_state.headset, device, property, value, capacity, error);
 }
 
@@ -294,11 +303,17 @@ int __stdcall LoadRenderModel_Async(const char*, openvr::RenderModel** model) {
 	return kRenderModelErrorInvalidModel;
 }
 void __stdcall FreeRenderModel(openvr::RenderModel*) {}
+bool __stdcall GetComponentState(const char* model, const char* component, const openvr::VRControllerState*,
+                                 const openvr::RenderModelControllerModeState*,
+                                 openvr::RenderModelComponentState* out) {
+	return ControllerComponent(model, component, out);
+}
 
 openvr::IVRRenderModelsFnTable* RenderModelsTable() {
 	static openvr::IVRRenderModelsFnTable table{};
 	table.LoadRenderModel_Async = LoadRenderModel_Async;
 	table.FreeRenderModel = FreeRenderModel;
+	table.GetComponentState = GetComponentState;
 	return &table;
 }
 
@@ -345,6 +360,8 @@ extern "C" {
 __declspec(dllexport) UInt32 __cdecl VR_InitInternal(int* error, int) {
 	g_state = State{};
 	g_state.headset = HeadsetFromEnvironment();
+	char controllers[32];
+	g_state.controllers = ControllersByName(Environment("OBVR_MOCK_CONTROLLERS", controllers, sizeof(controllers)));
 	SetError(error, openvr::kInitErrorNone);
 	return 1;
 }

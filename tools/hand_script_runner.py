@@ -358,6 +358,19 @@ SHIPPED_HOLSTER_PLACES: Tuple[Tuple[str, str], ...] = (
     ("HolsterBowForward", "-0.12"), ("HolsterBowUp", "-0.15"), ("HolsterBowRadius", "0.18"))
 _HOLSTER_PLACE_KEYS = {key for key, _ in SHIPPED_HOLSTER_PLACES}
 
+# The hands' fit the scenarios were written with ([Hands] RightHandRoll ...
+# LeftHandGripZ): the Linux game's own of 2026-11-15, which every run read out
+# of the live OBVR.ini until 2026-12-03. That INI went back to the built-in
+# values then - a hand nobody fitted takes its controller's grip
+# (game/GripFitLogic.h) - and the stand-in runtime has no controllers unless
+# a run asks for a pair, so a run would have had the built-in fit: the hands
+# 22 cm and 78 degrees from where the scripts put them.
+HARNESS_HAND_FIT: Tuple[Tuple[str, str], ...] = (
+    ("RightHandRoll", "-10.2130"), ("RightHandPitch", "53.7376"), ("RightHandYaw", "86.1560"),
+    ("LeftHandRoll", "157.6445"), ("LeftHandPitch", "71.0317"), ("LeftHandYaw", "65.8923"),
+    ("RightHandGripX", "0.0305"), ("RightHandGripY", "-0.1860"), ("RightHandGripZ", "0.0521"),
+    ("LeftHandGripX", "-0.0316"), ("LeftHandGripY", "-0.1513"), ("LeftHandGripZ", "0.0668"))
+
 
 def build_test_ini(scenario: Scenario, save: str, token: str, stand_in: bool = False) -> str:
     """OBVR-test.ini for a run: [Debug] with the script, the console lines run from
@@ -395,6 +408,11 @@ def build_test_ini(scenario: Scenario, save: str, token: str, stand_in: bool = F
         sections.setdefault(section, []).extend(lines)
     if not any(line.split("=", 1)[0] in _HOLSTER_PLACE_KEYS for line in hands):
         sections.setdefault("Hands", []).extend(f"{key}={value}" for key, value in SHIPPED_HOLSTER_PLACES)
+    # The hands' fit the same way, key by key: the scenarios' own, not the
+    # player's. A scenario about the fit sets the keys it means.
+    set_by_scenario = {line.split("=", 1)[0] for line in hands}
+    sections.setdefault("Hands", []).extend(
+        f"{key}={value}" for key, value in HARNESS_HAND_FIT if key not in set_by_scenario)
     out = ["; Written by tools/hand-script-run.py for one run and deleted after it."]
     for section, lines in sections.items():
         out.append(f"[{section}]")

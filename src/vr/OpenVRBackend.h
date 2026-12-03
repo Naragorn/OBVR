@@ -207,6 +207,11 @@ public:
 	// settings while the game runs; a change is logged.
 	float DisplayFrequencyHz() const;
 	openvr::IVRRenderModelsFnTable* RenderModels() const;
+	// A part of a render model as SteamVR places it on the device - the grip
+	// pose a hand's fit is taken from (vr/OpenVRGripComponent.cpp). False
+	// when SteamVR has no such model or part.
+	bool RenderModelComponent(const char* model, const char* component,
+	                          openvr::RenderModelComponentState& out) const;
 
 	// Hangs an overlay on any tracked device - a controller for the wrist
 	// menus - with the given device-to-overlay transform. The HMD case above
