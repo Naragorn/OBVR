@@ -90,6 +90,34 @@ class TestIni(unittest.TestCase):
         self.assertIn("ShowPanel=1", on)
         self.assertNotIn("ShowPanel=0", on)
 
+    def test_the_hands_fit_is_the_scenarios_own_not_the_players(self):
+        # The live OBVR.ini's fit is the player's: reset to the built-in values
+        # (2026-12-03) it would move every scenario's hands, 22 cm and 78
+        # degrees in a run without controllers. Each key the scenario does not
+        # set is the fit the scenarios were written with.
+        off = r.build_test_ini(r.parse_scenario("ini Hands Enabled=1\nwait 1\n"), "OBVRHarness", "run-77")
+        lines = off.splitlines()
+        hands = lines[lines.index("[Hands]") + 1:]
+        self.assertEqual(len(r.HARNESS_HAND_FIT), 12)
+        for key, value in r.HARNESS_HAND_FIT:
+            self.assertIn(f"{key}={value}", hands)
+        none = r.build_test_ini(r.parse_scenario("wait 1\n"), "OBVRHarness", "run-77").splitlines()
+        self.assertIn("RightHandRoll=-10.2130", none[none.index("[Hands]") + 1:])
+        own = r.build_test_ini(r.parse_scenario(
+            "ini Hands RightHandRoll=0\nini Hands LeftHandGripZ=0\nwait 1\n"), "OBVRHarness", "run-77").splitlines()
+        self.assertEqual([l for l in own if l.startswith("RightHandRoll=")], ["RightHandRoll=0"])
+        self.assertEqual([l for l in own if l.startswith("LeftHandGripZ=")], ["LeftHandGripZ=0"])
+        self.assertIn("RightHandPitch=53.7376", own)
+        self.assertIn("LeftHandGripY=-0.1513", own)
+        every = "".join(f"ini Hands {key}=1\n" for key, _ in r.HARNESS_HAND_FIT) + "wait 1\n"
+        all_own = r.build_test_ini(r.parse_scenario(every), "OBVRHarness", "run-77").splitlines()
+        for key, value in r.HARNESS_HAND_FIT:
+            self.assertEqual([l for l in all_own if l.startswith(key + "=")], [f"{key}=1"])
+        # The key's whole name counts: a longer key that starts the same is another key.
+        other = r.build_test_ini(r.parse_scenario("ini Hands RightHandRollStep=5\nwait 1\n"), "OBVRHarness",
+                                 "run-77").splitlines()
+        self.assertIn("RightHandRoll=-10.2130", other)
+
     def test_the_holster_places_are_the_shipped_ones_unless_the_scenario_sets_them(self):
         # The player's own places (the live OBVR.ini) are not the scripts':
         # draw-leg-flicker reached for the hip the shipped places put by the

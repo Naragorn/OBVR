@@ -18,6 +18,7 @@
 // them. Harness: two-hand-grip.txt, two-hand-half-sword(-off).txt,
 // half-sword-right-hand.txt, half-sword-hilt-hard.txt.
 
+#include "camera/hands/ControllerGripFit.h"  // with the pins: CameraHook.cpp reads the hand settings through it
 #include "game/BonePin.h"
 #include "game/GameTypes.h"
 #include "vr/HalfSwordLogic.h"

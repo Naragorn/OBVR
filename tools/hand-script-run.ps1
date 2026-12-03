@@ -518,6 +518,21 @@ try {
 		if (-not $sections.ContainsKey($k)) { $sections[$k] = @() }
 		$sections[$k] += $iniLines[$k]
 	}
+	# The hands' fit the scenarios were written with, key by key, not the
+	# player's own in the live INI (tools/hand_script_runner.py
+	# HARNESS_HAND_FIT; the live INIs went back to the built-in values on
+	# 2026-12-03). A scenario sets the keys it means.
+	$handFit = [ordered]@{
+		RightHandRoll = "-10.2130"; RightHandPitch = "53.7376"; RightHandYaw = "86.1560"
+		LeftHandRoll = "157.6445"; LeftHandPitch = "71.0317"; LeftHandYaw = "65.8923"
+		RightHandGripX = "0.0305"; RightHandGripY = "-0.1860"; RightHandGripZ = "0.0521"
+		LeftHandGripX = "-0.0316"; LeftHandGripY = "-0.1513"; LeftHandGripZ = "0.0668"
+	}
+	if (-not $sections.ContainsKey("Hands")) { $sections["Hands"] = @() }
+	$handKeysSet = @($sections["Hands"] | ForEach-Object { ($_ -split "=", 2)[0] })
+	foreach ($k in $handFit.Keys) {
+		if ($handKeysSet -notcontains $k) { $sections["Hands"] += "$k=$($handFit[$k])" }
+	}
 	$ini = @("; Written by tools/hand-script-run.ps1 for one run and deleted after it.")
 	foreach ($k in $sections.Keys) {
 		$ini += "[$k]"
