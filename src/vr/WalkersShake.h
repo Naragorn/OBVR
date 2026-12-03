@@ -11,12 +11,16 @@
 // headset: "griff kommt zwar aber ich kann einfach weg").
 //
 // The messages (xOBSE's messaging, Walkers' GrabLogic.h):
-// - 'WGVR' to Walkers once OBVR runs: one word, 1 in VR - Walkers then says no
-//   line and leaves the grab to the body.
+// - 'WGVR' to Walkers once OBVR runs: two words, 1 in VR - Walkers then says
+//   no line and leaves the grab to the body - and what OBVR takes besides the
+//   arms: bit 0 (kWalkersVrTakesBody), the torso's holders. An older Walkers
+//   reads the first word only.
 // - 'WGRB' from Walkers at each grab and let-go: the count, then each holder's
-//   reference and arm (1 left, 2 right).
-// - 'WGBT' from Walkers at each bite: the arm, which bite, of how many, 1 for
-//   the last.
+//   reference and arm (1 left, 2 right, 3 the torso - Walkers' 4.27; sent to
+//   an OBVR that says it takes them, 2026-12-03: before, a walker that held
+//   the torso alone left the stick free).
+// - 'WGBT' from Walkers at each bite: the arm (3 the torso), which bite, of
+//   how many, 1 for the last.
 // - 'WGSK' to Walkers at each stroke of a held hand: one word, the arm.
 //
 // A stroke is a turn of the hand's way after enough travel and speed: the
@@ -42,7 +46,22 @@ inline constexpr const char* kWalkersPluginName = "OblivionWalkers";
 
 inline constexpr UInt32 kWalkersArmLeft = 1;
 inline constexpr UInt32 kWalkersArmRight = 2;
-inline constexpr UInt32 kWalkersMostHolders = 2;
+// A holder of the torso (Walkers' Arm::Body, its 4.25 and 4.27): it holds the
+// player, but no arm of his - no call at a hand, no strokes, no jolt.
+inline constexpr UInt32 kWalkersArmBody = 3;
+// Walkers' MaxHolders at most: the two arms and two on the torso.
+inline constexpr UInt32 kWalkersMostHolders = 4;
+// 'WGVR''s second word, bit 0: OBVR takes the torso's holders in 'WGRB' and
+// 'WGBT' (Walkers' GrabLogic.h kObvrTakesBody).
+inline constexpr UInt32 kWalkersVrTakesBody = 1;
+inline constexpr UInt32 kWalkersVrHelloWords = 2;
+
+// The hello's words: in VR, and the torso's holders taken. Returns its bytes.
+inline UInt32 WalkersVrHello(UInt32* words) {
+	words[0] = 1;
+	words[1] = kWalkersVrTakesBody;
+	return 4 * kWalkersVrHelloWords;
+}
 
 inline constexpr float kShakeReturnMetres = 0.04f;
 
@@ -118,9 +137,13 @@ inline bool StepShakeStroke(ShakeStrokeState& s, const ShakeSettings& settings, 
 
 struct WalkersHolds {
 	UInt32 count = 0;
-	UInt32 refId[kWalkersMostHolders] = {0, 0};
-	UInt32 arm[kWalkersMostHolders] = {0, 0};
+	UInt32 refId[kWalkersMostHolders] = {};
+	UInt32 arm[kWalkersMostHolders] = {};
 };
+
+inline bool WalkersArmKnown(UInt32 arm) {
+	return arm == kWalkersArmLeft || arm == kWalkersArmRight || arm == kWalkersArmBody;
+}
 
 inline bool ParseWalkersHolds(const void* data, UInt32 bytes, WalkersHolds& out) {
 	if (data == nullptr || bytes < 4) {
@@ -136,7 +159,7 @@ inline bool ParseWalkersHolds(const void* data, UInt32 bytes, WalkersHolds& out)
 	for (UInt32 i = 0; i < count; ++i) {
 		h.refId[i] = words[1 + 2 * i];
 		h.arm[i] = words[2 + 2 * i];
-		if (h.arm[i] != kWalkersArmLeft && h.arm[i] != kWalkersArmRight) {
+		if (!WalkersArmKnown(h.arm[i])) {
 			return false;
 		}
 	}
@@ -155,6 +178,21 @@ inline UInt32 HolderOf(const WalkersHolds& h, UInt32 arm) {
 
 inline bool ArmHeld(const WalkersHolds& h, UInt32 arm) { return HolderOf(h, arm) != 0; }
 
+// The holders for OBVR's log: "N holder(s) - left arm X, right arm Y" as
+// before, then ", body Z" for each holder of the torso.
+inline void FormatWalkersHolds(const WalkersHolds& h, char* line, UInt32 size) {
+	if (size == 0) {
+		return;
+	}
+	int used = std::snprintf(line, size, "%u holder(s) - left arm %08X, right arm %08X", h.count,
+	                         HolderOf(h, kWalkersArmLeft), HolderOf(h, kWalkersArmRight));
+	for (UInt32 i = 0; i < h.count && i < kWalkersMostHolders && used >= 0 && static_cast<UInt32>(used) < size; ++i) {
+		if (h.arm[i] == kWalkersArmBody) {
+			used += std::snprintf(line + used, size - static_cast<UInt32>(used), ", body %08X", h.refId[i]);
+		}
+	}
+}
+
 // The stick does not walk while a walker holds the player (Walkers' movement
 // flags do not reach OBVR's own locomotion).
 inline bool WalkLocked(const WalkersHolds& h, bool enabled) { return enabled && h.count > 0; }
@@ -166,12 +204,33 @@ struct WalkersBite {
 	bool lethal = false;
 };
 
+// What a bite does at the hands (camera/hands/WalkersShake.cpp): an arm's is
+// counted on that arm's call and jolts its hand; the torso's has no hand of
+// its own - no count on a call, no jolt. The red flash shows for every bite.
+struct BiteAtHands {
+	bool onArm = false;      // counted on an arm's call
+	UInt32 slot = 0;         // 0 the left arm's, 1 the right's (onArm only)
+	bool jolt = false;       // a pulse in the arm's hand
+	bool joltRight = false;  // in the right controller (the arm's side, as before)
+};
+
+inline BiteAtHands BiteAtHandsFor(UInt32 arm) {
+	BiteAtHands b;
+	if (arm == kWalkersArmLeft || arm == kWalkersArmRight) {
+		b.onArm = true;
+		b.slot = arm == kWalkersArmLeft ? 0 : 1;
+		b.jolt = true;
+		b.joltRight = arm == kWalkersArmRight;
+	}
+	return b;
+}
+
 inline bool ParseWalkersBite(const void* data, UInt32 bytes, WalkersBite& out) {
 	if (data == nullptr || bytes < 16) {
 		return false;
 	}
 	const UInt32* const words = static_cast<const UInt32*>(data);
-	if (words[0] != kWalkersArmLeft && words[0] != kWalkersArmRight) {
+	if (!WalkersArmKnown(words[0])) {
 		return false;
 	}
 	out.arm = words[0];

@@ -27,6 +27,7 @@ Each would be set from a headset run's log or the tester's word.
 | Yield pose: 50 cm, 12°, 0.9 m/s; a guard's palm | controls-spec (yield), `vr/Yield.h` | the headset; a trace of both palms against an enemy |
 | The mouth's place and size from a face's build | `vr/Stow.h`, holding-objects-spec | the reach is the tester's (0.17), the place is not measured |
 | The palm is the controller's +x left, -x right | `vr/HandHud.h`, hud-on-hands-spec | a look at the palm HUD (ShowOnLook=1) in the headset |
+| The reins: the place a rein is taken, steering dead zone 4 cm and travel 20 cm, the pull from 7 cm, 0.8 s to a stand, 1 s to back, the flick from 1.1 m/s, the coast 2.5 s | `vr/Reins.h` (`kReins*`), `[Hands] ReinsCoastSeconds`, riding-reins-spec | the headset; the "Reins:" lines of a ride |
 | Arm-swing run from 0.7 m/s, held 0.35 s | `vr/ArmSwing.h`, `[Hands] ArmSwingSpeed`, `ArmSwingHoldSeconds` | the "Arm swing:" lines and the headset |
 | A pump of the run: the slower arm at half the faster's speed (2026-11-26) | `vr/ArmSwing.h`, `[Hands] ArmSwingBalance` | a pose recording of a sprint with the weapon drawn (Help / Save the last minute): both hands' speeds through the pumps |
 | A torch blow goes into them from a quarter of its speed there (2026-11-26) | `game/TorchTouchLogic.h` `kTorchIntoShare` | the "Shove: the torch met ... not into them" lines in the headset |

@@ -860,6 +860,7 @@ void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandSh
 		// the player's move, and the run key turned over under Always Run so
 		// the legs show the gait the push chose.
 		StepAnalogWalk(links.locomotion, handStep, handShared, flying, links.deltaSeconds, links.rolesSwapped, controls);
+		StepReins(links.locomotion.reins, handStep, handShared, frame, flying, links.rolesSwapped, controls);
 		game::ApplyHandControls(controls, config.handKeys, config.hands.turnSpeed, links.deltaSeconds, state.stickTurn);
 		state.controlsHeld = true;
 		// Not while the sticks walk the player under a reached container's
@@ -909,9 +910,7 @@ void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandSh
 		state.controlsHeld = false;
 	}
 	if (!hand.controlsActive) {
-		// No hands, no analog walk: the pace factor back to the engine's.
-		float pace = 1.0f;
-		game::StepAnalogWalk(game::AnalogWalkRequest{}, pace);
+		ReleaseLocomotion(links.locomotion);  // no hands: no analog walk, no reins
 	}
 	
 	PlaceMenusOnHands(state, config, backend, hand, frame, links);

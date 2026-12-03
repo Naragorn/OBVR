@@ -26,6 +26,21 @@ void SayToWalkers(WalkersShakeState& state, const Config& config, const vr::Hand
 	}
 }
 
+// A new bite ('WGBT'): counted on its arm's call, that hand jolted - a torso
+// holder's has no hand (vr::BiteAtHandsFor) - and the red flash started.
+void TakeBite(WalkersShakeState& state, const vr::WalkersBite& bite, bool jolts, vr::OpenVRBackend& backend) {
+	const vr::BiteAtHands at = vr::BiteAtHandsFor(bite.arm);
+	if (at.onArm) {
+		state.bites[at.slot] = bite.number;
+	}
+	state.toDie = bite.toDie;
+	state.biteSince = 0.0f;
+	state.biteFlashLethal = bite.lethal;
+	if (jolts && at.jolt) {
+		backend.Pulse(at.joltRight, 0.3f, 50.0f, 1.0f);
+	}
+}
+
 }  // namespace
 
 void StepWalkersShake(WalkersShakeState& state, const HandStep& step, const HandShared& shared,
@@ -44,14 +59,7 @@ void StepWalkersShake(WalkersShakeState& state, const HandStep& step, const Hand
 	const float shakeSeconds = dt == dt && dt > 0.0f ? dt : 0.0f;
 	if (walkers.biteSerial != state.biteSerial) {
 		state.biteSerial = walkers.biteSerial;
-		const UInt32 at = walkers.bite.arm == vr::kWalkersArmLeft ? 0 : 1;
-		state.bites[at] = walkers.bite.number;
-		state.toDie = walkers.bite.toDie;
-		state.biteSince = 0.0f;
-		state.biteFlashLethal = walkers.bite.lethal;
-		if (config.hands.walkersShake) {
-			backend.Pulse(walkers.bite.arm == vr::kWalkersArmRight, 0.3f, 50.0f, 1.0f);
-		}
+		TakeBite(state, walkers.bite, config.hands.walkersShake, backend);
 	} else if (state.biteSince >= 0.0f) {
 		state.biteSince += shakeSeconds;
 	}

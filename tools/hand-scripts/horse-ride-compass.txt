@@ -1,0 +1,143 @@
+# The stick on a horse in every direction, with the reins on and never taken
+# (docs/riding-reins-spec.md; Nadi, 2026-12-03: "ein harness dass ... das reiten
+# in alle Richtungen und hoch und runter testet"): horse-ride-slopes.txt's mount
+# on the priory's hill, the horse heading 315. The left stick ahead walks; to
+# the left and to the right it turns the horse on the spot, at the game's own
+# full turn (no rein steers: the turn's share is 1); ahead and to a side at once
+# it walks and turns; back, the horse backs; ahead with the stick pressed in it
+# gallops, up the hill; let go, it stands. The reins change nothing of it.
+# --plugin-set: Oblivion Walkers' runner for help is put behind the player in
+# the open land and starts a conversation; its menu holds the ride (2026-12-03,
+# about every second run). MessengerHours=0 sends none.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-ride-compass.txt --run-timeout 400 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --plugin-set OblivionWalkers.ini:Dungeons:MessengerHours=0
+
+ini Hands Enabled=1
+ini Hands Reins=1
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted 0002008C.setpos x -54581
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at settled 0002008C.setpos x -54581
+console-at settled 0002008C.setpos y 89160
+console-at settled 0002008C.setangle z 315
+console-at settled player.setangle z 315
+
+expect HandScript: finished
+expect the player has mounted
+expect Reins: on a horse
+expect Horse turn: the rider's two turns of the horse
+reject Dialogue focus
+reject Horse turn: no call
+reject took a rein
+reject Reins: spurred on
+
+still seated-still ahead-start 20
+moved ahead-start ahead 150
+turned-left ahead left 80
+still ahead left 60
+turned-right left right 80
+moved right ahead-right 60
+turned-right right ahead-right 30
+moved ahead-right ahead-left 60
+turned-left ahead-right ahead-left 30
+moved ahead-left backed 20
+moved backed gallop 600
+rose backed gallop 20
+still stopped rested 60
+
+wait 12
+mark ready
+wait 8
+mark priory
+# The player put before the priory, then the horse 100 units ahead of the
+# player in one move, turned to 315 - a step a mark. The people's AI is off
+# until the mount is aimed, so the horse stays there.
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+head yaw 0
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+# The horse, with its rider, put on the open ground before the priory, heading
+# 315. The people's AI stays on from the mount: with it off a horse that was
+# walking when mounted walked on under its rider (20261203-123807-slot4).
+wait 4
+# Put there a second time: in its first seconds under the rider the horse
+# took steps of its own (up to 61 units and 20 degrees, 20261203-135528-slot1).
+mark settled
+wait 3
+mark seated
+wait 3
+mark seated-still
+wait 2
+mark ahead-start
+left stick 0 1
+wait 4
+left stick 0 0
+wait 1.5
+mark ahead
+left stick -1 0
+wait 2.5
+left stick 0 0
+wait 1
+mark left
+left stick 1 0
+wait 2.5
+left stick 0 0
+wait 1
+mark right
+left stick 0.6 0.8
+wait 1.5
+left stick 0 0
+wait 1
+mark ahead-right
+left stick -0.6 0.8
+wait 1.5
+left stick 0 0
+wait 1
+mark ahead-left
+left stick 0 -1
+wait 3
+left stick 0 0
+wait 1.5
+mark backed
+left click 1
+left stick 0 1
+wait 3
+mark gallop
+left click 0
+left stick 0 0
+wait 3
+mark stopped
+wait 2
+mark rested
+right a 1
+wait 0.3
+right a 0
+wait 5
+mark dismounted

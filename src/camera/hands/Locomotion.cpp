@@ -166,4 +166,10 @@ void StepAnalogWalk(LocomotionState& state, const HandStep& step, const HandShar
 	}
 }
 
+void ReleaseLocomotion(LocomotionState& state) {
+	float pace = 1.0f;
+	game::StepAnalogWalk(game::AnalogWalkRequest{}, pace);
+	ReleaseReins(state.reins);
+}
+
 }  // namespace obvr::camera::hands

@@ -20,7 +20,7 @@ src/camera/CameraHook.cpp	Install	239
 src/camera/CameraHook.cpp	(file globals)	369
 src/camera/FrameLogic.h	(file lines)	2238
 src/camera/hands/Archery.cpp	StepArchery	137
-src/camera/hands/ControlsOut.cpp	StepControlsOut	244
+src/camera/hands/ControlsOut.cpp	StepControlsOut	243
 src/camera/hands/Dismember.cpp	StepDismember	184
 src/camera/hands/Gestures.cpp	UpdateYield	104
 src/camera/hands/Grab.cpp	StepGrab	650
@@ -33,12 +33,11 @@ src/camera/hands/ScriptPicture.cpp	LogHandScriptPicture	148
 src/camera/hands/Swings.cpp	StepStrikes	176
 src/camera/hands/Teleport.cpp	StepTeleport	175
 src/camera/hands/TwoHands.cpp	StepTwoHands	234
-src/camera/hands/WalkersShake.cpp	StepWalkersShake	105
 src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	103
 src/camera/hands/WeaponRelease.cpp	StepRelease	521
 src/camera/hands/WorldPush.cpp	StepWorldPush	196
 src/core/Config.cpp	(file lines)	1532
-src/core/Config.cpp	Config::Load	178
+src/core/Config.cpp	Config::Load	177
 src/core/Config.cpp	(file globals)	2
 src/core/CrashHandler.cpp	(file globals)	3
 src/core/Log.cpp	(file globals)	1

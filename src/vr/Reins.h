@@ -1,0 +1,385 @@
+#pragma once
+
+// Riding by the reins (docs/riding-reins-spec.md; Nadi, 2026-12-03: "bauen
+// wir das reiten am pferd mit den reins nach"). On a horse a grip closed in
+// front of the rider takes a rein, either hand or both. With a rein held:
+//   - a flick of the hand down, or its trigger, is a gait up: stand, walk,
+//     gallop (the game's horses have these two gaits, no trot);
+//   - the hands moved to a side, or one rein drawn back past the other, turn
+//     the horse, by how far;
+//   - both reins drawn back (one hand's, when it holds them alone) are a gait
+//     down at once and a stand when held; drawn back again at a stand and
+//     held, the horse backs for as long;
+//   - let go, the horse keeps its gait for the coast's time and then stands.
+// The stick rides as before, beside the reins.
+//
+// The shape of it is what riders of other VR mods are used to (Skyrim VR's
+// "Horse Reins" and DovaVR Locomotion, a rival Oblivion mod's reins; their
+// descriptions read, ideas only): gaits by a whip of the reins, steering by
+// the hands' way from where they took the reins, a pull to slow, a dead zone
+// with a rest that follows a still hand so its drift never adds up.
+//
+// Everything here is plain values. A hand's places are metres in the horse's
+// axes (x to its right, y ahead, z up): `fromHead` from the rider's head, for
+// where a rein can be taken; `at` from a point of the room that stays while a
+// rein is held (the room is carried by the horse), so the head's own leaning
+// never reads as a pull. The caller
+// (camera/hands/Reins.cpp) reads the hands and the horse and gives the game
+// the keys; game/HorseTurn.cpp scales the game's own turn of the horse by the
+// reins' share. Covered by reins_test.
+//
+// The numbers are first guesses until the headset (docs/guesses-overview.md).
+
+#include "core/MathFns.h"
+#include "core/Types.h"
+#include "game/NiMath.h"
+
+namespace obvr::vr {
+
+struct ReinsSettings {
+	bool enabled = true;        // [Hands] Reins
+	float coastSeconds = 2.5f;  // [Hands] ReinsCoastSeconds: the gait kept with the reins let go
+};
+
+// Where a rein can be taken, from the rider's head: ahead of the body, within
+// reach, to either side of the horse's neck, between the chest and the lap.
+inline constexpr float kReinsAheadLeast = 0.10f;
+inline constexpr float kReinsAheadMost = 0.75f;
+inline constexpr float kReinsSideMost = 0.40f;
+inline constexpr float kReinsBelowLeast = 0.20f;
+inline constexpr float kReinsBelowMost = 0.90f;
+// Steering: nothing inside the dead zone, the full turn at the travel, the
+// least share of the game's turn just past the dead zone.
+inline constexpr float kReinsSteerDead = 0.04f;
+inline constexpr float kReinsSteerTravel = 0.20f;
+inline constexpr float kReinsLeastTurnShare = 0.1f;
+// The pull: it starts past the dead zone and ends inside the ease.
+inline constexpr float kReinsPullDead = 0.07f;
+inline constexpr float kReinsPullEase = 0.04f;
+inline constexpr float kReinsStopHoldSeconds = 0.8f;  // a pull held this long is a stand
+inline constexpr float kReinsBackHoldSeconds = 1.0f;  // a pull begun at a stand and held this long backs
+// The flick: the hand faster down than this, slowed again within the time, at least the drop.
+inline constexpr float kReinsFlickSpeed = 1.1f;
+inline constexpr float kReinsFlickStopSpeed = 0.3f;
+inline constexpr float kReinsFlickSeconds = 0.3f;
+inline constexpr float kReinsFlickDrop = 0.04f;
+inline constexpr float kReinsTriggerPull = 0.5f;
+// A hand this near its rest carries the rest along, over this time: its drift never adds up.
+inline constexpr float kReinsRestFollowWithin = 0.02f;
+inline constexpr float kReinsRestFollowSeconds = 1.0f;
+
+enum class ReinsGait : UInt8 { Stand, Walk, Gallop };
+
+inline const char* ReinsGaitName(ReinsGait g) {
+	return g == ReinsGait::Gallop ? "gallop" : g == ReinsGait::Walk ? "walk" : "stand";
+}
+
+struct ReinsHand {
+	bool tracked = false;
+	bool grip = false;     // the grip held closed
+	float trigger = 0.0f;  // 0 released, 1 pulled through
+	NiPoint3 at{0.0f, 0.0f, 0.0f};        // from the room's anchor, the horse's axes, metres
+	NiPoint3 fromHead{0.0f, 0.0f, 0.0f};  // from the rider's head, the same axes
+};
+
+// Hand 0 is the right role's, hand 1 the left's.
+struct ReinsInput {
+	bool riding = false;  // on a horse with the hands running (ReinsRiding)
+	bool live = false;    // and no menu up, no fly camera (ReinsLive)
+	float dt = 0.0f;
+	ReinsHand hand[2];
+};
+
+enum class ReinsFlick : UInt8 { Ready, Falling, Spent };
+
+struct ReinsHandState {
+	bool holding = false;
+	bool gripWas = false;
+	bool triggerWas = false;
+	NiPoint3 rest{0.0f, 0.0f, 0.0f};  // where the hand holds the rein at rest (`at`)
+	NiPoint3 last{0.0f, 0.0f, 0.0f};
+	bool lastValid = false;
+	ReinsFlick flick = ReinsFlick::Ready;
+	float fallSeconds = 0.0f;
+	float fallFrom = 0.0f;
+};
+
+struct ReinsState {
+	ReinsHandState hand[2];
+	ReinsGait gait = ReinsGait::Stand;
+	float coast = 0.0f;         // seconds with no tracked hand on a rein
+	bool pulling = false;
+	bool pullFromStand = false;  // the pull began at a stand: held, it backs
+	float pullSeconds = 0.0f;
+	bool backing = false;
+};
+
+struct ReinsVerdict {
+	bool holding = false;  // a hand has a rein
+	// The game's keys from the reins this frame.
+	bool forward = false;
+	bool back = false;
+	bool left = false;
+	bool right = false;
+	bool run = false;
+	float turnShare = 1.0f;  // of the game's turn of the horse; 1 while the reins do not steer
+	float steer = 0.0f;      // -1 full left .. 1 full right, for the log
+	float pull = 0.0f;       // metres the reins are drawn back, for the log
+	ReinsGait gait = ReinsGait::Stand;
+	bool tookNow[2] = {false, false};
+	bool letGoNow[2] = {false, false};
+	bool spurNow = false;
+	bool slowedNow = false;   // the pull took a gait
+	bool stoppedNow = false;  // the held pull, or the coast, stood the horse
+};
+
+namespace reins_detail {
+
+inline bool Number(float v) { return v == v && v > -1.0e6f && v < 1.0e6f; }
+inline bool Place(const NiPoint3& p) { return Number(p.x) && Number(p.y) && Number(p.z); }
+
+inline bool InReach(const NiPoint3& fromHead) {
+	if (!Place(fromHead)) {
+		return false;
+	}
+	const float side = fromHead.x < 0.0f ? -fromHead.x : fromHead.x;
+	const float below = -fromHead.z;
+	return fromHead.y >= kReinsAheadLeast && fromHead.y <= kReinsAheadMost && side <= kReinsSideMost &&
+	       below >= kReinsBelowLeast && below <= kReinsBelowMost;
+}
+
+// The hand's fall this frame: whether a flick ended in it.
+inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt) {
+	bool flicked = false;
+	if (s.lastValid && dt > 0.0f) {
+		const float down = (s.last.z - at.z) / dt;
+		if (s.flick == ReinsFlick::Ready) {
+			if (down > kReinsFlickSpeed) {
+				s.flick = ReinsFlick::Falling;
+				s.fallSeconds = dt;
+				s.fallFrom = s.last.z;
+			}
+		} else if (s.flick == ReinsFlick::Falling) {
+			s.fallSeconds += dt;
+			if (down < kReinsFlickStopSpeed) {
+				flicked = s.fallFrom - at.z >= kReinsFlickDrop;
+				s.flick = ReinsFlick::Ready;
+			} else if (s.fallSeconds > kReinsFlickSeconds) {
+				s.flick = ReinsFlick::Spent;
+			}
+		} else if (down < kReinsFlickStopSpeed) {
+			s.flick = ReinsFlick::Ready;
+		}
+	}
+	s.last = at;
+	s.lastValid = true;
+	return flicked;
+}
+
+inline void FollowRest(ReinsHandState& s, const NiPoint3& at, float dt) {
+	const float dx = at.x - s.rest.x;
+	const float dy = at.y - s.rest.y;
+	s.rest.z = at.z;
+	if (dx * dx + dy * dy < kReinsRestFollowWithin * kReinsRestFollowWithin) {
+		const float share = dt < kReinsRestFollowSeconds ? dt / kReinsRestFollowSeconds : 1.0f;
+		s.rest.x += dx * share;
+		s.rest.y += dy * share;
+	}
+}
+
+// Off the horse, or the setting off: everything forgotten, the grips and
+// triggers remembered as they are so none is an edge on the next mount.
+inline void Forget(ReinsState& s, const ReinsInput& in, ReinsVerdict& v) {
+	for (int i = 0; i < 2; ++i) {
+		v.letGoNow[i] = s.hand[i].holding;
+		s.hand[i] = ReinsHandState{};
+		s.hand[i].gripWas = in.hand[i].grip;
+		s.hand[i].triggerWas = in.hand[i].trigger >= kReinsTriggerPull;
+	}
+	s.gait = ReinsGait::Stand;
+	s.coast = 0.0f;
+	s.pulling = s.pullFromStand = s.backing = false;
+	s.pullSeconds = 0.0f;
+}
+
+// What the hands on the reins did this frame.
+struct ReinsHands {
+	int held = 0;  // hands on a rein and seen
+	bool counted[2] = {false, false};
+	float side[2] = {0.0f, 0.0f};  // each one's way to the right of its rest
+	float back[2] = {0.0f, 0.0f};  // and back from it
+	bool spur = false;             // a flick or a trigger of one of them
+};
+
+inline ReinsHands StepHands(ReinsState& s, const ReinsInput& in, float dt, ReinsVerdict& v) {
+	ReinsHands hands;
+	for (int i = 0; i < 2; ++i) {
+		const ReinsHand& h = in.hand[i];
+		ReinsHandState& hs = s.hand[i];
+		if (!h.tracked || !Place(h.at)) {
+			hs.lastValid = false;  // an untracked hand keeps its rein: nothing is known of its grip
+			hs.flick = ReinsFlick::Ready;
+			continue;
+		}
+		const bool triggerNow = h.trigger >= kReinsTriggerPull;
+		if (hs.holding && !h.grip) {
+			hs.holding = false;
+			v.letGoNow[i] = true;
+		} else if (!hs.holding && h.grip && !hs.gripWas && InReach(h.fromHead)) {
+			hs.holding = true;
+			hs.rest = h.at;
+			hs.flick = ReinsFlick::Ready;
+			v.tookNow[i] = true;
+		}
+		const bool flicked = StepFlick(hs, h.at, dt);
+		if (hs.holding && !v.tookNow[i]) {
+			hands.spur = hands.spur || flicked || (triggerNow && !hs.triggerWas);
+		}
+		hs.gripWas = h.grip;
+		hs.triggerWas = triggerNow;
+		if (hs.holding) {
+			FollowRest(hs, h.at, dt);
+			hands.side[i] = h.at.x - hs.rest.x;
+			hands.back[i] = hs.rest.y - h.at.y;
+			hands.counted[i] = true;
+			++hands.held;
+		}
+	}
+	return hands;
+}
+
+// The pull: a gait down as it starts, a stand when held; begun at a stand and held, backing.
+inline void StepPull(ReinsState& s, bool pullNow, float dt, ReinsVerdict& v) {
+	if (pullNow && !s.pulling) {
+		s.pullSeconds = 0.0f;
+		s.pullFromStand = s.gait == ReinsGait::Stand;
+		if (s.gait != ReinsGait::Stand) {
+			s.gait = s.gait == ReinsGait::Gallop ? ReinsGait::Walk : ReinsGait::Stand;
+			v.slowedNow = true;
+		}
+	} else if (pullNow) {
+		s.pullSeconds += dt;
+		if (s.gait != ReinsGait::Stand && s.pullSeconds >= kReinsStopHoldSeconds) {
+			s.gait = ReinsGait::Stand;
+			v.stoppedNow = true;
+		}
+		if (s.pullFromStand && s.pullSeconds >= kReinsBackHoldSeconds) {
+			s.backing = true;
+		}
+	} else {
+		s.backing = false;
+		s.pullFromStand = false;
+	}
+	s.pulling = pullNow;
+}
+
+// Let go: the gait is kept for the coast's time, then the horse stands.
+inline void StepCoast(ReinsState& s, const ReinsSettings& settings, int held, float dt, ReinsVerdict& v) {
+	if (held != 0) {
+		s.coast = 0.0f;
+		return;
+	}
+	s.coast += dt;
+	const float most = Number(settings.coastSeconds) && settings.coastSeconds > 0.0f ? settings.coastSeconds : 0.0f;
+	if (s.gait != ReinsGait::Stand && s.coast >= most) {
+		s.gait = ReinsGait::Stand;
+		v.stoppedNow = true;
+	}
+}
+
+// The turn for the reins' way to a side, metres: right positive.
+inline void Steer(float way, ReinsVerdict& v) {
+	const float size = way < 0.0f ? -way : way;
+	if (size <= kReinsSteerDead) {
+		return;
+	}
+	float share = (size - kReinsSteerDead) / (kReinsSteerTravel - kReinsSteerDead);
+	share = share > 1.0f ? 1.0f : share;
+	v.steer = way < 0.0f ? -share : share;
+	v.right = way > 0.0f;
+	v.left = !v.right;
+	v.turnShare = kReinsLeastTurnShare + (1.0f - kReinsLeastTurnShare) * share;
+}
+
+}  // namespace reins_detail
+
+// One frame of the reins. Off the horse, or with the setting off, everything
+// is forgotten; a rein needs the grip closed anew in the saddle.
+inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, const ReinsInput& in) {
+	ReinsVerdict v;
+	if (!settings.enabled || !in.riding) {
+		reins_detail::Forget(s, in, v);
+		return v;
+	}
+	v.gait = s.gait;
+	if (!in.live) {
+		// A menu: the reins and the gait wait, no key is given, no clock runs.
+		for (int i = 0; i < 2; ++i) {
+			s.hand[i].lastValid = false;
+			v.holding = v.holding || s.hand[i].holding;
+		}
+		return v;
+	}
+	const float dt = in.dt > 0.0f && in.dt < 1.0f ? in.dt : 0.0f;
+	const reins_detail::ReinsHands hands = reins_detail::StepHands(s, in, dt, v);
+	v.holding = s.hand[0].holding || s.hand[1].holding;
+	// The pull and the steering, of the hands on the reins and seen.
+	float steerWay = 0.0f;
+	if (hands.held == 2) {
+		// Both to a side (their mean), or the right rein further back than the
+		// left (the whole difference): to the right.
+		steerWay = (hands.side[0] + hands.side[1]) * 0.5f + (hands.back[0] - hands.back[1]);
+		v.pull = hands.back[0] < hands.back[1] ? hands.back[0] : hands.back[1];
+	} else if (hands.held == 1) {
+		const int i = hands.counted[0] ? 0 : 1;
+		steerWay = hands.side[i];
+		v.pull = hands.back[i];
+	}
+	reins_detail::StepPull(s, hands.held > 0 && v.pull > (s.pulling ? kReinsPullEase : kReinsPullDead), dt, v);
+	if (hands.spur && !s.pulling && s.gait != ReinsGait::Gallop) {
+		s.gait = s.gait == ReinsGait::Stand ? ReinsGait::Walk : ReinsGait::Gallop;
+		v.spurNow = true;
+	}
+	reins_detail::StepCoast(s, settings, hands.held, dt, v);
+	v.gait = s.gait;
+	v.back = s.backing;
+	v.forward = s.gait != ReinsGait::Stand && !s.backing;
+	v.run = s.gait == ReinsGait::Gallop && v.forward;
+	if (hands.held > 0) {
+		reins_detail::Steer(steerWay, v);
+	}
+	return v;
+}
+
+// Whether the reins are ridden by: Full VR with its hands, the player in the
+// world and on a horse. Live: no menu up and no fly camera, so the keys go out.
+struct ReinsGate {
+	bool fullVr = false;
+	bool inWorld = false;
+	bool riding = false;
+	bool menuUp = false;
+	bool flyCam = false;
+};
+
+inline bool ReinsRiding(const ReinsGate& g) { return g.fullVr && g.inWorld && g.riding; }
+inline bool ReinsLive(const ReinsGate& g) { return ReinsRiding(g) && !g.menuUp && !g.flyCam; }
+
+// A vector of the world (x east, y north, z up) in the horse's axes (x to its
+// right, y ahead, z up), the horse's heading in radians clockwise from north.
+inline NiPoint3 ReinsHorseAxes(const NiPoint3& world, float heading) {
+	const float c = math::Cos(heading);
+	const float sn = math::Sin(heading);
+	return NiPoint3{world.x * c - world.y * sn, world.x * sn + world.y * c, world.z};
+}
+
+// The game's turn of the horse this frame (radians, as it hands it to the
+// actor's turn-by), by the reins' share of it. A share that is no number
+// leaves the game's own.
+inline float HorseTurnDelta(float delta, float share) {
+	if (!(share == share) || share >= 1.0f) {
+		return delta;
+	}
+	return share <= 0.0f ? 0.0f : delta * share;
+}
+
+}  // namespace obvr::vr

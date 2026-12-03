@@ -239,6 +239,17 @@ void TestParseErrors() {
 	Check(FailsOnLine("still a b far\n") == 1, "still with a distance that is not a number");
 	Check(FailsOnLine("turned a b -5\n") == 1, "a negative turn");
 	Check(FailsOnLine("moved a b 5 6\n") == 1, "moved with a fourth word");
+	{
+		HandScript sides;
+		Check(Parses("turned-left a b 20\nturned-right b c 30\nrose a b 80\nfell b c 40.5\n", sides) &&
+		          sides.walkChecks.size() == 4 && sides.walkChecks[0] == "turned-left a b 20" &&
+		          sides.walkChecks[1] == "turned-right b c 30" && sides.walkChecks[2] == "rose a b 80" &&
+		          sides.walkChecks[3] == "fell b c 40.5",
+		      "turned to a side, rose and fell, for the runner, not steps");
+	}
+	Check(FailsOnLine("turned-left a b\n") == 1, "turned-left without degrees");
+	Check(FailsOnLine("rose a b -3\n") == 1, "a negative rise");
+	Check(FailsOnLine("fell a b up\n") == 1, "fell with a height that is not a number");
 	HandScript s;
 	ScriptParseError error;
 	Check(!ParseHandScript("wait 1\nbogus\nwait 2\n", s, error) && s.steps.empty(),
@@ -502,6 +513,22 @@ void TestPose() {
 
 void TestConsoleLines() {
 	std::printf("The console lines OBVR runs itself\n");
+	{
+		UInt32 form = 0;
+		std::string command;
+		Check(SplitScriptConsoleRef("0002008C.setpos x -54581", form, command) && form == 0x0002008C &&
+		          command == "setpos x -54581",
+		      "a line with a reference before it: the reference and its command");
+		Check(SplitScriptConsoleRef("ff000a3b.activate player", form, command) && form == 0xFF000A3B &&
+		          command == "activate player",
+		      "in small letters too");
+		Check(!SplitScriptConsoleRef("player.moveto 0002008C", form, command), "the player's line is no reference's");
+		Check(!SplitScriptConsoleRef("JauffreRef.disable", form, command), "a named reference is left to the console");
+		Check(!SplitScriptConsoleRef("0002008C.", form, command), "a reference with no command");
+		Check(!SplitScriptConsoleRef("0002008C setpos x 1", form, command), "eight digits without the dot");
+		Check(!SplitScriptConsoleRef("0002008G.setpos x 1", form, command), "eight characters that are no hex number");
+		Check(!SplitScriptConsoleRef("tai", form, command), "a short line");
+	}
 	Check(ExpandScriptConsoleLine("player.equipitem {weapon} 1", 0x00000C0D, 0, 0) == "player.equipitem 00000C0D 1",
 	      "{weapon}: the equipped weapon's form ID, eight hex digits");
 	Check(ExpandScriptConsoleLine("{near}.activate player", 0, 0xFF000A3B, 0) == "FF000A3B.activate player",
