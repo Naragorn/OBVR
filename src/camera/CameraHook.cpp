@@ -71,6 +71,7 @@
 #include "camera/RidingView.h"
 #include "camera/RoomFollowFrame.h"
 #include "camera/StandingEyeFrame.h"
+#include "camera/ViewFade.h"
 #include "camera/ViewHandoverTrace.h"
 #include "camera/EngineAnimView.h"
 #include "camera/EyeHeight.h"
@@ -497,8 +498,6 @@ UInt32 g_loadTraceLastScene = 0;
 UInt32 g_loadTraceDumps = 6;
 bool g_loadTraceRenderRan = false;
 bool g_loadTraceHandsAwayAtRender = false;
-// The held eyes blacked out for this load is said (HeldLoadingBlackWanted).
-bool g_loadBlackSaid = false;
 // The forearm stump (game/ArmStump.h): in place after the last pins, stepped
 // this frame, and the hands away (menus, dialogue) as Present last decided.
 bool g_stumpShown = false;
@@ -6308,9 +6307,14 @@ void OnFrameEnd() {
 		StepLoadTrace(delivery, hadCameraPass, menuIsUp, topMenuId,
 		              loadingFrame || topMenuId == game::kMenuIdLoading);
 	}
+	// The view's fade before the eyes go out (camera/ViewFade.h): the game's faders, the load's black.
+	const bool loadBlack = HeldLoadingBlackWanted(delivery, loadingFrame || topMenuId == game::kMenuIdLoading,
+	                                              config.tracker.loadingBlack);
+	StepViewFade(config, g_headTracker.GetBackendForFrame(),
+	             {g_presentedFrame, delivery == FrameDelivery::HeldStereo, loadBlack,
+	              delivery != FrameDelivery::Cinema, hands::TeleportFading(g_teleport)});
 
 	if (delivery == FrameDelivery::Stereo) {
-		g_loadBlackSaid = false;
 		g_flatFramesSinceCamera = 0;
 
 		// A live pause-menu pair is fresh stereo, but it still wants the
@@ -6388,18 +6392,7 @@ void OnFrameEnd() {
 		held.gameDevice = render::GetGameDevice();
 		held.submitGameFrame = GetConfig().tracker.submitGameFrame;
 		held.heldEyes = true;
-		held.heldBlack = HeldLoadingBlackWanted(delivery, loadingFrame || topMenuId == game::kMenuIdLoading,
-		                                        GetConfig().tracker.loadingBlack);
-		{
-			static UInt32 s_blackLines = 12;
-			if (held.heldBlack && !g_loadBlackSaid && s_blackLines > 0) {
-				--s_blackLines;
-				OBVR_LOG("Render: the held eyes blacked out behind a loading screen (frame %u) - not the last world "
-				         "frame frozen with the hands in it",
-				         g_presentedFrame);
-			}
-			g_loadBlackSaid = held.heldBlack;
-		}
+		held.heldBlack = loadBlack;  // said by StepViewFade
 
 		// The pause-menu dressing rides only on held frames whose menu just
 		// opened. Both gates matter: a bridged stray frame has no menu at
@@ -8481,32 +8474,8 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	// as a black frame.
 	const bool loading = game::LoadingThreadActive() ||
 	                     (game::IsMenuMode() && game::TopVisibleMenu() == game::kMenuIdLoading);
-	// How dark the view's fade is this frame, for the HUD below.
-	float viewFade = 0.0f;
-	// The engine's screen faders as a fade of the whole view (vr/ScreenFade.h).
-	{
-		static vr::ScreenFadeState s_fade;
-		static UInt32 s_fadeLines = 16;
-		float opacities[addr::kScreenFaderCount] = {};
-		game::ReadScreenFaderOpacities(opacities);
-		vr::ScreenFadeInput in;
-		in.enabled = config.look.fadesInView;
-		in.worldFrame = worldFrame && !loading && !game::IsMenuMode();
-		in.teleportFading = hands::TeleportFading(g_teleport);
-		in.opacity = vr::ViewFadeOpacity(opacities, addr::kScreenFaderCount);  // not the letterbox
-		const vr::ScreenFadeStep step = vr::StepScreenFade(s_fade, in);
-		viewFade = s_fade.owned ? s_fade.sent : 0.0f;
-		if (step.send) {
-			g_headTracker.GetBackendForFrame().FadeToColor(0.0f, 0.0f, 0.0f, 0.0f, step.alpha);
-			if (s_fadeLines > 0 && (step.alpha == 0.0f || step.alpha >= 0.99f)) {
-				--s_fadeLines;
-				OBVR_LOG("Screen fade: the view %s (the faders at %.2f %.2f %.2f)",
-				         step.alpha > 0.0f ? "black with the game's fade" : "back from the game's fade",
-				         static_cast<double>(opacities[0]), static_cast<double>(opacities[1]),
-				         static_cast<double>(opacities[2]));
-			}
-		}
-	}
+	// How dark the view's fade is this frame, for the HUD below (stepped at the frame's end, camera/ViewFade.h).
+	const float viewFade = ViewFadeNow();
 	// The overlays fade with the view, a frame at a time (vr::HudFadeScale; Nadi,
 	// 2026-10-31: "obwohl wir den blackscreen aktiv haben, ich noch
 	// notifications sehe"): the compositor's fade darkens the eyes, never the

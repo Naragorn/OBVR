@@ -1600,3 +1600,60 @@ Read: every change from db418f6 to 162f37c (in test5) and the WIP 74fd6e1 (this 
   OBVRHarness.obse made writable by hand to go on).
 - **Suite.** 356 of 356, plain and under ASan/UBSan (the review's build).
 
+
+## LOAD-BLACK (2026-12-03): the loading screen's black over the whole view
+
+Nadi in the headset, Windows, real SteamVR, DLL b04f7ae5 (main 84b2b53c): "der schwarze screen
+nach dem laden füllt nicht die komplette vr sicht. mehr schwarz". Log:
+`artifacts/win-run-1203/OBVR.log` (not in Git).
+
+- **Which black (R, log).** An in-game load (a door, a wait, coc) shows no loading art in the
+  headset: the held eyes are blacked out behind the loading screen (`[Render] LoadingBlack`,
+  `camera::HeldLoadingBlackWanted`; log:5251, 5343 and 7769 "the held eyes blacked out behind a
+  loading screen"), the 2D layer stays hidden while a game loads. That black is the "black
+  screen". The game's fade from black after it went to the compositor and covered the view
+  already (`vr/ScreenFade.h`, "Screen fade: the view black with the game's fade").
+- **Cause (R, code; D for what SteamVR shows).** The black was only a picture: the held pair,
+  overwritten black (`EyeMirror::BlackOut`) and submitted with `m_heldPose`, the pose of the last
+  world frame (`render/HeadsetRenderer.cpp` `SubmitHeldEyes`). A posed picture is reprojected by
+  the compositor to where that pose looked, so it stays put in the room: as the head turns during
+  the load, its edge comes into view and the compositor's background shows beyond it. When the load
+  stalls the game's thread the compositor fades its grid in, OBVR's dark dome in its place (grid
+  alpha 0.91 one second into the first load, log:1631), around the frozen black picture. That is
+  "does not fill the whole view" (derived: not seen on a compositor capture).
+- **Second, smaller (R, log).** The first frame after the loading screen closes the engine is still
+  in menu mode with nothing on the stack; the world is drawn and the fader is kept out of its 2D,
+  but the view's fade was only sent on frames without menu mode, so that one frame showed the
+  world and the HUD at full light before the black (log:1684-1803: "OpenVR overlays shown ...
+  obvr.hud" one frame, "the view black with the game's fade" the next). Reproduced in the harness
+  (20261203-153330-slot3, the old DLL: "obvr.hud" shown after "the load is done", the fade a frame
+  later).
+- **Fix.** The load's black is the compositor's fade as well: while the held eyes are black for a
+  load (`vr::HeldPairBlackAfter`: blacked this frame or held black since), `StepScreenFade` sends
+  alpha 1 - the view, not a picture, so wherever the head turns and whether or not frames come
+  (read: Valve's SteamVR_LoadLevel.cs fades the foreground black and then cuts to the grid with the
+  black staying). It is kept until the world is shown again and then lifts over at least
+  `kLoadBlackLiftSeconds` (0.25 s; a long first frame counts as 0.05 s), the game's fader winning
+  when darker - no snap from black to the half-faded world (0.45 at the door's load, log:5366).
+  Independent of `[Look] FadesInView` (that switch is the game's faders'). And
+  `vr::ViewFadeWorldFrame`: a frame with the world shown, no load and menu mode with nothing on top
+  counts as the world's, so the fader's fade is sent on the first frame after a load. The fade is
+  stepped once a frame before the eyes go out (`camera/ViewFade.cpp`, out of CameraHook.cpp; the
+  overlays read `ViewFadeNow` for HUD-3).
+- **Log.** "Render: the held eyes blacked out behind a loading screen (frame N) - ...; the whole
+  view black with the compositor's fade" and "Screen fade: the load's black let go (frame N) - the
+  world shown again, the view lifts over at least 0.25 s", 12 lines a session; with `[Debug]
+  LoadTrace` "View fade trace: frame N - held, held black, loading, menu mode, top, world's, faders,
+  the load's black, the compositor" on every frame something is decided, 600 a session.
+- **Tests.** screen_fade_test: `TestHeldPairBlack`, `TestWorldFrame`, `TestLoadingBlack`,
+  `TestDoorLoad` (the door's load of the log frame by frame: black from the loading screen's first
+  frame to the bridged frame after it, no frame lifting faster than the rate, one clear),
+  `TestMenuLoadFirstFrame` (the frame after a main-menu load black with the fader),
+  `TestPauseMenuUnchanged`. Red on the old rule: 13 failing checks; green after: 57 of 57.
+  hud_fade_test unchanged (0 of 43 failed).
+- **Only the headset shows** whether the compositor's fade at 1 indeed covers the whole view in
+  both eyes during a load (and its grid, the dark dome, during a stall), and that turning the head
+  during a load shows no edge. The stand-in runtime draws no fade; the harness shows the decisions
+  per frame only. The dark dome is now black during in-game loads too (it showed only around the
+  black picture's edge before); a load from the main menu keeps its loading art (flat picture, no
+  held pair, no load black).

@@ -53,6 +53,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Gestures.cpp
 	src/camera/hands/DragLog.cpp
 	src/camera/HudFadeTrace.cpp
+	src/camera/ViewFade.cpp
 	src/camera/hands/DrawSpeed.cpp
 	src/camera/hands/Grab.cpp
 	src/camera/hands/GrabKeep.cpp
