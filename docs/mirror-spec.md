@@ -1937,6 +1937,31 @@ openings, then the microphone, then the tablet put away), **written, not run**.
 - **The cost**: the cost line's mean and worst, and the frame's worst with the mouth moving against
   shut (the profiler, `--exclusive`).
 
+### 19.7a First run in the game (2026-12-03, Linux, headless, stand-in runtime)
+
+- **Found [R]:** +0x6C does not write what +0x68 reads. The shipped bytes (Oblivion.exe 1.2.0416):
+  0x0054BF70 (+0x68) is `mov edx,[ecx+0x100]; add ecx,0x100; ... call [edx+0x48]` - the current
+  phonemes' keyframe; 0x0054BFB0 (+0x6C) is `mov edx,[ecx+0xC8]; add ecx,0xC8; ... call [edx+0x4C]`
+  - the speech's keyframe (tes4decomp-public names them `CurrentPhonemeData` and
+  `CurrentSpeechPhonemeData`). Only the face's own update carries the speech's into the current
+  ones, and OBVR stops that update while the body shows (+0x1DA). The morph reads the current ones
+  through the getter (tes4decomp-public `BSFaceGenNiNode::ApplyFacialPhonemes`). So the first run
+  logged "Aah 0.000 and BigAah 1.000 written, 0.000 and 0.000 read back - not the same" and turned
+  the mouth off (tablet-mirror-mouth 20261203-110809-slot1, FAIL).
+- **Fix:** the weights go into the getter's keyframe (+0x100) through that keyframe's own write
+  (+0x4C of its table), both read from the two methods' bytes at the first write
+  (`ReadPhonemeMethod`, `PhonemeAccessFor` in `game/MirrorMouthLogic.h`; bytes of another shape
+  refuse as "phoneme methods outside the game's code"). `mirror_mouth_test` red before (no such
+  functions), green after with the shipped bytes and five refusing shapes.
+- **After [M]:** "the weights written into its keyframe +0x100 (the getter's, the morph's), through
+  its +0x4C"; "BigAah 1.000 written, 0.000 and 1.000 read back"; "written - the mouth in the mirror
+  moves with the voice"; the glass's eye dump at `mouth-wide` shows the jaw open, at `mouth-shut`
+  closed. The write and both morphs: 0.022 to 0.029 ms mean over 90 writes, 0.057 ms worst (not
+  `--exclusive`). tablet-mirror-mouth 20261203-111227-slot2 PASS.
+- Before the fix no mirror scenario had chosen the Mirror tab: their finger places were from
+  2026-11-20, before the page was held like the sword. Placed anew from the run's reads
+  (tablet-mirror-tab.txt's header); tablet-mirror-tab, -camera and -world PASS the same day.
+
 ### 19.8 For OBNG
 
 The derived map of `BSFaceGenAnimationData`'s read/write pairs (19.3: expressions 0x15/0x16,

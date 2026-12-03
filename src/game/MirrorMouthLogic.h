@@ -16,7 +16,15 @@
 // - Its methods 0x1A and 0x1B ([D] xOBSE NiExtraData.h, the table's order,
 //   whose neighbours 0x18, 0x23-0x26 and 0x37 OBNG read one for one in
 //   0x0055D4C0) take an index of at most 0x0F: the phoneme's weight read and
-//   written. Sixteen phonemes are the lip files' set (Aah, BigAah, BMP,
+//   written - but not the same weight ([R] their bytes, 0x0054BF70 and
+//   0x0054BFB0, 2026-12-03): the getter reads the current phonemes (the
+//   keyframe at +0x100), the setter writes the speech's (+0xC8), which only
+//   the face's own update carries into the current ones - and that update is
+//   stopped while the body shows (below). The morph reads the current ones
+//   through the getter ([R] tes4decomp-public BSFaceGenNiNode
+//   ApplyFacialPhonemes), so the weights go straight into the getter's
+//   keyframe, through that keyframe's own write (ReadPhonemeMethod,
+//   PhonemeAccessFor). Sixteen phonemes are the lip files' set (Aah, BigAah, BMP,
 //   ChJSh, DST, Eee, Eh, FV, I, K, N, Oh, OohQ, R, Th, W) [D]; the first two
 //   open the jaw.
 // - Its byte +0x1DA stops the face with the head tracking ([R] every reader
@@ -43,6 +51,74 @@ namespace obvr::game {
 inline constexpr std::uint32_t kPhonemeAah = 0;
 inline constexpr std::uint32_t kPhonemeBigAah = 1;
 inline constexpr std::uint32_t kPhonemeCount = 16;
+
+// One of the face's phoneme methods as its bytes read ([R] 0x0054BF70 and
+// 0x0054BFB0): `mov edx,[ecx+K]`, `add ecx,K` - the keyframe K bytes into
+// the face - then `mov eax,[edx+S]`, `call eax`: that keyframe's method S.
+// Not valid for bytes of another shape.
+struct PhonemeMethod {
+	bool valid = false;
+	std::uint32_t keyframe = 0;  // the keyframe's offset in the face
+	std::uint32_t slot = 0;      // the keyframe's method called, as its table's offset
+};
+
+inline std::uint32_t ReadLe32(const std::uint8_t* b) {
+	return static_cast<std::uint32_t>(b[0]) | (static_cast<std::uint32_t>(b[1]) << 8) |
+	       (static_cast<std::uint32_t>(b[2]) << 16) | (static_cast<std::uint32_t>(b[3]) << 24);
+}
+
+inline PhonemeMethod ReadPhonemeMethod(const std::uint8_t* b, std::uint32_t n) {
+	PhonemeMethod m;
+	if (b == nullptr) {
+		return m;
+	}
+	for (std::uint32_t i = 0; i + 12 <= n; ++i) {
+		if (b[i] != 0x8B || b[i + 1] != 0x91 || b[i + 6] != 0x81 || b[i + 7] != 0xC1) {
+			continue;
+		}
+		const std::uint32_t loaded = ReadLe32(b + i + 2);
+		if (ReadLe32(b + i + 8) != loaded) {
+			return m;
+		}
+		// The keyframe's method: within a few pushes after the add.
+		for (std::uint32_t j = i + 12; j + 5 <= n && j < i + 24; ++j) {
+			if (b[j] == 0x8B && b[j + 1] == 0x42 && b[j + 3] == 0xFF && b[j + 4] == 0xD0) {
+				m.valid = true;
+				m.keyframe = loaded;
+				m.slot = b[j + 2];
+				return m;
+			}
+		}
+		return m;
+	}
+	return m;
+}
+
+// The face's animation object's size ([R] xOBSE, 0x1E0 bytes): a keyframe
+// read past it is no keyframe of the face's.
+inline constexpr std::uint32_t kFaceAnimationBytes = 0x1E0;
+
+// Where the mouth's weights are written and read back: the keyframe the
+// getter reads (the one the morph reads), written through that keyframe's
+// own write - the setter's method of its keyframe, the same class.
+struct PhonemeAccess {
+	bool valid = false;
+	std::uint32_t keyframe = 0;
+	std::uint32_t getSlot = 0;
+	std::uint32_t setSlot = 0;
+};
+
+inline PhonemeAccess PhonemeAccessFor(const PhonemeMethod& get, const PhonemeMethod& set) {
+	PhonemeAccess a;
+	if (!get.valid || !set.valid || get.keyframe >= kFaceAnimationBytes) {
+		return a;
+	}
+	a.valid = true;
+	a.keyframe = get.keyframe;
+	a.getSlot = get.slot;
+	a.setSlot = set.slot;
+	return a;
+}
 
 struct MouthPhonemes {
 	float aah = 0.0f;

@@ -6,7 +6,9 @@
 // tolerance, and the state a write leaves.
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 
 #include "game/MirrorMouthLogic.h"
@@ -171,6 +173,43 @@ void TestReadBack() {
 	Check(!PhonemeReadsBack(0.5f, std::numeric_limits<float>::quiet_NaN()), "not a number: not");
 }
 
+// The shipped bytes of the face's phoneme methods (Oblivion.exe 1.2.0416,
+// read 2026-12-03): 0x0054BF70 reads the current phonemes (+0x100, the
+// keyframe's +0x48), 0x0054BFB0 writes the speech's (+0xC8, its +0x4C).
+const std::uint8_t kShippedGet[] = {0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x10, 0x7D, 0x1D, 0x8B, 0x91, 0x00, 0x01,
+                                    0x00, 0x00, 0x81, 0xC1, 0x00, 0x01, 0x00, 0x00, 0x50, 0x8B, 0x42, 0x48, 0xFF,
+                                    0xD0, 0xD9, 0x5C, 0x24, 0x04, 0xD9, 0x44, 0x24, 0x04, 0xC2, 0x04, 0x00};
+const std::uint8_t kShippedSet[] = {0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x10, 0x7D, 0x1A, 0xD9, 0x44, 0x24, 0x08,
+                                    0x8B, 0x91, 0xC8, 0x00, 0x00, 0x00, 0x81, 0xC1, 0xC8, 0x00, 0x00, 0x00, 0x51,
+                                    0xD9, 0x1C, 0x24, 0x50, 0x8B, 0x42, 0x4C, 0xFF, 0xD0, 0xC2, 0x08, 0x00};
+
+void TestPhonemeMethods() {
+	std::printf("The face's phoneme methods as their bytes read\n");
+	const PhonemeMethod get = ReadPhonemeMethod(kShippedGet, sizeof(kShippedGet));
+	Check(get.valid && get.keyframe == 0x100 && get.slot == 0x48, "the getter: the current phonemes at +0x100, +0x48");
+	const PhonemeMethod set = ReadPhonemeMethod(kShippedSet, sizeof(kShippedSet));
+	Check(set.valid && set.keyframe == 0xC8 && set.slot == 0x4C, "the setter: the speech's phonemes at +0xC8, +0x4C");
+	// The bug of 2026-12-03 (tablet-mirror-mouth 20261203-110809): written
+	// through the setter, the speech's keyframe took the weight, the getter
+	// and the morph read the current one - "1.000 written, 0.000 read back".
+	const PhonemeAccess a = PhonemeAccessFor(get, set);
+	Check(a.valid && a.keyframe == 0x100, "written where the getter and the morph read: the current phonemes");
+	Check(a.getSlot == 0x48 && a.setSlot == 0x4C, "that keyframe's read and write");
+	std::uint8_t bent[sizeof(kShippedSet)];
+	std::memcpy(bent, kShippedSet, sizeof(bent));
+	bent[20] = 0xC0;  // add ecx's operand no longer the load's
+	Check(!ReadPhonemeMethod(bent, sizeof(bent)).valid, "the keyframe's load and add disagree: not read");
+	Check(!ReadPhonemeMethod(kShippedSet, 20).valid, "cut before the call: not read");
+	const std::uint8_t other[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x08, 0xC3};
+	Check(!ReadPhonemeMethod(other, sizeof(other)).valid, "another function: not read");
+	Check(!ReadPhonemeMethod(nullptr, 40).valid, "no bytes: not read");
+	Check(!PhonemeAccessFor(get, PhonemeMethod{}).valid && !PhonemeAccessFor(PhonemeMethod{}, set).valid,
+	      "either method not read: no access");
+	PhonemeMethod far = get;
+	far.keyframe = 0x1E0;
+	Check(!PhonemeAccessFor(far, set).valid, "a keyframe past the face's 0x1E0 bytes: no access");
+}
+
 }  // namespace
 
 int main() {
@@ -181,6 +220,7 @@ int main() {
 	TestStops();
 	TestNoteRefusals();
 	TestReadBack();
+	TestPhonemeMethods();
 	if (g_failures > 0) {
 		std::printf("%d failing check(s)\n", g_failures);
 		return 1;

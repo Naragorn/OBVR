@@ -41,7 +41,10 @@ constexpr UInt32 kNodeTableSlots = 64;
 constexpr UInt32 kCostEvery = 90;
 
 using GetPhonemeFn = float(__thiscall*)(void* face, UInt32 index);
-using SetPhonemeFn = void(__thiscall*)(void* face, UInt32 index, float weight);
+// The keyframe's own write (BSFaceGenKeyframeMultiple, the setter's call).
+using SetQuantityFn = void(__thiscall*)(void* keyframe, UInt32 index, float weight);
+// How many bytes of each phoneme method are read for its keyframe and call.
+constexpr UInt32 kPhonemeMethodBytes = 40;
 using MorphFn = void(__thiscall*)(void* node, UInt32 changed);
 
 bool Readable(UInt32 address) { return mem::LooksLikeObjectAddress(address); }
@@ -52,6 +55,7 @@ struct Mouth {
 	MirrorMouthState state;
 	UInt32 checkedTable = 0;  // the face's table whose phoneme methods were checked
 	bool tableInCode = false;
+	PhonemeAccess access;     // where the weights go (MirrorMouthLogic.h PhonemeAccessFor)
 	int morphKnown = -1;  // -1 not looked for, 0 not found, 1 found
 	MirrorMouthRefusal said = MirrorMouthRefusal::Count;
 	UInt32 linesLeft = 24;
@@ -71,13 +75,30 @@ bool SlotsInCode(Mouth& m, UInt32 face) {
 	const UInt32 table = Read(face);
 	if (table != m.checkedTable) {
 		m.checkedTable = table;
-		m.tableInCode = Readable(table) && InCode(Read(table + kGetPhonemeSlot)) && InCode(Read(table + kSetPhonemeSlot));
-		OBVR_LOG("Mirror mouth: the face's animation %08X, its table %08X - the phoneme methods %08X and %08X %s",
+		const bool inCode =
+			Readable(table) && InCode(Read(table + kGetPhonemeSlot)) && InCode(Read(table + kSetPhonemeSlot));
+		m.access = inCode ? PhonemeAccessFor(ReadPhonemeMethod(reinterpret_cast<const UInt8*>(Read(table + kGetPhonemeSlot)),
+		                                                       kPhonemeMethodBytes),
+		                                     ReadPhonemeMethod(reinterpret_cast<const UInt8*>(Read(table + kSetPhonemeSlot)),
+		                                                       kPhonemeMethodBytes))
+		                  : PhonemeAccess{};
+		m.tableInCode = inCode && m.access.valid;
+		OBVR_LOG("Mirror mouth: the face's animation %08X, its table %08X - the phoneme methods %08X and %08X %s; the "
+		         "weights written into its keyframe +0x%X (the getter's, the morph's), through its +0x%X",
 		         face, table, Readable(table) ? Read(table + kGetPhonemeSlot) : 0,
 		         Readable(table) ? Read(table + kSetPhonemeSlot) : 0,
-		         m.tableInCode ? "in the game's code" : "not in the game's code: the mouth stays off");
+		         !inCode              ? "not in the game's code: the mouth stays off"
+		         : m.tableInCode      ? "in the game's code"
+		                              : "in the game's code, but not of the shape read: the mouth stays off",
+		         m.access.keyframe, m.access.setSlot);
 	}
 	return m.tableInCode;
+}
+
+// The keyframe's own write, the one the weights go through, points into the game's code.
+bool KeyframeWriteInCode(const Mouth& m, UInt32 face) {
+	const UInt32 table = Read(face + m.access.keyframe);
+	return Readable(table) && InCode(Read(table + m.access.setSlot));
 }
 
 // The FaceGen update's call of the morph, where it was read (looked for once).
@@ -148,7 +169,7 @@ MirrorMouthRefusal WriteFace(Mouth& m, const MouthPhonemes& w) {
 	MirrorMouthChecks c;
 	const UInt32 faceAddress = PlayerFaceAnimation();
 	c.face = faceAddress != 0;
-	c.slotsInCode = c.face && SlotsInCode(m, faceAddress);
+	c.slotsInCode = c.face && SlotsInCode(m, faceAddress) && KeyframeWriteInCode(m, faceAddress);
 	const FaceNodes nodes = FindFaceNodes();
 	c.nodeFound = nodes.count > 0;
 	c.nodesFaceGen = c.nodeFound;
@@ -163,14 +184,19 @@ MirrorMouthRefusal WriteFace(Mouth& m, const MouthPhonemes& w) {
 	void* const face = reinterpret_cast<void*>(faceAddress);
 	const UInt32 table = Read(faceAddress);
 	const auto get = reinterpret_cast<GetPhonemeFn>(Read(table + kGetPhonemeSlot));
-	const auto set = reinterpret_cast<SetPhonemeFn>(Read(table + kSetPhonemeSlot));
+	// Into the keyframe the getter and the morph read, not the speech's the
+	// game's setter writes (MirrorMouthLogic.h): its update, which carries
+	// the speech's in, is stopped while the body shows.
+	void* const keyframe = reinterpret_cast<void*>(faceAddress + m.access.keyframe);
+	const auto put = reinterpret_cast<SetQuantityFn>(Read(Read(faceAddress + m.access.keyframe) + m.access.setSlot));
+	const auto set = [keyframe, put](UInt32 index, float weight) { put(keyframe, index, weight); };
 	UInt8* const stop = reinterpret_cast<UInt8*>(faceAddress + kPlayerFaceStopOffset);
 	const UInt8 stopWas = *stop;
 	*stop = 0;
 	const bool readBack = !m.state.readBackDone;
 	const float before[2] = {readBack ? get(face, kPhonemeAah) : 0.0f, readBack ? get(face, kPhonemeBigAah) : 0.0f};
-	set(face, kPhonemeAah, w.aah);
-	set(face, kPhonemeBigAah, w.bigAah);
+	set(kPhonemeAah, w.aah);
+	set(kPhonemeBigAah, w.bigAah);
 	if (readBack) {
 		const float after[2] = {get(face, kPhonemeAah), get(face, kPhonemeBigAah)};
 		const bool same = PhonemeReadsBack(w.aah, after[0]) && PhonemeReadsBack(w.bigAah, after[1]);
@@ -180,8 +206,8 @@ MirrorMouthRefusal WriteFace(Mouth& m, const MouthPhonemes& w) {
 		         static_cast<double>(after[1]), static_cast<double>(before[0]), static_cast<double>(before[1]),
 		         static_cast<unsigned>(stopWas), nodes.count, same ? "" : " - not the same: undone, the mouth stays off");
 		if (!same) {
-			set(face, kPhonemeAah, before[0]);
-			set(face, kPhonemeBigAah, before[1]);
+			set(kPhonemeAah, before[0]);
+			set(kPhonemeBigAah, before[1]);
 			*stop = stopWas;
 			return MirrorMouthRefusal::ReadBack;
 		}
