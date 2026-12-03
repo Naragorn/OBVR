@@ -1,0 +1,121 @@
+# The alchemy bench, grinding and making (game/AlchemyBench.h, vr/AlchemyGrind.h,
+# docs/alchemy-bench-spec.md "The grinding gesture", "Making the potion"): an
+# apple (0003365D) and a carrot (00033666) - both Restore Fatigue first - let
+# go into the apprentice mortar's bowl as alchemy-bench-drop.txt does, then
+# the right hand closes on the pestle lying in the bowl (the model's own
+# pestle hidden, a copy in the hand) and works it round the bowl's floor. Four
+# strokes an ingredient: eight; then the game makes the potion through its own
+# menu made unseen, the bowl empties, the bottle rises out of it; the right
+# hand opens (the pestle back in the bowl) and closes on the bottle: the
+# potion from the pack into the hand. The trace shows the tip in the bowl, the
+# path, the strokes, the share ground each frame.
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-bench-grind.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands GripByPull=1
+ini Hands PullToHand=1
+ini Alchemy Enabled=1
+ini Debug AlchemyBenchPlace=1
+console-at settle CloseAllMenus
+console player.additem 0006E312 1
+console player.additem 0003365D 2
+console player.additem 00033666 1
+console-at settle player.drop 0003365D 1
+console-at apple_held player.drop 0006E312 1
+console-at apple_in player.drop 00033666 1
+
+ini Debug AlchemyBenchTrace=400
+expect HandScript: finished
+expect Alchemy bench: the pestle taken
+expect Alchemy bench: made "Restore Fatigue"
+expect Alchemy bench: the bottle
+expect dropped from the pack into the main hand
+expect Alchemy bench: the pestle put back in the bowl
+reject Alchemy bench: MISMATCH
+reject not taken into the bowl
+reject the pestle not taken
+reject HandScript: WARNING
+reject CRASH
+
+wait 15
+mark settle
+wait 1
+# The apple at the feet into the right hand.
+head pitch -50
+right pos 0.00 -1.00 -0.50
+wait 0.3
+right pos 0.00 -1.22 -0.73
+right rot -80 0 0
+wait 1.5
+mark apple_near
+right grip 0.9
+wait 4
+head pitch 0
+right rot 0 0 0
+right pos 0.25 -0.40 -0.25
+wait 1
+mark apple_held
+wait 2
+mark alchemy-place
+wait 4
+mark placed
+head pitch -45
+# Over the bowl's mouth (its top at about 0.60 -1.48 -0.40 from the level eyes; the held thing
+# hangs about 8 cm nearer the player than the hand) - from above, so the
+# held thing does not push the mortar on the way.
+right pos 0.60 -1.00 -0.48
+wait 0.5
+right pos 0.60 -1.33 -0.48
+wait 1.5
+mark over_bowl
+right grip 0
+wait 1.5
+mark apple_in
+# The carrot.
+right pos -0.20 -0.60 -0.30
+wait 1
+head pitch -50
+right pos 0.00 -1.00 -0.50
+wait 0.3
+right pos 0.00 -1.22 -0.73
+right rot -80 0 0
+wait 1.5
+right grip 0.9
+wait 4
+right rot 0 0 0
+head pitch -45
+right pos 0.60 -1.00 -0.48
+wait 0.5
+right pos 0.60 -1.33 -0.48
+wait 1.5
+mark carrot_over_bowl
+right grip 0
+wait 1.5
+mark carrot_in
+right pos -0.20 -0.60 -0.30
+wait 1
+# The pestle: the right hand at its grip, closed.
+right pos 0.63 -1.00 -0.36
+wait 0.5
+right pos 0.63 -1.47 -0.36
+wait 1
+mark at_pestle
+right grip 0.9
+wait 1
+mark pestle_taken
+# circling begins
+# circling ends
+mark ground
+wait 2
+mark made
+right grip 0
+wait 1
+mark pestle_back
+right pos 0.60 -1.30 -0.40
+wait 1
+right grip 0.9
+wait 1
+mark bottle_taken
+right pos 0.20 -0.60 -0.30
+wait 2
+mark end

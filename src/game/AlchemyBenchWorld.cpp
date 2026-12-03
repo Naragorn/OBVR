@@ -212,7 +212,8 @@ bool WarmMenu(UInt32 mortarBase) {
 	return made;
 }
 
-bool PlaceForHarness(const NiPoint3& eyes, const NiMatrix33& eyesRot, float forwardMetres, float unitsPerMetre) {
+bool PlaceForHarness(const NiPoint3& eyes, const NiMatrix33& eyesRot, float forwardMetres, float rightMetres,
+                     float unitsPerMetre) {
 	Candidates c;
 	Scan(c, eyes, 6.0f, unitsPerMetre);
 	NiPoint3 feet{};
@@ -224,25 +225,50 @@ bool PlaceForHarness(const NiPoint3& eyes, const NiMatrix33& eyesRot, float forw
 	forward.z = 0.0f;
 	const float l = math::Sqrt(forward.LengthSquared());
 	forward = l > 1e-4f ? forward * (1.0f / l) : NiPoint3{0.0f, 1.0f, 0.0f};
-	const NiPoint3 at = eyes + forward * (forwardMetres * unitsPerMetre);
+	const NiPoint3 right{forward.y, -forward.x, 0.0f};
+	const NiPoint3 at = eyes + forward * (forwardMetres * unitsPerMetre) + right * (rightMetres * unitsPerMetre);
 	const UInt32 id = Read(c.refs[0] + addr::kFormIdOffset);
 	char line[96];
 	const char* const axes[3] = {"x", "y", "z"};
 	const float values[3] = {at.x, at.y, feet.z + 6.0f};
-	bool ok = true;
+	// The console's answer is no proof either way (additem answers 0 and
+	// works); the mortar's place at the next mark is.
 	for (UInt32 i = 0; i < 3; ++i) {
 		std::snprintf(line, sizeof(line), "%08X.setpos %s %.1f", id, axes[i], static_cast<double>(values[i]));
-		ok = RunConsoleLineNow(line) && ok;
+		RunConsoleLineNow(line);
 	}
 	for (UInt32 i = 0; i < 2; ++i) {
 		std::snprintf(line, sizeof(line), "%08X.setangle %s 0", id, axes[i]);
-		ok = RunConsoleLineNow(line) && ok;
+		RunConsoleLineNow(line);
 	}
-	OBVR_LOG("Alchemy bench: placed - the mortar %08X set at %.1f %.1f %.1f (%.2f m before the eyes, on the floor "
-	         "at %.1f)%s",
+	OBVR_LOG("Alchemy bench: placed - the mortar %08X set at %.1f %.1f %.1f (%.2f m before the eyes, %.2f m right, on "
+	         "the floor at %.1f)",
 	         id, static_cast<double>(values[0]), static_cast<double>(values[1]), static_cast<double>(values[2]),
-	         static_cast<double>(forwardMetres), static_cast<double>(feet.z), ok ? "" : " - a console line refused");
-	return ok;
+	         static_cast<double>(forwardMetres), static_cast<double>(rightMetres), static_cast<double>(feet.z));
+	return true;
+}
+
+UInt32 NearestLooseIngredient(const NiPoint3& eyes, float metres, float unitsPerMetre) {
+	const UInt32 cell = PlayerCell();
+	UInt32 entry = Looks(cell) ? cell + kCellObjectList : 0;
+	UInt32 best = 0;
+	float bestMetres = metres;
+	for (UInt32 walked = 0; entry != 0 && walked < kCellWalkLimit; ++walked) {
+		const UInt32 ref = Read(entry);
+		const UInt32 next = Read(entry + 4);
+		entry = Looks(next) ? next : 0;
+		if (!Looks(ref) || (Read(ref + addr::kFormFlagsOffset) & kRefFlagsDisabledOrDeleted) != 0 ||
+		    RefBaseFormType(ref) != addr::kFormTypeIngredient || !Looks(Read(ref + addr::kRefNiNodeOffset))) {
+			continue;
+		}
+		const auto* const node = reinterpret_cast<const NiAVObject*>(Read(ref + addr::kRefNiNodeOffset));
+		const float d = Metres(node->worldTransform.pos, eyes, unitsPerMetre);
+		if (d <= bestMetres) {
+			bestMetres = d;
+			best = ref;
+		}
+	}
+	return best;
 }
 
 }  // namespace obvr::game::alchemy_world

@@ -61,8 +61,15 @@ alchemy::MakeAnswer MakePotion(UInt32 mortarBase, const alchemy::BenchRecord& r,
 // lands while the player walks up and not on the drop.
 bool WarmMenu(UInt32 mortarBase);
 
-// The harness: the nearest mortar set down `forwardMetres` before the eyes on
-// the floor under them (the console's setpos and setangle).
-bool PlaceForHarness(const NiPoint3& eyes, const NiMatrix33& eyesRot, float forwardMetres, float unitsPerMetre);
+// The harness: the nearest mortar set down `forwardMetres` before the eyes and
+// `rightMetres` to their right, on the floor under them (the console's setpos
+// and setangle) - beside the spot ahead where the scenarios drop ingredients,
+// so a hand pulling one does not take the mortar.
+bool PlaceForHarness(const NiPoint3& eyes, const NiMatrix33& eyesRot, float forwardMetres, float rightMetres,
+                     float unitsPerMetre);
+
+// The harness: the loose ingredient lying nearest the eyes within `metres`
+// (the cell's list walked once), 0 for none.
+UInt32 NearestLooseIngredient(const NiPoint3& eyes, float metres, float unitsPerMetre);
 
 }  // namespace obvr::game::alchemy_world

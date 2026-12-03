@@ -1,0 +1,136 @@
+# The alchemy bench, filling the bowl (game/AlchemyBench.h, docs/alchemy-bench-spec.md
+# "Ingredient over the bowl"): an apple (0003365D) pulled from the floor into
+# the right hand, the apprentice mortar (0006E312) then dropped and set down
+# 0.40 m before the eyes and 0.60 m to the right, beside the drops ([Debug] AlchemyBenchPlace), the apple let go over the
+# bowl's mouth: into the pack quietly, its copy lying in the bowl from that
+# frame (the trace: "1 in the bowl, 1 copies" every frame after, never a
+# MISMATCH). A second apple let go over the bowl: refused (that kind is in it
+# already) and drops as let go. A carrot (00033666) goes in as the second
+# kind. Last the closed left hand reaches into the bowl and lifts out: the top
+# one (the carrot) back into the hand.
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-bench-drop.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands GripByPull=1
+ini Hands PullToHand=1
+ini Alchemy Enabled=1
+ini Debug AlchemyBenchPlace=1
+ini Debug AlchemyBenchTrace=12
+console-at settle CloseAllMenus
+console player.additem 0006E312 1
+console player.additem 0003365D 2
+console player.additem 00033666 1
+console-at settle player.drop 0003365D 1
+console-at apple_held player.drop 0006E312 1
+console-at apple_in player.drop 0003365D 1
+console-at second_dropped player.drop 00033666 1
+
+expect HandScript: finished
+expect Alchemy bench: placed - the mortar
+count 2 into the pack quietly
+expect Alchemy bench: a copy of 0003365D
+expect Alchemy bench: a copy of 00033666
+expect that kind is in it already
+expect Alchemy bench trace: frame
+expect 1 in the bowl, 1 copies
+expect 2 in the bowl, 2 copies
+expect Alchemy bench: taken back out: 00033666 dropped from the pack into the other hand
+reject Alchemy bench: MISMATCH
+reject not taken into the bowl
+reject HandScript: WARNING
+reject CRASH
+
+wait 15
+mark settle
+wait 1
+# The apple at the feet into the right hand.
+head pitch -50
+right pos 0.00 -1.00 -0.50
+wait 0.3
+right pos 0.00 -1.22 -0.73
+right rot -80 0 0
+wait 1.5
+mark apple_near
+right grip 0.9
+wait 4
+head pitch 0
+right rot 0 0 0
+right pos 0.25 -0.40 -0.25
+wait 1
+mark apple_held
+wait 2
+mark alchemy-place
+wait 4
+mark placed
+head pitch -45
+# Over the bowl's mouth (its top at about 0.60 -1.48 -0.40 from the level eyes; the held thing
+# hangs about 8 cm nearer the player than the hand) - from above, so the
+# held thing does not push the mortar on the way.
+right pos 0.60 -1.00 -0.48
+wait 0.5
+right pos 0.60 -1.33 -0.48
+wait 1.5
+mark over_bowl
+right grip 0
+wait 1.5
+mark apple_in
+# The second apple, dropped at the feet: pulled in, let go over the bowl.
+# The hand away from the mortar first, up and to the left, so the reach's
+# pick lets go of it (else the pull takes the mortar).
+right pos -0.20 -0.60 -0.30
+wait 1
+head pitch -50
+right pos 0.00 -1.00 -0.50
+wait 0.3
+right pos 0.00 -1.22 -0.73
+right rot -80 0 0
+wait 1.5
+right grip 0.9
+wait 4
+right rot 0 0 0
+head pitch -45
+right pos 0.60 -1.00 -0.48
+wait 0.5
+right pos 0.60 -1.33 -0.48
+wait 1.5
+mark second_over_bowl
+right grip 0
+wait 1.5
+mark second_dropped
+# The carrot.
+right pos -0.20 -0.60 -0.30
+wait 1
+head pitch -50
+right pos 0.00 -1.00 -0.50
+wait 0.3
+right pos 0.00 -1.22 -0.73
+right rot -80 0 0
+wait 1.5
+right grip 0.9
+wait 4
+right rot 0 0 0
+head pitch -45
+right pos 0.60 -1.00 -0.48
+wait 0.5
+right pos 0.60 -1.33 -0.48
+wait 1.5
+mark carrot_over_bowl
+right grip 0
+wait 1.5
+mark carrot_in
+right pos 0.25 -0.40 -0.25
+# The left hand closed in the bowl and lifted out: the carrot back.
+left pos 0.60 -1.00 -0.40
+wait 0.5
+left pos 0.60 -1.52 -0.40
+wait 1
+left grip 0.9
+wait 0.5
+mark left_closed_in_bowl
+left pos 0.60 -1.25 -0.40
+wait 0.3
+left pos 0.60 -1.00 -0.40
+wait 1
+mark lifted
+wait 2
+mark end

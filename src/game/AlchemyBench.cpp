@@ -15,6 +15,7 @@
 #include "game/GameSound.h"
 #include "game/KeptOnBody.h"
 #include "game/MeleeHits.h"
+#include "game/NearbyItems.h"
 #include "game/PlayerTeleport.h"
 #include "game/TakeItem.h"
 #include "vr/AlchemyGrind.h"
@@ -29,7 +30,10 @@ using alchemy::MakeAnswer;
 using alchemy_scene::BenchModel;
 
 // Reach and the rest (spec "States and transitions"; G until the headset).
-constexpr float kReachMetres = 1.5f;  // a mortar this near the eyes is a bench (spec: 150 cm)
+// A mortar this near the eyes is a bench. The spec's 150 cm left a mortar on
+// the floor at a standing player's feet out (1.66 m from the eyes, the
+// harness 2026-12-03, 20261203-124427-slot2): 2 m (G).
+constexpr float kReachMetres = 2.0f;
 constexpr float kWarmMetres = 4.0f;   // mortars this near are found, and the unseen menu warmed (G)
 constexpr float kScanSeconds = 1.0f;  // the cell walked for mortars once a second
 constexpr float kPestleReachMetres = 0.10f;
@@ -70,6 +74,7 @@ struct Bench {
 	vr::GrindVerdict grindVerdict;
 	NiPoint3 tip = {0.0f, 0.0f, 0.0f};  // the tool's tip in the bowl, metres
 	bool tipValid = false;
+	UInt32 lastSeenRef = 0;  // the last bench in reach, for the log
 };
 
 Bench& State() {
@@ -371,8 +376,28 @@ NiPoint3 InScriptFrame(const AlchemyBenchFrame& f, const NiPoint3& world) {
 
 void SayAtMark(const Bench& b, const AlchemyBenchFrame& f) {
 	if (!b.haveModel) {
-		OBVR_LOG("Alchemy bench: at mark %s - no bench in reach (%u mortars within %.0f m)", f.mark,
-		         b.candidates.count, static_cast<double>(kWarmMetres));
+		const UInt32 ref = b.candidates.count > 0 ? b.candidates.refs[0] : 0;
+		const auto* const node =
+			ref != 0 ? reinterpret_cast<const NiAVObject*>(*reinterpret_cast<const UInt32*>(ref + addr::kRefNiNodeOffset))
+			         : nullptr;
+		const NiPoint3 at = node != nullptr ? InScriptFrame(f, node->worldTransform.pos) : NiPoint3{};
+		OBVR_LOG("Alchemy bench: at mark %s - no bench in reach (%u mortars within %.0f m; the first's root at %.3f "
+		         "%.3f %.3f in the hand script's frame)",
+		         f.mark, b.candidates.count, static_cast<double>(kWarmMetres), static_cast<double>(at.x),
+		         static_cast<double>(at.y), static_cast<double>(at.z));
+		const UInt32 last = b.lastSeenRef;
+		if (mem::LooksLikeObjectAddress(last)) {
+			const UInt32 lastNode = *reinterpret_cast<const UInt32*>(last + addr::kRefNiNodeOffset);
+			const NiPoint3 lastAt = mem::LooksLikeObjectAddress(lastNode)
+			                            ? InScriptFrame(f, reinterpret_cast<const NiAVObject*>(lastNode)->worldTransform.pos)
+			                            : NiPoint3{};
+			OBVR_LOG("Alchemy bench: the last bench seen (%08X): flags %08X, 3D %08X at %.3f %.3f %.3f, its cell %08X, "
+			         "the player's %08X",
+			         *reinterpret_cast<const UInt32*>(last + addr::kFormIdOffset),
+			         *reinterpret_cast<const UInt32*>(last + addr::kFormFlagsOffset), lastNode,
+			         static_cast<double>(lastAt.x), static_cast<double>(lastAt.y), static_cast<double>(lastAt.z),
+			         *reinterpret_cast<const UInt32*>(last + addr::kRefParentCellOffset), alchemy_world::PlayerCell());
+		}
 		return;
 	}
 	const NiPoint3 top = InScriptFrame(f, alchemy_scene::BowlTopWorld(b.model));
@@ -428,6 +453,34 @@ void Trace(Bench& b, const AlchemyBenchFrame& f) {
 
 // ---- The frame ----
 
+// The harness ([Debug] AlchemyBenchPlace, a mark named alchemy-feed): the
+// loose ingredient nearest the eyes taken as let go 10 cm over the bowl's
+// mouth, still - the rest of its way (the bowl's rules, the take, the copy)
+// is the real one. A scripted hand's pull of a second thing lying beside the
+// mortar took the mortar (20261203-131146-slot2); the hand's own release is
+// proven by the first ingredient of each scenario.
+UInt32 FeedForHarness(const Bench& b, const AlchemyBenchFrame& f, alchemy_world::Held& last) {
+	const UInt32 ref = alchemy_world::NearestLooseIngredient(f.eyes, 3.0f, f.unitsPerMetre);
+	if (ref == 0) {
+		OBVR_LOG("Alchemy bench: fed - nothing: no loose ingredient within 3 m");
+		return 0;
+	}
+	NiPoint3 centre{};
+	float radius = 0.0f;
+	RefWorldBound(ref, centre, radius);
+	last = alchemy_world::Held{};
+	last.ref = ref;
+	last.base = RefBaseForm(ref);
+	last.item = true;
+	last.ingredient = true;
+	last.radius = radius;
+	const NiTransform& w = b.model.root->worldTransform;
+	last.pos = alchemy_scene::BowlTopWorld(b.model) + w.rot * NiPoint3{0.0f, 0.0f, 0.10f * f.unitsPerMetre};
+	OBVR_LOG("Alchemy bench: fed - %08X (form %08X) taken as let go 10 cm over the bowl", ref,
+	         alchemy_menu::FormIdOfForm(last.base));
+	return ref;
+}
+
 void FindBench(Bench& b, const AlchemyBenchFrame& f, BenchInput& in) {
 	const UInt32 cell = alchemy_world::PlayerCell();
 	const bool cellChanged = cell != b.cell;
@@ -440,6 +493,7 @@ void FindBench(Bench& b, const AlchemyBenchFrame& f, BenchInput& in) {
 	b.haveModel = f.cameraValid &&
 	              alchemy_world::FindInReach(b.candidates, f.eyes, kReachMetres, f.unitsPerMetre, b.model);
 	in.inReach = b.haveModel ? b.model.formId : 0;
+	b.lastSeenRef = b.haveModel ? b.model.ref : b.lastSeenRef;
 	in.recordGone = b.record.bench != 0 &&
 	                (cellChanged || !alchemy_world::StillTheSame(b.recordRef, b.record.bench, b.recordRoot));
 }
@@ -467,7 +521,7 @@ void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
 		return;
 	}
 	if (f.placeAtMark && f.mark != nullptr && alchemy::MarkStartsWith(f.mark, "alchemy-place")) {
-		alchemy_world::PlaceForHarness(f.eyes, f.eyesRot, 0.45f, f.unitsPerMetre);
+		alchemy_world::PlaceForHarness(f.eyes, f.eyesRot, 0.40f, 0.60f, f.unitsPerMetre);
 	}
 	BenchInput in;
 	in.dt = f.dt;
@@ -477,9 +531,12 @@ void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
 	in.madePotion = b.answerPotion;
 	b.answer = MakeAnswer::None;
 	FindBench(b, f, in);
-	const alchemy_world::Held last = b.held;
-	const UInt32 released =
-		alchemy_world::FollowHeld(b.held, b.haveModel ? b.model.ref : 0, f.dt, f.unitsPerMetre);
+	alchemy_world::Held last = b.held;
+	UInt32 released = alchemy_world::FollowHeld(b.held, b.haveModel ? b.model.ref : 0, f.dt, f.unitsPerMetre);
+	if (released == 0 && b.haveModel && f.placeAtMark && f.mark != nullptr &&
+	    alchemy::MarkStartsWith(f.mark, "alchemy-feed")) {
+		released = FeedForHarness(b, f, last);
+	}
 	if (released != 0 && b.haveModel && released != b.model.ref && last.item && !f.menuUp) {
 		const NiPoint3 at = alchemy_scene::ToBowl(b.model, last.pos, f.unitsPerMetre);
 		const float inner =
@@ -487,6 +544,11 @@ void StepAlchemyBench(const AlchemyBenchFrame& f, AlchemyBenchOut& out) {
 		if (alchemy::OverMouth(at, inner, last.speed, alchemy::MouthSettings{})) {
 			in.drop = alchemy_menu::FormIdOfForm(last.base);
 			in.dropIsIngredient = last.ingredient;
+		} else if (at.z < 0.5f && at.x * at.x + at.y * at.y < 0.09f && Budget(b)) {
+			OBVR_LOG("Alchemy bench: %08X let go near the bowl, not over its mouth - at %.3f %.3f %.3f m from the rim's "
+			         "middle (inner radius %.3f), %.2f m/s",
+			         released, static_cast<double>(at.x), static_cast<double>(at.y), static_cast<double>(at.z),
+			         static_cast<double>(inner), static_cast<double>(last.speed));
 		}
 	}
 	StepHands(b, f, in, out);
