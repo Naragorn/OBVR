@@ -12,6 +12,7 @@
 // LocomotionState's members. Harness: analog-walk.txt, arm-swing-run.txt.
 
 #include "camera/hands/HandStep.h"
+#include "camera/hands/Reins.h"
 #include "camera/hands/Swim.h"
 #include "vr/AnalogWalkLogic.h"
 #include "vr/HandInput.h"
@@ -34,6 +35,7 @@ struct LocomotionState {
 	bool fistsRaisedWas = false;  // both fists up while they guard by contact
 	UInt32 fistsRaisedLines = 12;
 	SwimArmsState swim;  // swimming with the arms (camera/hands/Swim.h)
+	ReinsRideState reins;  // riding by the reins (camera/hands/Reins.h)
 };
 
 // "Arm swing: running / walking again" when the swung arms start or stop
@@ -55,7 +57,13 @@ void LogBlockChange(LocomotionState& state, const vr::HandModeResult& hand, cons
 // counted. `rolesSwapped`: the hands' roles swapped (the swimming's buzz goes to
 // the physical hand). Turns `controls.run` over for the gait the push chose;
 // the arms' swimming (Swim.h) steps here too, as it owns the same request.
+// The reins (Reins.h) step right after it, from the controls' step, on the
+// keys this one laid.
 void StepAnalogWalk(LocomotionState& state, const HandStep& step, const HandShared& shared, bool flying,
                     float deltaSeconds, bool rolesSwapped, vr::HandControlsWanted& controls);
+
+// The hand controls do not run: the pace factor back to the engine's, the
+// horse's turn the game's own.
+void ReleaseLocomotion(LocomotionState& state);
 
 }  // namespace obvr::camera::hands

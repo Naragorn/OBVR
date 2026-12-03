@@ -26,7 +26,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 SCRIPT_TARGET = "OBVR-HandScript.txt"
 
 _COMMENT = re.compile(r"#.*$")
-_WALK = re.compile(r"^(moved|still|turned|gazed)\s+(\S+)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)$")
+_WALK = re.compile(r"^(moved|still|turned|turned-left|turned-right|rose|fell|gazed)\s+(\S+)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)$")
 _MARK = re.compile(r"HandScript: mark (\S+)")
 # The eyes' heading at a mark (camera/MarkEyes.cpp), the first after the mark.
 _EYES = re.compile(r"Camera: at the mark - the eyes at .* heading (-?[0-9.]+)\)")
@@ -497,6 +497,19 @@ def evaluate(scenario: Scenario, lines: Sequence[str]) -> Tuple[List[str], List[
             measured.append(f"turned from {a} to {b}: {turn:.1f} degrees (at least {limit:.1f})")
             if turn < limit:
                 problems.append(f"turned {a} {b}: {turn:.1f} degrees, wanted at least {limit:.1f}")
+        elif kind in ("turned-left", "turned-right"):
+            # The heading grows clockwise: a turn to the right is positive.
+            side = kind[len("turned-"):]
+            right = ((pb[3] - pa[3]) % 360 + 540) % 360 - 180
+            turn = right if side == "right" else -right
+            measured.append(f"turned {side} from {a} to {b}: {turn:.1f} degrees (at least {limit:.1f})")
+            if turn < limit:
+                problems.append(f"{kind} {a} {b}: {turn:.1f} degrees to the {side}, wanted at least {limit:.1f}")
+        elif kind in ("rose", "fell"):
+            climb = pb[2] - pa[2] if kind == "rose" else pa[2] - pb[2]
+            measured.append(f"{kind} from {a} to {b}: {climb:.1f} units (at least {limit:.1f})")
+            if climb < limit:
+                problems.append(f"{kind} {a} {b}: {climb:.1f} units, wanted at least {limit:.1f}")
         else:
             d = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
             bound = "at least" if kind == "moved" else "at most"

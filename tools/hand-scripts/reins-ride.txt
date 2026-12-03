@@ -1,0 +1,183 @@
+# Riding by the reins (docs/riding-reins-spec.md; Nadi, 2026-12-03: "bauen wir
+# das reiten am pferd mit den reins nach ... dann ein harness dass das testet"):
+# horse-ride-slopes.txt's mount on the priory's hill (the horse put on the
+# slope, heading 315), then the whole of the reins, each step checked by the
+# reins' own lines and by where the player was at the marks:
+#   - both grips closed in front of the rider take the reins, and nothing moves;
+#   - a flick of the right hand (12 cm down within a frame, and back) is the walk;
+#   - both hands 12 cm to the right turn the horse right, back in the middle it
+#     goes straight, the left rein drawn back 20 cm alone turns it left;
+#   - the right trigger is the gallop;
+#   - both reins drawn back 12 cm are the walk at once and the stand when held;
+#   - eased and drawn back again at the stand, the horse backs;
+#   - spurred to a walk and both reins let go, it walks on for the coast's time
+#     and then stands.
+# The left stick is never touched: every step of the horse is the reins'.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/reins-ride.txt --run-timeout 400 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands Reins=1
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted tai
+console-at mounted 0002008C.setpos x -54581
+console-at place-y 0002008C.setpos y 89160
+console-at place-angle 0002008C.setangle z 315
+console-at place-rider player.setangle z 315
+console-at seated tai
+
+expect HandScript: finished
+expect the player has mounted
+expect Reins: on a horse
+expect Horse turn: the rider's two turns of the horse
+expect Reins: the right hand took a rein
+expect Reins: the left hand took a rein
+expect Reins: spurred on - the gait walk
+expect Reins: spurred on - the gait gallop
+expect Reins: the reins drawn back, a gait down - the gait walk
+expect Reins: the pull held, the horse stands
+expect Reins: the reins drawn back at a stand, the horse backs
+expect Reins: the backing ends
+expect Reins: the right hand let its rein go
+expect Reins: the reins let go, the horse stands
+expect Reins: off the horse
+count 3 Reins: spurred on
+reject HandScript: WARNING
+reject Horse turn: no call
+reject Horse turn: the call at
+
+still reins-taken reins-still 20
+moved reins-still walking 150
+turned-right walking steered-right 40
+turned-left straight steered-left 25
+moved steered-left galloping 500
+still halted standing 80
+moved standing backing 20
+moved walk-again coasting 60
+still coasted rested 80
+
+wait 12
+mark ready
+wait 8
+mark priory
+# The player put before the priory, an axis a mark (a second setpos in the
+# same frame takes the first one back), then the horse 100 units ahead of the
+# player in one move, turned to 315.
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+head yaw 0
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+# The horse put on the hill, heading up it.
+wait 1.5
+mark place-y
+wait 1.5
+mark place-angle
+wait 1
+mark place-rider
+wait 2
+mark seated
+wait 3
+# The reins: both hands in front of the belly, the grips closed there.
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+right rot 0 0 0
+left rot 0 0 0
+wait 1
+right grip 1
+left grip 1
+wait 1
+mark reins-taken
+wait 2
+mark reins-still
+# A flick: the right hand down 12 cm and back.
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 4
+mark walking
+# Both hands 12 cm to the right.
+right pos 0.24 -0.40 -0.35
+left pos 0.00 -0.40 -0.35
+wait 3
+mark steered-right
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+wait 2
+mark straight
+# The left rein drawn back 20 cm alone.
+left pos -0.12 -0.40 -0.15
+wait 3
+mark steered-left
+left pos -0.12 -0.40 -0.35
+wait 1
+# The trigger of a rein hand: the gallop.
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark galloping
+# Both reins drawn back 12 cm: the walk at once, the stand when held.
+right pos 0.12 -0.40 -0.23
+left pos -0.12 -0.40 -0.23
+wait 0.3
+mark slowed
+wait 1.5
+mark halted
+wait 2
+mark standing
+# Eased, then drawn back again at the stand and held: backing.
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+wait 1
+right pos 0.12 -0.40 -0.23
+left pos -0.12 -0.40 -0.23
+wait 4
+mark backing
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+wait 1.5
+mark eased
+# A walk again, then both reins let go: the coast, then the stand.
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark walk-again
+right grip 0
+left grip 0
+wait 1.5
+mark coasting
+wait 3
+mark coasted
+wait 2
+mark rested
+right a 1
+wait 0.3
+right a 0
+wait 5
+mark dismounted

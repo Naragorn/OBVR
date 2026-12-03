@@ -86,6 +86,10 @@
 //                                    marks, by their "player at" lines
 //   turned <a> <b> <degrees>         for the runner: the player turned at
 //                                    least this much between two marks
+//   turned-left|turned-right <a> <b> <degrees>
+//                                    for the runner: and to that side
+//   rose|fell <a> <b> <units>        for the runner: the player came at least
+//                                    this much higher (lower) between two marks
 //   gazed <a> <b> <degrees>          for the runner: the eyes' heading turned
 //                                    at most this much between two marks
 //                                    (their "at the mark - the eyes" lines)
@@ -429,6 +433,12 @@ inline const char* ParseOwnStep(const std::string& word, const std::vector<std::
 	return ParseStallStep(t, step);
 }
 
+// The runner's checks between two marks, each with a number (ParseHandScript keeps the line).
+inline bool WalkCheckWord(const std::string& word) {
+	return word == "moved" || word == "still" || word == "turned" || word == "turned-left" || word == "turned-right" ||
+	       word == "rose" || word == "fell" || word == "gazed";
+}
+
 // The lines that are the runner's and only checked and kept here: null when
 // the line is in order, or what is wrong with it.
 inline const char* RunnerLine(const std::string& word, const std::vector<std::string>& t, const std::string& line,
@@ -613,13 +623,13 @@ inline bool ParseHandScript(const std::string& text, HandScript& out, ScriptPars
 				return fail(wrong);
 			}
 			continue;
-		} else if (word == "moved" || word == "still" || word == "turned" || word == "gazed") {
-			// moved|still <a> <b> <units>, turned|gazed <a> <b> <degrees>: for
-			// the runner - how far the player walked (at least, at most) or
-			// turned (at least), or the eyes turned (at most), between two marks.
+		} else if (detail::WalkCheckWord(word)) {
+			// For the runner - how far the player walked (moved at least, still at most), turned
+			// (at least; turned-left, turned-right: to that side), rose or fell (at least), or
+			// the eyes turned (gazed, at most), between two marks.
 			float limit = 0.0f;
 			if (t.size() != 4 || !detail::Number(t[3], limit) || limit < 0.0f) {
-				return fail("moved, still, turned and gazed take two marks and a number");
+				return fail("moved, still, turned, rose, fell and gazed take two marks and a number");
 			}
 			out.walkChecks.push_back(word + " " + t[1] + " " + t[2] + " " + t[3]);
 			continue;

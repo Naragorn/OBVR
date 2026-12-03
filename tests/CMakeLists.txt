@@ -3833,3 +3833,14 @@ if(NOT MSVC)
 	target_compile_options(bloom_filter_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME bloom_filter COMMAND bloom_filter_test)
+
+# Riding by the reins: a rein taken in front of the rider, the flick and the
+# trigger as a gait up, steering by the hands' way, the pull as a gait down, a
+# stand and backing, the coast with the reins let go, the horse's turn by the
+# reins' share (vr/Reins.h, docs/riding-reins-spec.md).
+add_executable(reins_test ReinsTest.cpp)
+target_include_directories(reins_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(reins_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME reins COMMAND reins_test)

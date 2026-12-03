@@ -88,6 +88,29 @@ inline size_t ParseFormToken(const std::string& line, size_t at, std::string& pl
 	return close - at + 1;
 }
 
+// A line with a reference before it - eight hex digits, a dot, a command
+// ("0002008C.setpos x -54581") - split into the reference's form ID and the
+// command, to be run as that reference: handed to the console whole, such a
+// line left a horse where it stood (reins-ride.txt, 2026-12-03). False for
+// any other line ("player.moveto ...", a named reference, no command).
+inline bool SplitScriptConsoleRef(const std::string& line, UInt32& formId, std::string& command) {
+	if (line.size() < 10 || line[8] != '.') {
+		return false;
+	}
+	UInt32 value = 0;
+	for (size_t i = 0; i < 8; ++i) {
+		const char c = line[i];
+		const int digit = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+		if (digit < 0) {
+			return false;
+		}
+		value = (value << 4) | static_cast<UInt32>(digit);
+	}
+	formId = value;
+	command = line.substr(9);
+	return true;
+}
+
 // A console line as the runner typed it: {weapon} becomes the equipped
 // weapon's form ID from the script's start, {near} the form ID of the item
 // nearest the eyes from the mark's "HandScript: items" line, {actor} the

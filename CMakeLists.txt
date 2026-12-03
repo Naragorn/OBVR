@@ -77,6 +77,7 @@ add_library(OBVR SHARED
 	src/camera/hands/LaserTargets.cpp
 	src/camera/hands/Lockpick.cpp
 	src/camera/hands/Locomotion.cpp
+	src/camera/hands/Reins.cpp
 	src/camera/hands/Swim.cpp
 	src/camera/hands/SwimLog.cpp
 	src/camera/hands/ReachRing.cpp
@@ -197,6 +198,7 @@ add_library(OBVR SHARED
 	src/game/SkillCredit.cpp
 	src/game/StrikeRules.cpp
 	src/game/FlameProbe.cpp
+	src/game/HorseTurn.cpp
 	src/game/HorseTurnProbe.cpp
 	src/game/PlayerAnimProbe.cpp
 	src/game/FirstPersonDepth.cpp

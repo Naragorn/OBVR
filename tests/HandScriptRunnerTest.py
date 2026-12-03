@@ -221,6 +221,28 @@ class Verdict(unittest.TestCase):
         problems, _ = r.evaluate(r.parse_scenario("turned a b 31\n"), log)
         self.assertEqual(problems, ["turned a b: 30.0 degrees, wanted at least 31.0"])
 
+    def test_turned_to_a_side(self):
+        log = player_log({"a": (0, 0, 0, 350), "b": (0, 0, 0, 20), "c": (0, 0, 0, 300)})
+        problems, measured = r.evaluate(r.parse_scenario("turned-right a b 30\nturned-left b c 80\n"), log)
+        self.assertEqual(problems, [])
+        self.assertEqual(measured, ["turned right from a to b: 30.0 degrees (at least 30.0)",
+                                    "turned left from b to c: 80.0 degrees (at least 80.0)"])
+        problems, _ = r.evaluate(r.parse_scenario("turned-left a b 10\nturned-right b c 10\nturned-right a b 31\n"), log)
+        self.assertEqual(problems, ["turned-left a b: -30.0 degrees to the left, wanted at least 10.0",
+                                    "turned-right b c: -80.0 degrees to the right, wanted at least 10.0",
+                                    "turned-right a b: 30.0 degrees to the right, wanted at least 31.0"])
+
+    def test_rose_and_fell(self):
+        log = player_log({"a": (0, 0, 100, 0), "b": (500, 0, 180, 0)})
+        problems, measured = r.evaluate(r.parse_scenario("rose a b 80\nfell b a 80\n"), log)
+        self.assertEqual(problems, [])
+        self.assertEqual(measured, ["rose from a to b: 80.0 units (at least 80.0)",
+                                    "fell from b to a: 80.0 units (at least 80.0)"])
+        problems, _ = r.evaluate(r.parse_scenario("rose a b 81\nfell a b 1\nrose a c 1\n"), log)
+        self.assertEqual(problems, ["rose a b: 80.0 units, wanted at least 81.0",
+                                    "fell a b: -80.0 units, wanted at least 1.0",
+                                    "rose a c: no player line at mark c"])
+
     def test_gazed_holds_the_eyes(self):
         def eyes(points):
             lines = []

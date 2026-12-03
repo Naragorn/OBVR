@@ -142,6 +142,23 @@ bool ResolveScriptPlugin(const std::string& plugin, UInt32& base, bool& light) {
 	return false;
 }
 
+// A script's console line to the game: one with a reference before it
+// (SplitScriptConsoleRef) is run as that reference when its form is loaded,
+// any other as written.
+bool HandConsoleLine(const std::string& line) {
+	UInt32 formId = 0;
+	std::string command;
+	if (SplitScriptConsoleRef(line, formId, command)) {
+		// LookupFormByID (xOBSE obse/GameAPI.cpp: 0x0046B250, cdecl, the form or null).
+		using LookupFn = UInt32(__cdecl*)(UInt32 id);
+		const UInt32 form = reinterpret_cast<LookupFn>(0x0046B250)(formId);
+		if (mem::LooksLikeObjectAddress(form)) {
+			return game::RequestConsoleLineAs(form, command.c_str());
+		}
+	}
+	return game::RequestConsoleLine(line.c_str());
+}
+
 // [Debug] HandScriptConsole: one queued console line a frame to the game.
 void StepConsoleFeed(float dt) {
 	if (!GetConfig().handScriptConsole) {
@@ -151,7 +168,7 @@ void StepConsoleFeed(float dt) {
 	bool unresolved = false;
 	const ScriptConsoleStep step =
 		StepScriptConsoleFeed(g_consoleFeed, dt, g_weaponForm, g_nearForm, g_actorForm,
-		                      [](const std::string& line) { return game::RequestConsoleLine(line.c_str()); },
+		                      [](const std::string& line) { return HandConsoleLine(line); },
 		                      &resolve, &unresolved);
 	if (unresolved && (step.handed || step.dropped)) {
 		OBVR_LOG("HandScript: WARNING - a {form:<plugin>:<local hex>} in \"%s\" is not resolved - the plugin is "

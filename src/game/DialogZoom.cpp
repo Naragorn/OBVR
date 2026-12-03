@@ -82,9 +82,13 @@ void __fastcall DialogCameraShim(UInt8* player, void* /*edx*/, void* actor, floa
 
 	if (g_shimReportsLeft > 0) {
 		--g_shimReportsLeft;
-		OBVR_LOG("Dialog: SetDialogCamera(actor=%p, focus=%g, flag=%u), third person=%d - "
+		OBVR_LOG("Dialog: SetDialogCamera(actor=%p reference %08X, focus=%g, flag=%u), third person=%d - "
 		         "%s",
-		         actor, static_cast<double>(focus), flag, isThirdPerson ? 1 : 0,
+		         actor,
+		         actor != nullptr
+		             ? *reinterpret_cast<const UInt32*>(static_cast<const UInt8*>(actor) + addr::kFormIdOffset)
+		             : 0u,
+		         static_cast<double>(focus), flag, isThirdPerson ? 1 : 0,
 		         action == DialogPovAction::FlipToFirst
 		             ? "flipping to first person"
 		             : (action == DialogPovAction::FlipBack ? "flipping back to third"
