@@ -90,6 +90,8 @@ add_library(OBVR SHARED
 	src/camera/hands/Teleport.cpp
 	src/camera/hands/TwoHands.cpp
 	src/camera/hands/HandoverHold.cpp
+	src/camera/hands/ControllerGripFit.cpp
+	src/camera/hands/HandFitProbe.cpp
 	src/camera/hands/HandLagTrace.cpp
 	src/game/PhysicsPlan.cpp
 	src/camera/hands/TakeByHand.cpp
@@ -391,6 +393,7 @@ add_library(OBVR SHARED
 	src/vr/OpenVRFramePoses.cpp
 	src/vr/OpenVRHandPoses.cpp
 	src/vr/OpenVRControllerKind.cpp
+	src/vr/OpenVRGripComponent.cpp
 	src/vr/OpenVRLibrary.cpp
 	src/core/SelfCheckNotes.cpp
 	src/vr/HandMode.cpp

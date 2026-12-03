@@ -1,4 +1,5 @@
 #include "game/NativeMenuPrototype.h"
+#include "camera/hands/ControllerGripFit.h"
 #include "camera/hands/Hints.h"
 #include "camera/hands/ViewAfterLoad.h"
 #include <cstring>
@@ -6,6 +7,7 @@
 #include "core/Config.h"
 #include "core/Log.h"
 #include "perf/Profiler.h"
+#include "game/GripFitLogic.h"
 #include "game/HandAdjust.h"
 #include "game/MenuType.h"
 #include "game/MenuMode.h"
@@ -846,18 +848,18 @@ void Tick() {
   static ui::HandAdjustPage s_page=ui::HandAdjustPage::Guide;
   if (game::TakeHandAdjustGuideRequest()) s_guidePending=true;
   if (game::TakeHandAdjustFinishRequest()) s_finishPending=true;
-  // The first fit in Full VR, by itself, once per start until one is kept.
-  // Hands already given their own grips (an older fit) count as fitted.
+  // The first fit in Full VR, by itself, once per start until one is kept: only for a hand that could
+  // not take its controller's grip (game::HandsCountFitted). Own grips (an older fit) count as fitted.
   static bool s_firstOffered=false, s_firstFit=false;
   {
    const vr::HandSettings& h=GetConfig().hands;
-   const bool fitted=h.handsAdjusted || h.rightHandGripX!=0.0f || h.rightHandGripY!=0.0f ||
-    h.rightHandGripZ!=0.0f || h.leftHandGripX!=0.0f || h.leftHandGripY!=0.0f || h.leftHandGripZ!=0.0f;
+   const bool fitted=game::HandsCountFitted(h.handsAdjusted,h.rightHandGripX!=0.0f || h.rightHandGripY!=0.0f || h.rightHandGripZ!=0.0f,
+    h.leftHandGripX!=0.0f || h.leftHandGripY!=0.0f || h.leftHandGripZ!=0.0f,camera::hands::HandGripFitState(true),camera::hands::HandGripFitState(false));
    if (ui::FirstHandFitDue(GetConfig().fullVrMode,fitted,PlayerInWorld() && top==0,s_firstOffered,
                            s_open || s_guidePending || s_finishPending || game::HandAdjustActive() ||
                            g_chain.active || g_cardOpen)) {
     s_firstOffered=true; s_firstFit=true; s_guidePending=true;
-    OBVR_LOG("Native menus: the hands have never been fitted - the guide opens by itself");
+    OBVR_LOG("Native menus: a hand has no fit and no controller's grip to take - the guide opens by itself");
    }
   }
   if (s_open) {

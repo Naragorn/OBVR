@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "MockControllers.h"
 #include "MockRuntime.h"
 
 namespace {
@@ -371,6 +372,76 @@ void TestActions() {
 	Check(ActionHandle(full, "/actions/a5", &other) == 0 && other == 6, "a known path in a full book: still its handle");
 }
 
+void TestControllers() {
+	std::printf("Controllers\n");
+	Check(ControllersByName(nullptr) == ControllerSet::None && ControllersByName("") == ControllerSet::None &&
+	          ControllersByName("vive") == ControllerSet::None,
+	      "no name, an empty one, an unknown one: none");
+	Check(ControllersByName("index") == ControllerSet::Index && ControllersByName("Quest") == ControllerSet::Quest &&
+	          ControllersByName("BARE") == ControllerSet::Bare,
+	      "index, quest and bare, any case");
+	Check(ControllerDeviceForRole(ControllerSet::None, openvr::kControllerRoleRightHand) == openvr::kTrackedDeviceIndexInvalid,
+	      "no pair: no device in a hand, as before");
+	Check(ControllerDeviceForRole(ControllerSet::Index, openvr::kControllerRoleLeftHand) == kLeftControllerDevice &&
+	          ControllerDeviceForRole(ControllerSet::Index, openvr::kControllerRoleRightHand) == kRightControllerDevice,
+	      "a pair: the left hand's device 1, the right's 2");
+	Check(ControllerDeviceForRole(ControllerSet::Quest, 0) == openvr::kTrackedDeviceIndexInvalid &&
+	          ControllerDeviceForRole(ControllerSet::Quest, 7) == openvr::kTrackedDeviceIndexInvalid,
+	      "another role: none");
+	Check(ControllerModel(ControllerSet::None, kRightControllerDevice) == nullptr, "no pair: no model name");
+	Check(ControllerModel(ControllerSet::Index, 0) == nullptr && ControllerModel(ControllerSet::Index, 3) == nullptr,
+	      "the headset and a fourth device: none");
+	Check(std::strcmp(ControllerModel(ControllerSet::Index, kRightControllerDevice),
+	                  "{indexcontroller}valve_controller_knu_1_0_right") == 0 &&
+	          std::strcmp(ControllerModel(ControllerSet::Index, kLeftControllerDevice),
+	                      "{indexcontroller}valve_controller_knu_1_0_left") == 0,
+	      "the Index pair's models");
+	Check(std::strcmp(ControllerModel(ControllerSet::Quest, kRightControllerDevice), "oculus_quest2_controller_right") == 0 &&
+	          std::strcmp(ControllerModel(ControllerSet::Quest, kLeftControllerDevice), "oculus_quest2_controller_left") == 0,
+	      "the Quest pair's");
+	openvr::RenderModelComponentState bare{};
+	Check(std::strcmp(ControllerModel(ControllerSet::Bare, kRightControllerDevice), "obvr_stand_in_bare_right") == 0 &&
+	          std::strcmp(ControllerModel(ControllerSet::Bare, kLeftControllerDevice), "obvr_stand_in_bare_left") == 0 &&
+	          !ControllerComponent("obvr_stand_in_bare_right", "grip", &bare) &&
+	          !ControllerComponent("obvr_stand_in_bare_right", "handgrip", &bare) &&
+	          !ControllerComponent("obvr_stand_in_bare_left", "openxr_grip", &bare),
+	      "the bare pair: named models without a grip pose");
+
+	char text[64] = "untouched";
+	int error = -1;
+	Check(TextProperty("abc", text, sizeof(text), &error) == 4 && error == 0 && std::strcmp(text, "abc") == 0,
+	      "a text property: written, its length with the end");
+	std::snprintf(text, sizeof(text), "untouched");
+	Check(TextProperty("abc", text, 3, &error) == 4 && error == kPropErrorBufferTooSmall &&
+	          std::strcmp(text, "untouched") == 0,
+	      "a buffer too small: the size needed, nothing written");
+	Check(TextProperty("abc", nullptr, 0, nullptr) == 4, "no buffer, no place for the error: the size needed");
+
+	openvr::RenderModelComponentState state{};
+	Check(ControllerComponent("{indexcontroller}valve_controller_knu_1_0_right", "grip", &state) &&
+	          state.properties == kComponentStaticVisible && Near(state.trackingToComponentLocal.m[2][3], 0.13f) &&
+	          Near(state.trackingToComponentLocal.m[1][2], -0.2656f) &&
+	          Near(state.trackingToComponentRenderModel.m[2][3], 0.13f),
+	      "the right Index's grip: 13 cm back, tipped 15.4 degrees, static");
+	Check(ControllerComponent("{indexcontroller}valve_controller_knu_1_0_left", "grip", &state) &&
+	          Near(state.trackingToComponentLocal.m[0][2], -0.03344f),
+	      "the left Index's: its mirror image");
+	Check(!ControllerComponent("{indexcontroller}valve_controller_knu_1_0_right", "openxr_grip", &state),
+	      "the Index has no openxr_grip");
+	Check(ControllerComponent("oculus_quest2_controller_right", "openxr_grip", &state) &&
+	          Near(state.trackingToComponentLocal.m[0][3], -0.007f) && Near(state.trackingToComponentLocal.m[2][1], 0.35184f),
+	      "a Quest's openxr_grip");
+	Check(ControllerComponent("oculus_quest2_controller_left", "handgrip", &state) &&
+	          Near(state.trackingToComponentLocal.m[2][1], 0.0878f),
+	      "and its handgrip");
+	Check(!ControllerComponent("no_such_model", "grip", &state) &&
+	          !ControllerComponent("oculus_quest2_controller_right", "tip", &state),
+	      "another model, another part: not there");
+	Check(!ControllerComponent(nullptr, "grip", &state) && !ControllerComponent("oculus_quest2_controller_right", nullptr, &state) &&
+	          !ControllerComponent("oculus_quest2_controller_right", "grip", nullptr),
+	      "nothing asked, nowhere to answer: no");
+}
+
 void TestErrors() {
 	std::printf("Error places\n");
 	int error = 5;
@@ -395,6 +466,7 @@ int main() {
 	TestSubmit();
 	TestOverlays();
 	TestActions();
+	TestControllers();
 	TestErrors();
 	std::printf("%s\n", g_failures == 0 ? "all checks passed" : "CHECKS FAILED");
 	return g_failures == 0 ? 0 : 1;
