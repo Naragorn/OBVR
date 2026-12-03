@@ -113,7 +113,7 @@ ground):
 | Both hands 12 cm right, 3 s at the walk | a turn right at the share 0.55 | 100.0 to 100.7 degrees (100.9 from the game's ramp and rate) |
 | Both hands 12 cm right, 3 s at a stand | the same turn, on the spot | 100.6 to 100.9 degrees, 0.0 units moved (31.9 beside another horse, see below) |
 | One rein 12 cm back, 3 s | the same turn left | 99.5 to 100.7 degrees, 0.0 to 0.1 units moved at a stand |
-| Trigger, then 2.2 s | the gallop | 929 to 1077 units on free ground |
+| Trigger, then 2.2 s | the gallop | 925 to 1077 units on free ground |
 | Both reins back 12 cm | the walk at once, the stand after 0.8 s | "a gait down" at once, 0.0 to 1.0 units between `halted` and `standing` |
 | Eased, drawn back again, held 4 s | backing | 163 to 168 units backwards |
 | Spurred, let go | 2.5 s on, then the stand | 103 to 108 units after letting go, then 0.0 |
@@ -131,14 +131,17 @@ degrees while riding; backing 3 s 126 to 173 units; the gallop 1194 to 1348 unit
 |---|---|---|
 | `reins-hill.txt` | 20261203-182952-slot1 (main merged in), 20261203-180857-slot1 (as it is now); 20261203-123807-slot2, 20261203-124630-slot1 (placed once) | 20261203-180621-slot1, 20261203-135448-slot2: the game ended, see below |
 | `horse-ride-compass.txt` | 20261203-183147-slot1 (main merged in), 20261203-181057-slot1 (as it is now); 20261203-120724-slot2, 20261203-123807-slot3, 20261203-124550-slot4, 20261203-135528-slot1 | 20261203-120120-slot2: the game ended |
-| `reins-ride.txt` | 20261203-182713-slot1 (main merged in), 20261203-182020-slot1 (as it is now); 20261203-172813-slot3 (the other horses still there); 20261203-125825-slot1 (the turns at the walk); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | 20261203-181554-slot1: the horse turned of its own and left the free line |
+| `reins-ride.txt` | 20261203-184719-slot1 (main 6729fe2d, the deployed OBVR.dll 27dc0aa2), 20261203-182713-slot1 (main merged in), 20261203-182020-slot1 (as it is now); 20261203-172813-slot3 (the other horses still there); 20261203-125825-slot1 (the turns at the walk); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | 20261203-181554-slot1: the horse turned of its own and left the free line |
 
 Since 17:28 the three ran one slot game at a time, nothing beside them. The unit tests ran
 plain and optimized under AddressSanitizer and UBSan, 381 of 381 each
 (`tools/build-linux.sh --test --no-deploy` on 316251fa); with origin/main 0233be8e merged in
 (ec075952) 385 of 385 each, and the three scenarios green again on that build (OBVR.dll
 0a1af2ea): the turns on the spot 100.6 and 100.7 degrees with 0.0 units moved, the gallop
-929 units, the hill 406 up and 437 down, the stick's turns 149.4 and 149.2 degrees.
+929 units, the hill 406 up and 437 down, the stick's turns 149.4 and 149.2 degrees. With
+main 9c4b6d1d merged in too (6729fe2d) 385 of 385 each again, and `reins-ride.txt` green on
+the very DLL deployed to both games on 2026-12-03 18:49 (27dc0aa2): 100.6 degrees each way
+with 0.0 units moved, the gallop 925 units.
 
 **What the failed runs were.** None was a fault of the reins. Each is fixed in the scenarios
 or the harness, except the game that ended, whose cause is not known.
