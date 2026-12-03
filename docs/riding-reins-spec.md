@@ -103,21 +103,23 @@ The runner got `turned-left`, `turned-right`, `rose` and `fell` for these, and
 
 Run folders are under `artifacts/hand-script/<scenario>/` of the reins worktree. Not in Git.
 
-**What the runs showed of the reins** (measured, the same in every run that rode):
+**What the runs showed of the reins** (measured, the same in every run that rode on free
+ground):
 
 | Step | Asked | Measured |
 |---|---|---|
 | Take both reins, 2 s | nothing moves | 0.0 units |
-| Flick, then 4.2 s | the walk | 241 to 301 units |
+| Flick, then 4.2 s | the walk | 220 to 301 units |
 | Both hands 12 cm right, 3 s at the walk | a turn right at the share 0.55 | 100.0 to 100.7 degrees (100.9 from the game's ramp and rate) |
-| One rein 12 cm back, 3 s | the same turn left | 100.6 to 100.7 degrees |
-| Trigger, then 2.2 s | the gallop | 977 to 1077 units on free ground |
+| Both hands 12 cm right, 3 s at a stand | the same turn, on the spot | 100.6 to 100.9 degrees, 0.0 units moved (31.9 beside another horse, see below) |
+| One rein 12 cm back, 3 s | the same turn left | 99.5 to 100.7 degrees, 0.0 to 0.1 units moved at a stand |
+| Trigger, then 2.2 s | the gallop | 933 to 1077 units on free ground |
 | Both reins back 12 cm | the walk at once, the stand after 0.8 s | "a gait down" at once, 0.0 to 1.0 units between `halted` and `standing` |
-| Eased, drawn back again, held 4 s | backing | 163 to 167 units backwards |
+| Eased, drawn back again, held 4 s | backing | 163 to 168 units backwards |
 | Spurred, let go | 2.5 s on, then the stand | 103 to 108 units after letting go, then 0.0 |
 | Both hands 20 cm left at the walk, 2.6 s (hill) | the full turn | 156.9 to 157.8 degrees |
-| Gallop up the hill, 2.5 s | the player rises | 1161 to 1170 units, 403 to 405 up |
-| Gallop down, 3 s | the player falls | 1405 to 1407 units, 437 to 439 down |
+| Gallop up the hill, 2.5 s | the player rises | 1161 to 1170 units, 403 to 407 up |
+| Gallop down, 3 s | the player falls | 1405 to 1413 units, 437 to 439 down |
 
 The stick, for comparison (`horse-ride-compass.txt`): 2.5 s left at a stand 148.4 to 149.4
 degrees, right 149.0 to 149.4, 0.8 to 2.3 units moved; the diagonals 1.5 s each 79.2 to 81.9
@@ -127,21 +129,16 @@ degrees while riding; backing 3 s 126 to 173 units; the gallop 1194 to 1348 unit
 
 | Scenario | Passed | Failed, and why |
 |---|---|---|
-| `reins-hill.txt` | 20261203-123807-slot2, 20261203-124630-slot1 | scene, see below |
-| `horse-ride-compass.txt` | 20261203-120724-slot2, 20261203-123807-slot3, 20261203-124550-slot4, 20261203-135528-slot1 | scene, see below |
-| `reins-ride.txt` | 20261203-125825-slot1 (the code as it is now); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | scene, see below |
+| `reins-hill.txt` | 20261203-180857-slot1 (as it is now); 20261203-123807-slot2, 20261203-124630-slot1 (placed once) | 20261203-180621-slot1, 20261203-135448-slot2: the game ended, see below |
+| `horse-ride-compass.txt` | 20261203-181057-slot1 (as it is now); 20261203-120724-slot2, 20261203-123807-slot3, 20261203-124550-slot4, 20261203-135528-slot1 | 20261203-120120-slot2: the game ended |
+| `reins-ride.txt` | 20261203-182020-slot1 (as it is now); 20261203-172813-slot3 (the other horses still there); 20261203-125825-slot1 (the turns at the walk); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | 20261203-181554-slot1: the horse turned of its own and left the free line |
 
-**Not shown yet.** `reins-ride.txt` in its last form (the turns at a stand, the ride along
-the free line) and the second placement in all three have not run: at 13:47 and 13:55 the
-kernel's out-of-memory killer took Steam down (swap full; three slot games of mine beside
-another session's, an Android emulator and the browser), and no game starts without Steam.
-Every reins step in the table was seen before that, in the older order of the scenario
-(the turns at the walk). The
-unit tests ran plain (381 of 381); the sanitizer build has not run since the last two changes
-(one rein counts whole; the console line run as its reference).
+Since 17:28 the three ran one slot game at a time, nothing beside them. The unit tests ran
+plain and optimized under AddressSanitizer and UBSan, 381 of 381 each
+(`tools/build-linux.sh --test --no-deploy` on 316251fa).
 
-**What the failed runs were.** None was a fault of the reins; each is fixed in the scenarios
-or the harness, the last two fixes unproven for the reason above.
+**What the failed runs were.** None was a fault of the reins. Each is fixed in the scenarios
+or the harness, except the game that ended, whose cause is not known.
 
 - The mount missed: Activate takes the right hand's laser, and with `LaserPitchDegrees=40`
   the scripted hand pointed into the ground. The hand is tilted up 30 degrees now.
@@ -151,15 +148,32 @@ or the harness, the last two fixes unproven for the reason above.
   harness doc's open point of 2026-11-10.
 - A conversation opened in the saddle: Oblivion Walkers' runner for help. `--plugin-set
   OblivionWalkers.ini:Dungeons:MessengerHours=0` (new) is the switch Walkers has for him
-  (read in its code). No conversation in the three runs since; too few to prove it.
+  (read in its code). No conversation in the eight runs with it that reached the saddle.
 - With everyone's AI off the horse turns but does not walk. The AI stays on for the ride.
 - In its first seconds under the rider the horse took steps of its own (up to 61 units and
-  20 degrees). It is put in place a second time four seconds later. Not run yet.
+  20 degrees). It is put in place a second time four seconds later; from then on it stood
+  (0.0 to 1 unit from `settled` to `seated` in the reins runs, 11.5 in the stick run, then
+  0.0).
 - A wall and rocks beside the yard stopped the horse at -54842 89545 and -55240 90169. The
-  reins ride now turns at a stand and rides the line that was free in every compass run.
-  Not run yet.
-- One run's game ended ten seconds after the mount (20261203-135448-slot2), three seconds
-  before the out-of-memory kill of Steam. No crash log; taken as part of that, not proven.
+  reins ride turns at a stand and rides the line that was free in every compass run.
+- The turn on the spot slid the horse 31.9 units while it turned (20261203-172813-slot3,
+  frame by frame about half a unit a frame, only while it turned). One of the priory's
+  other horses stood about 90 units off, where the horse's head swept past. With the two
+  taken away (`disable`) the same turns moved it 0.0 units in two runs. That the head
+  touched the other horse is derived from the places, not seen.
+- Once the horse turned 25 degrees of its own while it stood with no rein drawn, 1.3 s
+  after the turn right (20261203-181554-slot1; the movement flags 0000 throughout, so no
+  turn key, and the reins' turn hook only acts on those keys). The ride then left the free
+  line and stood against a rock. The ride turns the horse back to 315 before it starts now
+  (mark `aligned`). The cause is not known; its AI, which stays on, is the first guess.
+- The game ended during the script in 3 of the day's 45 runs (20261203-120120-slot2,
+  -135448-slot2, -180621-slot1), each in the first 45 s in the world, before the reins
+  were taken. No crash line in `CrashLogger.log`. The kernel's journal shows no
+  out-of-memory kill at 18:07 (its two kills at 13:47 and 13:55 were of Steam's web helper,
+  not of the game), so the earlier reading "part of the out-of-memory kill" was wrong.
+  Cause not known. In the last one, Oblivion Walkers had just set a horde of eight walkers
+  going. The runner keeps only `OBVR.log`; the other plugins' logs in a slot are written
+  over by the slot's next run.
 
 ## 6. Open
 
@@ -176,5 +190,11 @@ or the harness, the last two fixes unproven for the reason above.
   the headset. If it happens: the rein's place ends short of the sheath.
 - **A menu in the saddle** (someone starts a conversation) holds the reins as any menu does.
   The gait is kept and goes on when the menu closes. Whether that feels right is open.
+- **The horse turning of its own** at a stand (25 degrees once, no key held): how often, and
+  whether it shows in the headset. A scenario that sits still in the saddle for a minute
+  and logs the heading would show how often; the probe of the turn's callers
+  (`Debug.HorseTurnProbe`) would show who turns it. Small.
+- **The game ending in the harness** in its first 45 s in the world (3 of 45 runs, no crash
+  log). Keeping the slot's other plugin logs with the run is the cheapest next step.
 - The trigger of a rein hand also reaches the game as Attack. The game ignores it in the
   saddle; if a mod allows mounted combat, the trigger has to be taken from the game there.
