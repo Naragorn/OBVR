@@ -7422,7 +7422,7 @@ void BeforeFirstScenePass() {
 		// the hand bones go where the controllers are, animation or not.
 		// Relative to the head the hands were measured from: the camera the
 		// camera pass wrote, cyclopean, snapshotted above.
-		const vr::HandSettings& hands = GetConfig().hands;
+		const vr::HandSettings& hands = hands::HandsOnControllerGrip(g_headTracker.GetBackendForFrame(), g_hand, g_handRolesSwapped);
 		if (hands.pinHands && g_cyclopeanCameraWorldValid) {
 			const NiMatrix33& cameraRot = g_cyclopeanCameraWorldTransform.rot;
 			const NiPoint3& cameraPos = g_cyclopeanCameraWorldTransform.pos;

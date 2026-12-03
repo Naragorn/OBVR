@@ -1,0 +1,127 @@
+# A hand nobody fitted takes its controller's own grip (game/GripFitLogic.h,
+# camera/hands/ControllerGripFit.h): the six keys of each hand at their
+# built-in values, the stand-in runtime holding a pair of controllers. OBVR
+# asks each controller for the grip pose of its render model and lays the hand
+# into it before the hand's first pin. [Debug] HandFitProbe then reads where
+# the drawn longsword lies in the right controller's axes at each mark
+# (tools/hand-fit.py <OBVR.log>): with the Index pair the blade's line is the
+# fist's axis, -0.033 0.964 0.266 (a rise of 15.4 degrees), and its grip the
+# fist's middle, 0.0 -13.0 -1.5 cm; with the built-in fit alone it stood 77.7
+# degrees up, 22 cm from there.
+# Run with a pair of controllers in the stand-in runtime:
+#   python3 tools/hand-script-run.py tools/hand-scripts/hand-grip-fit.txt --headless --no-steamvr --parallel \
+#       --plugin <build>/OBVR.dll --env OBVR_MOCK_CONTROLLERS=index
+# (=quest for a Quest pair: 0.000 0.936 0.352, 20.6 degrees, -0.7 -10.2 -0.2 cm.)
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands AnalogWalk=1
+ini Hands ArmSwingRun=0
+ini Hands ReachOpens=0
+ini Debug HandFitProbe=30
+ini Hands RightHandRoll=0
+ini Hands RightHandPitch=0
+ini Hands RightHandYaw=90
+ini Hands RightHandGripX=0
+ini Hands RightHandGripY=0
+ini Hands RightHandGripZ=0
+ini Hands LeftHandRoll=180
+ini Hands LeftHandPitch=0
+ini Hands LeftHandYaw=90
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+console-at ready player.additem 00000C0C 1
+console-at ready player.equipitem 00000C0C
+console-at ready tgm
+
+expect HandScript: finished
+expect Hands: the right hand has no fit of its own and takes its controller's grip
+expect Hands: the left hand has no fit of its own and takes its controller's grip
+expect Hands: ready weapon done
+expect Fit probe: fists
+expect Fit probe: drawn
+expect Fit probe: turned
+expect Fit probe: head_down
+expect Fit probe: head_turned
+expect Fit probe: leaned
+expect Fit probe: crouched
+expect Fit probe: walking
+expect Fit probe: swing
+expect Fit probe: after_swing
+reject HandScript: WARNING
+reject Weapon hold: the dropped
+count 1 Hands: ready weapon sent
+
+wait 12
+left rot 0 0 0
+left pos -0.20 -0.40 -0.30
+right rot 0 0 0
+right pos 0.20 -0.40 -0.30
+wait 1
+mark ready
+wait 8
+right curl 1
+left curl 1
+wait 1
+mark fists
+wait 1
+right curl 0
+left curl 0
+# The draw from the hip; the grip stays closed from here on, as a hand's on a hilt.
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.20 -0.40 -0.30
+wait 4
+mark drawn
+wait 1
+right rot -30 20 40
+wait 2
+mark turned
+wait 1
+right rot 0 0 0
+wait 1
+head pitch -40
+wait 2
+mark head_down
+wait 1
+head pitch 0
+head yaw 60
+wait 2
+mark head_turned
+wait 1
+head yaw 0
+head pos 0.20 1.50 -0.20
+wait 2
+mark leaned
+wait 1
+head pos 0 1.15 0
+wait 3
+mark crouched
+wait 1
+head pos 0 1.6 0
+wait 3
+left stick 0 1
+wait 1
+mark walking
+wait 1.5
+left stick 0 0
+wait 2
+# A swing: 40 cm across in 0.1 s, the attack's animation plays.
+right pos 0.30 -0.30 -0.35
+wait 0.5
+right pos 0.20 -0.33 -0.37
+wait 0.02
+right pos 0.10 -0.36 -0.39
+wait 0.02
+right pos 0.00 -0.39 -0.41
+wait 0.02
+right pos -0.10 -0.42 -0.43
+mark swing
+wait 2.5
+right pos 0.20 -0.40 -0.30
+wait 2
+mark after_swing
+wait 1
