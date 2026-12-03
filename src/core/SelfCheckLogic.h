@@ -95,6 +95,7 @@ constexpr ExpectedFile kExpectedFiles[] = {
 	{true, "OBVR_Input\\oculus_touch.json"},
 	{true, "OBVR_Sounds\\shutter.wav"},
 	{true, "OBVR_Sounds\\slap.wav"},
+	{true, "OBVR_Sounds\\timer-tick.wav"},
 	{true, "OBVR_Stage\\loading_dome_dark.obj"},
 	{true, "OBVR_Stage\\loading_dome_dark.mtl"},
 	{true, "OBVR_Stage\\loading_dome_dark.png"},

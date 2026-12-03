@@ -29,17 +29,65 @@ namespace obvr::vr {
 // fader every frame, the compositor does not need every step.
 inline constexpr float kScreenFadeStep = 0.02f;
 
+// The black behind a loading screen is the compositor's fade too (Nadi,
+// 2026-12-03, Windows headset: "der schwarze screen nach dem laden füllt nicht
+// die komplette vr sicht. mehr schwarz"). Until then it was only a picture: the
+// held eyes blacked out ([Render] LoadingBlack, camera::HeldLoadingBlackWanted)
+// and handed to the compositor with the pose of the last world frame. The
+// compositor pins such a picture where that pose looked (that is what a pose
+// is for), so as the head turned during the load the black stood still in the
+// room and its edge came into view, the compositor's own background beyond
+// it - and when the load stalled the game's thread, the compositor's grid
+// (OBVR's dome) faded in around the frozen picture. The compositor's fade is
+// on the view, not in a picture: wherever the head turns and whether or not
+// the game hands it frames (read: Valve's SteamVR_LoadLevel.cs fades the
+// foreground black and then cuts to the compositor's grid, the black
+// staying; openvr.h "Fades the view on the HMD").
+//
+// When the black lets go the view comes back over at least this long, from
+// the first frame the world is shown again (not in one frame to whatever the
+// game's own fader holds by then - 0.45 after a door's load in the log of
+// 2026-12-03). The game's fader, when it is darker, wins.
+inline constexpr float kLoadBlackLiftSeconds = 0.25f;
+// A longer frame (the first after a load is often one) counts as this long,
+// so the lift is not skipped in a frame.
+inline constexpr float kLoadBlackFrameSecondsMax = 0.05f;
+
 struct ScreenFadeInput {
 	bool enabled = false;         // [Hud] FadesInView
-	bool worldFrame = false;      // a world frame, no menu up
+	bool worldFrame = false;      // the world shown, no menu over it (ViewFadeWorldFrame)
 	bool teleportFading = false;  // the teleport's fade runs (it owns the compositor)
 	float opacity = 0.0f;         // the faders' opacity, FaderOpacity
+	bool loadingBlack = false;    // the eyes are black behind a loading screen (HeldPairBlackAfter)
+	float frameSeconds = 0.0f;    // since the last step
 };
 
 struct ScreenFadeState {
-	bool owned = false;  // the compositor holds a fade this sent
-	float sent = 0.0f;   // what it was sent last
+	bool owned = false;    // the compositor holds a fade this sent
+	float sent = 0.0f;     // what it was sent last
+	float carried = 0.0f;  // the loading black, lifting once the world is back
 };
+
+// Whether the view's fade follows the game's faders this frame: the world was
+// drawn (or its held pair shown), no load runs, and no menu is over it. The
+// engine stays in menu mode for a frame or two after the loading screen closes
+// with nothing on the stack (docs/flicker-inventory.md SCAN-15); the world is
+// drawn there already and its fader is kept out of the 2D pass, so those
+// frames count as the world's. They did not until 2026-12-03: the first frame
+// after a load showed the world and the HUD at full light, then the fade's
+// black (Windows log of 2026-12-03, "the view black with the game's fade" a
+// frame after "OpenVR overlays shown ... obvr.hud").
+inline bool ViewFadeWorldFrame(bool worldShown, bool loading, bool menuMode, UInt32 topMenu) {
+	return worldShown && !loading && (!menuMode || topMenu == 0);
+}
+
+// Whether the held pair is black for a load after this frame: blacked out
+// behind a loading screen this frame, or held black since. Every other
+// delivery writes the eye pictures afresh (a world pair, the flat copy, the
+// overlay menu's own black), so the black is gone with it.
+inline bool HeldPairBlackAfter(bool before, bool heldDelivery, bool blackedThisFrame) {
+	return heldDelivery && (before || blackedThisFrame);
+}
 
 struct ScreenFadeStep {
 	bool send = false;  // FadeToColor(0 s, black, alpha)
@@ -116,7 +164,20 @@ inline ScreenFadeStep StepScreenFade(ScreenFadeState& s, const ScreenFadeInput& 
 		s.sent = -1.0f;
 		return step;
 	}
-	const float want = in.enabled && in.worldFrame ? opacity : 0.0f;
+	// The load's black: whole while the eyes are black for a load, held until
+	// the world is shown again, lifted from there at the lift's rate.
+	if (in.loadingBlack) {
+		s.carried = 1.0f;
+	} else if (s.carried > 0.0f && in.worldFrame) {
+		const float seconds = in.frameSeconds < 0.0f
+		                          ? 0.0f
+		                          : (in.frameSeconds > kLoadBlackFrameSecondsMax ? kLoadBlackFrameSecondsMax
+		                                                                          : in.frameSeconds);
+		s.carried -= seconds / kLoadBlackLiftSeconds;
+		s.carried = s.carried < 0.0f ? 0.0f : s.carried;
+	}
+	const float fader = in.enabled && in.worldFrame ? opacity : 0.0f;
+	const float want = fader > s.carried ? fader : s.carried;
 	if (want > 0.0f) {
 		const float apart = want > s.sent ? want - s.sent : s.sent - want;
 		if (!s.owned || apart >= kScreenFadeStep) {

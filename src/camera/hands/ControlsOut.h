@@ -20,6 +20,7 @@
 #include "camera/SnapTurn.h"
 #include "camera/hands/HandStep.h"
 #include "camera/hands/Locomotion.h"
+#include "camera/hands/MirrorCameraOut.h"
 #include "camera/hands/TabletLines.h"
 #include "camera/hands/TabletTraceLog.h"
 #include "game/MenuCursor.h"
@@ -35,6 +36,8 @@
 namespace obvr::camera::hands {
 
 struct ControlsOutState {
+	// The camera's page on the Mirror tab: what its log has said (camera/hands/MirrorCameraOut.h).
+	MirrorCameraOutState mirrorCamera;
 	// The menu laser's lines, a few at each menu that opens: the first Full VR
 	// headset run (2026-09-25) had the beam and neither a cursor nor a click.
 	UInt32 quadLaserLinesLeft = 0;

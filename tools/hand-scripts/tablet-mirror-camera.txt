@@ -8,6 +8,21 @@
 # My Games\Oblivion\OBVR Photos (or beside Oblivion.exe), named
 # "OBVR Photo <date> <time>.png".
 #
+# Then the camera's buttons (docs/mirror-spec.md 20.6) at the glass's right
+# edge: the shutter held (drawn pressed) and let go (a photo), the lens button
+# twice (the back camera, the selfie again), the self-timer on (its icon
+# yellow), the shutter with it on (3, 2, 1 shown big, a tick each, the photo
+# at 3 s), the shutter and again at 1.2 s (the count stopped, no photo), the
+# timer off. The buttons' places are the "Mirror: the camera's buttons" line's
+# (the shutter 11.8 cm right of the glass's middle, the lens 4.5 cm above it,
+# the timer 4.5 below), laid from the glass's middle (where the taps above
+# land: "Mirror: a touch on the glass at 0.0 -1.6 cm ... from the face's
+# middle", the glass's middle being 1.5 cm below the face's) along the face's
+# right (0.997 -0.061 -0.046) and up (0.066 0.996 0.100) as the swipe and the
+# press above run. "Mirror: a touch on the glass at" says where each lands;
+# the first run (20261203-153912-slot2) put them 1.5 cm low, still on the
+# buttons, and they were moved up by that.
+#
 # Written 2026-12-02 without a run; first run 2026-12-03 (Linux, --headless
 # --no-steamvr --parallel). The glass's middle is the page's middle (the
 # mirror covers the page), 0.49 m ahead with the tablet raised as
@@ -55,7 +70,24 @@ expect Mirror: the camera turned to the back camera
 expect Mirror: a photo asked (back camera)
 expect Mirror: photo taken (back camera)
 expect Mirror: the camera turned to the selfie
+expect Mirror: the camera's buttons on a glass
+expect from the face's middle - shutter
+expect from the face's middle - lens
+expect from the face's middle - self-timer
+expect Mirror: the shutter button pressed
+expect Mirror: the lens button pressed
+expect Mirror: the self-timer button pressed
+expect Mirror: the self-timer on
+expect Mirror: the self-timer counts 3
+expect Mirror: the self-timer counts 2
+expect Mirror: the self-timer counts 1
+expect Mirror: the self-timer's count stopped - no photo
+expect Mirror: the self-timer off
+expect Tablet: the camera's buttons made on the CPU
 reject the shutter's sound could not be played
+reject its tick could not be played
+reject Tablet: no texture for the camera's buttons
+reject Tablet: the texture for the camera's buttons did not lock
 reject while a photo is on its way
 reject Mirror: the photo could not be written
 reject Mirror: no photo
@@ -155,3 +187,93 @@ wait 0.5
 right pos 0.15 -0.30 -0.15
 wait 2
 mark selfie-again
+
+# The camera's buttons. The shutter, held: drawn pressed (its disc smaller and
+# grey); let go: the selfie's photo.
+right pos 0.004 -0.175 -0.376
+wait 0.5
+right pos 0.002 -0.170 -0.425
+wait 0.4
+mark shutter-held
+wait 0.3
+right pos 0.004 -0.175 -0.376
+wait 0.3
+right pos 0.15 -0.30 -0.15
+wait 1.5
+mark shutter-button
+
+# The lens button: the back camera.
+right pos 0.007 -0.130 -0.372
+wait 0.5
+right pos 0.005 -0.125 -0.421
+wait 0.15
+right pos 0.007 -0.130 -0.372
+wait 0.3
+right pos 0.15 -0.30 -0.15
+wait 1.5
+mark lens-button
+
+# Again: the selfie.
+right pos 0.007 -0.130 -0.372
+wait 0.5
+right pos 0.005 -0.125 -0.421
+wait 0.15
+right pos 0.007 -0.130 -0.372
+wait 0.3
+right pos 0.15 -0.30 -0.15
+wait 1.5
+mark lens-button-back
+
+# The self-timer on: its icon yellow.
+right pos 0.001 -0.220 -0.381
+wait 0.5
+right pos -0.001 -0.215 -0.430
+wait 0.15
+right pos 0.001 -0.220 -0.381
+wait 0.3
+right pos 0.15 -0.30 -0.15
+wait 1
+mark timer-on
+
+# The shutter with the timer on: 3, 2, 1 a second each, the photo at 3 s.
+right pos 0.004 -0.175 -0.376
+wait 0.5
+right pos 0.002 -0.170 -0.425
+wait 0.15
+right pos 0.004 -0.175 -0.376
+wait 0.2
+right pos 0.15 -0.30 -0.15
+wait 0.1
+mark count-3
+wait 1
+mark count-2
+wait 1
+mark count-1
+wait 1.5
+mark timer-photo
+
+# The shutter, and again 1.2 s later: the count stopped, no photo.
+right pos 0.004 -0.175 -0.376
+wait 0.5
+right pos 0.002 -0.170 -0.425
+wait 0.15
+right pos 0.004 -0.175 -0.376
+wait 1.05
+right pos 0.002 -0.170 -0.425
+wait 0.15
+right pos 0.004 -0.175 -0.376
+wait 0.3
+right pos 0.15 -0.30 -0.15
+wait 3
+mark count-stopped
+
+# The timer off again.
+right pos 0.001 -0.220 -0.381
+wait 0.5
+right pos -0.001 -0.215 -0.430
+wait 0.15
+right pos 0.001 -0.220 -0.381
+wait 0.3
+right pos 0.15 -0.30 -0.15
+wait 1
+mark timer-off
