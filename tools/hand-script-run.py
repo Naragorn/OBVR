@@ -908,6 +908,9 @@ class Run:
         if not self.args.keep_game_open:
             if self.log.exists():
                 shutil.copyfile(self.log, self.run_dir / "OBVR.log")
+            for name in logic.plugin_logs_kept(p.name for p in self.game_dir.iterdir() if p.is_file()):
+                (self.run_dir / "plugin-logs").mkdir(exist_ok=True)
+                shutil.copyfile(self.game_dir / name, self.run_dir / "plugin-logs" / name)
             saved_log = self.run_dir / "player-OBVR.log"
             saved_prev = self.run_dir / "player-OBVR.log.prev"
             if saved_log.exists():

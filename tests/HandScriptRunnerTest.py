@@ -415,6 +415,21 @@ class HarnessSaves(unittest.TestCase):
         self.assertEqual(r.harness_saves(["Save 1.ess", "autosave.obse"]), [])
 
 
+class PluginLogsKept(unittest.TestCase):
+    def test_every_other_plugins_log_sorted(self):
+        names = ["OblivionWalkers.log", "OBVR.log", "CrashLogger.log", "obse.log", "OBNG.log",
+                 "OBVR.log.prev", "Oblivion.ini", "OBVR-crosshair.cache", "WaterAA.LOG"]
+        self.assertEqual(r.plugin_logs_kept(names),
+                         ["CrashLogger.log", "OBNG.log", "OblivionWalkers.log", "WaterAA.LOG", "obse.log"])
+
+    def test_obvrs_own_log_in_any_case_is_left_out(self):
+        self.assertEqual(r.plugin_logs_kept(["OBVR.log", "obvr.log", "OBVR.LOG"]), [])
+
+    def test_none(self):
+        self.assertEqual(r.plugin_logs_kept([]), [])
+        self.assertEqual(r.plugin_logs_kept(["Oblivion.exe", "obse_loader.exe"]), [])
+
+
 class Summary(unittest.TestCase):
     def test_pass_and_fail(self):
         text = r.summary("teleport", "PASS", "/runs/x", ["a", "b"], [], [])

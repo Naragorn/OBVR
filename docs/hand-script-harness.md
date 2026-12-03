@@ -33,6 +33,7 @@ A run takes about a minute. Its results go to
 | `dump-*-eyes.png` | the two eyes as OBVR submitted them |
 | `OBVR.log` | the run's log |
 | `player-OBVR.log`, `player-OBVR.log.prev` | the player's logs as they were before the run |
+| `plugin-logs/` | every other `*.log` of the game folder after the run - Oblivion Walkers', CrashLogger's, OBSE's, OBNG's ... (Linux runner, since 2026-12-03: seven games ended during the script that day with no word of why in `OBVR.log`, and a slot's next run wrote over the rest) |
 
 The runner exits 1 on FAIL.
 

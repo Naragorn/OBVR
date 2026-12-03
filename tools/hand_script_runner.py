@@ -648,6 +648,14 @@ def harness_saves(names: Iterable[str]) -> List[str]:
     return [n for n in names if n.startswith("OBVRHarness") and n.endswith((".ess", ".obse"))]
 
 
+def plugin_logs_kept(names: Iterable[str]) -> List[str]:
+    """Of the files in the game folder, the other plugins' logs a run keeps in its folder
+    (plugin-logs/): every *.log but OBVR's own, which the run keeps already, sorted. A
+    game that ended during the script left no word in OBVR.log of why, and a slot's next
+    run writes over the others (2026-12-03: seven runs ended so, Walkers' log gone)."""
+    return sorted(n for n in names if n.lower().endswith(".log") and n.lower() != "obvr.log")
+
+
 def summary(scenario: str, verdict: str, run_dir: str, marks: Sequence[str],
             measured: Sequence[str], problems: Sequence[str]) -> List[str]:
     """summary.md's lines, as the Windows runner writes them."""
