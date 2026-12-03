@@ -288,16 +288,9 @@ bool Hang(KeptState& s, UInt32 hip, UInt32 formId, KeptKind kind, const char*& w
 	return true;
 }
 
-// A world point in the pelvis's own axes, units.
-NiPoint3 InPelvis(const NiTransform& pelvis, const NiPoint3& world) {
-	const NiPoint3 d = world - pelvis.pos;
-	const float scale = pelvis.scale > 0.0f ? pelvis.scale : 1.0f;
-	NiPoint3 out;
-	out.x = (pelvis.rot.data[0][0] * d.x + pelvis.rot.data[1][0] * d.y + pelvis.rot.data[2][0] * d.z) / scale;
-	out.y = (pelvis.rot.data[0][1] * d.x + pelvis.rot.data[1][1] * d.y + pelvis.rot.data[2][1] * d.z) / scale;
-	out.z = (pelvis.rot.data[0][2] * d.x + pelvis.rot.data[1][2] * d.y + pelvis.rot.data[2][2] * d.z) / scale;
-	return out;
-}
+// A world point in the pelvis's own axes, units. The pelvis's matrix carries
+// the race's build (game/NiMath.h PointInFrame).
+NiPoint3 InPelvis(const NiTransform& pelvis, const NiPoint3& world) { return PointInFrame(pelvis, world); }
 
 }  // namespace
 

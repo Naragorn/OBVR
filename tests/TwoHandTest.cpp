@@ -1,5 +1,6 @@
 // Checks holding a two-handed weapon with both hands (vr/TwoHandLogic.h).
 
+#include <cmath>
 #include <cstdio>
 #include <limits>
 
@@ -357,6 +358,177 @@ void TestTranspose() {
 	Check(NearV(t * (r * NiPoint3{0.3f, 0.5f, 0.2f}), NiPoint3{0.3f, 0.5f, 0.2f}), "the transpose undoes a turn");
 }
 
+// ---- The first-person skeleton under the player's race build.
+//
+// PlayerCharacter::Load3D (0x00667BE0) turns the first-person skeleton's root
+// by TESObjectREFR::MultipleMatrixByRace (0x004D7C50): diag(weight, weight,
+// height) of the player's race (Oblivion.esm RACE DATA), under the
+// Player1stPerson node the camera turns. Every bone and the Weapon node hang
+// under it: their world matrices and places are an unbuilt pose carried out
+// by B = Q S Q^T about the skeleton's root (Q the node's turn, S the build).
+// Read before this frame's pins, the bones carry it.
+
+struct Race {
+	const char* name;
+	float weight;
+	float height;
+};
+
+constexpr Race kRaces[] = {
+	{"a male Wood Elf", 0.95f, 0.90f},
+	{"a male Nord", 1.10f, 1.06f},
+	{"an Altmer", 1.00f, 1.10f},
+	{"an Imperial", 1.00f, 1.00f},
+};
+
+NiMatrix33 TurnZ(float a) {
+	NiMatrix33 m = NiMatrix33::Identity();
+	m.data[0][0] = std::cos(a);
+	m.data[0][1] = -std::sin(a);
+	m.data[1][0] = std::sin(a);
+	m.data[1][1] = std::cos(a);
+	return m;
+}
+
+NiMatrix33 TurnX(float a) {
+	NiMatrix33 m = NiMatrix33::Identity();
+	m.data[1][1] = std::cos(a);
+	m.data[1][2] = -std::sin(a);
+	m.data[2][1] = std::sin(a);
+	m.data[2][2] = std::cos(a);
+	return m;
+}
+
+struct FirstPersonBuild {
+	NiMatrix33 b = NiMatrix33::Identity();
+	NiPoint3 root{0.0f, 0.0f, 0.0f};
+	NiMatrix33 Rot(const NiMatrix33& unbuilt) const { return b * unbuilt; }
+	NiPoint3 Place(const NiPoint3& unbuilt) const { return root + b * (unbuilt - root); }
+};
+
+FirstPersonBuild BuildFor(const Race& race) {
+	NiMatrix33 s = NiMatrix33::Identity();
+	s.data[0][0] = race.weight;
+	s.data[1][1] = race.weight;
+	s.data[2][2] = race.height;
+	// The camera turned 35 degrees and looking 20 down.
+	const NiMatrix33 q = TurnZ(0.61f) * TurnX(-0.35f);
+	FirstPersonBuild f;
+	f.b = q * s * Transposed(q);
+	f.root = NiPoint3{-3.0f, 7.0f, 120.0f};
+	return f;
+}
+
+bool SameM(const NiMatrix33& a, const NiMatrix33& b, float within) {
+	for (int r = 0; r < 3; ++r) {
+		for (int c = 0; c < 3; ++c) {
+			const float d = a.data[r][c] - b.data[r][c];
+			if (!(d < within && d > -within)) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+void TestVanillaGripRaceBuild() {
+	std::printf("The game's own left hand read from a skeleton with the race's build\n");
+	// TestVanillaGrip's scene: the weapon a quarter round z, the left hand 8
+	// down it and 6 beside it, the palms 7 down and 3 beside, 1 up.
+	NiMatrix33 w{};
+	w.data[0][1] = -1.0f;
+	w.data[1][0] = 1.0f;
+	w.data[2][2] = 1.0f;
+	const NiPoint3 weaponAt{10.0f, 0.0f, 100.0f};
+	const NiPoint3 leftBone = weaponAt + w * NiPoint3{0.0f, -8.0f, 6.0f};
+	const NiPoint3 leftPalm = weaponAt + w * NiPoint3{3.0f, -7.0f, 0.0f};
+	const NiPoint3 rightPalm = weaponAt + w * NiPoint3{0.0f, 1.0f, 2.0f};
+	const VanillaGrip plain = VanillaGripFrom(w, weaponAt, w, leftBone, leftPalm, rightPalm, 12.0f);
+	char what[200];
+	for (const Race& race : kRaces) {
+		const FirstPersonBuild f = BuildFor(race);
+		const VanillaGrip g = VanillaGripFrom(f.Rot(w), f.Place(weaponAt), f.Rot(w), f.Place(leftBone),
+		                                      f.Place(leftPalm), f.Place(rightPalm), 12.0f);
+		std::snprintf(what, sizeof(what),
+		              "%s: the bone in the weapon's frame as without the build - (%.2f %.2f %.2f), wanted (0 -8 6)",
+		              race.name, static_cast<double>(g.pos.x), static_cast<double>(g.pos.y),
+		              static_cast<double>(g.pos.z));
+		Check(g.valid && NearV(g.pos, NiPoint3{0.0f, -8.0f, 6.0f}), what);
+		std::snprintf(what, sizeof(what), "%s: the hand's turn against the weapon a rotation, none here", race.name);
+		Check(SameM(g.rot, NiMatrix33::Identity(), 1e-4f), what);
+		std::snprintf(what, sizeof(what), "%s: the palms 7 below and 1 above, the left 3 from the axis (%.2f, %.2f, %.2f)",
+		              race.name, static_cast<double>(g.leftPalmAxial), static_cast<double>(g.rightPalmAxial),
+		              static_cast<double>(g.leftPalmLateral));
+		Check(Near(g.leftPalmAxial, -7.0f) && Near(g.rightPalmAxial, 1.0f) && Near(g.leftPalmLateral, 3.0f), what);
+	}
+	Check(plain.valid && NearV(plain.pos, NiPoint3{0.0f, -8.0f, 6.0f}), "no build: as before");
+}
+
+void TestBladeInHandRaceBuild() {
+	std::printf("The blade in the hand bone's frame, read from a skeleton with the race's build\n");
+	// The hand turned 50 degrees round z and 30 round x; the Weapon node under
+	// it turned 90 round x in the hand: its blade along the hand's -z.
+	const NiMatrix33 hand = TurnZ(0.87f) * TurnX(0.52f);
+	const NiMatrix33 weaponInHand = TurnX(-1.5707964f);
+	const NiPoint3 want = weaponInHand * NiPoint3{0.0f, 1.0f, 0.0f};
+	char what[200];
+	for (const Race& race : kRaces) {
+		const FirstPersonBuild f = BuildFor(race);
+		const NiPoint3 blade = BladeInHand(f.Rot(hand), f.Rot(hand * weaponInHand));
+		std::snprintf(what, sizeof(what), "%s: the blade along the hand's -z, unit (%.3f %.3f %.3f)", race.name,
+		              static_cast<double>(blade.x), static_cast<double>(blade.y), static_cast<double>(blade.z));
+		Check(NearV(blade, want), what);
+	}
+	const NiPoint3 old = Transposed(hand) * (hand * weaponInHand * NiPoint3{0.0f, 1.0f, 0.0f});
+	const NiPoint3 now = BladeInHand(hand, hand * weaponInHand);
+	Check(std::fabs(now.x - old.x) < 1e-6f && std::fabs(now.y - old.y) < 1e-6f && std::fabs(now.z - old.z) < 1e-6f,
+	      "no build: what the transpose gave, within float rounding");
+}
+
+void TestWeaponFrameRaceBuild() {
+	std::printf("Points of the weapon read in its node's frame, from a skeleton with the race's build\n");
+	// The Weapon node turned and scaled 1.2; a shaft vertex 3 beside its axis
+	// and 14 down it, the right palm 1 up it.
+	const NiMatrix33 node = TurnZ(-0.4f) * TurnX(1.1f);
+	const NiPoint3 nodeAt{4.0f, 30.0f, 110.0f};
+	const float scale = 1.2f;
+	const NiPoint3 shaft{3.0f, -14.0f, 0.5f};
+	const NiPoint3 palm{0.0f, 1.0f, 2.0f};
+	char what[200];
+	for (const Race& race : kRaces) {
+		const FirstPersonBuild f = BuildFor(race);
+		const NiMatrix33 rot = f.Rot(node);
+		const NiPoint3 at = f.Place(nodeAt);
+		const NiPoint3 shaftWorld = f.Place(nodeAt + node * (shaft * scale));
+		const NiPoint3 palmWorld = f.Place(nodeAt + node * (palm * scale));
+		const NiPoint3 inNode = InNodeFrame(rot, at, shaftWorld);
+		std::snprintf(what, sizeof(what), "%s: the shaft in the node's frame as the model has it, scaled (%.2f %.2f %.2f)",
+		              race.name, static_cast<double>(inNode.x), static_cast<double>(inNode.y),
+		              static_cast<double>(inNode.z));
+		Check(NearV(inNode, shaft * scale), what);
+		float axial = 0.0f;
+		float lateral = 0.0f;
+		AxialLateral(palmWorld, at, AxialReading(rot), axial, lateral);
+		std::snprintf(what, sizeof(what), "%s: the palm %.2f along the weapon's axis, wanted 1.2", race.name,
+		              static_cast<double>(axial));
+		Check(Near(axial, palm.y * scale), what);
+		// Carried back out by the pinned weapon, which has no build: the shaft
+		// where the model has it.
+		std::snprintf(what, sizeof(what), "%s: the shaft offset carried by the pinned node lands on the model's shaft",
+		              race.name);
+		Check(NearV(node * inNode, node * (shaft * scale)), what);
+	}
+	const NiPoint3 d = (nodeAt + node * (shaft * scale)) - nodeAt;
+	const NiPoint3 old = Transposed(node) * d;
+	const NiPoint3 now = InNodeFrame(node, nodeAt, nodeAt + d);
+	const NiPoint3 oldAxis = node * NiPoint3{0.0f, 1.0f, 0.0f};
+	const NiPoint3 nowAxis = AxialReading(node);
+	Check(std::fabs(now.x - old.x) < 1e-5f && std::fabs(now.y - old.y) < 1e-5f && std::fabs(now.z - old.z) < 1e-5f &&
+	          std::fabs(nowAxis.x - oldAxis.x) < 1e-6f && std::fabs(nowAxis.y - oldAxis.y) < 1e-6f &&
+	          std::fabs(nowAxis.z - oldAxis.z) < 1e-6f,
+	      "no build: the transpose's frame and the node's axis, within float rounding");
+}
+
 }  // namespace
 
 void TestHandoverHold() {
@@ -429,6 +601,9 @@ int main() {
 	TestApproach();
 	TestRotationBetween();
 	TestTranspose();
+	TestVanillaGripRaceBuild();
+	TestBladeInHandRaceBuild();
+	TestWeaponFrameRaceBuild();
 	TestHandoverHold();
 	TestHeldLower();
 	if (g_failures != 0) {

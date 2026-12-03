@@ -143,6 +143,15 @@ struct NiTransform {
 
 static_assert(sizeof(NiTransform) == 0x34, "NiTransform must be 0x34 bytes");
 
+// A world point in a node's own frame: what `world = frame.pos + frame.rot *
+// (frame.scale * local)` undoes - with the rotation's true inverse, since an
+// actor's bone carries its race's build (InverseMatrix). A scale of zero or
+// less reads as 1.
+inline NiPoint3 PointInFrame(const NiTransform& frame, const NiPoint3& world) {
+	const float scale = frame.scale > 0.0f ? frame.scale : 1.0f;
+	return (InverseMatrix(frame.rot) * (world - frame.pos)) * (1.0f / scale);
+}
+
 struct NiBound {
 	NiPoint3 center;
 	float radius;

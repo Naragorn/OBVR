@@ -1,6 +1,7 @@
 #include "game/BodyStep.h"
 
 #include "core/Log.h"
+#include "game/ActorBuildLogic.h"
 
 namespace obvr::game {
 
@@ -53,6 +54,24 @@ const FeetPlantVerdict& SayFootSteps(const FeetPlantVerdict& v, const FeetPlantS
 	}
 	SayJumpFeet(s, in);
 	return v;
+}
+
+NiMatrix33 KickedFoot(const NiMatrix33& calfBefore, const NiMatrix33& footBefore, const NiMatrix33& calfNow) {
+	static UInt32 s_linesLeft = 6;
+	static int s_said = -1;  // the verdict last said: -1 none yet, 0 changed, 1 kept
+	const NiMatrix33 foot = FootWithShin(calfBefore, footBefore, calfNow);
+	const float shin = Determinant(calfNow);
+	const float turned = Determinant(foot);
+	const int kept = KeepsBuild(shin, turned) ? 1 : 0;
+	if (kept != s_said && s_linesLeft > 0) {
+		--s_linesLeft;
+		s_said = kept;
+		OBVR_LOG("Body IK: the kicking foot turned with its shin - %s: its world matrix of determinant %.4f, the "
+		         "shin's %.4f (the foot's before the turn %.4f, the race's build)",
+		         kept != 0 ? "the shin's size" : "NOT THE SHIN'S SIZE", static_cast<double>(turned),
+		         static_cast<double>(shin), static_cast<double>(Determinant(footBefore)));
+	}
+	return foot;
 }
 
 }  // namespace obvr::game

@@ -32,7 +32,7 @@ src/camera/hands/Rings.cpp	UpdateQuickMenu	158
 src/camera/hands/ScriptPicture.cpp	LogHandScriptPicture	148
 src/camera/hands/Swings.cpp	StepStrikes	176
 src/camera/hands/Teleport.cpp	StepTeleport	175
-src/camera/hands/TwoHands.cpp	StepTwoHands	235
+src/camera/hands/TwoHands.cpp	StepTwoHands	234
 src/camera/hands/WalkersShake.cpp	StepWalkersShake	105
 src/camera/hands/WeaponFrame.cpp	StepWeaponFrame	103
 src/camera/hands/WeaponRelease.cpp	StepRelease	521

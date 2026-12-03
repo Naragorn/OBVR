@@ -1217,7 +1217,7 @@ float StepBodyLegs(const BodyIkSettings& s, float loweredUnits) {
 			continue;
 		}
 		// The foot keeps its angle to the ground; kicking, its angle to the shin.
-		const NiMatrix33 footRot = kicking ? FootWithShin(calf->worldTransform.rot, foot->worldTransform.rot, leg.lowerRot)
+		const NiMatrix33 footRot = kicking ? KickedFoot(calf->worldTransform.rot, foot->worldTransform.rot, leg.lowerRot)
 		                                   : foot->worldTransform.rot;
 		NiTransform t = thigh->localTransform;
 		t.rot = InverseMatrix(thigh->parent->worldTransform.rot) * leg.upperRot;

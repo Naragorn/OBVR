@@ -55,11 +55,13 @@ void ReadVanillaGrip(TwoHandState& s, const TwoHandEnv& /*env*/, const vr::HandS
 	if (grip.valid != s_readValid && s_lines > 0) {
 		--s_lines;
 		OBVR_LOG("Hands: the game's left hand on the two-hander %s - its palm %.1f units %s the right palm, %.1f "
-		         "from the weapon's axis; its bone at (%.1f %.1f %.1f) in the weapon's frame",
+		         "from the weapon's axis; its bone at (%.1f %.1f %.1f) in the weapon's frame; the weapon node's "
+		         "world matrix of determinant %.4f (the race's build the first-person skeleton carries)",
 		         grip.valid ? "read" : "NOT on the handle in this animation (the last one kept)",
 		         static_cast<double>(grip.Below() < 0.0f ? -grip.Below() : grip.Below()),
 		         grip.Below() < 0.0f ? "below" : "above", static_cast<double>(grip.leftPalmLateral),
-		         static_cast<double>(grip.pos.x), static_cast<double>(grip.pos.y), static_cast<double>(grip.pos.z));
+		         static_cast<double>(grip.pos.x), static_cast<double>(grip.pos.y), static_cast<double>(grip.pos.z),
+		         static_cast<double>(Determinant(weapon->worldTransform.rot)));
 	}
 	s_readValid = grip.valid;
 	if (grip.valid) {
@@ -200,8 +202,12 @@ void MeasureHandle(TwoHandState& s, const NiAVObject* weapon, const UInt8* weapo
 		const bool firstTry = weaponForm != s.twoHandMeasured;
 		s.twoHandMeasured = weaponForm;
 		float tip = 0.0f;
-		const NiPoint3 axis = weapon->worldTransform.rot * NiPoint3{0.0f, 1.0f, 0.0f};
-		const NiMatrix33 toNode = vr::Transposed(weapon->worldTransform.rot);
+		// Read before this frame's pins: the first-person skeleton carries the
+		// race's build here (vr/TwoHandLogic.h, AxialReading), so every place
+		// is read in the node's own frame - the pinned weapon's.
+		const NiMatrix33& nodeRot = weapon->worldTransform.rot;
+		const NiPoint3& nodePos = weapon->worldTransform.pos;
+		const NiPoint3 axis = vr::AxialReading(nodeRot);
 		// The right palm along the node's axis first: the shaft is looked for
 		// where that hand holds it.
 		NiPoint3 rightPalm = weapon->worldTransform.pos;
@@ -229,9 +235,9 @@ void MeasureHandle(TwoHandState& s, const NiAVObject* weapon, const UInt8* weapo
 			                    &shaftVertices);
 		}
 		// Where the shaft lies across the node's axis, in the node's frame.
-		s.twoHandShaft = vr::ShaftOffset(s.twoHandPommelValid, shaftVertices,
-		                                 toNode * (shaftCentre - weapon->worldTransform.pos));
-		const NiPoint3 palmInNode = toNode * (rightPalm - weapon->worldTransform.pos);
+		s.twoHandShaft =
+			vr::ShaftOffset(s.twoHandPommelValid, shaftVertices, vr::InNodeFrame(nodeRot, nodePos, shaftCentre));
+		const NiPoint3 palmInNode = vr::InNodeFrame(nodeRot, nodePos, rightPalm);
 		s_measureWait = s.twoHandPommelValid ? 0 : 90;
 		static UInt32 s_handleLines = 32;
 		if (s_handleLines > 0 && (s.twoHandPommelValid || firstTry)) {
@@ -301,8 +307,7 @@ TwoHandPins StepTwoHands(TwoHandState& s, const TwoHandEnv& env, const vr::HandS
 	}
 	// The blade in the hand bone's frame (fixed by the skeleton), then where
 	// the pinned hand will put it this frame.
-	const NiPoint3 bladeInHand = vr::Transposed(handBone->worldTransform.rot) *
-	                             (weapon->worldTransform.rot * NiPoint3{0.0f, 1.0f, 0.0f});
+	const NiPoint3 bladeInHand = vr::BladeInHand(handBone->worldTransform.rot, weapon->worldTransform.rot);
 	const NiMatrix33 calibration = game::MirroredCalibration(
 		game::HandCalibration(hands.rightHandRoll, hands.rightHandPitch, hands.rightHandYaw),
 		env.mirrored);

@@ -20,7 +20,14 @@
 // back the animation's arm, and taking hold does not snap. Pure, over plain
 // values; game/WalkerGrip.cpp reads and writes the bones. walker_grip_test
 // covers every flow.
+//
+// The walker's race build (Walkers' people are Imperials, Redguards, Nords,
+// Orcs, Wood and Dark Elves, OblivionWalkers.esp read 2026-12-03): the arm is
+// solved in the walker's unbuilt frame and laid back with its build
+// (game/ActorBuildLogic.h), so the holding arm keeps the size the rest of the
+// walker has.
 
+#include "game/ActorBuildLogic.h"
 #include "game/BodyIkLogic.h"
 
 namespace obvr::game {
@@ -190,6 +197,19 @@ inline GripBones GripBoneNames(WalkerHand hand) {
 		return GripBones{"Bip01 L UpperArm", "Bip01 L Forearm", "Bip01 L Hand"};
 	}
 	return GripBones{"Bip01 R UpperArm", "Bip01 R Forearm", "Bip01 R Hand"};
+}
+
+// The holding arm's two bones for the plan, in the world: `build` the
+// walker's (ActorBuildOf its root), `upperBone` and `lowerBone` the
+// animation's shoulder-to-elbow and elbow-to-wrist, world. Solved in the
+// walker's unbuilt frame and laid back with its build: each bone's world M
+// times a rotation like the rest of the walker's (a rotation alone dropped
+// it: a vanilla male Wood Elf's held arm drawn 5 % wider and 11 % longer along
+// his up than his body), the forearm at the upper arm's own length. Without a
+// build the solve as before, bit for bit.
+inline LimbSolve SolveGripArm(const GripPlan& plan, const ActorBuild& build, const NiPoint3& upperBone,
+                              const NiPoint3& lowerBone) {
+	return BuiltLimb(SolveLimb(UnbuiltLimb(plan.limb, build, upperBone, lowerBone)), plan.limb.root, build);
 }
 
 }  // namespace obvr::game

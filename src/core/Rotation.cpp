@@ -48,8 +48,8 @@ NiMatrix33 RebaseRotation(const NiMatrix33& correction,
                           const NiMatrix33& fromWorld,
                           const NiMatrix33& toWorld) {
 	// Move the correction out of its source basis into world, then from world
-	// into the target basis. Rotation matrices are orthonormal, so transpose is
-	// their inverse and introduces no general matrix inversion or failure path.
+	// into the target basis, with InverseRotation's true inverse (a basis read
+	// from an actor's bone carries its race's build).
 	const NiMatrix33 inWorld = fromWorld * correction * InverseRotation(fromWorld);
 	return InverseRotation(toWorld) * inWorld * toWorld;
 }

@@ -1581,6 +1581,96 @@ the tablet, the conversation, its barter, a box over it, back) with films.
   Nadi's gauntlets the first-person hands stayed (his log: "Menu near shapes: first person - Hand
   under Hand (0001C6D6)" in the conversation) - hands without arms.
 
+### Fixed 2026-12-03: the rest of the transposes taken for inverses (the race's build, after the NPC fix 01ed49aa)
+
+What the engine does [R] (~/Projects/OBNG/knowledge/actor-race-build.md): `Actor::Update`
+(0x00603CA0) sets an actor's 3D root to its heading turn times diag(weight, weight, height) of its
+race every frame (`TESObjectREFR::MultipleMatrixByRace` 0x004D7C50); `PlayerCharacter::Load3D`
+(0x00667BE0) gives the first-person skeleton the same diag once, under the node the camera turns.
+So every third- and first-person bone's world matrix is M times a rotation, M the build in the
+world's axes (game/ActorBuildLogic.h). For an Imperial M is the identity; Nadi plays one.
+
+Every transpose in the code was looked at (`Transposed`, `TransposedTurn`, the hand-written
+`data[c][r]` products, "the transpose of"). Fixed - each a matrix that carries the build, now its
+true inverse (`InverseMatrix`):
+
+- **The kicking foot** (BodyIkLogic.h `FootWithShin`): the calf's world inverted by its transpose,
+  so the foot turned with the shin kept the build squared (determinant 1.21 on an Altmer against
+  the shin's 1.00, measured below). Now the foot's angle to the shin is the animation's and its size the
+  shin's. The log line "Body IK: the kicking foot turned with its shin - the shin's size / NOT THE
+  SHIN'S SIZE" (game/BodyStep.cpp `KickedFoot`, at most six a game) says which.
+- **Two hands, read before the pins** (vr/TwoHandLogic.h `VanillaGripFrom`, `BladeInHand`,
+  `AxialReading`, `InNodeFrame`; camera/hands/TwoHands.cpp): the game's own left-hand grip, the
+  blade's line in the hand and the handle's measure are read from the animation's first-person
+  bones, which carry the build; the transpose read them with the build squared. The grip line
+  ("the game's left hand on the two-hander read ...") now also gives the weapon node's
+  determinant: the build the first-person skeleton carries at that moment.
+- **Half-swording's poses** (vr/HalfSwordLogic.h `RelativeTo`): a parent read from the bones (a
+  hand not pinned this frame) may carry the build.
+- **Two log readings**: the hip weapon's place in the pelvis's axes (game/KeptOnBody.cpp, now
+  game/NiMath.h `PointInFrame`) and the palm on a taken torch or bow (camera/hands/Grab.cpp).
+
+Looked at and left: the twist bones (game/ArmTwistLogic.h - a product of the skeleton's own
+locals, and the solve's forearm: rotations), the left hand on the handle (`LeftHandOnHandle` -
+two bones of one skeleton, the build cancelled), the drop's carry (controller poses), the
+camera, view, laser, mirror and Havok sites (rotations of OBVR's own or the engine's camera), the
+reach box (objects and doors: no race - `GetOrientation` 0x004D7AF0 lays it on NPCs only), the
+hand-fit probe (debug, pinned hands), the weapon rest (locals). The cut marks (game/CutMarks.cpp
+`IntoFrame`) do take the actor root's transpose, but which frame the engine's decal angle is in
+is open: `BSTempEffectGeometryDecal::InitializeUsingData` (0x0056ECD0) builds its projection
+from the direction as passed and applies it to world positions, which reads as the world's frame,
+not the node's - for any actor turned, build or none. Not changed; a picture decides it.
+
+Open, a decision (not built): the body IK writes its solved bones as rotations - the arms' upper
+arm, forearm and hand, the legs' thigh and calf (BodyIkLogic.h `SolveLimb`: orthonormal frames,
+written with the parent's true inverse, so the bone's world is the rotation) - and so drops the
+build there: for a non-Imperial the IK'd limb is drawn at the base race's size beside a trunk
+with the build, and its joints stand at lengths measured in the built pose (an Altmer's arm up to
+10 % longer than its mesh along it) [R the code, D the numbers]. The pinned first-person hand
+drops the first-person build the same way, which is right for VR (that build is in the camera's
+frame). The walker grip
+had the same and is fixed (below). For the body the cure is the walker grip's - solve in the
+actor's unbuilt frame, lay the build back (game/ActorBuildLogic.h) - but the body's forearm then
+meets the pinned first-person hand (no build) at the wrist with a 5-10 % different cross-section
+on a non-Imperial [D], where now it matches and the elbow does not. Which seam to keep is the
+headset's question.
+
+The walker grip (game/WalkerGrip.cpp, WalkerGripLogic.h `SolveGripArm`): the walker's arm is now
+solved in its unbuilt frame and laid back with its build, so the holding arm keeps the walker's
+size (Walkers' people are Imperials, Redguards, Nords, Orcs, Wood and Dark Elves); its right axis
+is made unit (the root's first column carries the weight). The "holds the player's arm" line says
+"keeps its size" or "CHANGED SIZE" with the determinants. No harness run: the walker scenarios
+need Walkers' INI changed in the game folder.
+
+Tests, written first and run against the old arithmetic (the same tests on a tree with the
+transposes): 44 failing checks, every one a male Wood Elf, a male Nord, an Altmer or a female Dark
+Elf, none an Imperial (body_ik_test 6, two_hand_test 21, half_sword_test 3, rotation_test 9,
+walker_grip_test 5); with the fix all pass, the suite 384 of 384 plain and under ASan and UBSan.
+The Imperial cases equal the transpose's within float rounding (1e-6; the walker's solve bit for
+bit).
+
+Harness (Linux, headless, `--no-steamvr --parallel --plugin`), `race-build-tall.txt` (new: a kick,
+then the Iron Claymore drawn and taken with both hands), the old arithmetic with the new log lines
+(before) and the fix (after):
+
+| Reading | Altmer before | Altmer after | The woman (no build), after |
+|---|---|---|---|
+| the run | FAIL 20261203-195722-slot2 | PASS 20261203-195901-slot2 | PASS 20261203-195906-slot3 |
+| the kicking foot's determinant, the shin's, the animation's foot's | 1.2100, 1.0000, 1.1000: "NOT THE SHIN'S SIZE" | 1.0000, 1.0000, 1.1000: "the shin's size" | 1.0000, 1.0000, 1.0000 |
+| the first-person Weapon node's determinant at the grip's read | 1.1000 | 1.1000 | 1.0000 |
+| the handle measured: pommel below the right palm, tip above the node | 18.7, 89 | 16.4, 79 | 16.4, 79 |
+| the left hand took the handle: below the right palm (closed at, off the line) | 15.1 (-15, 8) | 12.7 (-13, 6) | 12.7 (-13, 6) |
+| the left palm drawn on the handle (wanted) | -14.6 (-15.1) | -12.7 (-12.7) | -12.7 (-12.7) |
+
+The woman's before run (20261203-195727-slot3) read as her after run, but for the game's own grip
+("its palm 6.2 / 6.4 units below", "7.0 / 5.7 from the axis"): that read takes whichever frame of
+the idle passes and varies by a unit between runs, so it is no measure here. The eye pictures
+(`race-build-tall-pictures.txt`, looking down at the kick; 20261203-200034-slot2 before,
+-200039-slot3 after): the trouser leg the same pixel for pixel, the foot drawn larger before. Most
+of the squared build lies along the line of sight when looking down, so the picture shows less of
+it than the determinant does. Pictures and logs in the main checkout's artifacts/race-build-1203
+(not in Git). Not run: SteamVR, Windows, the headset, a walker.
+
 ## 2026-11-19: the stump's stand-in bones crashed the engine - fixed
 
 The forearm stump and the glove elbows (game/ArmStump.cpp) put static nodes of OBVR's into the

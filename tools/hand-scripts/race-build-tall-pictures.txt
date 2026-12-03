@@ -1,0 +1,60 @@
+# race-build-tall.txt's moves with eye pictures ([Debug] EyeDump, half size):
+# the kick seen looking down (head pitch -55, as kick.txt's down_kicked) and
+# the two-hander held with both hands. Run with --save OBVRHarnessTall, the
+# same scenario on the build before the fix and after it, and compare the
+# pictures mark by mark: the kicking foot's size against the other foot's,
+# the left hand on the handle.
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands TwoHandGrip=1
+ini Hands TwoHandReachUnits=60
+ini Buttons Kick=RightB
+ini Hands Kick=1
+ini Tablet Enabled=0
+ini Debug EyeDump=1
+ini Debug EyeDumpDivisor=2
+console player.additem 0001C6CD 1
+console player.equipitem 0001C6CD
+console-at ready CloseAllMenus
+
+expect HandScript: finished
+expect Kick: 1 - the right leg out
+expect Body IK: the kicking foot turned with its shin - the shin's size
+reject NOT THE SHIN'S SIZE
+expect Hands: the left hand drawn on the handle
+reject HandScript: WARNING
+
+wait 12
+right pos 0.20 -0.40 -0.30
+left pos -0.20 -0.40 -0.30
+mark ready
+wait 8
+head pitch -55
+wait 0.8
+mark down_standing
+right b 1
+wait 0.15
+mark down_kicked
+wait 0.1
+mark down_kicked_2
+right b 0
+wait 1.5
+head pitch 0
+wait 0.5
+mark kicked_back
+right pos 0.18 -0.15 0.12
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.20 -0.40 -0.30
+wait 3
+mark drawn
+left pos 0.20 -0.40 -0.10
+wait 0.5
+left grip 1
+wait 1
+mark both_hands
+left grip 0
+wait 1
+mark let_go
