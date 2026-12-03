@@ -113,9 +113,10 @@ bool SayVrToWalkers() {
 			return true;
 		}
 	}
-	UInt32 vr = 1;
+	UInt32 hello[vr::kWalkersVrHelloWords] = {};
+	const UInt32 bytes = vr::WalkersVrHello(hello);
 	const bool sent =
-		g_messaging->Dispatch(g_pluginHandle, vr::kWalkersVrMessage, &vr, sizeof(vr), vr::kWalkersPluginName);
+		g_messaging->Dispatch(g_pluginHandle, vr::kWalkersVrMessage, hello, bytes, vr::kWalkersPluginName);
 	{
 		Guard guard;
 		g_now.linked = sent;
@@ -123,7 +124,7 @@ bool SayVrToWalkers() {
 	if (sent || g_vrLines > 0) {
 		g_vrLines -= g_vrLines > 0 ? 1 : 0;
 		OBVR_LOG("Walkers: 'WGVR' 1 %s - %s", sent ? "taken" : "not taken",
-		         sent ? "the grab is shown on the body, shaken off by the held hand"
+		         sent ? "the grab is shown on the body, shaken off by the held hand; a torso holder locks the stick"
 		              : "no Oblivion Walkers listening to OBVR, its grab stays flat");
 	}
 	return sent;
@@ -163,10 +164,14 @@ void OnWalkersMessage(const char* sender, UInt32 type, const void* data, UInt32 
 			OBVR_LOG("Walkers: a %s message of %u bytes refused", type == vr::kWalkersHoldsMessage ? "'WGRB'" : "'WGBT'",
 			         bytes);
 		} else if (type == vr::kWalkersHoldsMessage) {
-			OBVR_LOG("Walkers: %u holder(s) - left arm %08X, right arm %08X", copy.holds.count,
-			         vr::HolderOf(copy.holds, vr::kWalkersArmLeft), vr::HolderOf(copy.holds, vr::kWalkersArmRight));
+			char line[160];
+			vr::FormatWalkersHolds(copy.holds, line, sizeof(line));
+			OBVR_LOG("Walkers: %s", line);
 		} else {
-			OBVR_LOG("Walkers: a bite at the %s arm - %u of %u%s", copy.bite.arm == vr::kWalkersArmLeft ? "left" : "right",
+			OBVR_LOG("Walkers: a bite at the %s - %u of %u%s",
+			         copy.bite.arm == vr::kWalkersArmLeft    ? "left arm"
+			         : copy.bite.arm == vr::kWalkersArmRight ? "right arm"
+			                                                 : "torso",
 			         copy.bite.number, copy.bite.toDie, copy.bite.lethal ? ", the last" : "");
 		}
 	}

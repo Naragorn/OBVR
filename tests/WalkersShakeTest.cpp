@@ -96,10 +96,59 @@ void TestHolds() {
 	const UInt32 shortOne[2] = {1, 0xFF000EE7u};
 	Check(!ParseWalkersHolds(shortOne, sizeof(shortOne), h), "one holder announced, its arm missing: refused");
 	const UInt32 three[1] = {3};
-	Check(!ParseWalkersHolds(three, sizeof(three), h), "three holders: more arms than a body has, refused");
-	const UInt32 badArm[3] = {1, 0xFF000EE7u, 3};
-	Check(!ParseWalkersHolds(badArm, sizeof(badArm), h), "arm 3: refused");
+	Check(!ParseWalkersHolds(three, sizeof(three), h), "three holders announced, their words missing: refused");
+	const UInt32 badArm[3] = {1, 0xFF000EE7u, 4};
+	Check(!ParseWalkersHolds(badArm, sizeof(badArm), h), "arm 4: refused");
+	const UInt32 noArm[3] = {1, 0xFF000EE7u, 0};
+	Check(!ParseWalkersHolds(noArm, sizeof(noArm), h), "arm 0: refused");
 	Check(!ParseWalkersHolds(nullptr, 0, h), "nothing: refused");
+}
+
+// Walkers 4.27's torso holders (arm 3), sent to an OBVR that says it takes
+// them ('WGVR''s second word): held, but no arm of the player's.
+void TestBodyHolds() {
+	std::printf("the torso's holders from Walkers' 'WGRB'\n");
+	WalkersHolds h;
+	const UInt32 body[3] = {1, 0xFF000F92u, kWalkersArmBody};
+	Check(ParseWalkersHolds(body, sizeof(body), h) && h.count == 1, "a torso holder alone: taken, one holder");
+	Check(!ArmHeld(h, kWalkersArmLeft) && !ArmHeld(h, kWalkersArmRight),
+	      "and no arm held - no call at a hand, no strokes");
+	Check(HolderOf(h, kWalkersArmBody) == 0xFF000F92u, "the torso's holder");
+	const UInt32 four[9] = {4, 0xFF000F91u, 2, 0xFF000F90u, 1, 0xFF000F8Fu, 3, 0xFF000F8Eu, 3};
+	Check(ParseWalkersHolds(four, sizeof(four), h) && h.count == 4, "four holders, two arms and two on the torso: taken");
+	Check(HolderOf(h, kWalkersArmRight) == 0xFF000F91u && HolderOf(h, kWalkersArmLeft) == 0xFF000F90u,
+	      "the arms' holders as before");
+	const UInt32 five[11] = {5, 1, 1, 2, 2, 3, 3, 4, 3, 5, 3};
+	Check(!ParseWalkersHolds(five, sizeof(five), h), "five holders: more than Walkers' four, refused");
+	Check(h.count == 4 && HolderOf(h, kWalkersArmLeft) == 0xFF000F90u, "a refused message leaves the holders as they were");
+}
+
+void TestHoldsLine() {
+	std::printf("the holders in OBVR's log\n");
+	WalkersHolds h;
+	char line[160];
+	FormatWalkersHolds(h, line, sizeof(line));
+	Check(std::strcmp(line, "0 holder(s) - left arm 00000000, right arm 00000000") == 0, "nobody: as before");
+	const UInt32 arms[5] = {2, 0xFF000EE7u, 2, 0xFF000EE8u, 1};
+	ParseWalkersHolds(arms, sizeof(arms), h);
+	FormatWalkersHolds(h, line, sizeof(line));
+	Check(std::strcmp(line, "2 holder(s) - left arm FF000EE8, right arm FF000EE7") == 0, "the arms: as before");
+	const UInt32 mixed[7] = {3, 0xFF000F93u, 1, 0xFF000F92u, 3, 0xFF000F95u, 3};
+	ParseWalkersHolds(mixed, sizeof(mixed), h);
+	FormatWalkersHolds(h, line, sizeof(line));
+	Check(std::strcmp(line, "3 holder(s) - left arm FF000F93, right arm 00000000, body FF000F92, body FF000F95") == 0,
+	      "the torso's holders named after the arms");
+	char tiny[8];
+	FormatWalkersHolds(h, tiny, sizeof(tiny));
+	Check(std::strlen(tiny) < sizeof(tiny), "a short buffer: cut, still ended");
+}
+
+void TestHello() {
+	std::printf("OBVR's hello to Walkers ('WGVR')\n");
+	UInt32 words[kWalkersVrHelloWords] = {};
+	const UInt32 bytes = WalkersVrHello(words);
+	Check(bytes == 8 && words[0] == 1, "two words, the first 1: in VR (an older Walkers reads this one only)");
+	Check((words[1] & kWalkersVrTakesBody) != 0, "the second: it takes the torso's holders");
 }
 
 void TestBite() {
@@ -113,6 +162,21 @@ void TestBite() {
 	Check(!ParseWalkersBite(words, 12, b), "three words: refused");
 	const UInt32 badArm[4] = {0, 1, 3, 0};
 	Check(!ParseWalkersBite(badArm, sizeof(badArm), b), "arm 0: refused");
+	const UInt32 body[4] = {kWalkersArmBody, 1, 8, 0};
+	Check(ParseWalkersBite(body, sizeof(body), b) && b.arm == kWalkersArmBody && b.number == 1,
+	      "a torso holder's bite (arm 3): taken");
+	const UInt32 armFour[4] = {4, 1, 3, 0};
+	Check(!ParseWalkersBite(armFour, sizeof(armFour), b), "arm 4: refused");
+}
+
+void TestBiteAtHands() {
+	std::printf("what a bite does at the hands\n");
+	const BiteAtHands left = BiteAtHandsFor(kWalkersArmLeft);
+	Check(left.onArm && left.slot == 0 && left.jolt && !left.joltRight, "the left arm's: counted on its call, its hand jolts");
+	const BiteAtHands right = BiteAtHandsFor(kWalkersArmRight);
+	Check(right.onArm && right.slot == 1 && right.jolt && right.joltRight, "the right arm's: the same on the right");
+	const BiteAtHands body = BiteAtHandsFor(kWalkersArmBody);
+	Check(!body.onArm && !body.jolt, "the torso's: no call counts it, no hand jolts - the red flash alone");
 }
 
 void TestFlash() {
@@ -149,6 +213,10 @@ void TestWalkLock() {
 	ParseWalkersHolds(one, sizeof(one), h);
 	Check(WalkLocked(h, true), "one holder: the stick does not walk");
 	Check(!WalkLocked(h, false), "the setting off: walks as before");
+	const UInt32 body[3] = {1, 0xFF000F92u, kWalkersArmBody};
+	WalkersHolds torso;
+	ParseWalkersHolds(body, sizeof(body), torso);
+	Check(WalkLocked(torso, true), "a torso holder alone: the stick does not walk either");
 }
 
 }  // namespace
@@ -157,7 +225,11 @@ int main() {
 	TestStrokes();
 	TestStrokeEdges();
 	TestHolds();
+	TestBodyHolds();
+	TestHoldsLine();
+	TestHello();
 	TestBite();
+	TestBiteAtHands();
 	TestFlash();
 	TestPrompt();
 	TestWalkLock();

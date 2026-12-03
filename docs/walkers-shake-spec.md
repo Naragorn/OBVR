@@ -15,9 +15,9 @@ Oblivion Walkers' side is its docs/walkers-spec.md 4.19 ("VR shake", "One holder
 
 | Message | Way | Words |
 | --- | --- | --- |
-| `'WGVR'` 0x52564757 | OBVR → Walkers. Sent at PostPostLoad, and again at the first world frames while it is not taken | 1 = VR. Walkers then says no line |
-| `'WGRB'` 0x42524757 | Walkers → OBVR, at each grab and let-go | the count, then each holder's reference and arm (1 left, 2 right) |
-| `'WGBT'` 0x54424757 | Walkers → OBVR, at each bite | the arm, which bite, of how many, 1 for the last |
+| `'WGVR'` 0x52564757 | OBVR → Walkers. Sent at PostPostLoad, and again at the first world frames while it is not taken | 1 = VR. Walkers then says no line. Since 2026-12-03 a second word: bit 0 (`kWalkersVrTakesBody`) = OBVR takes the torso's holders. An older Walkers reads the first word only |
+| `'WGRB'` 0x42524757 | Walkers → OBVR, at each grab and let-go | the count (at most 4), then each holder's reference and arm (1 left, 2 right, 3 the torso). Walkers sends arm 3 only to an OBVR whose hello has bit 0 |
+| `'WGBT'` 0x54424757 | Walkers → OBVR, at each bite | the arm (3 the torso), which bite, of how many, 1 for the last |
 | `'WGSK'` 0x4B534757 | OBVR → Walkers, at each stroke of a held hand | the arm |
 
 OBVR hears Walkers through the listener the skill exceptions put on every plugin at PostLoad
@@ -36,7 +36,14 @@ OBVR hears Walkers through the listener the skill exceptions put on every plugin
   fastest frame at least `ShakeStrokeSpeed` (0.8 m/s), counted once the hand has come back 4 cm.
   Any way counts.
 - **The stick.** It does not walk while any arm is held (2026-10-30, at the headset: "griff kommt
-  zwar aber ich kann einfach weg"). Turning stays.
+  zwar aber ich kann einfach weg"). Turning stays. Since 2026-12-03 a holder of the torso locks it
+  too (below).
+- **A holder of the torso** (arm 3, Walkers' 4.25 and 4.27: from behind always, from the front by
+  its `TorsoPercent`). It holds the player but no arm: no call, no strokes, no jolt at its grab or
+  bite; its bite flashes red as any (`BiteAtHandsFor`). Until 2026-12-03 Walkers left it out of
+  'WGRB' (OBVR refused arm 3), so a walker that held the torso alone left the stick free: in the
+  harness the player walked 105 units in a second while "rooted" and the holder bit on from 150
+  units (Walkers' `grab-torso` run 20261203-182212-slot2, OBVR "Walkers: 0 holder(s)").
 - **The arm and its controller.** The arm is the body's, so its controller is the physical one on
   that side. In left-handed mode the swapped roles call that controller the other role
   (`ShakePromptHand`).
@@ -44,7 +51,10 @@ OBVR hears Walkers through the listener the skill exceptions put on every plugin
 ## Tested
 
 - **Unit:** `walkers_shake_test` covers the strokes, jitter, slow moves, a lost controller, the
-  messages' parsing and refusals, the flash, the call's text and the stick lock.
+  messages' parsing and refusals, the flash, the call's text and the stick lock; since 2026-12-03
+  the torso's holders (taken, no arm held, the stick locked, four at most), their bites (taken, no
+  count on a call, no jolt), the log line and the hello's two words (8 checks red before the
+  parser took arm 3, all green after).
 - **Harness:** `walkers-shake.txt` with `[Debug] TestWalkersHold=2`, PASS 2026-10-30. See
   docs/hand-script-harness.md.
 - **End to end with a walker:** `walkers-shake-e2e.txt`, PASS 2026-10-30 12:16
