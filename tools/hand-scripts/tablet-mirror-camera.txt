@@ -8,14 +8,15 @@
 # My Games\Oblivion\OBVR Photos (or beside Oblivion.exe), named
 # "OBVR Photo <date> <time>.png".
 #
-# WRITTEN, NOT RUN (2026-12-02). The glass's middle is derived from the Mirror
-# tab's place in tablet-mirror-world.txt and the tab strip's layout
-# (vr/TabletTabStrip.h: the third tab 0.66 of the page's width from the first,
-# so a page 0.34 m wide; its face leant as the tab's press shows, 2 cm down for
-# 3.5 cm in): about 0.12 m right of the tab and 0.2 m down the face. Whether the
-# tip lands on the glass is what the first run's "Mirror: a photo asked" line
-# says; if it does not, the tab's place in the eye dump at mirror-shown gives
-# the glass's. Linux, --headless --no-steamvr --parallel.
+# Written 2026-12-02 without a run; first run 2026-12-03 (Linux, --headless
+# --no-steamvr --parallel). The glass's middle is the page's middle (the
+# mirror covers the page), 0.49 m ahead with the tablet raised as
+# tablet-mirror-tab.txt holds it; the swipes go 6 cm along the page's up.
+#
+# The poses since 2026-12-03 (tablet-mirror-tab.txt's header): the page is
+# held like the sword, so `left rot 90 0 0` stands it facing the eyes, its
+# top up; the places are worked out from that run's reads. The positions of
+# before were from tablet-figure-tab.txt of 2026-11-20 and hit no tab.
 
 ini Hands Enabled=1
 ini Tablet Enabled=1
@@ -73,46 +74,56 @@ left b 0
 wait 2
 
 # The Mirror tab, the third (tablet-mirror-world.txt).
-right pos -0.2526 0.0614 -0.4051
+# Raised before the eyes, facing them (tablet-mirror-tab.txt): the page's middle about 0.49 m ahead.
+left pos -0.12 -0.18 -0.50
+left rot 90 0 0
+wait 1.5
+# The Mirror tab, the third (tablet-mirror-tab.txt): hovered 4 cm before it, pressed 1 cm through.
+right pos 0.018 0.019 -0.357
 wait 0.5
-right pos -0.2526 0.0414 -0.4398
+right pos 0.016 0.024 -0.407
 wait 0.5
-right pos -0.2526 0.0614 -0.4051
+right pos 0.018 0.019 -0.357
 wait 0.5
 right pos 0.15 -0.30 -0.15
 wait 3
 mark mirror-shown
 
-# A tap on the glass's middle: the selfie's photo. In front, at the glass, out.
-right pos -0.134 -0.128 -0.305
+# A tap on the glass's middle: the selfie's photo. 4 cm before the glass, 1 cm
+# through it, out again (the glass's middle: the page's, tablet-mirror-tab.txt).
+right pos -0.114 -0.168 -0.371
 wait 0.5
-right pos -0.134 -0.148 -0.340
+right pos -0.116 -0.163 -0.420
 wait 0.15
-right pos -0.134 -0.128 -0.305
+right pos -0.114 -0.168 -0.371
 wait 1
 mark selfie-photo
 
-# A swipe up the glass, 6 cm: the back lens.
-right pos -0.134 -0.148 -0.340
+# A swipe up the glass, 6 cm along the page's up, 1 cm through it: the back lens.
+right pos -0.114 -0.168 -0.371
+wait 0.5
+right pos -0.116 -0.163 -0.420
 wait 0.1
-right pos -0.134 -0.122 -0.355
+right pos -0.115 -0.148 -0.419
 wait 0.1
-right pos -0.134 -0.096 -0.370
+right pos -0.114 -0.133 -0.417
 wait 0.1
-right pos -0.134 -0.070 -0.385
+right pos -0.113 -0.118 -0.416
 wait 0.1
-right pos -0.134 -0.050 -0.350
+right pos -0.112 -0.103 -0.414
+wait 0.1
+right pos -0.109 -0.109 -0.354
 wait 0.5
 right pos 0.15 -0.30 -0.15
 wait 2
 mark back-lens
 
 # A tap: the back lens's photo.
-right pos -0.134 -0.128 -0.305
+right pos -0.114 -0.168 -0.371
 wait 0.5
-right pos -0.134 -0.148 -0.340
+right pos -0.116 -0.163 -0.420
 wait 0.15
-right pos -0.134 -0.128 -0.305
+right pos -0.114 -0.168 -0.371
 wait 1
 mark back-photo
 
@@ -126,16 +137,20 @@ right a 0
 wait 1
 mark back-photo-a
 
-# A swipe down: the selfie again.
-right pos -0.134 -0.070 -0.385
+# A swipe down, from 6 cm up the glass to its middle: the selfie again.
+right pos -0.109 -0.109 -0.354
+wait 0.5
+right pos -0.112 -0.103 -0.414
 wait 0.1
-right pos -0.134 -0.096 -0.370
+right pos -0.113 -0.118 -0.416
 wait 0.1
-right pos -0.134 -0.122 -0.355
+right pos -0.114 -0.133 -0.417
 wait 0.1
-right pos -0.134 -0.148 -0.340
+right pos -0.115 -0.148 -0.419
 wait 0.1
-right pos -0.134 -0.128 -0.305
+right pos -0.116 -0.163 -0.420
+wait 0.1
+right pos -0.114 -0.168 -0.371
 wait 0.5
 right pos 0.15 -0.30 -0.15
 wait 2

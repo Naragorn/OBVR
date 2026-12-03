@@ -21,6 +21,11 @@
 #
 # WRITTEN, NOT RUN (2026-11-30). Linux, --headless --no-steamvr --parallel;
 # the cost lines ("Mirror mouth: N writes - X ms mean") need --exclusive.
+#
+# The poses since 2026-12-03 (tablet-mirror-tab.txt's header): the page is
+# held like the sword, so `left rot 90 0 0` stands it facing the eyes, its
+# top up; the places are worked out from that run's reads. The positions of
+# before were from tablet-figure-tab.txt of 2026-11-20 and hit no tab.
 
 ini Hands Enabled=1
 ini Tablet Enabled=1
@@ -85,16 +90,21 @@ left b 0
 wait 2
 
 # The Mirror tab, the third (tablet-mirror-tab.txt).
-right pos -0.2526 0.0614 -0.4051
+# Raised before the eyes, facing them (tablet-mirror-tab.txt): the page's middle about 0.49 m ahead.
+left pos -0.12 -0.18 -0.50
+left rot 90 0 0
+wait 1.5
+# The Mirror tab, the third (tablet-mirror-tab.txt): hovered 4 cm before it, pressed 1 cm through.
+right pos 0.018 0.019 -0.357
 wait 0.5
-right pos -0.2526 0.0414 -0.4398
+right pos 0.016 0.024 -0.407
 wait 0.5
-right pos -0.2526 0.0614 -0.4051
+right pos 0.018 0.019 -0.357
 wait 0.5
 right pos 0.15 -0.30 -0.15
 
-# Raised to the face, straight ahead (tablet-mirror-world.txt's mirror-head).
-left pos -0.05 -0.04 -0.34
+# Raised to the face, straight ahead (tablet-mirror-world.txt's mirror-head): the glass's middle about 0.3 m ahead of the eyes, at their height.
+left pos -0.01 -0.04 -0.32
 wait 3
 mark mouth-wide
 

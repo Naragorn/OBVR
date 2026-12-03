@@ -24,6 +24,11 @@
 # ... the eye N units in front (facing F)", "skipped ... facing away N,
 # edge-on N"). Linux, --headless --no-steamvr --parallel; for the cost,
 # --exclusive (the profiler's mirror_pass span with [Performance] Enabled=1).
+#
+# The poses since 2026-12-03 (tablet-mirror-tab.txt's header): the page is
+# held like the sword, so `left rot 90 0 0` stands it facing the eyes, its
+# top up; the places are worked out from that run's reads. The positions of
+# before were from tablet-figure-tab.txt of 2026-11-20 and hit no tab.
 
 ini Hands Enabled=1
 ini Tablet Enabled=1
@@ -137,11 +142,16 @@ wait 2
 mark page-tab
 
 # The Mirror tab, the third, 0.2244 m left of the page's (tablet-mirror-tab.txt).
-right pos -0.2526 0.0614 -0.4051
+# Raised before the eyes, facing them (tablet-mirror-tab.txt): the page's middle about 0.49 m ahead.
+left pos -0.12 -0.18 -0.50
+left rot 90 0 0
+wait 1.5
+# The Mirror tab, the third (tablet-mirror-tab.txt): hovered 4 cm before it, pressed 1 cm through.
+right pos 0.018 0.019 -0.357
 wait 0.5
-right pos -0.2526 0.0414 -0.4398
+right pos 0.016 0.024 -0.407
 wait 0.5
-right pos -0.2526 0.0614 -0.4051
+right pos 0.018 0.019 -0.357
 wait 0.5
 # The finger away, out of the mirror's picture.
 right pos 0.15 -0.30 -0.15
@@ -149,7 +159,7 @@ wait 3
 mark mirror-towards
 
 # A little higher and nearer: the glass grows on screen, so does the picture.
-left pos -0.12 -0.22 -0.26
+left pos -0.08 -0.15 -0.39
 wait 3
 mark mirror-near
 
@@ -175,7 +185,7 @@ mark mirror-both
 # Raised to the face, straight ahead: the face, hair and helmet in the glass's
 # eye dump; the eyes' own render still without the head (the "Head cull: at
 # the mark" line says culled, the dump shows no face from inside).
-left pos -0.05 -0.04 -0.34
+left pos -0.01 -0.04 -0.32
 wait 3
 mark mirror-head
 
@@ -186,131 +196,131 @@ mark mirror-head
 # one ("the glass turned N degrees mean, M most", about 0.5 with 60, 0 with 0) and
 # whether its corners left the picture; a film (--record 20) of the two stretches
 # shows the reflected room still against the shaking frame, then shaking with it.
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0 0 0
+left rot 90 0 0
 wait 0.5
 mark mirror-shake
 
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0.5 0.4 0
+left rot 90.5 0.4 0
 wait 0.05
-left rot -0.5 -0.4 0
+left rot 89.5 -0.4 0
 wait 0.05
-left rot 0 0 0
+left rot 90 0 0
 wait 0.5
 mark mirror-shake-off
 
@@ -344,18 +354,18 @@ left stick 0 0
 wait 1
 
 # Its back to the eyes: the pass stops, the glass dark.
-left rot 0 180 0
+left rot 90 180 0
 wait 3
 mark mirror-away
 
 # Edge-on: the pass stops.
-left rot 0 90 0
+left rot 90 90 0
 wait 3
 mark mirror-edge
 
 # Towards the face again: the reflection comes back a frame after the first pass.
-left rot 0 0 0
-left pos -0.12 -0.32 -0.32
+left rot 90 0 0
+left pos -0.12 -0.18 -0.50
 wait 3
 mark mirror-again
 

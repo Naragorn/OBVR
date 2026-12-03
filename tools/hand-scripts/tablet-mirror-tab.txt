@@ -7,12 +7,22 @@
 # three modes in turn, the setting changed in the running game at a mark
 # (ini-at). Eye pictures at each mark.
 #
-# WRITTEN, NOT RUN (2026-11-28): the positions are worked out from
-# tablet-figure-tab.txt's (the page's tab at x -0.0282, each next tab 0.1122 m
-# further left: 0.33 of the page's 0.34 m width), not measured; the Beside
-# mode's wider face may move the held page, and then the finger misses the tab -
-# the first run says. Linux, --headless --no-steamvr --parallel.
-
+# The tablet held up before the eyes (`left rot 90 0 0`): held like the sword
+# since 2026-11-24 (vr/TabletLogic.h PageLikeTheSword), with `rot 0 0 0` the
+# page lies face up in the left hand, its top ahead; a quarter turn up stands
+# it facing the eyes, its top up. The places (2026-12-03) are worked out from
+# the log's own reads in tablet-mirror-tab 20261203-104041 (the left palm's
+# middle 0.002 -0.049 -0.022 m and its Torch node in the controller's frame,
+# the hand's reach 5.6 cm, the page 64..1825 x 310..2183 layer pixels at
+# 0.34 m wide) through PlaceTablet and SetTabs: each tab 0.0954 m wide,
+# 0.0306 m high on the page's top edge, from the page's left - the page's,
+# the figure's (Figure=tab), the mirror's - their middles 0.1054 m left of
+# the page's middle, 0.0068 right and 0.1190 right, 0.1961 m above it. The
+# finger's tip (the controller's 8 cm ahead) hovers 4 cm before the tab,
+# then presses 1 cm through it (vr/MenuPlace.h StepTabletTabs: the press
+# within 1.5 cm). The positions of 2026-11-28 were tablet-figure-tab.txt's of
+# 2026-11-20, from before the page was held like the sword: no tab was hit.
+# Linux, --headless --no-steamvr --parallel.
 ini Hands Enabled=1
 ini Tablet Enabled=1
 # The page in the hand as it was aimed at: a quarter turn alone (the defaults of
@@ -66,57 +76,61 @@ left b 1
 wait 0.2
 left b 0
 wait 2
+# Raised before the eyes, facing them: the page's middle about 0.49 m ahead, 0.16 m below the eyes.
+left pos -0.12 -0.18 -0.50
+left rot 90 0 0
+wait 1.5
 mark page-tab
 
-# Figure=tab: the Mirror tab is the third, 0.2244 m left of the page's.
-right pos -0.2526 0.0614 -0.4051
+# Figure=tab: the Mirror tab is the third.
+right pos 0.018 0.019 -0.357
 wait 0.5
-right pos -0.2526 0.0414 -0.4398
+right pos 0.016 0.024 -0.407
 wait 0.5
-right pos -0.2526 0.0614 -0.4051
+right pos 0.018 0.019 -0.357
 wait 0.5
 mark mirror-tab
-right pos -0.0282 0.0614 -0.4051
+right pos -0.205 0.034 -0.347
 wait 0.5
-right pos -0.0282 0.0414 -0.4398
+right pos -0.207 0.039 -0.397
 wait 0.5
-right pos -0.0282 0.0614 -0.4051
+right pos -0.205 0.034 -0.347
 wait 0.5
 mark back-tab
 
 # Figure=beside, set at the mark above: page, mirror - the Mirror tab the second, where the figure's was.
 wait 3
 mark beside-tab
-right pos -0.1404 0.0614 -0.4051
+right pos -0.094 0.027 -0.352
 wait 0.5
-right pos -0.1404 0.0414 -0.4398
+right pos -0.096 0.032 -0.402
 wait 0.5
-right pos -0.1404 0.0614 -0.4051
+right pos -0.094 0.027 -0.352
 wait 0.5
 mark mirror-beside
-right pos -0.0282 0.0614 -0.4051
+right pos -0.205 0.034 -0.347
 wait 0.5
-right pos -0.0282 0.0414 -0.4398
+right pos -0.207 0.039 -0.397
 wait 0.5
-right pos -0.0282 0.0614 -0.4051
+right pos -0.205 0.034 -0.347
 wait 0.5
 mark back-beside
 
 # Figure=off, set at the mark above: the same two tabs.
 wait 3
 mark off-tab
-right pos -0.1404 0.0614 -0.4051
+right pos -0.094 0.027 -0.352
 wait 0.5
-right pos -0.1404 0.0414 -0.4398
+right pos -0.096 0.032 -0.402
 wait 0.5
-right pos -0.1404 0.0614 -0.4051
+right pos -0.094 0.027 -0.352
 wait 0.5
 mark mirror-off
-right pos -0.0282 0.0614 -0.4051
+right pos -0.205 0.034 -0.347
 wait 0.5
-right pos -0.0282 0.0414 -0.4398
+right pos -0.207 0.039 -0.397
 wait 0.5
-right pos -0.0282 0.0614 -0.4051
+right pos -0.205 0.034 -0.347
 wait 0.5
 mark back-off
 right pos 0.15 -0.30 -0.15
