@@ -24,13 +24,14 @@
 namespace obvr::render {
 
 // What is drawn this frame (the rolls at the open part's edges last, while it
-// unrolls): up to twenty quads on the hand of the left role,
+// unrolls): up to kTabletPieces quads on the hand of the left role,
 // in order - the page (the layer's picture); with the figure on a page of its
 // own (vr::SetFigurePage) that page's edge and paper in plain colour and the
 // figure; with the tab strip (vr::SetTabs) the page's and the figure's tabs
 // with a small picture of the page and of the figure, and the figure on paper
 // over the page while its tab is chosen; the Mirror tab and the mirror page
-// (kTabletMirrorTabPieces, kTabletMirrorPagePieces). Corners in the holding controller's frame (OpenVR's axes - x
+// (kTabletMirrorTabPieces, kTabletMirrorPagePieces) and the camera's buttons over its glass
+// (kTabletMirrorCameraPieces). Corners in the holding controller's frame (OpenVR's axes - x
 // right, y up, z back - in metres; top left, top right, bottom left, bottom
 // right) with their texture coordinates; the layer's texture
 // (IDirect3DTexture9) for the textured ones.
@@ -48,16 +49,23 @@ struct TabletQuadPiece {
 	// blended; none while that texture is not made).
 	bool glass = false;
 	bool dust = false;
+	// The camera's buttons and count on the mirror's glass: the icons'
+	// texture (vr/MirrorCameraIcons.h, TabletQuad's own) times the colour; not
+	// drawn while that texture is not made.
+	bool camera = false;
 	NiPoint3 corners[4] = {};
 	float u[4] = {};
 	float v[4] = {};
 };
 
-inline constexpr UInt32 kTabletPieces = 22;
+inline constexpr UInt32 kTabletPieces = 27;
+// The camera's buttons and count over the mirror's glass
+// (vr::MirrorCameraPiecesOf, vr::kMirrorCameraPieceCount of them).
+inline constexpr UInt32 kTabletMirrorCameraPieces = 20;
 // The HUD's texts above the page (vr/TabletTexts.h).
-inline constexpr UInt32 kTabletTextsPiece = 20;
+inline constexpr UInt32 kTabletTextsPiece = 25;
 // The touch mark where the finger's tip would land (vr/TouchHandover.h), drawn last.
-inline constexpr UInt32 kTabletTouchMarkPiece = 21;
+inline constexpr UInt32 kTabletTouchMarkPiece = 26;
 // The Mirror tab: its paper, then the rim and the glass of its small picture.
 inline constexpr UInt32 kTabletMirrorTabPieces = 14;
 // The mirror page, drawn over the page's picture: the frame, the glass inside
@@ -168,6 +176,7 @@ public:
 	void Prepare(void* device) {
 		Paper(device);
 		Dust(device);
+		CameraIcons(device);
 	}
 
 	// The eyes the tablet was drawn into since the last asking (1 the left, 2
@@ -177,6 +186,7 @@ public:
 	// and the overlay shows the tablet. Serial(): the tablet's frame those
 	// captures drew in (the refusal lines' "tablet's frame"), read before.
 	UInt32 TakeDrawnEyes() {
+		SayDrawCost();
 		const UInt32 eyes = m_eyes;
 		m_eyes = 0;
 		m_glassSeen[0] = vr::GlassOnScreen{};
@@ -191,14 +201,22 @@ private:
 	// The paper's texture on the game's device, made the first time a piece
 	// asks for it; tried once.
 	void* Paper(void* device);
+	// One eye's draw (DrawIntoWorld, which times it).
+	bool DrawEye(void* device, const ControllerModels::WorldView& view, bool leftEye);
+	// The mirror page's draws since the last hand-script mark, said at the next.
+	void SayDrawCost();
 	// The mirror's dust, made the same way (vr/MirrorDust.h).
 	void* Dust(void* device);
+	// The camera's icons, made the same way (vr/MirrorCameraIcons.h).
+	void* CameraIcons(void* device);
 
 	TabletQuadFrame m_frame;
 	void* m_paper = nullptr;
 	bool m_paperTried = false;
 	void* m_dust = nullptr;
 	bool m_dustTried = false;
+	void* m_cameraIcons = nullptr;
+	bool m_cameraIconsTried = false;
 	void* m_glassTexture[2] = {nullptr, nullptr};
 	MirrorGlassUv m_glassUv[2];
 	UInt32 m_glassShade = 0xFFE6E6E6u;  // vr::MirrorShadeColour(vr::kMirrorShadeLevel)
@@ -212,6 +230,11 @@ private:
 	// corner past the picture, not mapped (MirrorPageState).
 	UInt32 m_glassLaid[3] = {0, 0, 0};
 	UInt32 m_eyes = 0;  // bit 1 left, bit 2 right
+	// The eyes' draws with the mirror page up since the last mark (SayDrawCost):
+	// performance-counter ticks, the worst, how many.
+	long long m_mirrorDrawTicks = 0;
+	long long m_mirrorDrawWorst = 0;
+	UInt32 m_mirrorDraws = 0;
 	// The frame's count (TakeDrawnEyes), and the world projection of its
 	// first eye, for the second when the 2D pass between them set another.
 	UInt32 m_serial = 1;

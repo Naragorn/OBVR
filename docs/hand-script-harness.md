@@ -302,6 +302,9 @@ once and none of them needs a deploy:
   INI) under test. The summary names the file and its checksum, and the
   checksum of the `OBVR.dll` the run used. Files elsewhere in `Data` (menus,
   textures) cannot be given this way; they are the player's, linked.
+- **`--plugin-sound FILE`**, repeatable, puts a sound under test (one of
+  `assets/sounds`) into the slot's `OBVR_Sounds` over the player's copy; the
+  summary names it and its checksum (since 2026-12-03, the camera's tick).
 - **Which game is whose.** A run knows its game by the folder it runs from
   (`/proc/<pid>/cwd`): a parallel run sees only the game in its slot, a
   plain run every game that is not a slot's. So a plain run - with SteamVR

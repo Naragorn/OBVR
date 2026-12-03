@@ -61,6 +61,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Held.cpp
 	src/camera/hands/HeldBookRead.cpp
 	src/camera/hands/Doors.cpp
+	src/camera/hands/MirrorCameraOut.cpp
 	src/camera/hands/ThrowHits.cpp
 	src/camera/hands/ThrowNoiseRun.cpp
 	src/camera/hands/TorchBlow.cpp

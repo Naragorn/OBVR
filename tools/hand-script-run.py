@@ -388,6 +388,12 @@ class Run:
             shutil.copyfile(source, self.plugins / source.name)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
             self.notes.append(f"plugin under test: {source} ({digest}) put into the slot's plugin folder")
+        for sound in self.args.plugin_sound:
+            source = Path(sound).resolve()
+            (self.plugins / "OBVR_Sounds").mkdir(exist_ok=True)
+            shutil.copyfile(source, self.plugins / "OBVR_Sounds" / source.name)
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+            self.notes.append(f"sound under test: {source} ({digest}) put into the slot's OBVR_Sounds")
 
     def prepare_prefix(self) -> None:
         """The slot's Proton prefix: a copy of the player's, made once (again with
@@ -978,6 +984,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--exclusive", action="store_true")
     p.add_argument("--lock-wait", type=float, default=1800.0)
     p.add_argument("--plugin", action="append", default=[], metavar="FILE")
+    # --plugin-sound FILE: a sound under test into the slot's OBVR_Sounds (assets/sounds).
+    p.add_argument("--plugin-sound", action="append", default=[], metavar="FILE")
     p.add_argument("--fresh-prefix", action="store_true")
     # --record SECONDS: the right eye filmed for that long from every mark
     # ([Debug] Record, render/EyeRecorder.h), at the game's own pace; the run
