@@ -611,6 +611,13 @@ struct Config {
 	bool flameProbe = false;
 	// Debug.HorseTurnProbe: every turn of the mounted horse with its caller (game/HorseTurnProbe.h).
 	bool horseTurnProbe = false;
+	// Debug.AlchemyProbe: at a hand script mark named alchemy-*, the apparatus'
+	// node trees, the potion of the ingredients in AlchemyProbeIngredients worked
+	// out (and made) by the game's own alchemy menu made unseen
+	// (game/AlchemyProbe.h). In [Debug], off by default.
+	bool alchemyProbe = false;
+	// Up to four ingredient form ids, hexadecimal, space separated.
+	char alchemyProbeIngredients[64] = {};
 
 	// Points the player where the head is looking, so an arrow leaves along
 	// the gaze instead of along the mouse.

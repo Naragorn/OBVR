@@ -1,0 +1,57 @@
+# Probe 2 of docs/alchemy-bench-spec.md: the potion worked out and made by the
+# game's own alchemy menu, made unseen and taken down within one call, with
+# no menu mode left behind (game/AlchemyProbe.h, Debug.AlchemyProbe).
+# The apprentice mortar (0006E312) at the player's feet; in the pack Apple
+# (0003365D) x3 and Carrot (00033666) x2 - both Restore Fatigue first -,
+# Potato (0003368C) and Rice (00033690) for the four, Human Heart (000CD51C)
+# and Orange (0007588E), which share no effect, for the failure.
+#   alchemy-predict  the two: predicted only
+#   alchemy-after    a frame and more later: the interface as before?
+#   alchemy-create   the two made: counts before and after, the potion
+#   alchemy-create-four, alchemy-create-fail  the four, then the pair with
+#                    nothing shared (Create not pressed)
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-probe-create.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Debug AlchemyProbe=1
+ini Debug AlchemyProbeIngredients=0003365D,00033666
+console player.additem 0006E312 1
+console player.drop 0006E312 1
+console player.additem 0003365D 3
+console player.additem 00033666 2
+console player.additem 0003368C 1
+console player.additem 00033690 1
+console player.additem 000CD51C 1
+console player.additem 0007588E 1
+ini-at set-four Debug AlchemyProbeIngredients=0003365D,00033666,0003368C,00033690
+ini-at set-fail Debug AlchemyProbeIngredients=000CD51C,0007588E
+
+expect HandScript: finished
+expect Alchemy probe: predicted - "
+expect Alchemy probe: Create made
+expect Alchemy probe: after the restore, differences 000
+expect Alchemy probe: no effect shared - Create not pressed
+reject Alchemy probe: the code at
+reject Alchemy probe: the menu was not made
+reject Alchemy probe: the unseen menu refused
+reject HandScript: WARNING
+
+wait 12
+mark alchemy-predict
+wait 1
+mark alchemy-after
+wait 1
+mark alchemy-create
+wait 1
+mark alchemy-after-create
+wait 1
+mark set-four
+wait 3
+mark alchemy-create-four
+wait 1
+mark set-fail
+wait 3
+mark alchemy-create-fail
+wait 1
+mark alchemy-after-fail
+wait 1
+mark end

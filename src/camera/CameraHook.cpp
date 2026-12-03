@@ -111,6 +111,7 @@
 #include "game/WeaponShape.h"
 #include "game/FirstPersonDepth.h"
 #include "game/FirstPersonHide.h"
+#include "game/AlchemyProbe.h"
 #include "game/FlameProbe.h"
 #include "game/BillboardTime.h"
 #include "game/GrassCone.h"
@@ -391,8 +392,7 @@ constexpr float kSneakEyeMetres = 1.5f;
 render::LaserLayer g_laserLayer;
 // The reach ring, the crosshair's icon in it (camera/hands/ReachRing.h).
 hands::ReachRingState g_reachRing;
-// The Full VR teleport (camera/hands/Teleport.h): the arc while it aims and
-// the move once it goes.
+// The Full VR teleport (camera/hands/Teleport.h): the arc while it aims and the move once it goes.
 hands::TeleportState g_teleport;
 // The item nearest a hand within its reach (game::FindNearestItem): the world
 // pick is aimed from that hand at it, so a hand brought to an item gets its
@@ -4976,9 +4976,9 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 		                active && !frame.settingsMenuOpen && !g_rings.quickMenu.open && !menuIsUp && frame.inWorld,
 		                frame);
 	}
-	// What a hand script's picture is of ([Debug] HandScript): the state on
-	// the frame of each mark (camera/hands/ScriptPicture.h).
+	// At a hand script's mark: its picture (camera/hands/ScriptPicture.h) and Debug.AlchemyProbe.
 	hands::LogHandScriptPicture(handStep, handShared, frame, g_nearItem);
+	game::ProbeAlchemyAtMark(test::HandScriptMarkName());
 
 	// The item a hand reaches for (game::FindNearestItem, ranked by PickRank),
 	// held steady from frame to frame (game::StepPickHold): the pick is aimed

@@ -902,6 +902,13 @@ if(NOT MSVC)
 endif()
 add_test(NAME torch_release COMMAND torch_release_test)
 
+add_executable(alchemy_probe_test AlchemyProbeTest.cpp)
+target_include_directories(alchemy_probe_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_probe_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_probe COMMAND alchemy_probe_test)
+
 add_executable(torch_keep_test TorchKeepTest.cpp)
 target_include_directories(torch_keep_test PRIVATE ../src)
 if(NOT MSVC)

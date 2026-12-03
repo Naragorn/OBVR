@@ -1,0 +1,33 @@
+# Probe 1 of docs/alchemy-bench-spec.md: what the game's mortar and pestle is
+# once loaded. The novice (000105E3), apprentice (0006E312) and master
+# (0006EE68) mortars and the Mixing Bowl (00081E6E, a mortar by its record)
+# put at the player's feet (additem and drop: placeatme can fall through the
+# floor); at mark alchemy-tree OBVR logs every apparatus within 300 units:
+# its node tree (class, name, flags, local place, world bound, a geometry's
+# vertex count and data bound, the collision object's class) and its Havok
+# body's world box (game/AlchemyProbe.h, Debug.AlchemyProbe).
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-probe-tree.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Debug AlchemyProbe=1
+console player.additem 000105E3 1
+console player.additem 0006E312 1
+console player.additem 0006EE68 1
+console player.additem 00081E6E 1
+console player.drop 000105E3 1
+console player.drop 0006E312 1
+console player.drop 0006EE68 1
+console player.drop 00081E6E 1
+
+expect HandScript: finished
+expect Alchemy probe: apparatus
+expect Alchemy probe: tree 0 
+expect Alchemy probe: its Havok body
+reject Alchemy probe: the code at
+reject HandScript: WARNING
+
+wait 10
+head pitch -40
+wait 2
+mark alchemy-tree
+wait 2
+mark end
