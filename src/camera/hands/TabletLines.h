@@ -24,6 +24,7 @@ struct TabletLinesState {
 	bool wasRight = false;
 	bool wasUp = false;
 	UInt32 refusalLines = 40;
+	UInt32 fistLines = 12;  // the scroll begun with the fists up (vr::WeaponInHand)
 	// Rolling up by itself (vr/TabletScroll.h RollingBack).
 	bool rolling = false;
 	UInt32 rollFrames = 0;
