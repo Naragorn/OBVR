@@ -106,12 +106,98 @@ pass that draws the newly opened menu (5-6 ms of hud_between), which comes
 after the wait in both orders - the render's own work, which no place of the
 wait can take in.
 
+## 2026-12-03: predicted to the frame's first view (the arms in heavy scenes)
+
+Nadi, Windows headset run of 2026-12-03 (the Pimax Dream Air at 90 Hz): the
+arms flicker, and only in heavy scenes. His capture of Anvil's harbour
+(OBVR-performance-2026-12-03_14-37-55-2, 904 world frames with the late wait;
+OBNG's artifacts/windows/2026-12-03-harbour) and his OBVR.log.
+
+**Cause.** The prediction aimed at the wrong moment, and the compositor
+corrects only the head.
+- [R] `SecondsToPhotons` took its running start from the submit pacing
+  (`m_lastToVsyncMs`), which drops a running start longer than 55 % of the
+  period (render/SubmitPacing.h: a hold does not pay there). The Dream Air
+  hands the poses out 10.98 ms before the vsync - a whole period: the log
+  says "this one's vsync is -1.00 ms away (not a running start ...)" - so the
+  prediction counted none.
+- [R] It knew nothing of SteamVR's half rate. The capture's half-rate frames
+  all carry reprojection flags 0x11C: the throttle 1 (`VRCompositor_ThrottleMask`,
+  the waits end every second beat) and one frame predicted further
+  (`VRCompositor_PredictionMask`); their compositor rows say
+  `vsyncs_to_first_view` 2 and `num_presents` 2.
+- [R] It took the frame's beat as "the first not already past", but a wait
+  called after its beat and before that beat's vsync ends at once on that
+  beat (46 of the capture's 55 such calls).
+- [D, from the capture] When a frame is lit: its vsync (the row's system time),
+  then `vsyncs_to_first_view` periods (1 at full rate, 2 at half rate), then
+  the 7 ms vsync-to-photons; at half rate again a period later. SteamVR's own
+  WaitGetPoses predicts to the first view: the hands' lead in the log before
+  the late wait was on (25.7 to 27.5 ms ahead of the moment of asking, a
+  little after the wait) matches 29.1 ms from the wait's end.
+- [D on M: tools/perf-pose-prediction.py, the code's formula played on the
+  capture's measured moments; the compositor's rows matched to OBVR's waits by
+  the wait's return, the two clocks 432.494753 s apart, residual p5/p50/p95
+  -0.06/0.00/2.06 ms] The frames were lit after the moment their poses were
+  predicted for by 11.0 ms at full rate (median; p90 22.0) and by 22.1 ms at
+  half rate at the first view, 33.2 ms at the second (p90 33.2 and 44.3). 98 %
+  of the frames were off by more than half a period; from frame to frame the
+  error jumped by a period in 3.9 % of the full-rate and 10.0 % of the
+  half-rate frames, as the camera hook fell before or after the next beat (it
+  fell 8.8 to 14.0 ms after the last wait, p10 to p90, around the 11.1 ms
+  period).
+- [D on M] And a smaller one: the next prediction started from the wait's
+  return, which for a wait called after its beat is later than the beat by
+  however late it was called - 74 of the 904 frames 0.2 to 5.5 ms off from
+  that alone (p90 1.9 ms).
+- [D] The frame is submitted with the pose it was drawn with, so the
+  compositor turns the world to where the head is when it is lit. The hands
+  are drawn where the controllers were at the predicted moment, and nothing
+  moves them: at half rate they stood 22 to 44 ms of hand motion behind the
+  controllers - 28 to 55 mm at 1.26 m/s - and every jump moved them a period's
+  way against the world. In a light scene (full rate, no jumps) the 11 ms
+  showed as no more than a lag.
+
+**Fix** (vr/PosePrediction.h, render/HeadsetFramePoses.cpp). The prediction
+reads the last finished frame's timing as SteamVR reports it: the running
+start whatever its length up to a period, the throttle (the beats a wait ends
+on) and the frames predicted further (the first view). The beat is the first
+whose vsync is still ahead, counted from the beat the last wait ended on: its
+return when it blocked, else the grid of beats the last blocking wait laid
+(`BeatOfWaitEnd`). It predicts to `wait end + running start + (1 + frames
+predicted further) periods + vsync-to-photons` - 29.1 ms past the wait's end
+on the Dream Air at full rate, 40.2 at half rate. The frame timing is read for
+it also with `SubmitPastVsync=0`. The submit pacing keeps its own cap. A line
+when the pacing changes, at most 16 a session: "Poses: the late pose wait
+predicts to ... ms after the frame's wait".
+
+**Played on the capture** [D on M, the same tool, the new formula on the
+capture's own moments]:
+
+| 904 frames of the harbour | before: first view p50 / p90 | after | before: last view p50 / p90 | after | off by over half a period, before / after | frame-to-frame jumps, before / after |
+|---|---|---|---|---|---|---|
+| full rate, 520 | 11.0 / 22.0 ms | 0.0 / 0.1 ms | 11.0 / 22.1 ms | 0.0 / 11.1 ms | 96.5 % / 6.3 % | 3.9 % / 3.1 % |
+| half rate, 384 | 22.1 / 33.2 ms | 0.0 / 0.1 ms | 33.2 / 44.3 ms | 11.1 / 11.2 ms | 100 % / 6.0 % | 10.0 % / 5.9 % |
+| all | 11.0 / 33.2 ms | 0.0 / 0.1 ms | 22.1 / 44.3 ms | 11.1 / 11.2 ms | 98.0 % / 6.2 % | 7.3 % / 4.7 % |
+
+The second view at half rate stays 11.1 ms behind - a period, as for any game
+SteamVR shows twice. The frames still off are late frames (their wait or
+their submit missed) and the turns into and out of the half rate (the frame
+timing the prediction reads is a frame behind there) - SteamVR's own
+prediction misses those too. From the grid of beats alone: 5 frames 0.2 to
+5.5 ms off instead of 74.
+
+What only the headset shows: whether the arms are calm at half rate now. The
+second view of every frame is still a period behind - that is the half rate
+itself, and motion smoothing's to fill.
+
 ## Not known yet
 
 - The prediction on a real headset: the stand-in does not move the head
   between the two calls and does not say its vsync-to-photons (taken as 0
   there). On SteamVR the log says how far the late wait's head was from the
-  predicted one, in mm and degrees.
+  predicted one, in mm and degrees. (2026-12-03: the stand-in can now - see
+  the section above and docs/hand-script-harness.md.)
 - How the reprojection from the submitted pose looks - the headset's.
 
 ## Files
@@ -120,3 +206,10 @@ wait can take in.
 here, PredictFramePoses, the log), `render/HeadsetFramePoses.cpp` (the wait
 split out of BeginFrame, BeginFrameEarly, WaitLate), `camera/CameraHook.cpp`
 (the three calls), `[Render] LatePoseWait` in OBVR.ini (default 0 until beta 10; 1 since 2026-11-29, in the code and the shipped INI - Nadi played with 1 through the Windows runs of 2026-11-28 he called flawless at 90 Hz, and asked for the beta to ship as he has it).
+Since 2026-12-03: `vr/PosePrediction.h` also reads the frame timing
+(`PacingFromFrameTiming`) and the beat a wait ended on (`BeatOfWaitEnd`),
+`render/HeadsetFramePoses.cpp` keeps both (`KeepPredictionPacing`, the
+"predicts to" line in `NotePredictionPacing`); tests pose_prediction_test and
+mock_motion_test; `tools/perf-pose-prediction.py` plays a headset capture,
+`tools/hand-display-lag.py` reads the stand-in's trace,
+`tools/hand-scripts/arms-judder-half-rate.txt` is the harness scenario.
