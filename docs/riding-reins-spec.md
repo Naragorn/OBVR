@@ -156,7 +156,7 @@ evidence page, not in Git.
 | `reins-hill.txt` | 20261203-182952-slot1 (main merged in), 20261203-180857-slot1 (as it is now); 20261203-123807-slot2, 20261203-124630-slot1 (placed once) | 20261203-180621-slot1, 20261203-135448-slot2: the game ended, see below |
 | `horse-ride-compass.txt` | 20261203-183147-slot1 (main merged in), 20261203-181057-slot1 (as it is now); 20261203-120724-slot2, 20261203-123807-slot3, 20261203-124550-slot4, 20261203-135528-slot1 | 20261203-120120-slot2: the game ended |
 | `reins-off.txt` | 20261203-190419-slot1 (the deployed OBVR.dll 27dc0aa2, filmed) | none |
-| `reins-ride.txt` | 20261203-190710-slot1 (the deployed OBVR.dll, filmed), 20261203-184719-slot1 (main 6729fe2d, the deployed OBVR.dll 27dc0aa2), 20261203-182713-slot1 (main merged in), 20261203-182020-slot1 (as it is now); 20261203-172813-slot3 (the other horses still there); 20261203-125825-slot1 (the turns at the walk); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | 20261203-181554-slot1: the horse turned of its own and left the free line |
+| `reins-ride.txt` | 20261203-201147-slot1 (main 6c057c91, the OBVR.dll 7f19374a deployed at 20:09), 20261203-190710-slot1 (the deployed OBVR.dll, filmed), 20261203-184719-slot1 (main 6729fe2d, the deployed OBVR.dll 27dc0aa2), 20261203-182713-slot1 (main merged in), 20261203-182020-slot1 (as it is now); 20261203-172813-slot3 (the other horses still there); 20261203-125825-slot1 (the turns at the walk); 20261203-115700-slot1 and 20261203-120120-slot1 (one rein still counted half then: 80 degrees) | 20261203-181554-slot1: the horse turned of its own and left the free line |
 
 Since 17:28 the three ran one slot game at a time, nothing beside them. The unit tests ran
 plain and optimized under AddressSanitizer and UBSan, 381 of 381 each
@@ -166,7 +166,10 @@ plain and optimized under AddressSanitizer and UBSan, 381 of 381 each
 929 units, the hill 406 up and 437 down, the stick's turns 149.4 and 149.2 degrees. With
 main 9c4b6d1d merged in too (6729fe2d) 385 of 385 each again, and `reins-ride.txt` green on
 the very DLL deployed to both games on 2026-12-03 18:49 (27dc0aa2): 100.6 degrees each way
-with 0.0 units moved, the gallop 925 units.
+with 0.0 units moved, the gallop 925 units. The next deploy (main 6c057c91 with the player
+body's race build fix, OBVR.dll 7f19374a, 20:09; the reins' code unchanged) passed it too,
+on that very file: 100.1 degrees right and 100.7 left with 0.0 units moved, the walk 299.6,
+the gallop 933.6, backing 167.6, the coast 107.3.
 
 **What the failed runs were.** None was a fault of the reins. Each is fixed in the scenarios
 or the harness, except the game that ended, whose cause is not known.
