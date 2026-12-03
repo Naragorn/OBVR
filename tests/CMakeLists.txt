@@ -3579,6 +3579,18 @@ endif()
 
 add_test(NAME mock_runtime COMMAND mock_runtime_test)
 
+# The stand-in runtime moving and pacing as SteamVR does (tools/mock-openvr/
+# MockMotion.h), and OBVR's late pose prediction against it.
+add_executable(mock_motion_test MockMotionTest.cpp)
+
+target_include_directories(mock_motion_test PRIVATE ../src ../tools/mock-openvr)
+
+if(NOT MSVC)
+	target_compile_options(mock_motion_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME mock_motion COMMAND mock_motion_test)
+
 # The backend against the stand-in runtime itself: openvr_mock.dll is built
 # here as well, beside the test, and loaded through LoadLibrary - so Windows
 # only, like the backend's own test.
