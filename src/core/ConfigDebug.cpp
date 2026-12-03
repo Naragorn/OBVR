@@ -9,6 +9,19 @@
 
 namespace obvr {
 
+namespace {
+
+// The alchemy card's and prediction's [Debug] keys (ui/AlchemyCard.h, game/AlchemyPredict.h).
+void ReadAlchemyCardDebug(Config& config, const char* path) {
+	config.alchemyPredictCheck = config_read::ReadBool("Debug", "AlchemyPredictCheck", config.alchemyPredictCheck, path);
+	config_read::ReadText("Debug", "AlchemyPredictCases", config.alchemyPredictCases,
+	                      sizeof(config.alchemyPredictCases), path);
+	config_read::ReadText("Debug", "AlchemyCardTest", config.alchemyCardTest, sizeof(config.alchemyCardTest), path);
+	config.alchemyCardTrace = config_read::ReadBool("Debug", "AlchemyCardTrace", config.alchemyCardTrace, path);
+}
+
+}  // namespace
+
 void ReadRecordStep(Config& config, const char* path) {
 	using config_read::ReadBool;
 	using config_read::ReadFloat;
@@ -40,6 +53,7 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 	config.alchemyProbe = config_read::ReadBool("Debug", "AlchemyProbe", config.alchemyProbe, path);
 	config_read::ReadText("Debug", "AlchemyProbeIngredients", config.alchemyProbeIngredients,
 	                      sizeof(config.alchemyProbeIngredients), path);
+	ReadAlchemyCardDebug(config, path);
 }
 
 void ReadLoadingStageLookStep(Config& config, const char* path) {

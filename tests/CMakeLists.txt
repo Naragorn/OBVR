@@ -909,6 +909,25 @@ if(NOT MSVC)
 endif()
 add_test(NAME alchemy_probe COMMAND alchemy_probe_test)
 
+add_executable(alchemy_predict_test AlchemyPredictTest.cpp)
+target_include_directories(alchemy_predict_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_predict_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_predict COMMAND alchemy_predict_test)
+
+add_executable(alchemy_card_test
+	AlchemyCardTest.cpp
+	../src/ui/AlchemyCardPainter.cpp
+	../src/ui/MenuCanvas.cpp
+	../src/ui/MenuFont.cpp
+)
+target_include_directories(alchemy_card_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_card_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_card COMMAND alchemy_card_test)
+
 add_executable(torch_keep_test TorchKeepTest.cpp)
 target_include_directories(torch_keep_test PRIVATE ../src)
 if(NOT MSVC)
