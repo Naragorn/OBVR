@@ -11,10 +11,24 @@ namespace obvr::camera::hands {
 
 namespace {
 
+// What a hand holds, as the scroll's gate read it (vr::ScrollFrameOf).
+const char* HeldWords(const vr::HandModeFrame& frame) {
+	if (vr::WeaponInHand(frame)) {
+		return "the weapon drawn";
+	}
+	if (frame.torchHeld) {
+		return "a torch";
+	}
+	if (frame.holdingObject) {
+		return "a thing held";
+	}
+	return frame.bothHandsOnHandle ? "both hands on a handle" : "not read";
+}
+
 // Both grips closed with the hands together and the scroll not begun: why,
 // with the measure that refused it (vr/TabletScroll.h, ScrollRefusal) - a
 // gesture that does nothing and says nothing cannot be learned or tuned.
-void LogScrollRefusal(TabletLinesState& s, const vr::HandModeResult& hand) {
+void LogScrollRefusal(TabletLinesState& s, const vr::HandModeResult& hand, const vr::HandModeFrame& frame) {
 	const auto why = static_cast<vr::TabletScrollRefusal>(hand.tabletRefusal);
 	if (why == vr::TabletScrollRefusal::None || s.refusalLines == 0) {
 		return;
@@ -28,7 +42,7 @@ void LogScrollRefusal(TabletLinesState& s, const vr::HandModeResult& hand) {
 		std::snprintf(reason, sizeof(reason), "the tablet is off, the player not in the world, or OBVR's own menu up");
 		break;
 	case vr::TabletScrollRefusal::HandsHold:
-		std::snprintf(reason, sizeof(reason), "a hand holds something (a weapon out, a torch, a thing held, a two-hand grip)");
+		std::snprintf(reason, sizeof(reason), "a hand holds something (%s)", HeldWords(frame));
 		break;
 	case vr::TabletScrollRefusal::Apart:
 		std::snprintf(reason, sizeof(reason), "the controllers %.2f m apart (at most %.2f)", by,
@@ -58,9 +72,14 @@ void SayTabletState(TabletLinesState& s, const vr::HandModeResult& hand, const v
 	}
 	s.showedTab = hand.menuOnTablet ? hand.tabletTab : vr::TabletTab::Page;
 	// The scroll (vr/TabletScroll.h), said as it changes.
-	LogScrollRefusal(s, hand);
+	LogScrollRefusal(s, hand, frame);
 	if (hand.tabletMenuKey) {
 		OBVR_LOG("Tablet: the scroll sends the menu key (%s)", frame.menuMode ? "the menus close" : "the menus open");
+		// The fists up count as empty hands (vr::WeaponInHand): said, so a run shows the gate let them through.
+		if (!frame.menuMode && frame.meleeHeld && !vr::WeaponInHand(frame) && s.fistLines > 0) {
+			--s.fistLines;
+			OBVR_LOG("Tablet: the scroll began with the fists drawn - the hands hold nothing");
+		}
 	}
 	const bool between = hand.tabletSpansHands;
 	if (between != s.wasBetween) {

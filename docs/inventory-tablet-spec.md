@@ -461,7 +461,8 @@ shield in hand, the left B, the tablet unrolling in the hand by itself - "go".
 **The scroll** (`vr/TabletScroll.h`, pure, tablet_scroll_test; written new for
 the tablet - `vr/ScrollGesture.h`/`ScrollSession.h` of 2026-09-21 assumed an
 engine bridge and a surface of their own and stay unused). Both hands empty
-(nothing drawn, no torch, nothing held, not on a weapon's handle), within
+(no weapon drawn - the bare fists up count as empty since 2026-12-03, section
+39 - no torch, nothing held, not on a weapon's handle), within
 0.2 m of each other, both in the inventory ring (since 2026-11-22, section 15;
 before, 0.15-0.75 m ahead of and below the eyes), held 0.35 s with
 open grips: ready. Both grips closed (one after the other counts): the menu
@@ -3607,3 +3608,53 @@ as in 37.
 - With both grips: the engine has one grab, any grip holds it (vr/HandInput.h). The other hand's grip
   closing in the grace ends it as a closing would, and the grab then follows the hand mode's grab
   hand - as for any held thing with both grips down, unchanged.
+
+## 39. The unroll with the fists drawn (Nadi, 2026-12-03)
+
+Nadi, headset on Windows, 2026-12-03: "die inv geste ging nicht". His OBVR.log (main 84b2b53c, DLL
+b04f7ae5) has the cause [R]: at 3924, 3953 and 3966 "Hands: the fists are up", and between them
+four tries, each "both grips closed with the hands together, the scroll not begun - a hand holds
+something (a weapon out, a torch, a thing held, a two-hand grip)" (3927, 3959, 3985, 4000); the
+Holster lines beside each put the hands 0.06 to 0.11 m apart, 0.20 to 0.36 m below the head [R]. The
+pose itself was never judged: the hands' hold is asked first (vr::ScrollTry). Then the left B (4018).
+Nothing was in the weapon slot: "the fists are up" needs the weapon drawn with nothing equipped
+(vr/HandBlockLogic.h, `fistsUp && weaponDrawn`), and no torch, held thing or handle was logged.
+
+Why: the gate's "a hand holds something" read `HandModeFrame::meleeHeld`, which is
+`game::MeleeInHand` - a drawn blade, blunt weapon **or the bare fists** (`WeaponIsSwung` counts
+no weapon as swung, for the strikes). So with the fists drawn the hands counted as holding a
+weapon. How his fists came to be drawn is not in the log [G: the game's own ready state left
+drawn - no "Fist:" line, so not OBVR's fist]; it does not matter for the gate.
+
+Fix: `vr::WeaponInHand` (vr/HandModeFrame.h) - `meleeHeld` and something in the slot
+(`equipped != Nothing`); `vr::ScrollFrameOf` asks it for `handsEmpty`. The fists up are empty
+hands; a drawn one- or two-handed weapon, a torch, a held thing and both hands on a handle still
+refuse, and a staff (never `meleeHeld`) opens as before. The same `handsEmpty` is the shield
+handover's gate zone (vr/GripClaim.h): it now counts the fists up as empty too, as it does the
+hands with nothing drawn.
+
+Log: the refusal names what holds - "a hand holds something (the weapon drawn | a torch | a thing
+held | both hands on a handle)"; a scroll begun with the fists up says "Tablet: the scroll began
+with the fists drawn - the hands hold nothing" (12 a session).
+
+Tests: tablet_scroll_fists_test, frame by frame through `HandMode::Update` at 90 Hz (30 frames
+with open grips, then both grips on one frame): the fists drawn - red before ("1 failure"), green
+after; nothing drawn, a one- and two-handed weapon, a staff, a torch, a held thing, a handle, and
+the fists with each of the last three - unchanged.
+
+Harness: tools/hand-scripts/tablet-scroll-fists.txt - the slot emptied, the fists raised by the
+weapon hand's fist and kept up, both grips closed at the ring, pulled apart, rolled up; then a
+sword equipped while the fists are up (out in the hand) and the same try.
+- Before (main 84b2b53c, plugin ac20ceda830e0252): 20261203-152909-slot2 FAIL - "Fist: the weapon hand closed - fists up",
+  then "the scroll not begun - a hand holds something (a weapon out, ...)" at the try, no menu key, no
+  tablet (the eye picture at `open`: the two hands, nothing between them).
+- After (plugin b8c9f4a2c27e83ba): 20261203-153304-slot4 PASS - "fists up", then on the second grip "the
+  scroll sends the menu key (the menus open)", "the scroll began with the fists drawn - the hands hold
+  nothing", "unrolling between the hands", the Inventory page read (18 lines), kept by the weapon hand,
+  rolled up by the free end and closed; the sword equipped while the fists were up came out drawn
+  ("Weapon hold: the hold closed on the drawn weapon") and the same try said "a hand holds something
+  (the weapon drawn)". The eye picture at `open`: the page between the hands.
+- Not verified: the headset. Whether the fists up and the hands together at the ring can open the
+  tablet by mistake in a fist fight (a guard held at the chest, both fists squeezed together) is the
+  headset's to say [G: the ring sits below a boxer's guard, and both grips have to close within
+  0.5 s of each other at the ring].
