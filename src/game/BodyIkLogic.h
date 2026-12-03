@@ -1011,12 +1011,12 @@ inline NiPoint3 KickKneePole(float side, const NiPoint3& right, const NiPoint3& 
 	return across + right * (0.15f * side);
 }
 
-// The kicking foot turned with its shin: its angle to the calf as the
-// animation had it (`calfBefore`, `footBefore`, world) kept on the calf's new
-// world rotation, instead of the foot held at its angle to the ground, which
-// bent the ankle hard once the shin rose.
+// The kicking foot turned with its shin: its angle to the calf as the animation had it (world) kept on the
+// calf's new rotation, not held at its angle to the ground (that bent the ankle once the shin rose). The calf's
+// true inverse: the animation's matrices carry the race's build (game/ActorBuildLogic.h), and the transpose left
+// it squared in the foot (determinant 1.21 on an Altmer, 0.66 on a vanilla male Wood Elf).
 inline NiMatrix33 FootWithShin(const NiMatrix33& calfBefore, const NiMatrix33& footBefore, const NiMatrix33& calfNow) {
-	return calfNow * (ik::Transposed(calfBefore) * footBefore);
+	return calfNow * (InverseMatrix(calfBefore) * footBefore);
 }
 
 // ------------------------------------------------------------ The trunk

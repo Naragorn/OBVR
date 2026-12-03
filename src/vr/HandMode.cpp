@@ -180,7 +180,7 @@ void HandMode::Reset() {
 	m_sticks = StickChordState{};
 	m_navRight = m_navLeft = StickNavState{};
 	m_poke = PokeState{};
-	m_touch = TabletTouchState{};
+	m_touch = FreshTabletTouch(m_touch);
 	m_swing = SwingDetector{};
 	m_drawGrace = DrawGraceState{};
 	m_heavyHold = HeldControl{};
@@ -1008,7 +1008,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 
 	if (!f.menuMode) {
 		m_poke = PokeState{};
-		m_touch = TabletTouchState{};
+		m_touch = FreshTabletTouch(m_touch);
 		// The trigger held in the world presses nothing in the menu that comes (vr/MenuPress.h).
 		StepMenuPresses(m_presses, MenuPressFrame{MenuPressKind::None, pointRight ? m_rightTrigger.down : m_leftTrigger.down});
 		m_scrollUp = RepeatState{};

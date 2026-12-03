@@ -20,6 +20,7 @@
 
 namespace obvr::vr {
 class OpenVRBackend;
+struct FramePacing;
 }
 
 namespace obvr::render {
@@ -204,7 +205,7 @@ public:
 	// the controllers (render/TabletQuad.h); which eyes had it (1 the left, 2
 	// the right), and the tablet's frame they drew in.
 	void SetTablet(const TabletQuadFrame& frame) { m_tablet.Set(frame); }
-	void PrepareTablet(void* device) { m_tablet.Prepare(device); }
+	void PrepareTablet(void* device, bool mirror) { m_tablet.Prepare(device, mirror); }
 	UInt32 TakeTabletDrawnEyes() { return m_tablet.TakeDrawnEyes(); }
 	UInt32 TabletSerial() const { return m_tablet.Serial(); }
 	// The mirror page on the tablet (docs/mirror-spec.md, stage 2's way in): whether
@@ -319,14 +320,24 @@ private:
 	bool WaitAndOpen(vr::OpenVRBackend& backend, UInt64 vrFrameId, bool keepPredicted);
 	void NotePacing(vr::OpenVRBackend& backend, UInt64 vrFrameId);
 	void RecordCompositorTiming(vr::OpenVRBackend& backend);
+	// LatePoseWait: what the next prediction takes from the frame timing (its
+	// fields, or "not read"), and its line when the pacing changes.
+	void KeepPredictionPacing(bool read, const vr::openvr::CompositorFrameTiming& finished);
+	void NotePredictionPacing(const vr::FramePacing& pacing);
 	// LatePoseWait: a wait owed for the frame opened early, its profiler
-	// frame, and where the last wait ended (OBVR's ticks) and how long before
-	// its vsync (ms, negative when not known) - the next prediction's start.
+	// frame, and the beat the last wait ended on with the grid of beats
+	// (seconds on OBVR's clock, vr/PosePrediction.h BeatOfWaitEnd); the
+	// finished frame's newPosesReadyMs (above 0: not read) and reprojection
+	// flags - the next prediction's start.
 	bool m_waitPending = false;
 	UInt64 m_pendingFrameId = 0;
-	UInt64 m_lastWaitEndTick = 0;
-	double m_lastToVsyncMs = -1.0;
+	double m_lastBeatSeconds = 0.0;
+	double m_beatGridAnchor = 0.0;
+	float m_lastPosesReadyMs = 1.0f;
+	UInt32 m_lastReprojectionFlags = 0;
 	bool m_lateWaitReported = false;
+	UInt32 m_predictionSaid = 0xFFFFFFFFu;
+	UInt32 m_predictionLinesLeft = 16;
 
 	// The half-rate watch fed the finished frame (its event returned), and the
 	// ring saved at a slow stretch (render/RingAutoSave.cpp); tick: the poses'.

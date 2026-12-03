@@ -40,6 +40,7 @@ bool HeadsetRenderer::WaitAndOpen(vr::OpenVRBackend& backend, UInt64 vrFrameId, 
 	beginContext.vrFrameId = vrFrameId;
 	m_frameOpen = false;
 	int waited = 0;
+	UInt64 waitCalledTick = 0;
 	{
 		InteropBracket poses;
 		const bool held = poses.Begin(GetGameDevice(), BracketOwner::Poses);
@@ -54,9 +55,15 @@ bool HeadsetRenderer::WaitAndOpen(vr::OpenVRBackend& backend, UInt64 vrFrameId, 
 		}
 		perf::Profiler::ScopedSpan poseWait(perf::Profiler::Instance(),
 		                                perf::EventType::PosesWait, beginContext);
+		waitCalledTick = static_cast<UInt64>(ReadPerformanceCounter());
 		waited = backend.WaitGetPoses(keepPredicted);
 	}
-	m_lastWaitEndTick = static_cast<UInt64>(ReadPerformanceCounter());
+	// The beat it ended on, for the next late prediction (vr/PosePrediction.h).
+	const UInt64 waitEndTick = static_cast<UInt64>(ReadPerformanceCounter());
+	const double ticksPerSecond = static_cast<double>(ReadPerformanceFrequency());
+	m_lastBeatSeconds = vr::BeatOfWaitEnd(m_beatGridAnchor, static_cast<double>(waitEndTick) / ticksPerSecond,
+	                                      static_cast<double>(waitEndTick - waitCalledTick) / ticksPerSecond,
+	                                      PeriodMsFromDisplayHz(backend.DisplayFrequencyHz()) / 1000.0);
 	NotePacing(backend, vrFrameId);
 	RecordCompositorTiming(backend);
 	perf::Profiler::Instance().SetFrameDetails(perf::DeliveryMode::Unknown, vrFrameId,
@@ -106,7 +113,9 @@ void HeadsetRenderer::NotePacing(vr::OpenVRBackend& backend, UInt64 vrFrameId) {
 		const double periodMs = PeriodMsFromDisplayHz(backend.DisplayFrequencyHz());
 		vr::openvr::CompositorFrameTiming finished{};
 		double toVsyncMs = -1.0;
-		if (backend.GetFrameTiming(finished, 1)) {
+		const bool read = backend.GetFrameTiming(finished, 1);
+		KeepPredictionPacing(read, finished);  // the late pose wait's next prediction
+		if (read) {
 			toVsyncMs = MsToVsyncFromRunningStart(finished.newPosesReadyMs, periodMs);
 			// SteamVR's half-rate fallback, named for the log: every frame shown
 			// twice (interleaved reprojection) after a run of dropped frames - a GPU
@@ -127,7 +136,6 @@ void HeadsetRenderer::NotePacing(vr::OpenVRBackend& backend, UInt64 vrFrameId) {
 					break;
 			}
 		}
-		m_lastToVsyncMs = toVsyncMs;
 		if (toVsyncMs >= 0.0) {
 			const double frequency = static_cast<double>(ReadPerformanceFrequency());
 			m_vsyncTick = posesTick + static_cast<UInt64>(toVsyncMs * frequency / 1000.0);
@@ -154,6 +162,11 @@ void HeadsetRenderer::NotePacing(vr::OpenVRBackend& backend, UInt64 vrFrameId) {
 			         m_submitHolds);
 		}
 		++m_pacingReports;
+	} else if (GetConfig().tracker.latePoseWait) {
+		// Without the pacing the late pose wait's prediction still reads the
+		// finished frame (vr/PosePrediction.h).
+		vr::openvr::CompositorFrameTiming finished{};
+		KeepPredictionPacing(backend.GetFrameTiming(finished, 1), finished);
 	}
 }
 
@@ -213,15 +226,18 @@ bool HeadsetRenderer::BeginFrameEarly(vr::OpenVRBackend& backend) {
 	}
 	const double frequency = static_cast<double>(ReadPerformanceFrequency());
 	const double now = static_cast<double>(ReadPerformanceCounter()) / frequency;
-	const double ahead = vr::SecondsToPhotons(now, static_cast<double>(m_lastWaitEndTick) / frequency,
-	                                          PeriodMsFromDisplayHz(backend.DisplayFrequencyHz()) / 1000.0,
-	                                          m_lastToVsyncMs >= 0.0 ? m_lastToVsyncMs / 1000.0 : -1.0,
-	                                          static_cast<double>(backend.SecondsFromVsyncToPhotons()));
+	// To the frame's first view, as SteamVR predicts its own: the finished
+	// frame's running start and half rate (vr/PosePrediction.h).
+	const vr::FramePacing pacing = vr::PacingFromFrameTiming(
+		PeriodMsFromDisplayHz(backend.DisplayFrequencyHz()) / 1000.0, m_lastPosesReadyMs, m_lastReprojectionFlags,
+		static_cast<double>(backend.SecondsFromVsyncToPhotons()));
+	const double ahead = vr::SecondsToPhotons(now, m_lastBeatSeconds, pacing);
 	// Not said yet (the first frame, no rate) or no head to predict: the
 	// wait here, as without the setting.
 	if (ahead < 0.0 || !backend.PredictFramePoses(static_cast<float>(ahead))) {
 		return WaitAndOpen(backend, vrFrameId, false);
 	}
+	NotePredictionPacing(pacing);
 	if (!m_lateWaitReported) {
 		m_lateWaitReported = true;
 		OBVR_LOG("Poses: the late pose wait is on - the update runs on poses predicted %.1f ms ahead, WaitGetPoses "
@@ -234,6 +250,28 @@ bool HeadsetRenderer::BeginFrameEarly(vr::OpenVRBackend& backend) {
 	m_dualCaptured[0] = false;
 	m_dualCaptured[1] = false;
 	return true;
+}
+
+void HeadsetRenderer::KeepPredictionPacing(bool read, const vr::openvr::CompositorFrameTiming& finished) {
+	m_lastPosesReadyMs = read ? finished.newPosesReadyMs : 1.0f;
+	m_lastReprojectionFlags = read ? finished.reprojectionFlags : 0u;
+}
+
+// When the pacing the prediction reads changes - the half rate on or off, the
+// running start first known - at most sixteen times a session.
+void HeadsetRenderer::NotePredictionPacing(const vr::FramePacing& pacing) {
+	const UInt32 key = pacing.throttledFrames | (pacing.additionalFrames << 4) | (pacing.runningStart > 0.0 ? 0x100u : 0u);
+	if (key == m_predictionSaid || m_predictionLinesLeft == 0) {
+		return;
+	}
+	m_predictionSaid = key;
+	--m_predictionLinesLeft;
+	OBVR_LOG("Poses: the late pose wait predicts to %.1f ms after the frame's wait - the poses handed out %.2f ms "
+	         "before the vsync, each frame shown %u time(s), %u frame(s) predicted further, the photons %.2f ms after "
+	         "the vsync: the first view, as SteamVR predicts its own%s",
+	         vr::SecondsFromWaitToPhotons(pacing) * 1000.0, pacing.runningStart * 1000.0, 1u + pacing.throttledFrames,
+	         pacing.additionalFrames, pacing.vsyncToPhotons * 1000.0,
+	         m_predictionLinesLeft == 0 ? " (the last such line)" : "");
 }
 
 bool HeadsetRenderer::WaitLate(vr::OpenVRBackend& backend) {

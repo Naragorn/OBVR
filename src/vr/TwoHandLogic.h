@@ -184,15 +184,15 @@ inline constexpr float kGamePalmOnHandleUnits = 9.0f;
 // finger). Valid only when it looks like the animation holds the handle with
 // both hands: the left palm within `reachUnits` of the axis and below the
 // right palm - an animation with the left hand elsewhere gives nothing.
+// Read in the weapon's frame through its true inverse: the first-person
+// skeleton carries the player's race build (PlayerCharacter::Load3D
+// 0x00667BE0 turns its root by diag(weight, weight, height),
+// TESObjectREFR::MultipleMatrixByRace 0x004D7C50), and the transpose read the
+// grip with the build squared - the left hand put that far off the handle.
 inline VanillaGrip VanillaGripFrom(const NiMatrix33& weaponRot, const NiPoint3& weaponPos, const NiMatrix33& leftRot,
                                    const NiPoint3& leftPos, const NiPoint3& leftPalm, const NiPoint3& rightPalm,
                                    float reachUnits) {
-	NiMatrix33 inverse{};
-	for (int r = 0; r < 3; ++r) {
-		for (int c = 0; c < 3; ++c) {
-			inverse.data[r][c] = weaponRot.data[c][r];
-		}
-	}
+	const NiMatrix33 inverse = InverseMatrix(weaponRot);
 	VanillaGrip g;
 	g.rot = inverse * leftRot;
 	g.pos = inverse * (leftPos - weaponPos);
@@ -468,6 +468,33 @@ inline NiMatrix33 Transposed(const NiMatrix33& m) {
 	return t;
 }
 
+// The bones read before this frame's pins are the animation's, and the
+// first-person skeleton carries the player's race build (VanillaGripFrom): so
+// the three below take a world matrix back by its true inverse
+// (game/NiMath.h InverseMatrix). The transpose read every place with the build
+// squared; for a rotation the two are one.
+
+// The weapon's blade (the Weapon node's +y) in the hand bone's own frame: fixed
+// by the skeleton, the node hanging under the hand, so the pinned hand carries
+// it wherever the controller puts it.
+inline NiPoint3 BladeInHand(const NiMatrix33& handWorld, const NiMatrix33& weaponWorld) {
+	return InverseMatrix(handWorld) * (weaponWorld * NiPoint3{0.0f, 1.0f, 0.0f});
+}
+
+// Where a world point lies along the Weapon node's axis (+y), in the node's own
+// frame with its scale kept - (p - node) . AxialReading(rot) - which is where the
+// pinned weapon puts it along its axis: the second row of the node's inverse
+// (for a rotation, its second column).
+inline NiPoint3 AxialReading(const NiMatrix33& nodeWorld) {
+	const NiMatrix33 inverse = InverseMatrix(nodeWorld);
+	return NiPoint3{inverse.data[1][0], inverse.data[1][1], inverse.data[1][2]};
+}
+
+// A world point in the Weapon node's own frame, its scale kept as AxialReading's.
+inline NiPoint3 InNodeFrame(const NiMatrix33& nodeWorld, const NiPoint3& nodePos, const NiPoint3& world) {
+	return InverseMatrix(nodeWorld) * (world - nodePos);
+}
+
 // The smallest rotation that turns the unit vector `from` onto the unit
 // vector `to` (Rodrigues). Opposite vectors turn half round an axis across
 // `from`; a vector of no length leaves everything as it is.
@@ -529,6 +556,7 @@ struct LeftHandPose {
 inline LeftHandPose LeftHandOnHandle(const VanillaGrip& grip, float handAxial, const NiMatrix33& weaponRot,
                                      const NiPoint3& weaponPos, const NiMatrix33& handRot, float rightPalmAxial) {
 	const NiPoint3 up{0.0f, 1.0f, 0.0f};
+	// A rotation: two bones of one skeleton, its build cancelled (VanillaGripFrom).
 	const NiMatrix33 gripToHand = Transposed(grip.rot);
 	// The handle's direction and the way from the bone to the handle's line,
 	// both in the hand bone's own frame (the game's grip).

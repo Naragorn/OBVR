@@ -51,6 +51,18 @@ class MirrorPlan(unittest.TestCase):
         self.assertEqual(plan["Crash Logs"], "dir")
         self.assertEqual(plan["OBNG-logs"], "dir")
 
+    def test_settings_files_plugins_write_in_data_are_copies(self):
+        # Oblivion Walkers rewrites OblivionWalkers.ini and .cfg at every start (2026-12-03):
+        # a link carried a slot's values into the player's Data.
+        plan = m.mirror_plan(root=[("Data", True)],
+                             data=["OblivionWalkers.ini", "OblivionWalkers.CFG", "Some.json", "Oblivion.esm",
+                                   "Meshes", "OBSE"],
+                             obse=["Plugins"])
+        for rel in ("Data/OblivionWalkers.ini", "Data/OblivionWalkers.CFG", "Data/Some.json"):
+            self.assertEqual(plan[rel], "copy", rel)
+        for rel in ("Data/Oblivion.esm", "Data/Meshes"):
+            self.assertEqual(plan[rel], "link", rel)
+
     def test_names_in_another_case(self):
         plan = m.mirror_plan(root=[("data", True), ("OBVR.LOG", False)], data=["obse", "meshes"], obse=["plugins"])
         self.assertEqual(plan, {"data": "dir", "OBVR.LOG": "skip", "data/obse": "dir", "data/meshes": "link",
@@ -171,6 +183,57 @@ class ParallelProblem(unittest.TestCase):
                                game_dir_given=False),
             "--plugin puts a file into a parallel run's own game folder; without --parallel it would overwrite "
             "the player's (deploy it instead)")
+
+
+class PluginSetTest(unittest.TestCase):
+    """--plugin-set FILE:Section:Key=Value: one setting of another plugin's INI in the slot."""
+
+    def test_the_spec_is_read(self):
+        self.assertEqual(m.plugin_set_parts("OblivionWalkers.ini:Dungeons:MessengerHours=0"),
+                         ("OblivionWalkers.ini", "Dungeons", "MessengerHours", "0"))
+        self.assertEqual(m.plugin_set_parts("A.ini:S:Key=a=b:c"), ("A.ini", "S", "Key", "a=b:c"))
+
+    def test_a_spec_that_is_not_one(self):
+        for spec in ("", "A.ini", "A.ini:S", "A.ini:S:Key", "A.ini:S:=1", ":S:Key=1", "A.ini::Key=1",
+                     "sub/A.ini:S:Key=1", "..:S:Key=1", "A.dll:S:Key=1"):
+            self.assertIsNone(m.plugin_set_parts(spec), spec)
+
+    def test_a_key_that_is_there_is_rewritten_in_its_section(self):
+        text = "[A]\nKey=1\n[Dungeons]\n; never\nMessengerHours=24\nOther=2\n"
+        self.assertEqual(m.ini_with_key(text, "Dungeons", "MessengerHours", "0"),
+                         "[A]\nKey=1\n[Dungeons]\n; never\nMessengerHours=0\nOther=2\n")
+
+    def test_names_match_whatever_their_case_and_spaces(self):
+        self.assertEqual(m.ini_with_key("[dungeons]\n messengerhours = 24\n", "Dungeons", "MessengerHours", "0"),
+                         "[dungeons]\nMessengerHours=0\n")
+
+    def test_the_same_key_of_another_section_is_left(self):
+        text = "[A]\nMessengerHours=24\n[Dungeons]\nX=1\n[B]\nMessengerHours=5\n"
+        self.assertEqual(m.ini_with_key(text, "Dungeons", "MessengerHours", "0"),
+                         "[A]\nMessengerHours=24\n[Dungeons]\nMessengerHours=0\nX=1\n[B]\nMessengerHours=5\n")
+
+    def test_a_key_that_is_missing_goes_under_its_section(self):
+        self.assertEqual(m.ini_with_key("[Dungeons]\nX=1\n\n[B]\nY=2\n", "Dungeons", "MessengerHours", "0"),
+                         "[Dungeons]\nMessengerHours=0\nX=1\n\n[B]\nY=2\n")
+
+    def test_a_section_that_is_missing_is_added_at_the_end(self):
+        self.assertEqual(m.ini_with_key("[A]\nX=1", "Dungeons", "MessengerHours", "0"),
+                         "[A]\nX=1\n[Dungeons]\nMessengerHours=0\n")
+        self.assertEqual(m.ini_with_key("", "Dungeons", "MessengerHours", "0"), "[Dungeons]\nMessengerHours=0\n")
+
+    def test_a_commented_key_is_no_key(self):
+        self.assertEqual(m.ini_with_key("[Dungeons]\n;MessengerHours=24\n", "Dungeons", "MessengerHours", "0"),
+                         "[Dungeons]\nMessengerHours=0\n;MessengerHours=24\n")
+
+    def test_windows_line_ends_are_kept(self):
+        self.assertEqual(m.ini_with_key("[Dungeons]\r\nMessengerHours=24\r\n", "Dungeons", "MessengerHours", "0"),
+                         "[Dungeons]\r\nMessengerHours=0\r\n")
+
+    def test_plugin_sets_need_a_parallel_run(self):
+        self.assertIn("--plugin-set", m.plugin_set_problem(False, ["A.ini:S:K=1"]))
+        self.assertIn("not FILE:Section:Key=Value", m.plugin_set_problem(True, ["A.ini:S"]))
+        self.assertIsNone(m.plugin_set_problem(True, ["A.ini:S:K=1"]))
+        self.assertIsNone(m.plugin_set_problem(False, []))
 
 
 if __name__ == "__main__":

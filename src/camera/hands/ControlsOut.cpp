@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "camera/FrameLogic.h"
+#include "camera/hands/MirrorCameraOut.h"
 #include "camera/hands/SpellCharge.h"
 #include "core/Log.h"
 #include "core/MathFns.h"
@@ -27,6 +28,7 @@
 #include "vr/Holster.h"
 #include "vr/MenuPlace.h"
 #include "test/HandScriptRuntime.h"
+#include "vr/MirrorCameraUi.h"
 #include "vr/MirrorPage.h"
 #include "vr/TabletBook.h"
 #include "vr/TabletPages.h"
@@ -161,9 +163,10 @@ void MirrorTabPieces(render::TabletQuadFrame& quad, const StripDraw& d, const vr
 
 // The mirror page over the page's picture (vr::MirrorPageOf): the frame, the
 // glass in it - plain dark colour here; stage 2's reflection replaces it
-// through render::TabletQuad::SetMirrorGlass - and the dust over the glass,
-// blended, unless it is off.
-void MirrorPagePieces(render::TabletQuadFrame& quad, const StripDraw& d, bool dust) {
+// through render::TabletQuad::SetMirrorGlass - the dust over the glass,
+// blended, unless it is off, and the camera's buttons.
+void MirrorPagePieces(render::TabletQuadFrame& quad, const StripDraw& d, bool dust,
+                      const vr::MirrorCameraReport& camera) {
 	const vr::MirrorPageRects page = vr::MirrorPageOf(d.t.paper);
 	render::TabletQuadPiece* pieces = quad.pieces + render::kTabletMirrorPagePieces;
 	PlainPiece(pieces[0], d, page.frame, kMirrorFrameColour);
@@ -179,6 +182,7 @@ void MirrorPagePieces(render::TabletQuadFrame& quad, const StripDraw& d, bool du
 			pieces[2].v[i] = v[i];
 		}
 	}
+	MirrorCameraPieces(quad, d.place, d.t.crop, page.glass, d.share, d.upright, camera);
 	quad.mirrorUp = pieces[1].valid;
 }
 
@@ -187,7 +191,8 @@ void MirrorPagePieces(render::TabletQuadFrame& quad, const StripDraw& d, bool du
 // the figure, the mirror's with a small glass; then what the tab chosen shows:
 // the figure over the page's rectangle on an empty page of the game's paper
 // (its frame and bar, parchment down to its lower edge), or the mirror page.
-void TabPieces(render::TabletQuadFrame& quad, const StripDraw& d, vr::TabletTab shown, bool dust) {
+void TabPieces(render::TabletQuadFrame& quad, const StripDraw& d, vr::TabletTab shown, bool dust,
+               const vr::MirrorCameraReport& camera) {
 	const vr::TabletFrame& t = d.t;
 	const vr::UiRect* sources[2] = {&t.paper, &t.figure};
 	for (UInt32 i = 0; i < t.tabCount; ++i) {
@@ -216,7 +221,7 @@ void TabPieces(render::TabletQuadFrame& quad, const StripDraw& d, vr::TabletTab 
 		      true, 0);
 	}
 	if (shown == vr::TabletTab::Mirror) {
-		MirrorPagePieces(quad, d, dust);
+		MirrorPagePieces(quad, d, dust, camera);
 	}
 }
 
@@ -257,7 +262,8 @@ render::TabletQuadFrame TabletPieces(const vr::HandModeResult& hand, const vr::T
 		      vr::RectOnTablet(place, t.crop, t.figureAt, t.figure, textureWidth, textureHeight, share, upright), true, 0);
 	}
 	if (t.tabCount > 0) {
-		TabPieces(quad, StripDraw{place, t, textureWidth, textureHeight, share, upright}, hand.tabletTab, mirrorDust);
+		TabPieces(quad, StripDraw{place, t, textureWidth, textureHeight, share, upright}, hand.tabletTab, mirrorDust,
+		          hand.tabletTouch.camera);
 	}
 	// The rolls at the open part's edges while it unrolls.
 	const float pageWidth = t.paper.right - t.paper.left;
@@ -399,10 +405,10 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 	state.tabletQuadShare = quad.valid ? state.tabletDrawnShare : 0.0f;
 	links.headsetRenderer.SetTablet(quad);
 	if (config.hands.tablet.enabled && config.hands.tablet.inScene && game::TopVisibleMenu() == game::kMenuIdMain) {
-		links.headsetRenderer.PrepareTablet(render::GetGameDevice());  // the game's paper, before the first open
+		links.headsetRenderer.PrepareTablet(render::GetGameDevice(), config.hands.tablet.mirror);  // the paper, before the first open
 	}
 	SayTabletState(state.tabletLines, hand, frame, config.hands.tablet.inScene, links.rolesSwapped);
-	render::NoteMirrorGesture(hand.tabletTouch.mirror);  // a photo or the camera turned (docs/mirror-spec.md 20)
+	SayMirrorCamera(state.mirrorCamera, hand, frame.tablet, state.tabletDrawnShare);  // docs/mirror-spec.md 20.6
 	// The frames its menus close on are the tablet's still (vr/TabletClose.h).
 	const UInt32 fadeFrames = state.tabletClose.frames;
 	layer.closing = vr::StepTabletClose(state.tabletClose, hand.menuOnTablet, frame.tablet.menusGone);
@@ -854,6 +860,7 @@ void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandSh
 		// the player's move, and the run key turned over under Always Run so
 		// the legs show the gait the push chose.
 		StepAnalogWalk(links.locomotion, handStep, handShared, flying, links.deltaSeconds, links.rolesSwapped, controls);
+		StepReins(links.locomotion.reins, handStep, handShared, frame, flying, links.rolesSwapped, controls);
 		game::ApplyHandControls(controls, config.handKeys, config.hands.turnSpeed, links.deltaSeconds, state.stickTurn);
 		state.controlsHeld = true;
 		// Not while the sticks walk the player under a reached container's
@@ -903,9 +910,7 @@ void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandSh
 		state.controlsHeld = false;
 	}
 	if (!hand.controlsActive) {
-		// No hands, no analog walk: the pace factor back to the engine's.
-		float pace = 1.0f;
-		game::StepAnalogWalk(game::AnalogWalkRequest{}, pace);
+		ReleaseLocomotion(links.locomotion);  // no hands: no analog walk, no reins
 	}
 	
 	PlaceMenusOnHands(state, config, backend, hand, frame, links);

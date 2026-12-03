@@ -12,6 +12,8 @@
 #include "render/DdsImage.h"
 #include "render/InterfaceRenderHook.h"
 #include "render/NearClip.h"
+#include "test/HandScriptRuntime.h"
+#include "vr/MirrorCameraIcons.h"
 #include "vr/MirrorDust.h"
 #include "vr/MirrorPage.h"
 #include "vr/TabletPaper.h"
@@ -155,22 +157,17 @@ void* MakePaperTexture(void* device) {
 	return texture;
 }
 
-// The mirror's dust as a texture on the device (vr/MirrorDust.h): made once on
-// the CPU, colour already weighed by its alpha, into a managed texture in
-// A8R8G8B8's order. Null when any step fails (the glass then has no dust).
-void* MakeDustTexture(void* device) {
-	if (device == nullptr) {
-		return nullptr;
-	}
-	static const long long ticksPerSecond = ReadPerformanceFrequency();
-	const long long before = ReadPerformanceCounter();
-	constexpr UInt32 side = vr::kMirrorDustSide;
+// Texels made on the CPU (premultiplied, A8R8G8B8's order in a word) into a
+// managed texture on the device. Null when a step fails; `what` names it in
+// the log, `without` says what the tablet does then.
+void* MakeCpuTexture(void* device, UInt32 width, UInt32 height, const UInt32* texels, const char* what,
+                     const char* without) {
 	auto create = d3d9::Method<d3d9::CreateTextureFn>(device, d3d9::kDeviceCreateTexture);
 	void* texture = nullptr;
-	if (create == nullptr || d3d11::Failed(create(device, side, side, 1, 0, d3d9::kFormatA8R8G8B8, d3d9::kPoolManaged,
+	if (create == nullptr || d3d11::Failed(create(device, width, height, 1, 0, d3d9::kFormatA8R8G8B8, d3d9::kPoolManaged,
 	                                              &texture, nullptr)) ||
 	    texture == nullptr) {
-		OBVR_LOG("Tablet: no texture for the mirror's dust - the glass stays clean");
+		OBVR_LOG("Tablet: no texture for %s - %s", what, without);
 		return nullptr;
 	}
 	auto lock = d3d9::Method<d3d9::TextureLockRectFn>(texture, d3d9::kTextureLevelLockRect);
@@ -179,15 +176,13 @@ void* MakeDustTexture(void* device) {
 	if (lock == nullptr || unlock == nullptr || d3d11::Failed(lock(texture, 0, &locked, nullptr, 0)) ||
 	    locked.bits == nullptr) {
 		d3d11::Release(texture);
-		OBVR_LOG("Tablet: the mirror's dust texture did not lock - the glass stays clean");
+		OBVR_LOG("Tablet: the texture for %s did not lock - %s", what, without);
 		return nullptr;
 	}
-	std::vector<UInt32> texels(side * side);
-	vr::FillMirrorDust(texels.data(), side);
-	for (UInt32 y = 0; y < side; ++y) {
+	for (UInt32 y = 0; y < height; ++y) {
 		UInt8* row = static_cast<UInt8*>(locked.bits) + y * static_cast<UInt32>(locked.pitch);
-		for (UInt32 x = 0; x < side; ++x) {
-			const UInt32 t = texels[y * side + x];
+		for (UInt32 x = 0; x < width; ++x) {
+			const UInt32 t = texels[y * width + x];
 			row[4 * x + 0] = static_cast<UInt8>(t & 0xFFu);
 			row[4 * x + 1] = static_cast<UInt8>((t >> 8) & 0xFFu);
 			row[4 * x + 2] = static_cast<UInt8>((t >> 16) & 0xFFu);
@@ -195,10 +190,49 @@ void* MakeDustTexture(void* device) {
 		}
 	}
 	unlock(texture, 0);
-	const double ms = ticksPerSecond > 0 ? 1000.0 * static_cast<double>(ReadPerformanceCounter() - before) /
-	                                           static_cast<double>(ticksPerSecond)
-	                                     : 0.0;
-	OBVR_LOG("Tablet: the mirror's dust made on the CPU (%ux%u), in %.2f ms", side, side, ms);
+	return texture;
+}
+
+double MillisecondsSince(long long before) {
+	static const long long ticksPerSecond = ReadPerformanceFrequency();
+	return ticksPerSecond > 0 ? 1000.0 * static_cast<double>(ReadPerformanceCounter() - before) /
+	                                static_cast<double>(ticksPerSecond)
+	                          : 0.0;
+}
+
+// The mirror's dust as a texture on the device (vr/MirrorDust.h): made once on
+// the CPU. Null when any step fails (the glass then has no dust).
+void* MakeDustTexture(void* device) {
+	if (device == nullptr) {
+		return nullptr;
+	}
+	const long long before = ReadPerformanceCounter();
+	constexpr UInt32 side = vr::kMirrorDustSide;
+	std::vector<UInt32> texels(side * side);
+	vr::FillMirrorDust(texels.data(), side);
+	void* texture = MakeCpuTexture(device, side, side, texels.data(), "the mirror's dust", "the glass stays clean");
+	if (texture != nullptr) {
+		OBVR_LOG("Tablet: the mirror's dust made on the CPU (%ux%u), in %.2f ms", side, side, MillisecondsSince(before));
+	}
+	return texture;
+}
+
+// The camera's icons as a texture on the device (vr/MirrorCameraIcons.h),
+// made the same way. Null when any step fails (the glass then shows no
+// buttons; its gestures and the A button still work).
+void* MakeCameraIconsTexture(void* device) {
+	if (device == nullptr) {
+		return nullptr;
+	}
+	const long long before = ReadPerformanceCounter();
+	std::vector<UInt32> texels(vr::kMirrorIconsWidth * vr::kMirrorIconsHeight);
+	vr::FillMirrorCameraIcons(texels.data());
+	void* texture = MakeCpuTexture(device, vr::kMirrorIconsWidth, vr::kMirrorIconsHeight, texels.data(),
+	                               "the camera's buttons", "the mirror shows none; tap or swipe the glass, or press A");
+	if (texture != nullptr) {
+		OBVR_LOG("Tablet: the camera's buttons made on the CPU (%ux%u), in %.2f ms", vr::kMirrorIconsWidth,
+		         vr::kMirrorIconsHeight, MillisecondsSince(before));
+	}
 	return texture;
 }
 
@@ -213,9 +247,39 @@ void SayFirstDrawn(bool leftEye, UInt32 count, const EyePiece& first, const d3d9
 	         viewport.height);
 }
 
-// What a piece is drawn with. GlassLaid: the reflection laid through its
+// What a piece is drawn with. Camera: the icons' texture times the piece's
+// colour (vr/MirrorCameraUi.h). GlassLaid: the reflection laid through its
 // picture's camera, with projective coordinates.
-enum class PieceKind : UInt8 { Plain, Layer, Paper, Dust, Glass, GlassLaid };
+enum class PieceKind : UInt8 { Plain, Layer, Paper, Dust, Glass, GlassLaid, Camera };
+
+// The textures a piece may be drawn from this eye (null: not made, or no
+// reflection): the dust, the camera's icons, the reflection, the game's paper,
+// the layer.
+struct PieceTextures {
+	void* dust;
+	void* icons;
+	void* glass;
+	void* paper;
+	void* layer;
+};
+
+// A piece's kind and texture. False for the dust or the camera's icons while
+// their texture is not made: the piece is not drawn.
+bool PieceLookOf(const TabletQuadPiece& piece, const PieceTextures& t, PieceKind& kind, void*& texture) {
+	if ((piece.dust && t.dust == nullptr) || (piece.camera && t.icons == nullptr)) {
+		return false;
+	}
+	const bool onPaper = piece.paper && t.paper != nullptr;
+	const bool reflects = piece.glass && t.glass != nullptr;
+	kind = piece.dust     ? PieceKind::Dust
+	       : piece.camera ? PieceKind::Camera
+	       : reflects     ? PieceKind::Glass
+	       : onPaper      ? PieceKind::Paper
+	       : piece.textured && !piece.paper ? PieceKind::Layer
+	                                        : PieceKind::Plain;
+	texture = piece.dust ? t.dust : piece.camera ? t.icons : reflects ? t.glass : onPaper ? t.paper : t.layer;
+	return true;
+}
 
 // Where a piece's projected corners lie in the eye's pixels, and the eye's
 // viewport and place: what the mirror's pass reads of this eye (MirrorPage).
@@ -367,8 +431,9 @@ bool DrawPieces(void* device, void* const* textures, const PieceKind* kinds, con
 		const bool onPaper = kinds[i] == PieceKind::Paper;
 		const bool laid = kinds[i] == PieceKind::GlassLaid;
 		const bool glass = kinds[i] == PieceKind::Glass || laid;
+		const bool tinted = onPaper || glass || kinds[i] == PieceKind::Camera;
 		const UInt32 argument = kinds[i] == PieceKind::Plain ? d3d9::kTaDiffuse : kTaTexture;
-		const UInt32 op = onPaper || glass ? d3d9::kTopModulate : d3d9::kTopSelectArg1;
+		const UInt32 op = tinted ? d3d9::kTopModulate : d3d9::kTopSelectArg1;
 		// The laid glass divides u and v by q per pixel, and reads black past
 		// the texture's edge (the texture is black outside its picture too).
 		setStage(device, 0, kTssTextureTransformFlags, laid ? kTtffCount3Projected : kTtffDisable);
@@ -418,7 +483,27 @@ void* TabletQuad::Dust(void* device) {
 	return m_dust;
 }
 
+void* TabletQuad::CameraIcons(void* device) {
+	if (!m_cameraIconsTried) {
+		m_cameraIconsTried = true;
+		m_cameraIcons = MakeCameraIconsTexture(device);
+	}
+	return m_cameraIcons;
+}
+
 bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& view, bool leftEye) {
+	const long long before = ReadPerformanceCounter();
+	const bool drawn = DrawEye(device, view, leftEye);
+	if (drawn && m_frame.mirrorUp) {
+		const long long ticks = ReadPerformanceCounter() - before;
+		m_mirrorDrawTicks += ticks;
+		m_mirrorDrawWorst = ticks > m_mirrorDrawWorst ? ticks : m_mirrorDrawWorst;
+		++m_mirrorDraws;
+	}
+	return drawn;
+}
+
+bool TabletQuad::DrawEye(void* device, const ControllerModels::WorldView& view, bool leftEye) {
 	if (!m_frame.valid || m_frame.texture == nullptr || device == nullptr || !view.eyeValid ||
 	    !view.hands[1].valid) {
 		return false;
@@ -457,18 +542,14 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 		if (!piece.valid) {
 			continue;
 		}
-		if (piece.dust && dust == nullptr) {
-			continue;  // no dust texture: the glass stays clean
+		// The icons made the first time a piece asks for them (Prepare makes them
+		// at the main menu when the mirror is on).
+		const PieceTextures own{dust, piece.camera ? CameraIcons(device) : nullptr, glass, paper, m_frame.texture};
+		if (!PieceLookOf(piece, own, kinds[count], textures[count])) {
+			continue;  // no dust texture: the glass stays clean; no icons: no buttons
 		}
-		const bool onPaper = piece.paper && paper != nullptr;
-		const bool reflects = piece.glass && glass != nullptr;
-		kinds[count] = piece.dust ? PieceKind::Dust
-		               : reflects ? PieceKind::Glass
-		               : onPaper  ? PieceKind::Paper
-		               : piece.textured && !piece.paper ? PieceKind::Layer
-		                                                : PieceKind::Plain;
-		textures[count] = piece.dust ? dust : reflects ? glass : onPaper ? paper : m_frame.texture;
-		const UInt32 colour = reflects ? m_glassShade : onPaper ? piece.tint : piece.colour;
+		const bool reflects = kinds[count] == PieceKind::Glass;
+		const UInt32 colour = reflects ? m_glassShade : kinds[count] == PieceKind::Paper ? piece.tint : piece.colour;
 		// Each corner's colour, u, v and q first (the laid glass's from its
 		// world corners), then the corners projected and cut at the near plane.
 		TabletVertex corners[4];
@@ -514,6 +595,28 @@ bool TabletQuad::DrawIntoWorld(void* device, const ControllerModels::WorldView& 
 		SayFirstDrawn(leftEye, count, pieces[0], viewport);
 	}
 	return true;
+}
+
+// The eyes' draws with the mirror page up since the last mark, said at a
+// hand-script mark (the camera's buttons' cost, docs/mirror-spec.md 20.6):
+// how many, the mean and the worst on the CPU, and the pieces drawn.
+void TabletQuad::SayDrawCost() {
+	if (!test::HandScriptMarkedThisFrame() || m_mirrorDraws == 0) {
+		return;
+	}
+	static const long long perSecond = ReadPerformanceFrequency();
+	const double perMs = perSecond > 0 ? static_cast<double>(perSecond) / 1000.0 : 1.0;
+	UInt32 pieces = 0;
+	for (const TabletQuadPiece& piece : m_frame.pieces) {
+		pieces += piece.valid ? 1u : 0u;
+	}
+	OBVR_LOG("Tablet: drawn into %u eye(s) with the mirror page up since the last mark - %.4f ms mean, %.4f worst "
+	         "(CPU); %u piece(s) this frame",
+	         m_mirrorDraws, static_cast<double>(m_mirrorDrawTicks) / perMs / static_cast<double>(m_mirrorDraws),
+	         static_cast<double>(m_mirrorDrawWorst) / perMs, pieces);
+	m_mirrorDrawTicks = 0;
+	m_mirrorDrawWorst = 0;
+	m_mirrorDraws = 0;
 }
 
 // An eye that got nothing of the tablet this frame, and why: the overlay

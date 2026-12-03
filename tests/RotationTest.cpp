@@ -361,8 +361,66 @@ void TestInverseOfAnyMatrix() {
 	CheckNear(finite ? 1.0f : 0.0f, 1.0f, "and no number that is none");
 }
 
+// A world point in the frame of a bone whose world matrix carries a race's
+// build (Oblivion's root times diag(weight, weight, height),
+// TESObjectREFR::MultipleMatrixByRace 0x004D7C50): the bone's own place, as
+// the skeleton has it, whatever the race.
+void TestPointInFrameOfABuiltBone() {
+	std::printf("A world point in the frame of a bone with a race's build\n");
+	using obvr::EulerToMatrix;
+	using obvr::NiMatrix33;
+	using obvr::NiPoint3;
+	using obvr::NiTransform;
+	struct Race {
+		const char* name;
+		float weight;
+		float height;
+	};
+	const Race races[] = {{"a male Wood Elf", 0.95f, 0.90f},
+	                      {"a male Nord", 1.10f, 1.06f},
+	                      {"an Altmer", 1.00f, 1.10f},
+	                      {"an Imperial", 1.00f, 1.00f}};
+	const NiMatrix33 root = EulerToMatrix(0.0f, 0.0f, 40.0f);
+	const NiMatrix33 chain = EulerToMatrix(15.0f, -80.0f, 5.0f);
+	const NiPoint3 local{3.0f, -4.0f, 12.0f};
+	char what[160];
+	for (const Race& race : races) {
+		NiMatrix33 build = NiMatrix33::Identity();
+		build.data[0][0] = race.weight;
+		build.data[1][1] = race.weight;
+		build.data[2][2] = race.height;
+		NiTransform pelvis{};
+		pelvis.rot = root * build * chain;
+		pelvis.pos = NiPoint3{100.0f, -50.0f, 70.0f};
+		pelvis.scale = 1.3f;
+		const NiPoint3 world = pelvis.pos + pelvis.rot * (local * pelvis.scale);
+		const NiPoint3 back = obvr::PointInFrame(pelvis, world);
+		std::snprintf(what, sizeof(what), "%s: the point where the bone has it, x", race.name);
+		CheckNear(back.x, local.x, what, 1e-3f);
+		std::snprintf(what, sizeof(what), "%s: y", race.name);
+		CheckNear(back.y, local.y, what, 1e-3f);
+		std::snprintf(what, sizeof(what), "%s: z", race.name);
+		CheckNear(back.z, local.z, what, 1e-3f);
+	}
+	NiTransform plain{};
+	plain.rot = root * chain;
+	plain.pos = NiPoint3{1.0f, 2.0f, 3.0f};
+	plain.scale = 1.0f;
+	const NiPoint3 at{7.0f, -2.0f, 9.0f};
+	const NiPoint3 d = at - plain.pos;
+	const NiPoint3 old = Transposed(plain.rot) * d;
+	const NiPoint3 now = obvr::PointInFrame(plain, at);
+	CheckNear(now.x - old.x, 0.0f, "no build: what the transpose gave, within float rounding (x)", 1e-5f);
+	CheckNear(now.y - old.y, 0.0f, "(y)", 1e-5f);
+	CheckNear(now.z - old.z, 0.0f, "(z)", 1e-5f);
+	plain.scale = 0.0f;
+	const NiPoint3 unscaled = obvr::PointInFrame(plain, at);
+	CheckNear(unscaled.x - now.x, 0.0f, "a scale of 0 reads as 1", 1e-5f);
+}
+
 int main() {
 	TestInverseOfAnyMatrix();
+	TestPointInFrameOfABuiltBone();
 	std::printf("OBVR rotation test\n\n");
 
 	TestMatrixArithmetic();

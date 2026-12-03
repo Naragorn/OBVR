@@ -1,0 +1,46 @@
+# The arms flickering in heavy scenes (Nadi, Windows headset 2026-12-03;
+# docs/late-pose-wait.md, "2026-12-03"): with the late pose wait the hands
+# were drawn where the controllers had been a period (full rate) or two to
+# three (SteamVR's half rate) before the frame was lit, flipping by a period
+# from frame to frame. The compositor puts the head right, nothing puts the
+# hands right.
+#
+# The stand-in moves the headset and both controllers itself
+# (OBVR_MOCK_MOTION=sweep: the head drifts 1 mm/s sideways, the right hand
+# sweeps 20 cm either side at 1 Hz) and paces as SteamVR does; the head and the
+# hands are the runtime's here (`head real`, `right real`, `left real`), so
+# OBVR reads all three through its own prediction, as in the headset. The
+# stand-in's trace (OBVR_MOCK_TRACE) has a line a frame: when it was lit and
+# the moment the head it was submitted with - and the hands read in the same
+# call - belongs to. [Debug] HandLagTrace logs, frame by frame, where the
+# controller put the hand bone against where the bone was drawn.
+#
+# Run at the Dream Air's 90 Hz as Nadi's, at full rate and at SteamVR's half
+# rate (OBVR_MOCK_THROTTLE=1), the trace to a file of your own:
+#   python3 tools/hand-script-run.py tools/hand-scripts/arms-judder-half-rate.txt --headless --no-steamvr --parallel
+#     --hz 90 --env OBVR_MOCK_CONTROLLERS=index --env OBVR_MOCK_MOTION=sweep --env OBVR_MOCK_THROTTLE=1
+#     --env OBVR_MOCK_TRACE=Z:/tmp/arms-judder-trace.txt --plugin <build>/OBVR.dll
+# then: python3 tools/hand-display-lag.py /tmp/arms-judder-trace.txt --log <run>/OBVR.log --from-mark sweep
+#   --to-mark sweep_end
+
+ini Render LatePoseWait=1
+ini Debug HandLagTrace=240
+console-at ready CloseAllMenus
+console-at ready tgm
+
+expect HandScript: finished
+expect Poses: the late pose wait is on
+expect Poses: the right hand from this frame's render pose
+expect Lag trace: sweep
+reject HandScript: WARNING
+
+wait 12
+mark ready
+head real
+right real
+left real
+wait 4
+mark sweep
+wait 8
+mark sweep_end
+wait 1

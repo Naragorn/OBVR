@@ -3525,12 +3525,28 @@ ESC Optionen Menü erhalten bleiben und nicht ausgeblendet werden".
   den restlichen Körper rendern nicht nur Hände wenn das ingame auch schon so
   eingestellt ist". With `[Body] Visible=1` in Full VR and HandsInMenus on,
   the body stays wherever the hands stay (`camera::BodyAwayForMenus`,
-  `BodyAwayNow` at the camera pass and again at the render), except a
-  conversation, persuasion and the race menu (`camera::MenuTakesTheBody`):
-  their camera is the engine's and stands elsewhere, so a body under it
-  stands in the picture. Outside Full VR, or HandsInMenus off, every menu
-  takes it as before. Log at each harness mark: "Body: at the mark - shown /
-  away for the menus / not shown"; scenario tools/hand-scripts/body-in-menus.txt.
+  `BodyAwayNow` at the camera pass and again at the render), except the race
+  menu (`camera::MenuTakesTheBody`): its face view is the engine's camera, so
+  a body under it stands in the picture. Outside Full VR, or HandsInMenus off,
+  every menu takes it as before. Log at each harness mark: "Body: at the mark
+  - shown / away for the menus / not shown"; scenario
+  tools/hand-scripts/body-in-menus.txt.
+- **A conversation and its barter keep the body too (2026-12-03)**, Nadi's
+  Windows run: "in dialogen und inv verschwanden auf einmal meine arme. fix."
+  Until then a conversation, persuasion and every menu over them (a merchant's
+  barter, a box) took the body while the hands stayed - and with the body the
+  only arms drawn, since [Hands] HideArms hides the first-person ones (his
+  log: "the engine's head tracking given back" at each conversation's open,
+  "the lean starts over - the body was away" at its close, 5506/5713 and
+  8411/8885, the barter between). The reason given in 2026-10 - the engine's
+  dialogue camera standing elsewhere - no longer holds: the camera's base is
+  held at the eyes for the conversation, zoom or not, and the menu frames build
+  on it. The engine's dialogue camera call, which goes on through a
+  conversation's first frames, is no longer asked either. Tests:
+  body_in_conversation_test (frame by frame: the approach, the menu with the
+  stack read empty, talking, the barter, a box over it, persuasion, closed;
+  the Esc menu over it and the race menu still take it). Harness:
+  tools/hand-scripts/arms-in-menus.txt (docs/player-body-spec.md, 2026-12-03).
 - Log: "Hands: menu <name> (0x...) - the hands stay - pinned and drawn as in
   the world" / "- the hands go", "Hands: no menu - the hands as in the
   world"; at a hand script's mark "Hands: at the mark - menu <0|1> (<name>),
@@ -6822,14 +6838,41 @@ they were, and no longer the player's. Run with the reset INI in the slot
 -0.143 0.907 0.396, 23.3 degrees, its grip 0.4 -12.7 -1.6 cm - the numbers of the run
 that read the fit of 2026-11-15 out of the live INI (20261203-103838-slot4). [M]
 
-**Not verified:** in a headset (how it feels, and a real SteamVR session's answer on
-Windows - the log's "has its grip in" line will say); a two-hander, a blunt weapon, the
-bow hand and the fists, whose hold in the bone may differ from the one-handed sword's;
-left-handed play in the game (the roles swapped are covered by the unit test only); in
-the game also not run: a settings row stepped on a hand that has the controller's grip,
-"reset both hands", and a controller SteamVR names late (their decisions are the unit
-test's, the lines that act on them were not exercised); a
-player's height (the Weapon node's 8.8 cm scale with the figure).
+**The headset and the reset, 2026-12-03 evening.** Nadi's Windows run of the afternoon
+(OBVR.dll 69f9ed22 of 84b2b53c, Index controllers; his log kept in
+`artifacts/win-run-1203/OBVR.log`, not in Git): SteamVR on Windows answers what it
+answered on Linux, to the digit - `"{indexcontroller}valve_controller_knu_1_0_right" has its
+grip in "grip" - the fist's axis -0.033 0.964 0.266, its middle 0.000 -0.130 -0.015 m`, the
+left hand mirrored - and both hands took it before their first pin; a draw with the left
+hand (the sides switched) asked the controllers again with the roles swapped. Nadi after
+the run: the hands' fit is fine ("Handkalibrierung ok", the OBVR session's record). [M the
+log; Nadi's word]
+
+A Quest 3 over Virtual Desktop names its controllers `oculus_quest_plus_controller_right`
+and `_left` (the Quest 3 tester's log, 2026-11-11); SteamVR's files give that model the
+Quest 2's `openxr_grip` and `handgrip` to the digit (SteamVR 2.19.6), so the Quest rows
+above hold for it. [M the files]
+
+"Reset both hands" (game/HandAdjust.cpp `ResetHandsToDefaults` writes the twelve keys) run
+through its write and the hot reload: `hand-grip-reset.txt`, the hands at the fit of
+2026-12-02, a Quest pair, the built-in values written into the INI at a mark
+(20261203-190608-slot2, OBVR.dll 27dc0aa2 of main 6729fe2d, with beta 10's OBNG.dll 9168b201
+in the slot). Before: the blade -0.185 0.823 0.537 (32.5 degrees), its grip -0.7 -8.3 -1.7
+cm. The INI re-read once (170.8 ms), both hands' "takes its controller's grip" lines. After:
+0.000 0.936 0.352 (20.6 degrees) and -0.7 -10.2 -0.2 cm, no "changed from its controller's
+grip by hand"; the single pass through beta 10's OBNG as through today's. The page's button
+itself was not clicked by the run. [M]
+
+**Not verified:** how it feels on a Quest (a test build for the Quest 3 tester, 2026-12-03
+evening: `dist/OBVR-0.3.0-handfit-test.zip`, not in Git - OBVR.dll 27dc0aa2 of main 6729fe2d
+with the menus, sounds, staggers and textures changed since beta 8, the loading dome left
+out); a two-hander, a blunt weapon, the bow hand and the fists, whose hold in the bone may
+differ from the one-handed sword's; left-handed play in the game (the roles swapped are
+covered by the unit test, and asked once in the Windows run above); in the game also not
+run: a settings row stepped on a hand that has the controller's grip, the reset page's
+button itself, and a controller SteamVR names late (their decisions are the unit test's,
+the lines that act on them were not exercised); a player's height (the Weapon node's 8.8
+cm scale with the figure).
 
 **Open, to decide:**
 

@@ -142,6 +142,23 @@ bool ResolveScriptPlugin(const std::string& plugin, UInt32& base, bool& light) {
 	return false;
 }
 
+// A script's console line to the game: one with a reference before it
+// (SplitScriptConsoleRef) is run as that reference when its form is loaded,
+// any other as written.
+bool HandConsoleLine(const std::string& line) {
+	UInt32 formId = 0;
+	std::string command;
+	if (SplitScriptConsoleRef(line, formId, command)) {
+		// LookupFormByID (xOBSE obse/GameAPI.cpp: 0x0046B250, cdecl, the form or null).
+		using LookupFn = UInt32(__cdecl*)(UInt32 id);
+		const UInt32 form = reinterpret_cast<LookupFn>(0x0046B250)(formId);
+		if (mem::LooksLikeObjectAddress(form)) {
+			return game::RequestConsoleLineAs(form, command.c_str());
+		}
+	}
+	return game::RequestConsoleLine(line.c_str());
+}
+
 // [Debug] HandScriptConsole: one queued console line a frame to the game.
 void StepConsoleFeed(float dt) {
 	if (!GetConfig().handScriptConsole) {
@@ -151,7 +168,7 @@ void StepConsoleFeed(float dt) {
 	bool unresolved = false;
 	const ScriptConsoleStep step =
 		StepScriptConsoleFeed(g_consoleFeed, dt, g_weaponForm, g_nearForm, g_actorForm,
-		                      [](const std::string& line) { return game::RequestConsoleLine(line.c_str()); },
+		                      [](const std::string& line) { return HandConsoleLine(line); },
 		                      &resolve, &unresolved);
 	if (unresolved && (step.handed || step.dropped)) {
 		OBVR_LOG("HandScript: WARNING - a {form:<plugin>:<local hex>} in \"%s\" is not resolved - the plugin is "
@@ -370,8 +387,8 @@ void ScriptedHands(const vr::Quaternion& headOrientation, const NiPoint3& headPo
 	// not swing with a nod (ScriptHeadPosition); with the real headset
 	// driving the head, from where it is.
 	const NiPoint3 anchor = g_run.pose.head.synthetic ? g_run.pose.head.position : headPosition;
-	right = ScriptedHandPose(g_run.pose.right, headOrientation, anchor);
-	left = ScriptedHandPose(g_run.pose.left, headOrientation, anchor);
+	vr::HandPose scriptedRight = ScriptedHandPose(g_run.pose.right, headOrientation, anchor);
+	vr::HandPose scriptedLeft = ScriptedHandPose(g_run.pose.left, headOrientation, anchor);
 	// The velocity SteamVR would report, from where the scripted hand was a
 	// frame ago - what a throw takes its speed from (a `pos` line moves the
 	// hand in one frame: a throw at the speed of that jump).
@@ -384,16 +401,24 @@ void ScriptedHands(const vr::Quaternion& headOrientation, const NiPoint3& headPo
 	static float s_lastClock = -1.0f;
 	const float dt = s_lastClock >= 0.0f ? g_clock - s_lastClock : 0.0f;
 	if (dt > 0.0f) {
-		right.velocity = (right.position - s_lastRight) * (1.0f / dt);
-		left.velocity = (left.position - s_lastLeft) * (1.0f / dt);
-		right.angularVelocity = vr::AngularVelocityBetween(s_lastRightTurn, right.orientation, dt);
-		left.angularVelocity = vr::AngularVelocityBetween(s_lastLeftTurn, left.orientation, dt);
+		scriptedRight.velocity = (scriptedRight.position - s_lastRight) * (1.0f / dt);
+		scriptedLeft.velocity = (scriptedLeft.position - s_lastLeft) * (1.0f / dt);
+		scriptedRight.angularVelocity = vr::AngularVelocityBetween(s_lastRightTurn, scriptedRight.orientation, dt);
+		scriptedLeft.angularVelocity = vr::AngularVelocityBetween(s_lastLeftTurn, scriptedLeft.orientation, dt);
 	}
-	s_lastRight = right.position;
-	s_lastLeft = left.position;
-	s_lastRightTurn = right.orientation;
-	s_lastLeftTurn = left.orientation;
+	s_lastRight = scriptedRight.position;
+	s_lastLeft = scriptedLeft.position;
+	s_lastRightTurn = scriptedRight.orientation;
+	s_lastLeftTurn = scriptedLeft.orientation;
 	s_lastClock = g_clock;
+	// `right real` / `left real`: that controller as the runtime gave it - the
+	// stand-in's moving one (tools/mock-openvr/MockMotion.h) or a held one.
+	if (!g_run.pose.right.real) {
+		right = scriptedRight;
+	}
+	if (!g_run.pose.left.real) {
+		left = scriptedLeft;
+	}
 }
 
 // From the script's load on, not only from its start: before the start the

@@ -54,6 +54,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Gestures.cpp
 	src/camera/hands/DragLog.cpp
 	src/camera/HudFadeTrace.cpp
+	src/camera/ViewFade.cpp
 	src/camera/hands/DrawSpeed.cpp
 	src/camera/hands/Grab.cpp
 	src/camera/hands/GrabKeep.cpp
@@ -62,6 +63,7 @@ add_library(OBVR SHARED
 	src/camera/hands/Held.cpp
 	src/camera/hands/HeldBookRead.cpp
 	src/camera/hands/Doors.cpp
+	src/camera/hands/MirrorCameraOut.cpp
 	src/camera/hands/ThrowHits.cpp
 	src/camera/hands/ThrowNoiseRun.cpp
 	src/camera/hands/TorchBlow.cpp
@@ -78,6 +80,7 @@ add_library(OBVR SHARED
 	src/camera/hands/LaserTargets.cpp
 	src/camera/hands/Lockpick.cpp
 	src/camera/hands/Locomotion.cpp
+	src/camera/hands/Reins.cpp
 	src/camera/hands/Swim.cpp
 	src/camera/hands/SwimLog.cpp
 	src/camera/hands/ReachRing.cpp
@@ -203,6 +206,7 @@ add_library(OBVR SHARED
 	src/game/SkillCredit.cpp
 	src/game/StrikeRules.cpp
 	src/game/FlameProbe.cpp
+	src/game/HorseTurn.cpp
 	src/game/HorseTurnProbe.cpp
 	src/game/PlayerAnimProbe.cpp
 	src/game/FirstPersonDepth.cpp

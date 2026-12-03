@@ -15,6 +15,9 @@ namespace obvr::game {
 // Nadi's skeleton, 2026-11-18): `between` is the turn from the limb's frame to
 // the twist's parent's (the locals of the nodes between, the identity when
 // the limb is the parent), `restOnLimb` the twist's rest in the limb's frame.
+// `between` is a product of the skeleton's own locals - rotations: the race's
+// build sits in the actor's root alone (game/ActorBuildLogic.h) - so its
+// transpose is its inverse.
 inline NiMatrix33 TwistLocalFor(const NiMatrix33& between, float roll, const NiMatrix33& restOnLimb) {
 	return ik::Transposed(between) * (TurnAboutX(roll) * restOnLimb);
 }
@@ -26,6 +29,8 @@ inline NiMatrix33 TwistRestOnLimb(const NiMatrix33& between, const NiMatrix33& l
 // forearm's x less the hand's at rest on it - the rest, not the animation's
 // hand of the frame, so an animation turning the wrist (a take, an equip, a
 // draw) does not roll the drawn forearm under a hand held still.
+// `forearmRot` is the solve's (SolveLimb), a rotation: its transpose is its
+// inverse.
 inline float HandRollOnForearm(const NiMatrix33& forearmRot, const NiMatrix33& handRot, const NiMatrix33& handRestLocal) {
 	return math::WrapAngle(TwistAboutX(ik::Transposed(forearmRot) * handRot) - TwistAboutX(handRestLocal));
 }

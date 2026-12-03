@@ -303,7 +303,7 @@ void SayPalmOnHeld(GrabState& state, const GrabLinks& links, const Config& confi
 	state.torchPalmToSay = false;
 	state.bowPalmToSay = false;
 	const NiPoint3 palmNow = game::PalmPoint(boneRot, bone, game::kPalmAlongMetres * config.tracker.unitsPerMetre);
-	const NiPoint3 local = game::TransposedTurn(held.rot) * (palmNow - held.pos);
+	const NiPoint3 local = InverseMatrix(held.rot) * (palmNow - held.pos);  // the item's matrix may carry the race's build
 	if (state.weaponGrabLinesLeft > 0) {
 		--state.weaponGrabLinesLeft;
 		OBVR_LOG("%s grab: in the hand the palm sits at %.1f %.1f %.1f on the %s's model (the grip is taken at "

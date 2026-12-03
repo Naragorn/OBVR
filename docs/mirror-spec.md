@@ -2026,7 +2026,8 @@ miniz). What is new [R, this change]:
   file is synthesised by `tools/make-shutter-sound.py` - two clicks of band-limited noise 70 ms apart,
   a thump under the first, a ring on the second, 0.16 s - so nothing is recorded and no licence is
   carried; it is in the self-check's and the doctors' lists and the release's zip
-  (`assets/sounds`).
+  (`assets/sounds`). Remade on 2026-12-03 as a phone's mechanical click, with a tick for the
+  self-timer (20.6).
 - **The lens** (`render/MirrorGlassPass.cpp` `TakeGestures`): an odd count of swipes turns it; the
   glass goes dark until the other lens's first picture (no old picture shown the wrong way round),
   the eyes' budget and the trace start over, one line "Mirror: the camera turned to the back camera /
@@ -2138,3 +2139,161 @@ acceptance; each names what counts as passed and what to send back when it does 
 back camera up for a few seconds ("Mirror: N frames up - ... ms mean ... one for both N frames"),
 and the "photo taken" lines of step 9.
 
+### 20.6 The camera's buttons, the self-timer and a new snap (2026-12-03, branch camera-ui-1203)
+
+Nadi's Windows headset run of 2026-12-03: "spiegel ja geht. mund bewegung auch. spiegel selfie und
+camera pic gemacht" - six photos saved. Then: "der schnappschuss sound ist schlecht. besseren!",
+"und am spiegel eine anzeige wie am android handy also den kreis mit ring aussenrum und einen drehen
+button drüber die geste geht nat weiter", "füg noch einen 3s timer ein mit button" and "nicht unten
+mitte, sondern rechts mitte. alle buttons".
+
+**What it looks like** (`vr/MirrorCameraUi.h`, `vr/MirrorCameraIcons.h`). One column at the glass's
+right edge, its middle at the glass's middle height, as on a phone held sideways:
+
+- on top, the lens button: two curved arrows on a see-through dark round, 3 cm across;
+- in the middle, the shutter: a white disc in a white ring, 4 cm across, 1.5 cm in from the glass's
+  right edge;
+- below, the self-timer: a stopwatch with a 3 in it on the same dark round, 3 cm across, yellow while
+  the timer is on.
+
+1 cm between the buttons' edges. The order is Nadi's (the lens above the shutter); the timer went
+below so that all three stand in one column as asked (phones mostly keep the timer in a bar at the top
+[G: from memory; Mobbin, the design reference, needs a paid plan and was not checked]). On the
+harness's glass, 30.6 x 32.7 cm [M], the column takes the right 5.5 cm, clear of a face in the middle
+[D: from the layout; in the harness's pose the head is above the glass, so no picture shows it]. A
+glass too small for them shrinks them to fit (at most 60 % of its height and 30 % of its width); the
+tablet's own glass is far bigger than that needs.
+
+While the timer counts, a big 3, 2, 1 stands in the glass's middle (white with a dark edge, 0.4 of
+the glass's smaller side) and the shutter's disc is red: a press now stops the count. The disc
+shrinks while a finger holds it (0.66 of the ring instead of 0.76, grey) and dips once as a photo
+goes (to 0.64, back within 0.2 s). A held lens or timer button turns grey. The photo itself never
+shows the buttons: they are the tablet's pieces, not part of the picture.
+
+**Drawn without flicker** (`render/TabletQuad.cpp`, `camera/hands/MirrorCameraOut.cpp`). One texture of
+1024 x 512, eight 256-texel cells (ring, disc, arrows, stopwatch, 1, 2, 3, one spare), made on the CPU
+at the main menu with the paper and the dust (`TabletQuad::Prepare`, only with the mirror on): 22 to
+23 ms there [M, the harness's log], nothing in play. The buttons are the tablet's pieces 20 to 24, drawn over the glass and its dust,
+before the HUD's texts and the touch mark (the texts moved to 25, the mark to 26). They come with the
+mirror page in its first frame (`MirrorPagePieces`), unroll with it (their texture coordinates are cut
+with their rectangle, `vr::RectOnTablet`), and stay through the shutter's blink and the lens's turn.
+Only the count's piece comes and goes, with the count. If the texture could not be made no button is
+drawn (one log line); the gestures and the A still work.
+
+**A press** (`vr::StepMirrorTouch`, `vr::MirrorButtonAt`). Where a touch goes down the tip is tested
+against the buttons, each 5 mm bigger than drawn. A touch that went down on a button does that
+button's thing when it is let go over the same button, however long it was held, as a phone's button.
+Slid off first: nothing. A swipe up or down past 4 cm still turns the lens, wherever it began. A
+touch that begins on the glass beside the buttons is what it was: a tap is a photo.
+
+**The self-timer** (`vr::StepMirrorCameraUi`, stepped in every menu frame by `KeepMirrorFromGame`).
+Its button turns it on or off; it stays on for the session, through the menu's close
+(`FreshTabletTouch`). On, any shutter press - the button, a tap on the glass, an A - starts the count:
+3 at once, 2 after a second, 1 after two, each with a tick, then the photo and the snap at 3 s.
+Another shutter press during the count stops it without a photo; so do the timer's button, leaving
+the Mirror tab and closing the menu. Turning the lens during the count does not stop it: the photo is
+the new lens's. A frame that takes no time (a pause) does not move the count. The log says "Mirror:
+the self-timer on", "the self-timer counts 3" (2, 1), "the self-timer's count stopped - no photo",
+"the shutter (lens, self-timer) button pressed", and "a touch on the glass at X Y cm (right, up) from
+the face's middle - <button>" for the first 200 touches - where a finger lands, against the
+"camera's buttons" line's places.
+
+**The snap and the tick** (`tools/make-shutter-sound.py`, `assets/sounds/README.txt`). The first snap
+was two bursts of filtered noise, and Nadi found it bad. The new one is a phone camera's mechanical
+"ch-chk": two clicks 62 ms apart, each a struck small metal part (five damped resonances from 1.6 to
+9.6 kHz rung by a 1.5 ms noise burst) over a short low knock, a faint whirr between them, two early
+reflections and a low-pass at 11 kHz. 0.17 s long, silent after 0.12 s, peak 0.9; its loudest 50 ms
+at 0.16 RMS against the slap's 0.32 (the old snap: 0.11) [M]. The tick (`timer-tick.wav`, new) is one
+smaller, higher click: 0.06 s, 0.08 RMS. Both made by the script, nothing recorded, no licence. The
+tick is in the self-check's and the doctors' lists (48 files). **Neither was listened to here**: the
+headset judges them.
+
+**Cost.** Per frame: the step and the layout (a few dozen float operations) and four more tablet
+pieces in each eye, five while the count runs. Measured [M]: the scenario run twice side by side in
+parallel slots, once with the buttons drawn (20261203-154703-slot2) and once with the same logic but
+the buttons not drawn (-slot1). The tablet's whole draw into an eye with the mirror page up took
+0.100 ms against 0.095 ms on the CPU, mean over 5166 and 5150 eye draws: +0.006 ms an eye, about
++0.012 ms a frame. The medians of the 17 marks' means: 0.099 against 0.088 ms. The worst draws (3.1
+and 2.9 ms) are noise from the other agents' runs beside them, in both. The GPU's share was not
+measured (small blended quads). The instrument stays: "Tablet: drawn into N eye(s) with the mirror page
+up since the last mark - X ms mean, Y worst (CPU)" at every hand-script mark
+(`TabletQuad::SayDrawCost`, two counter reads a draw). The icons' texture is made only with the mirror
+on (`[Tablet] Mirror`), at the main menu, or at the first draw that wants it.
+
+### 20.7 Tests and the harness (camera-ui-1203)
+
+| Test | What |
+| --- | --- |
+| `mirror_camera_ui_test` (new) | the layout (sizes, the column at the right edge, its middle at the glass's, clear of the middle; a small glass shrinks it; no glass, no scale); the hit (each middle, the slack, past it, between two, the glass's middle); the touch on the buttons (a press, held 3 s, slid off, slid onto another, a swipe that began on the shutter, a tap that began beside them, pushed through, the tab left mid-press, the menu's close keeping the timer); the step with the timer off (the shutter, a tap, an A, the lens, spam, the dip's end) and on, frame by frame at 90 Hz (the count's start, its ticks at 1 and 2 s, the photo at frame 268-271, the digits 3-2-1-0, a press at 1.1 s stopping it, an A stopping it, the lens turned at 0.5 s with the photo still at 3 s, the tab left, the timer's button during the count, a press every 4 frames, frames of no time, a negative time, one long frame past 3 s); the look (the pieces at rest, held, the dip's curve, the timer on, the count's digit and the red disc, no layout); the lens turned in the middle of a photo's blink, frame by frame (`vr::MirrorBlinkStarts`: the glass dark again at once, whole a full blink after the turn, only brightening on the way; the shutter's dip runs on); the icons' texels (premultiplied, the same every time, the ring's middle clear and its line white, the disc solid, the round see-through, the arrows and the stopwatch where drawn, the digits with their edge, the spare cell empty, the cells inside the texture) |
+| `menu_place_test` (`TestMirrorCameraButtons`, new; `TestMirrorCamera` now reads `camera.shot`) | through the hand mode: the finger on the shutter drawn pressed, the photo on the release with nothing clicked underneath; the lens turns the camera; the timer on; the shutter then counts 3, two more ticks, one photo 3 s later; the menu closed and opened keeps the timer |
+| `obvr_doctor` (`ObvrDoctorTest.py`), `self_check` | the tick in the lists: 48 files |
+
+**Red first.** Against three broken builds the new checks fail and name the flow: the button under the tip
+never found (`menu_place_test`: 7 failing - nothing pressed, no photo, no turn, no timer, no count);
+a shutter press that never stops the count and a press that slides off still counted
+(`mirror_camera_ui_test`: 9 failing - the count not stopped by a press or an A, spam photos, a slide
+off taken). Green with the real code. The whole suite on Linux, plain and under AddressSanitizer and
+UBSan, with main merged in: 383 of 383 [M]. `function_sizes_test` green: no row raised; the camera's log state has an owner
+(`ControlsOutState::mirrorCamera`) instead of file globals, which the test refused.
+
+**Harness** (`tools/hand-scripts/tablet-mirror-camera.txt`, Linux, `--headless --no-steamvr
+--parallel`, the new sounds put into the slot with the runner's new `--plugin-sound`). PASS
+20261203-153912-slot2, its presses 1.5 cm low but still on the buttons: the taps' "middle" is the
+glass's middle, which is 1.5 cm below the face's. With the presses moved onto the buttons' middles,
+PASS 20261203-154703-slot2: every press landed where aimed ("a touch on the glass at 11.8 -1.5 cm ...
+- shutter", "11.8 3.0 - lens", "11.9 -6.0 - self-timer"); "the shutter button pressed" with its
+photo; "the lens button pressed" twice with both turns; "the self-timer on"; "counts 3", "2", "1"
+and the photo; a second count "stopped - no photo"; "the self-timer off"; no reject line (no tick
+missing, no texture failure, no photo dropped). The eye pictures show the column from the page's first
+mark on, the disc small and grey under the finger, the back camera, the yellow stopwatch, the big 3, 2,
+1 with the red disc, and the count gone after the photo and after the stop. A headless run cannot say
+whether a sound came out, only that it was played (no "could not be played" line). On the build with
+main merged and the follow-up commit (78391ce9, DLL 8a070b93): PASS 20261203-161716-slot2.
+
+**Films** (a variant of the scenario in the session's scratch, not committed: two marks, `--record 5
+--clothed`, the eye cut to the tablet; camera-film/20261203-161703-slot1, 352 pictures each, none
+dropped). Checked frame by frame from the pixels: the Mirror tab's press shows the inventory page in
+frames 1 and 2 and from frame 3 the glass and the three buttons together, the buttons in every one
+of the 148 frames after - no frame of the glass without them. The count: the disc red from the
+press's release for 209 frames (the game's own pace, about 3 s), white again in the photo's frame, the
+glass dark in the next while the buttons stay, back over the blink.
+
+### 20.8 Not verified, and for Nadi
+
+Not verified here, and what settles each:
+
+- **The sounds** were made and measured as numbers only - never listened to. The headset settles
+  them; the script's constants (the resonances, the decays, the 62 ms gap, the levels) are the knobs.
+- **The buttons' size and place in the hand**: 4 and 3 cm, the column 1.5 cm in from the right edge,
+  5 mm of slack - for a finger in the headset, with the tablet held as the player holds it. The log's
+  "a touch on the glass at ... - <button>" lines of a headset run say where the finger lands against
+  them.
+- **Clear of the face**: in the harness's pose the head is above the glass (the eye pictures show the
+  body), so that the column stays clear of a face is derived from the layout (the right 5.5 cm of a
+  30.6 cm glass), not seen.
+- **Windows' own D3D9**: the pieces draw as the dust does (a managed A8R8G8B8 texture, modulated by
+  the vertices' colour); seen only under DXVK in the harness.
+- **SteamVR**: the runs had no SteamVR (`--no-steamvr`); the tablet's pieces are OBVR's own draw into
+  the eyes, which the stand-in runtime exercises the same.
+
+**For Nadi (the headset).** Deploy with the assets (`tools/build-linux.sh --assets`): the snap is
+remade and `OBVR_Sounds\timer-tick.wav` is new. Without the tick the timer counts in silence and the
+log says "its tick could not be played".
+
+| # | Do | Passed when | If not |
+| --- | --- | --- | --- |
+| 1 | Open the Mirror tab | three round buttons stand at the glass's right edge from the first moment: arrows on top, the white shutter in the middle, the stopwatch below; nothing flickers in or out | a film or what you saw |
+| 2 | Press the shutter with the finger | the disc shrinks while you touch it; on letting go the glass blinks, the new snap sounds, a photo is saved | the log's "a touch on the glass at" line |
+| 3 | Touch the shutter, slide off it, let go | nothing | |
+| 4 | Press the arrows | the camera turns to the back lens; again: the selfie | |
+| 5 | Press the stopwatch | it turns yellow | |
+| 6 | Press the shutter | a big 3, 2, 1 in the glass's middle, a tick each second, the disc red; then the snap and a photo | |
+| 7 | Start the count again and press the shutter at 2 | the count stops, no photo | |
+| 8 | The old ways | a tap on the glass, a swipe up or down, the A buttons all work as before (with the timer on, they start the count too) | which |
+| 9 | The snap and the tick | they sound like a phone's camera and its timer | what is wrong: too loud, too sharp, too dull, the gap |
+
+**Yours to judge** (each a small change): the timer below the shutter (phones mostly keep it in a
+bar at the top); that turning the lens keeps the count running (the photo is the new lens's); that the A and a
+tap on the glass also start the count while the timer is on; the buttons' size; the count's size; the
+red disc during the count; the settings row's help line, unchanged ("Tap the glass or press A for a
+photo, swipe up or down to turn the camera") - the buttons explain themselves, as a phone's do.

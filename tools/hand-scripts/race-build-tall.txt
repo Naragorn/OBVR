@@ -1,0 +1,64 @@
+# The player's race build in the bones (docs/player-body-spec.md, "Fixed
+# 2026-12-03: the rest of the transposes taken for inverses"). Run with
+# --save OBVRHarnessTall: the tester's male Altmer, 1.10 tall, whose third-
+# and first-person bones carry diag(1.00, 1.00, 1.10) (Actor::Update and
+# PlayerCharacter::Load3D lay the race's build into them). A kick: the
+# kicking foot turned with its shin must keep the shin's size (the transpose
+# of the calf's matrix left the build squared in it). Then an Iron Claymore
+# drawn and taken with both hands, as two-hand-grip.txt: the game's own grip
+# is read from the first-person bones before the pins ("the game's left hand
+# on the two-hander read", with the weapon node's determinant - the build the
+# first-person skeleton carries) and the left hand put on the handle from it
+# ("the left hand drawn on the handle"); their numbers are compared by hand,
+# before against after and against the woman of the default save.
+#   python3 tools/hand-script-run.py tools/hand-scripts/race-build-tall.txt --headless --no-steamvr \
+#     --parallel --plugin <build>/OBVR.dll --save OBVRHarnessTall
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands TwoHandGrip=1
+ini Hands TwoHandReachUnits=60
+ini Buttons Kick=RightB
+ini Hands Kick=1
+ini Tablet Enabled=0
+console player.additem 0001C6CD 1
+console player.equipitem 0001C6CD
+console-at ready CloseAllMenus
+
+expect HandScript: finished
+expect Kick: 1 - the right leg out
+expect Body IK: the kick's right foot out
+expect Body IK: the kicking foot turned with its shin - the shin's size
+reject NOT THE SHIN'S SIZE
+expect Hands: the game's left hand on the two-hander read
+expect Hands: the left hand took the two-hander's handle
+expect Hands: the left hand drawn on the handle
+reject HandScript: WARNING
+
+wait 12
+right pos 0.20 -0.40 -0.30
+left pos -0.20 -0.40 -0.30
+mark ready
+wait 8
+right b 1
+wait 0.15
+mark kicked
+right b 0
+wait 1.5
+mark kicked_back
+# The claymore drawn over the right shoulder, the weapon hand kept closed on it.
+right pos 0.18 -0.15 0.12
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.20 -0.40 -0.30
+wait 3
+mark drawn
+left pos 0.20 -0.40 -0.10
+wait 0.5
+left grip 1
+wait 1
+mark both_hands
+left grip 0
+wait 1
+mark let_go

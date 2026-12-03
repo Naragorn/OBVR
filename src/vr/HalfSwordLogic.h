@@ -342,9 +342,12 @@ inline WeaponPose Compose(const WeaponPose& parent, const WeaponPose& rel) {
 	return p;
 }
 
-// `world` in `parent`'s frame: inverse(parent) * world.
+// `world` in `parent`'s frame: inverse(parent) * world - the true inverse: a
+// parent read from the first-person bones may carry the player's race build
+// (an unpinned hand, vr/TwoHandLogic.h VanillaGripFrom), whose transpose is no
+// inverse; for a rotation the two are one.
 inline WeaponPose RelativeTo(const WeaponPose& parent, const WeaponPose& world) {
-	const NiMatrix33 back = Transposed(parent.rot);
+	const NiMatrix33 back = InverseMatrix(parent.rot);
 	WeaponPose p;
 	p.rot = back * world.rot;
 	p.pos = back * (world.pos - parent.pos);

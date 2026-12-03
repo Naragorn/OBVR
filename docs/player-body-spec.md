@@ -1526,6 +1526,151 @@ the body's bounds. Headset: the arms through the controller's losses, the legs i
 jump on the spot, a look down to each side - and read the new lines. The dropout's
 hold is an estimate until its lines are read.
 
+### Changed 2026-12-03: the arms gone in a conversation and its barter (Nadi, Windows headset 2026-12-03)
+
+Nadi: "in dialogen und inv verschwanden auf einmal meine arme. fix." His OBVR.log (main 84b2b53c)
+[R]: at each of the four conversations (5513, 7271, 8417, 9849) "Hands: menu Dialog (0x3F1) - the
+hands stay - pinned and drawn as in the world", and in the same frames "Body: the engine's head
+tracking given back to the player" (5506, 7265, 8411, 9843) - the body went - and at each close
+"Body IK: the lean starts over - the body was away" (5713, 7435, 8885, 10003). The barter at 8572
+("a merchant's barter opened over the dialogue", the list of the merchant's goods and the
+player's - an inventory) lies inside the third of them. In the F1-F4 inventory the body stayed
+(no such lines around 2343-3115, 3223-3520, 3720-3830, 4026-4755, 5820-6496, 6616-7132,
+7895-8327).
+
+Why: `camera::MenuTakesTheBody` named the Dialog and Persuasion menus (2026-10-28: "their camera is
+the engine's and stands elsewhere"), and `BodyAwayForMenus` asks every entry of the stack - so the
+conversation and every menu over it (the barter, a box) took the body while the hands stayed. With
+the body went the only arms drawn: [Hands] HideArms hides the first-person ones, the body's arms
+reach the hands (BodyIk). The 2026-10 reason no longer holds: the camera's base is held at the eyes
+for a conversation, zoom or not (CameraHook "Dialogue view", since 2026-10-07), and the menu frames
+build on what the last world frame was (since 2026-11-28).
+
+Fix: the race menu alone of those takes the body (its face view is the engine's camera);
+`BodyAwayForMenus` no longer takes the engine's dialogue camera call either (it went on through a
+conversation's first frames - flicker-inventory PB-2's per-frame boolean, now gone from the body's
+decision). Outside Full VR or with HandsInMenus off every menu still takes it.
+
+Tests: body_in_conversation_test, frame by frame through the conversation as his log had it (the
+approach, menu mode with the stack read empty, the Dialog menu with and without the camera call,
+the barter, a box over it, back, persuasion, closed): before 8 of 12 frames with the body away
+while the hands stay, after none; the Esc menu over a conversation and the race menu still take it,
+the setting off and outside Full VR too. frame_logic_test's rows for the old rule changed with it.
+
+Harness: tools/hand-scripts/arms-in-menus.txt (Rohssan's shop: the world, the F1-F4 inventory on
+the tablet, the conversation, its barter, a box over it, back) with films.
+- Before (main 84b2b53c, plugin ac20ceda830e0252): 20261203-152904-slot1 FAIL - "Body: at the mark -
+  shown" at the 7 marks outside the conversation (world and the F1-F4 inventory: both arms reach
+  their hands), "away for the menus" at talking, barter, box, box-answered and back-in-dialogue
+  while "the hands shown, pinned 1"; the film rec-world shows the robed arms and hands, rec-talking
+  neither. In rec-inventory_closed (the A that opens the conversation 1.0 s after the mark) the
+  hands and arms are in the lower third up to frame 72 and gone from frame 73 to the film's end (72
+  frames; the share of sleeve and blade pixels there 2.0-2.4 % before, 0.7-0.8 % after) - the
+  "auf einmal".
+- After (plugin b8c9f4a2c27e83ba): 20261203-153259-slot1 PASS - "shown" at all 12 marks, both arms
+  "reach its hand" at talking, barter, box, box-answered and back-in-dialogue as in the world, the
+  player's head tracking kept stopped ("tracking 1, stopped 1"). rec-inventory_closed: no frame
+  without them (the share 2.0-2.2 % on every frame); tools/film-flicker.py finds no one-frame flash
+  in either run.
+- Films, 1/10 speed, before beside after: artifacts/arms-inv-1203/ in the main checkout
+  (dialogue-opens-before-after-slow10.mp4, barter-before-after-slow10.mp4).
+- Not verified: the headset. The stand-in runs at a steady 72 Hz with no controllers of its own;
+  how the body looks under a conversation's panel and the NPC's eyes on it is the headset's to say.
+  Seen in the before films: with the harness's robe (--clothed) no hand was in the picture either
+  once the body went; why the robe's first-person hands were not drawn then was not read. With
+  Nadi's gauntlets the first-person hands stayed (his log: "Menu near shapes: first person - Hand
+  under Hand (0001C6D6)" in the conversation) - hands without arms.
+
+### Fixed 2026-12-03: the rest of the transposes taken for inverses (the race's build, after the NPC fix 01ed49aa)
+
+What the engine does [R] (~/Projects/OBNG/knowledge/actor-race-build.md): `Actor::Update`
+(0x00603CA0) sets an actor's 3D root to its heading turn times diag(weight, weight, height) of its
+race every frame (`TESObjectREFR::MultipleMatrixByRace` 0x004D7C50); `PlayerCharacter::Load3D`
+(0x00667BE0) gives the first-person skeleton the same diag once, under the node the camera turns.
+So every third- and first-person bone's world matrix is M times a rotation, M the build in the
+world's axes (game/ActorBuildLogic.h). For an Imperial M is the identity; Nadi plays one.
+
+Every transpose in the code was looked at (`Transposed`, `TransposedTurn`, the hand-written
+`data[c][r]` products, "the transpose of"). Fixed - each a matrix that carries the build, now its
+true inverse (`InverseMatrix`):
+
+- **The kicking foot** (BodyIkLogic.h `FootWithShin`): the calf's world inverted by its transpose,
+  so the foot turned with the shin kept the build squared (determinant 1.21 on an Altmer against
+  the shin's 1.00, measured below). Now the foot's angle to the shin is the animation's and its size the
+  shin's. The log line "Body IK: the kicking foot turned with its shin - the shin's size / NOT THE
+  SHIN'S SIZE" (game/BodyStep.cpp `KickedFoot`, at most six a game) says which.
+- **Two hands, read before the pins** (vr/TwoHandLogic.h `VanillaGripFrom`, `BladeInHand`,
+  `AxialReading`, `InNodeFrame`; camera/hands/TwoHands.cpp): the game's own left-hand grip, the
+  blade's line in the hand and the handle's measure are read from the animation's first-person
+  bones, which carry the build; the transpose read them with the build squared. The grip line
+  ("the game's left hand on the two-hander read ...") now also gives the weapon node's
+  determinant: the build the first-person skeleton carries at that moment.
+- **Half-swording's poses** (vr/HalfSwordLogic.h `RelativeTo`): a parent read from the bones (a
+  hand not pinned this frame) may carry the build.
+- **Two log readings**: the hip weapon's place in the pelvis's axes (game/KeptOnBody.cpp, now
+  game/NiMath.h `PointInFrame`) and the palm on a taken torch or bow (camera/hands/Grab.cpp).
+
+Looked at and left: the twist bones (game/ArmTwistLogic.h - a product of the skeleton's own
+locals, and the solve's forearm: rotations), the left hand on the handle (`LeftHandOnHandle` -
+two bones of one skeleton, the build cancelled), the drop's carry (controller poses), the
+camera, view, laser, mirror and Havok sites (rotations of OBVR's own or the engine's camera), the
+reach box (objects and doors: no race - `GetOrientation` 0x004D7AF0 lays it on NPCs only), the
+hand-fit probe (debug, pinned hands), the weapon rest (locals). The cut marks (game/CutMarks.cpp
+`IntoFrame`) do take the actor root's transpose, but which frame the engine's decal angle is in
+is open: `BSTempEffectGeometryDecal::InitializeUsingData` (0x0056ECD0) builds its projection
+from the direction as passed and applies it to world positions, which reads as the world's frame,
+not the node's - for any actor turned, build or none. Not changed; a picture decides it.
+
+Open, a decision (not built): the body IK writes its solved bones as rotations - the arms' upper
+arm, forearm and hand, the legs' thigh and calf (BodyIkLogic.h `SolveLimb`: orthonormal frames,
+written with the parent's true inverse, so the bone's world is the rotation) - and so drops the
+build there: for a non-Imperial the IK'd limb is drawn at the base race's size beside a trunk
+with the build, and its joints stand at lengths measured in the built pose (an Altmer's arm up to
+10 % longer than its mesh along it) [R the code, D the numbers]. The pinned first-person hand
+drops the first-person build the same way, which is right for VR (that build is in the camera's
+frame). The walker grip
+had the same and is fixed (below). For the body the cure is the walker grip's - solve in the
+actor's unbuilt frame, lay the build back (game/ActorBuildLogic.h) - but the body's forearm then
+meets the pinned first-person hand (no build) at the wrist with a 5-10 % different cross-section
+on a non-Imperial [D], where now it matches and the elbow does not. Which seam to keep is the
+headset's question.
+
+The walker grip (game/WalkerGrip.cpp, WalkerGripLogic.h `SolveGripArm`): the walker's arm is now
+solved in its unbuilt frame and laid back with its build, so the holding arm keeps the walker's
+size (Walkers' people are Imperials, Redguards, Nords, Orcs, Wood and Dark Elves); its right axis
+is made unit (the root's first column carries the weight). The "holds the player's arm" line says
+"keeps its size" or "CHANGED SIZE" with the determinants. No harness run: the walker scenarios
+need Walkers' INI changed in the game folder.
+
+Tests, written first and run against the old arithmetic (the same tests on a tree with the
+transposes): 44 failing checks, every one a male Wood Elf, a male Nord, an Altmer or a female Dark
+Elf, none an Imperial (body_ik_test 6, two_hand_test 21, half_sword_test 3, rotation_test 9,
+walker_grip_test 5); with the fix all pass, the suite 384 of 384 plain and under ASan and UBSan.
+The Imperial cases equal the transpose's within float rounding (1e-6; the walker's solve bit for
+bit).
+
+Harness (Linux, headless, `--no-steamvr --parallel --plugin`), `race-build-tall.txt` (new: a kick,
+then the Iron Claymore drawn and taken with both hands), the old arithmetic with the new log lines
+(before) and the fix (after):
+
+| Reading | Altmer before | Altmer after | The woman (no build), after |
+|---|---|---|---|
+| the run | FAIL 20261203-195722-slot2 | PASS 20261203-195901-slot2 | PASS 20261203-195906-slot3 |
+| the kicking foot's determinant, the shin's, the animation's foot's | 1.2100, 1.0000, 1.1000: "NOT THE SHIN'S SIZE" | 1.0000, 1.0000, 1.1000: "the shin's size" | 1.0000, 1.0000, 1.0000 |
+| the first-person Weapon node's determinant at the grip's read | 1.1000 | 1.1000 | 1.0000 |
+| the handle measured: pommel below the right palm, tip above the node | 18.7, 89 | 16.4, 79 | 16.4, 79 |
+| the left hand took the handle: below the right palm (closed at, off the line) | 15.1 (-15, 8) | 12.7 (-13, 6) | 12.7 (-13, 6) |
+| the left palm drawn on the handle (wanted) | -14.6 (-15.1) | -12.7 (-12.7) | -12.7 (-12.7) |
+
+The woman's before run (20261203-195727-slot3) read as her after run, but for the game's own grip
+("its palm 6.2 / 6.4 units below", "7.0 / 5.7 from the axis"): that read takes whichever frame of
+the idle passes and varies by a unit between runs, so it is no measure here. The eye pictures
+(`race-build-tall-pictures.txt`, looking down at the kick; 20261203-200034-slot2 before,
+-200039-slot3 after): the trouser leg the same pixel for pixel, the foot drawn larger before. Most
+of the squared build lies along the line of sight when looking down, so the picture shows less of
+it than the determinant does. Pictures and logs in the main checkout's artifacts/race-build-1203
+(not in Git). Not run: SteamVR, Windows, the headset, a walker.
+
 ## 2026-11-19: the stump's stand-in bones crashed the engine - fixed
 
 The forearm stump and the glove elbows (game/ArmStump.cpp) put static nodes of OBVR's into the
@@ -1563,6 +1708,8 @@ Findings:
    of `DialogCameraCallPending` hides the whole body for that frame. [R; D; a flicker was not
    seen] Fix: an explicit Shown / Away state with entry and exit conditions and a log line on
    each change.
+   (2026-12-03: the pending dialogue camera and awayForDialog are no longer part of it - a
+   conversation keeps the body, see "Changed 2026-12-03" above.)
 3. **The arms' rest takes over after half a second** (P5). Until the rest is taken, the roll
    is measured from the animation's frame; afterwards from the rest ("Before the rest is taken
    (the first half second, IKTorso off) the animation's frame as before", line 1189). At the

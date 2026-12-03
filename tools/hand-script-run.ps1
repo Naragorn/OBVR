@@ -167,7 +167,7 @@ foreach ($raw in [IO.File]::ReadAllLines($scriptPath)) {
 	elseif ($line -match "^expect\s+(.+)$") { $expects += $Matches[1].Trim() }
 	elseif ($line -match "^reject\s+(.+)$") { $rejects += $Matches[1].Trim() }
 	elseif ($line -match "^background-at\s+(\S+)$") { $backgroundAt += $Matches[1] }
-	elseif ($line -match "^(moved|still|turned|gazed)\s+(\S+)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)$") {
+	elseif ($line -match "^(moved|still|turned|turned-left|turned-right|rose|fell|gazed)\s+(\S+)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)$") {
 		$walkChecks += ,@($Matches[1], $Matches[2], $Matches[3], [double]$Matches[4])
 	}
 	elseif ($line -match "^console-at\s+(\S+)\s+(.+)$") {
@@ -831,6 +831,17 @@ try {
 			$turn = [Math]::Abs(((($pb[3] - $pa[3]) % 360) + 540) % 360 - 180)
 			$measured += ("turned from {0} to {1}: {2:N1} degrees (at least {3})" -f $a, $b, $turn, $limit)
 			if ($turn -lt $limit) { $problems += ("turned {0} {1}: {2:N1} degrees, wanted at least {3}" -f $a, $b, $turn, $limit) }
+		} elseif ($kind -eq "turned-left" -or $kind -eq "turned-right") {
+			# The heading grows clockwise: a turn to the right is positive.
+			$side = $kind.Substring(7)
+			$right = ((($pb[3] - $pa[3]) % 360) + 540) % 360 - 180
+			$turn = if ($side -eq "right") { $right } else { -$right }
+			$measured += ("turned {0} from {1} to {2}: {3:N1} degrees (at least {4})" -f $side, $a, $b, $turn, $limit)
+			if ($turn -lt $limit) { $problems += ("{0} {1} {2}: {3:N1} degrees to the {4}, wanted at least {5}" -f $kind, $a, $b, $turn, $side, $limit) }
+		} elseif ($kind -eq "rose" -or $kind -eq "fell") {
+			$climb = if ($kind -eq "rose") { $pb[2] - $pa[2] } else { $pa[2] - $pb[2] }
+			$measured += ("{0} from {1} to {2}: {3:N1} units (at least {4})" -f $kind, $a, $b, $climb, $limit)
+			if ($climb -lt $limit) { $problems += ("{0} {1} {2}: {3:N1} units, wanted at least {4}" -f $kind, $a, $b, $climb, $limit) }
 		} else {
 			$d = [Math]::Sqrt(($pb[0] - $pa[0]) * ($pb[0] - $pa[0]) + ($pb[1] - $pa[1]) * ($pb[1] - $pa[1]))
 			$measured += ("walked from {0} to {1}: {2:N1} units across the ground ({3} {4})" -f $a, $b, $d, $(if ($kind -eq "moved") { "at least" } else { "at most" }), $limit)

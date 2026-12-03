@@ -272,6 +272,14 @@ inline constexpr SettingDefinition kStartRows[] = {
 		+[](Config& c, float v) { c.swim.strength = v; },
 	},
 	{
+		"Moving", "Ride with the reins",
+		"On a horse, grab the reins in front of you. Move them to steer, flick to speed up, pull back to slow",
+		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+		"Hands", "Reins",
+		+[](const Config& c) { return c.reins.enabled ? 1.0f : 0.0f; },
+		+[](Config& c, float v) { c.reins.enabled = v != 0.0f; },
+	},
+	{
 		"Moving", "Walk direction", "Walk where you look, where your hand points, or both",
 		ItemKind::Number, 0.0f, static_cast<float>(vr::kWalkDirectionCount - 1), 1.0f, 0, false,
 		"Hands", "WalkDirection",

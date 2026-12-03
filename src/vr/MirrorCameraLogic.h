@@ -16,6 +16,9 @@
 //   kMirrorFlipMetres - as a camera app turns while the finger is still down.
 //   A touch held longer than kMirrorShotSeconds, or moved past the slop and
 //   let go without a swipe, does nothing.
+// - The camera's buttons drawn on the glass (vr/MirrorCameraUi.h, 2026-12-03):
+//   a touch that goes down on one does that button's thing when it is let go
+//   over it - the shutter a photo, the lens a turn, the timer its toggle.
 // - The A button on either controller takes a photo too (Nadi, 2026-12-02:
 //   "lass uns auch per button auslösen ... mit A buttons auf einem der beiden
 //   controller"), on the press; on the Mirror tab the left A drops nothing
@@ -70,17 +73,38 @@ struct MirrorTouchInput {
 	float glassX = 0.0f;     // metres on the face from its centre, to the right
 	float glassY = 0.0f;     // and down
 	float dtSeconds = 0.0f;
+	MirrorButton under = MirrorButton::None;  // the camera's button under the tip (vr::MirrorButtonAt)
 };
 
+// What a press of the camera's button does (vr/MirrorCameraUi.h).
+inline MirrorGesture MirrorButtonGesture(MirrorButton b) {
+	return b == MirrorButton::Shutter ? MirrorGesture::Shot
+	       : b == MirrorButton::Lens  ? MirrorGesture::Flip
+	       : b == MirrorButton::Timer ? MirrorGesture::Timer
+	                                  : MirrorGesture::None;
+}
+
+// A touch that went down on a button, let go: the button's gesture if it
+// ended on the glass's face (lifted or pulled back) with the finger still over
+// that button and not swiped - however long it was held, as a phone's button.
+inline MirrorGesture ReleaseMirrorButton(const MirrorTouchState& s, bool released) {
+	return released && s.onButton ? MirrorButtonGesture(s.button) : MirrorGesture::None;
+}
+
 // One touch at a time: down, then a shot on the release, a flip on the
-// swipe, or nothing. The contact (where a touch begins and ends) is the
-// tablet's own (vr::StepTabletContact), so the glass feels as the page does.
+// swipe, or nothing - or, gone down on one of the camera's buttons, that
+// button's gesture on the release. The contact (where a touch begins and
+// ends) is the tablet's own (vr::StepTabletContact), so the glass feels as
+// the page does.
 inline MirrorGesture StepMirrorTouch(MirrorTouchState& s, const MirrorTouchInput& in,
                                      const TabletContactLimits& limits = TabletContactLimits{}) {
 	if (!in.shown) {
-		const bool button = s.buttonWasDown;  // the A's hold outlives the touch (StepMirrorButton)
+		// The A's hold outlives the touch (StepMirrorButton), the self-timer the page.
+		const bool button = s.buttonWasDown;
+		const MirrorCameraUiState ui = s.ui;
 		s = MirrorTouchState{};
 		s.buttonWasDown = button;
+		s.ui = ui;
 		return MirrorGesture::None;
 	}
 	const bool still = s.phase == MirrorTouchPhase::Down && s.travel < kTabletTouchStillMetres;
@@ -96,6 +120,9 @@ inline MirrorGesture StepMirrorTouch(MirrorTouchState& s, const MirrorTouchInput
 			s.startY = in.glassY;
 			s.travel = 0.0f;
 			s.seconds = 0.0f;
+			s.button = in.under;
+			s.onButton = in.under != MirrorButton::None;
+			s.began = true;
 		}
 		return MirrorGesture::None;
 	case MirrorTouchPhase::Down: {
@@ -107,19 +134,26 @@ inline MirrorGesture StepMirrorTouch(MirrorTouchState& s, const MirrorTouchInput
 			s.travel = ax > s.travel ? ax : s.travel;
 			s.travel = ay > s.travel ? ay : s.travel;
 			s.seconds += in.dtSeconds > 0.0f ? in.dtSeconds : 0.0f;
+			// Once off its button, the press stays off it (slid off: nothing).
+			s.onButton = s.onButton && in.under == s.button;
 			if (ay >= kMirrorFlipMetres && ay > ax) {
 				s.phase = MirrorTouchPhase::Swiped;
+				s.button = MirrorButton::None;  // a swipe, whatever it began on
+				s.onButton = false;
 				return MirrorGesture::Flip;
 			}
 			return MirrorGesture::None;
 		}
 		// Let go: a tap where it went down, if it ended on the glass's face
 		// (lifted or pulled back) - not off its edge, the finger curled, or
-		// pushed far through.
+		// pushed far through. Gone down on a button: that button's press.
 		const bool released = contact.end == TabletContactEnd::Lifted || contact.end == TabletContactEnd::PulledBack;
 		const bool tap = released && s.travel < kTabletTouchSlopMetres && s.seconds <= kMirrorShotSeconds;
+		const MirrorGesture gesture =
+			s.button != MirrorButton::None ? ReleaseMirrorButton(s, released) : tap ? MirrorGesture::Shot : MirrorGesture::None;
 		s.phase = MirrorTouchPhase::Idle;
-		return tap ? MirrorGesture::Shot : MirrorGesture::None;
+		s.onButton = false;
+		return gesture;
 	}
 	case MirrorTouchPhase::Swiped:
 		if (!contact.touching) {
@@ -128,6 +162,12 @@ inline MirrorGesture StepMirrorTouch(MirrorTouchState& s, const MirrorTouchInput
 		return MirrorGesture::None;
 	}
 	return MirrorGesture::None;
+}
+
+// The camera's button a finger is down on and still over (the button drawn
+// pressed); None without one.
+inline MirrorButton MirrorHeldButton(const MirrorTouchState& s) {
+	return s.phase == MirrorTouchPhase::Down && s.onButton ? s.button : MirrorButton::None;
 }
 
 // The A button as the shutter: `aDown` - an A on either controller is down -
@@ -143,6 +183,9 @@ inline bool StepMirrorButton(MirrorTouchState& s, bool shown, bool aDown) {
 // OBVR's own shutter sound, under Data/OBSE/Plugins (assets/sounds/shutter.wav,
 // made by tools/make-shutter-sound.py; game::PlayPluginWave).
 inline constexpr const char* kMirrorShutterWave = "OBVR_Sounds\\shutter.wav";
+// The self-timer's tick, once a second while it counts (vr/MirrorCameraUi.h),
+// made by the same script.
+inline constexpr const char* kMirrorTickWave = "OBVR_Sounds\\timer-tick.wav";
 
 // ---------------------------------------------------------- the back lens
 
@@ -217,6 +260,13 @@ inline std::uint32_t MirrorShadeLevelAt(float seconds) {
 	const float share = (seconds - kMirrorBlinkDarkSeconds) / (kMirrorBlinkSeconds - kMirrorBlinkDarkSeconds);
 	return static_cast<std::uint32_t>(share * static_cast<float>(kMirrorShadeLevel) + 0.5f);
 }
+
+// Whether this pass starts the blink (again): a photo asked or the lens
+// turned - in the middle of a blink too, so a lens turned during a photo's
+// blink goes dark again at once and the old lens's picture is never shown the
+// wrong way round. The shutter's buttons on the glass do not blink: they are
+// the tablet's pieces, not the picture (vr/MirrorCameraUi.h).
+inline bool MirrorBlinkStarts(bool turned, bool photoAsked) { return turned || photoAsked; }
 
 // The colour the glass's vertices take: opaque, the level in all three.
 inline std::uint32_t MirrorShadeColour(std::uint32_t level) {

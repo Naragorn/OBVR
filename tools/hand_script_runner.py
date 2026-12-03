@@ -26,7 +26,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 SCRIPT_TARGET = "OBVR-HandScript.txt"
 
 _COMMENT = re.compile(r"#.*$")
-_WALK = re.compile(r"^(moved|still|turned|gazed)\s+(\S+)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)$")
+_WALK = re.compile(r"^(moved|still|turned|turned-left|turned-right|rose|fell|gazed)\s+(\S+)\s+(\S+)\s+([0-9]+(?:\.[0-9]+)?)$")
 _MARK = re.compile(r"HandScript: mark (\S+)")
 # The eyes' heading at a mark (camera/MarkEyes.cpp), the first after the mark.
 _EYES = re.compile(r"Camera: at the mark - the eyes at .* heading (-?[0-9.]+)\)")
@@ -515,6 +515,19 @@ def evaluate(scenario: Scenario, lines: Sequence[str]) -> Tuple[List[str], List[
             measured.append(f"turned from {a} to {b}: {turn:.1f} degrees (at least {limit:.1f})")
             if turn < limit:
                 problems.append(f"turned {a} {b}: {turn:.1f} degrees, wanted at least {limit:.1f}")
+        elif kind in ("turned-left", "turned-right"):
+            # The heading grows clockwise: a turn to the right is positive.
+            side = kind[len("turned-"):]
+            right = ((pb[3] - pa[3]) % 360 + 540) % 360 - 180
+            turn = right if side == "right" else -right
+            measured.append(f"turned {side} from {a} to {b}: {turn:.1f} degrees (at least {limit:.1f})")
+            if turn < limit:
+                problems.append(f"{kind} {a} {b}: {turn:.1f} degrees to the {side}, wanted at least {limit:.1f}")
+        elif kind in ("rose", "fell"):
+            climb = pb[2] - pa[2] if kind == "rose" else pa[2] - pb[2]
+            measured.append(f"{kind} from {a} to {b}: {climb:.1f} units (at least {limit:.1f})")
+            if climb < limit:
+                problems.append(f"{kind} {a} {b}: {climb:.1f} units, wanted at least {limit:.1f}")
         else:
             d = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
             bound = "at least" if kind == "moved" else "at most"
@@ -633,6 +646,14 @@ def harness_saves(names: Iterable[str]) -> List[str]:
     ...), in the order given. The runner keeps them the oldest saves there are, so the
     player's Continue never lands in one."""
     return [n for n in names if n.startswith("OBVRHarness") and n.endswith((".ess", ".obse"))]
+
+
+def plugin_logs_kept(names: Iterable[str]) -> List[str]:
+    """Of the files in the game folder, the other plugins' logs a run keeps in its folder
+    (plugin-logs/): every *.log but OBVR's own, which the run keeps already, sorted. A
+    game that ended during the script left no word in OBVR.log of why, and a slot's next
+    run writes over the others (2026-12-03: seven runs ended so, Walkers' log gone)."""
+    return sorted(n for n in names if n.lower().endswith(".log") and n.lower() != "obvr.log")
 
 
 def summary(scenario: str, verdict: str, run_dir: str, marks: Sequence[str],

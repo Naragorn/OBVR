@@ -31,6 +31,7 @@ $PluginFiles = @(
 	"OBVR_Input\oculus_touch.json",
 	"OBVR_Sounds\shutter.wav",
 	"OBVR_Sounds\slap.wav",
+	"OBVR_Sounds\timer-tick.wav",
 	"OBVR_Stage\loading_dome_dark.obj",
 	"OBVR_Stage\loading_dome_dark.mtl",
 	"OBVR_Stage\loading_dome_dark.png",

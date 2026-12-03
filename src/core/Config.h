@@ -11,6 +11,7 @@
 #include "vr/DialogPanel.h"
 #include "vr/HandMode.h"
 #include "vr/HeadTracker.h"
+#include "vr/Reins.h"
 #include "vr/SwimStroke.h"
 #include "test/RecordingPlan.h"
 
@@ -212,6 +213,9 @@ struct Config {
 	// (vr/SwimStroke.h, docs/swimming-spec.md); here and not in
 	// vr::HandSettings, whose file may only shrink.
 	vr::SwimSettings swim;
+	// [Hands] Reins, ReinsCoastSeconds: riding by the reins (vr/Reins.h,
+	// docs/riding-reins-spec.md).
+	vr::ReinsSettings reins;
 	game::HandKeyMap handKeys;
 	// [Hands] ArmorWearMult, WeaponWearMult, PlayerGearBreaksOff (game/GearWearLogic.h).
 	game::GearWearSettings gearWear;

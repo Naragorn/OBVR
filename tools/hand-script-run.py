@@ -375,6 +375,11 @@ class Run:
                 target.mkdir(parents=True, exist_ok=True)
             elif action == "link":
                 target.symlink_to(source)
+            elif action == "copy" and target.parent != self.game_dir:
+                # A copy inside Data (a settings file a plugin writes back) goes
+                # beside its own folder; plan order makes that folder first.
+                target.parent.mkdir(parents=True, exist_ok=True)
+                copy_files([source], target.parent)
             elif action == "copy":
                 copies.append(source)
             elif action == "tree":
@@ -388,6 +393,23 @@ class Run:
             shutil.copyfile(source, self.plugins / source.name)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
             self.notes.append(f"plugin under test: {source} ({digest}) put into the slot's plugin folder")
+        for sound in self.args.plugin_sound:
+            source = Path(sound).resolve()
+            (self.plugins / "OBVR_Sounds").mkdir(exist_ok=True)
+            shutil.copyfile(source, self.plugins / "OBVR_Sounds" / source.name)
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+            self.notes.append(f"sound under test: {source} ({digest}) put into the slot's OBVR_Sounds")
+        for spec in self.args.plugin_set:
+            name, section, key, value = mirror.plugin_set_parts(spec)
+            target = self.plugins / name
+            if not target.is_file():
+                self.notes.append(f"plugin setting: no {name} in the slot's plugin folder - [{section}] {key} not set")
+                continue
+            with open(target, "r", encoding="latin-1", newline="") as handle:
+                text = handle.read()
+            with open(target, "w", encoding="latin-1", newline="") as handle:
+                handle.write(mirror.ini_with_key(text, section, key, value))
+            self.notes.append(f"plugin setting: [{section}] {key}={value} in the slot's {name}")
 
     def prepare_prefix(self) -> None:
         """The slot's Proton prefix: a copy of the player's, made once (again with
@@ -886,6 +908,9 @@ class Run:
         if not self.args.keep_game_open:
             if self.log.exists():
                 shutil.copyfile(self.log, self.run_dir / "OBVR.log")
+            for name in logic.plugin_logs_kept(p.name for p in self.game_dir.iterdir() if p.is_file()):
+                (self.run_dir / "plugin-logs").mkdir(exist_ok=True)
+                shutil.copyfile(self.game_dir / name, self.run_dir / "plugin-logs" / name)
             saved_log = self.run_dir / "player-OBVR.log"
             saved_prev = self.run_dir / "player-OBVR.log.prev"
             if saved_log.exists():
@@ -978,6 +1003,14 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--exclusive", action="store_true")
     p.add_argument("--lock-wait", type=float, default=1800.0)
     p.add_argument("--plugin", action="append", default=[], metavar="FILE")
+    # --plugin-sound FILE: a sound under test into the slot's OBVR_Sounds (assets/sounds).
+    p.add_argument("--plugin-sound", action="append", default=[], metavar="FILE")
+    # --plugin-set FILE:Section:Key=Value (repeatable): one setting of another
+    # plugin's INI in that mirror's plugin folder, the player's copy with that
+    # line changed - "OblivionWalkers.ini:Dungeons:MessengerHours=0" keeps
+    # Walkers' runner for help from starting a conversation in the open land.
+    # An INI the player does not have is left out and said in the summary.
+    p.add_argument("--plugin-set", action="append", default=[], metavar="FILE:Section:Key=Value")
     p.add_argument("--fresh-prefix", action="store_true")
     # --record SECONDS: the right eye filmed for that long from every mark
     # ([Debug] Record, render/EyeRecorder.h), at the game's own pace; the run
@@ -1007,6 +1040,9 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     for plugin in args.plugin:
         if not Path(plugin).is_file():
             p.error(f"--plugin: no file {plugin}")
+    problem = mirror.plugin_set_problem(args.parallel, args.plugin_set)
+    if problem is not None:
+        p.error(problem)
     return args
 
 

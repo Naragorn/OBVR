@@ -123,6 +123,29 @@ bool Refused(GripMemory& m, const char* why) {
 	return false;
 }
 
+// The hold said once it is whole: where the wrist went, and whether the arm
+// kept the walker's size - its upper arm's world matrix's determinant (the
+// race's build, game/ActorBuildLogic.h) after the write against before it.
+void SayHeld(GripMemory& m, UInt32 arm, const GripInput& in, const WalkerArm& bones, const NiPoint3& grip,
+             const LimbSolve& s, float sizeBefore) {
+	if (m.reported || m.weight < 1.0f || State().linesLeft == 0) {
+		return;
+	}
+	--State().linesLeft;
+	m.reported = true;
+	const float sizeAfter = Determinant(bones.upper->worldTransform.rot);
+	OBVR_LOG("Walker grip: %08X holds the player's %s arm with its %s - arm %.1f + %.1f units, its wrist at "
+	         "%.1f %.1f %.1f for the forearm at %.1f %.1f %.1f (%s); the arm %s (its world matrix of determinant "
+	         "%.4f, %.4f before - the race's build)",
+	         m.refId, arm == kGripArmRight ? "right" : "left", m.hand == kWalkerLeftHand ? "left" : "right",
+	         static_cast<double>(in.upperLength), static_cast<double>(in.foreLength),
+	         static_cast<double>(bones.hand->worldTransform.pos.x), static_cast<double>(bones.hand->worldTransform.pos.y),
+	         static_cast<double>(bones.hand->worldTransform.pos.z), static_cast<double>(grip.x),
+	         static_cast<double>(grip.y), static_cast<double>(grip.z), s.reached ? "reached" : "short of it",
+	         KeepsBuild(sizeBefore, sizeAfter) ? "keeps its size" : "CHANGED SIZE", static_cast<double>(sizeAfter),
+	         static_cast<double>(sizeBefore));
+}
+
 // One of the player's arms: false when nothing was laid on this frame.
 bool GripOne(UInt32 arm, GripMemory& m, bool held, float dtSeconds, const HeldHands& hands) {
 	m.weight = StepGripWeight(m.weight, held, dtSeconds);
@@ -169,8 +192,7 @@ bool GripOne(UInt32 arm, GripMemory& m, bool held, float dtSeconds, const HeldHa
 	in.shoulder = bones.upper->worldTransform.pos;
 	in.upperLength = ik::Length(bones.fore->worldTransform.pos - in.shoulder);
 	in.foreLength = ik::Length(bones.hand->worldTransform.pos - bones.fore->worldTransform.pos);
-	const NiMatrix33& rootRot = root->worldTransform.rot;
-	in.walkerRight = NiPoint3{rootRot.data[0][0], rootRot.data[1][0], rootRot.data[2][0]};
+	in.walkerRight = ActorRightOf(root->worldTransform.rot);
 	in.side = GripSideSign(m.hand);
 	in.playerWrist = handPos;
 	in.playerHandAxis = axis;
@@ -191,10 +213,13 @@ bool GripOne(UInt32 arm, GripMemory& m, bool held, float dtSeconds, const HeldHa
 		}
 		return Refused(m, plan.why);
 	}
-	const LimbSolve s = SolveLimb(plan.limb);
+	// In the walker's unbuilt frame, laid back with its race's build (WalkerGripLogic.h SolveGripArm).
+	const LimbSolve s = SolveGripArm(plan, ActorBuildOf(root->worldTransform.rot), in.animElbow - in.shoulder,
+	                                 in.animWrist - in.animElbow);
 	if (!s.valid) {
 		return Refused(m, "no solve");
 	}
+	const float sizeBefore = Determinant(bones.upper->worldTransform.rot);
 	// Written parent first, the hand keeping its own pose under the forearm.
 	const NiAVObject* const parent = bones.upper->parent;
 	const BonePose upperLocal = LocalUnderParent(parent->worldTransform.rot, parent->worldTransform.pos,
@@ -206,18 +231,7 @@ bool GripOne(UInt32 arm, GripMemory& m, bool held, float dtSeconds, const HeldHa
 	bones.fore->localTransform.rot = foreLocal.rot;
 	bones.fore->localTransform.pos = foreLocal.pos;
 	UpdateNodeTransforms(bones.upper);
-	if (!m.reported && m.weight >= 1.0f && State().linesLeft > 0) {
-		--State().linesLeft;
-		m.reported = true;
-		OBVR_LOG("Walker grip: %08X holds the player's %s arm with its %s - arm %.1f + %.1f units, its wrist at "
-		         "%.1f %.1f %.1f for the forearm at %.1f %.1f %.1f (%s)",
-		         m.refId, arm == kGripArmRight ? "right" : "left", m.hand == kWalkerLeftHand ? "left" : "right",
-		         static_cast<double>(in.upperLength), static_cast<double>(in.foreLength),
-		         static_cast<double>(bones.hand->worldTransform.pos.x),
-		         static_cast<double>(bones.hand->worldTransform.pos.y),
-		         static_cast<double>(bones.hand->worldTransform.pos.z), static_cast<double>(grip.x),
-		         static_cast<double>(grip.y), static_cast<double>(grip.z), s.reached ? "reached" : "short of it");
-	}
+	SayHeld(m, arm, in, bones, grip, s, sizeBefore);
 	return true;
 }
 

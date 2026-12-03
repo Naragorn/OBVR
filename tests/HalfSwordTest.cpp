@@ -348,6 +348,63 @@ void TestPoses() {
 	      "a share out of range: kept to the ends");
 }
 
+// The sword's pose against a parent whose world matrix carries the player's
+// race build - the first-person hand bone as the animation leaves it, before a
+// pin (PlayerCharacter::Load3D 0x00667BE0 turns the first-person skeleton by
+// diag(weight, weight, height), TESObjectREFR::MultipleMatrixByRace 0x004D7C50).
+// Composed back on that parent, the pose must be the one asked for.
+void TestPosesUnderRaceBuild() {
+	std::printf("The sword's pose against a hand that carries the race's build\n");
+	struct Race {
+		const char* name;
+		float weight;
+		float height;
+	};
+	const Race races[] = {
+		{"a male Wood Elf", 0.95f, 0.90f},
+		{"a male Nord", 1.10f, 1.06f},
+		{"an Altmer", 1.00f, 1.10f},
+		{"an Imperial", 1.00f, 1.00f},
+	};
+	const NiMatrix33 hand = RotationBetween(NiPoint3{0.0f, 1.0f, 0.0f}, NiPoint3{0.6f, 0.0f, 0.8f});
+	WeaponPose world;
+	world.rot = RotationBetween(NiPoint3{0.0f, 1.0f, 0.0f}, NiPoint3{0.0f, 0.6f, 0.8f});
+	world.pos = NiPoint3{1.0f, 2.0f, 3.0f};
+	char what[160];
+	for (const Race& race : races) {
+		NiMatrix33 s = NiMatrix33::Identity();
+		s.data[0][0] = race.weight;
+		s.data[1][1] = race.weight;
+		s.data[2][2] = race.height;
+		WeaponPose parent;
+		parent.rot = s * hand;
+		parent.pos = NiPoint3{5.0f, 6.0f, 7.0f};
+		const WeaponPose back = Compose(parent, RelativeTo(parent, world));
+		bool same = Near(back.pos.x, world.pos.x, 1e-3f) && Near(back.pos.y, world.pos.y, 1e-3f) &&
+		            Near(back.pos.z, world.pos.z, 1e-3f);
+		for (int r = 0; r < 3; ++r) {
+			for (int c = 0; c < 3; ++c) {
+				same = same && Near(back.rot.data[r][c], world.rot.data[r][c], 1e-4f);
+			}
+		}
+		std::snprintf(what, sizeof(what), "%s: carried by the hand, the same pose back (the sword's size kept)",
+		              race.name);
+		Check(same, what);
+	}
+	WeaponPose plain;
+	plain.rot = hand;
+	plain.pos = NiPoint3{5.0f, 6.0f, 7.0f};
+	const WeaponPose rel = RelativeTo(plain, world);
+	const NiMatrix33 old = Transposed(hand) * world.rot;
+	bool sameAsTranspose = true;
+	for (int r = 0; r < 3; ++r) {
+		for (int c = 0; c < 3; ++c) {
+			sameAsTranspose = sameAsTranspose && Near(rel.rot.data[r][c], old.data[r][c], 1e-6f);
+		}
+	}
+	Check(sameAsTranspose, "no build: what the transpose gave, within float rounding");
+}
+
 void TestHilt() {
 	std::printf("The hilt strikes\n");
 	game::PommelSettings p;
@@ -460,6 +517,7 @@ int main() {
 	TestRightHold();
 	TestNearestPlace();
 	TestPoses();
+	TestPosesUnderRaceBuild();
 	TestHilt();
 	TestBladeGripStrikes();
 	TestChokeUp();

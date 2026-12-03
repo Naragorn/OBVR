@@ -1023,6 +1023,73 @@ void TestKickFoot() {
 	Check(turnedOk, "the shin raised: the foot raised with it, the ankle's angle kept");
 }
 
+bool SameMatrix(const NiMatrix33& a, const NiMatrix33& b, float within) {
+	for (int r = 0; r < 3; ++r) {
+		for (int c = 0; c < 3; ++c) {
+			if (!Near(a.data[r][c], b.data[r][c], within)) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+// A race's build as Oblivion lays it into an actor's matrices: the root's
+// rotation times diag(weight, weight, height) (TESObjectREFR::
+// MultipleMatrixByRace 0x004D7C50, set by Actor::Update 0x00603CA0; the
+// values Oblivion.esm's RACE DATA). Every bone's world is root * build * the
+// chain's rotations.
+struct RaceBuild {
+	const char* name;
+	float weight;
+	float height;
+};
+
+constexpr RaceBuild kRaceBuilds[] = {
+	{"a male Wood Elf", 0.95f, 0.90f},
+	{"a male Nord", 1.10f, 1.06f},
+	{"an Altmer", 1.00f, 1.10f},
+	{"an Imperial", 1.00f, 1.00f},
+};
+
+NiMatrix33 BuildMatrix(const RaceBuild& race) {
+	NiMatrix33 s = NiMatrix33::Identity();
+	s.data[0][0] = race.weight;
+	s.data[1][1] = race.weight;
+	s.data[2][2] = race.height;
+	return s;
+}
+
+void TestKickFootRaceBuild() {
+	std::printf("the kicking foot under a race's build: the shin's size, its angle to the shin kept\n");
+	const NiMatrix33 root = ik::TurnAbout(kUp, 0.7f);
+	const NiMatrix33 calfChain = ik::TurnAbout(kRight, 0.3f) * ik::TurnAbout(kForward, 0.1f);
+	const NiMatrix33 footChain = calfChain * ik::TurnAbout(kRight, -0.7f) * ik::TurnAbout(kUp, 0.2f);
+	// The solve's shin: a rotation, the shin raised.
+	const NiMatrix33 calfNow = ik::TurnAbout(kRight, 1.1f) * root * calfChain;
+	char what[160];
+	for (const RaceBuild& race : kRaceBuilds) {
+		const NiMatrix33 built = root * BuildMatrix(race);
+		const NiMatrix33 calfBefore = built * calfChain;
+		const NiMatrix33 footBefore = built * footChain;
+		const NiMatrix33 foot = FootWithShin(calfBefore, footBefore, calfNow);
+		std::snprintf(what, sizeof(what), "%s: the foot turned with the shin, its angle to the shin as before",
+		              race.name);
+		Check(SameMatrix(foot, calfNow * (ik::Transposed(calfChain) * footChain), 1e-4f), what);
+		std::snprintf(what, sizeof(what),
+		              "%s: the foot the shin's size (determinant %.4f, the shin's %.4f) - not the build squared",
+		              race.name, static_cast<double>(obvr::Determinant(foot)),
+		              static_cast<double>(obvr::Determinant(calfNow)));
+		Check(Near(obvr::Determinant(foot), obvr::Determinant(calfNow), 1e-3f), what);
+	}
+	// No build: what the transpose gave, within float rounding.
+	const NiMatrix33 calfBefore = root * calfChain;
+	const NiMatrix33 footBefore = root * footChain;
+	Check(SameMatrix(FootWithShin(calfBefore, footBefore, calfNow), calfNow * (ik::Transposed(calfBefore) * footBefore),
+	                 1e-6f),
+	      "an Imperial: the foot as before, within float rounding");
+}
+
 void TestFeet() {
 	std::printf("the feet put back\n");
 	const float nan = std::numeric_limits<float>::quiet_NaN();
@@ -1482,6 +1549,7 @@ int main() {
 	TestKnees();
 	TestKickKnee();
 	TestKickFoot();
+	TestKickFootRaceBuild();
 	TestFeet();
 	TestStance();
 	TestFootPlace();
