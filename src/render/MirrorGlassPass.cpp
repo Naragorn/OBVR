@@ -25,9 +25,11 @@
 #include "render/GameDevice.h"
 #include "render/HeadsetRenderer.h"
 #include "render/InterfaceRenderHook.h"
+#include "render/MirrorCameraPass.h"
 #include "render/SceneRenderHook.h"
 #include "render/ShadowShareHook.h"
 #include "render/WaterReprojection.h"
+#include "vr/MirrorCameraLogic.h"
 #include "vr/MirrorDepthLogic.h"
 #include "vr/MirrorGlassLogic.h"
 #include "vr/MirrorGlassMap.h"
@@ -88,6 +90,7 @@ struct MirrorState {
 	bool depthKnown = false;
 	unsigned shadowsKeptMark = 0;
 	game::MirrorStampState stamp;  // the skin stamp the last pass drew with (game/MirrorStampLogic.h)
+	MirrorCameraState camera;  // the tablet's camera (render/MirrorCameraPass.h, docs/mirror-spec.md 20)
 	bool handedIn = false;    // the glass shows one of the targets' textures
 	bool wantsBones = false;  // for the next single-pass render (MirrorWantsBones)
 	bool onSaid = false;
@@ -123,6 +126,7 @@ void ReleaseTarget(MirrorState& s, HeadsetRenderer& renderer, int eye) {
 void SwitchOff(MirrorState& s, HeadsetRenderer& renderer, const char* why) {
 	ReleaseTarget(s, renderer, 0);
 	ReleaseTarget(s, renderer, 1);
+	ForgetMirrorCameraPhoto(s.camera);
 	OBVR_LOG("Mirror: switched off for this session - %s; the glass stays dark", why);
 }
 
@@ -132,6 +136,7 @@ MirrorGlassUv UvOf(const MirrorState& s, int eye) {
 		uv.rect[i] = s.pictures.rect[eye][i];
 	}
 	uv.view = s.pictures.view[eye];
+	uv.unflipped = s.camera.lens == vr::MirrorLens::Back;  // the pictures are forgotten when the lens turns
 	return uv;
 }
 
@@ -255,7 +260,8 @@ struct MirrorFrame {
 	vr::MirrorCamera camera;
 	vr::MirrorPassInputs inputs;
 	float longSidePixels = 0.0f;
-	bool steadied = false;     // MirrorSteady on: the picture is laid through its camera
+	bool steadied = false;     // MirrorSteady on: the glass steadied (the selfie's picture laid through its camera)
+	bool back = false;         // the back lens: the camera on the glass's back, its picture stuck to the glass
 	float turnDegrees = 0.0f;  // the held glass's turn from the steadied one
 	float seconds = 0.0f;      // since the last frame with the page up (none: not a number), for the budget
 };
@@ -310,6 +316,7 @@ void SteadyTheGlass(MirrorState& s, MirrorFrame& f, UInt32 setting) {
 
 MirrorFrame ReadMirrorFrame(MirrorState& s, const MirrorPageState& page, bool settingOn, bool eyesCaptured,
                             UInt32 steadySetting) {
+	// The back lens's camera stands on the steadied glass: a phone's steadied video.
 	MirrorFrame f;
 	f.room = page.room;
 	for (int i = 0; i < 4; ++i) {
@@ -330,8 +337,9 @@ MirrorFrame ReadMirrorFrame(MirrorState& s, const MirrorPageState& page, bool se
 	SteadyTheGlass(s, f, steadySetting);
 	NiPoint3 eye{0.0f, 0.0f, 0.0f};
 	if (vr::CyclopeanEye(f.eyes, eye)) {
-		f.camera = vr::MirrorCameraFor(f.glass, f.corners, eye);
+		f.camera = vr::LensCameraFor(s.camera.lens, vr::MirrorCameraFor(f.glass, f.corners, eye), f.glass);
 	}
+	f.back = s.camera.lens == vr::MirrorLens::Back;
 	f.inputs.settingOn = settingOn;
 	f.inputs.loading = game::LoadingThreadActive() ||
 	                   (game::IsMenuMode() && game::TopVisibleMenu() == game::kMenuIdLoading);
@@ -604,7 +612,7 @@ void NotePicture(MirrorState& s, void* device, const MirrorFrame& f, const vr::M
 	float rect[4];
 	vr::MirrorGlassUvFor(size, s.targets[eye].side, rect);
 	BlackOutsidePicture(device, s.targets[eye], size);  // after every copy: MirrorSteady may come on
-	vr::MirrorPictureView view = f.steadied ? vr::PictureViewOf(camera, rect) : vr::MirrorPictureView{};
+	vr::MirrorPictureView view = f.steadied && !f.back ? vr::PictureViewOf(camera, rect) : vr::MirrorPictureView{};
 	view.inRoom = view.valid && f.room.valid;
 	vr::NoteMirrorEyeRendered(s.pictures, eye, view, rect);
 }
@@ -882,7 +890,36 @@ void SayMirrorOn(MirrorState& s, bool depth, float budgetMs) {
 	         static_cast<double>(budgetMs));
 }
 
+// ------------------------------------------------- the tablet's camera (20)
+
+// The swipes and taps since the last pass (TakeMirrorGestures): a turned lens
+// darkens the glass and starts the budget and the trace over.
+void TakeGestures(MirrorState& s, HeadsetRenderer& renderer, bool pageUp) {
+	if (TakeMirrorGestures(s.camera, pageUp)) {
+		DarkGlass(s, renderer);
+		s.budget = vr::MirrorBudget{};
+		s.trace = vr::MirrorTrace{};
+	}
+}
+
+// The photo's frame (StepMirrorCameraPhoto) with this frame's picture: `first`
+// the one picture, or the left eye's; none with the page down, and none that
+// did not reach the texture or after the mirror stopped.
+void StepPhoto(MirrorState& s, const MirrorPassResult* first, float margin) {
+	if (first == nullptr || !first->copied || s.failures.stopped) {
+		StepMirrorCameraPhoto(s.camera, nullptr, margin);
+		return;
+	}
+	const MirrorTarget& t = s.targets[0];
+	const MirrorPhotoSource picture{t.device, t.surface, t.side, t.format, first->size};
+	StepMirrorCameraPhoto(s.camera, &picture, margin);
+}
+
 }  // namespace
+
+void NoteMirrorGesture(vr::MirrorGesture gesture) {
+	CountMirrorGesture(State().camera, gesture);
+}
 
 void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 	MirrorState& s = State();
@@ -890,7 +927,10 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 	NoteDepthSetting(s, renderer, t.mirrorDepth);
 	const MirrorPageState page = renderer.MirrorPage();
 	StepMouth(t, page.up);
+	TakeGestures(s, renderer, page.up);
+	ShadeMirrorGlass(s.camera, renderer);
 	if (!page.up) {
+		StepPhoto(s, nullptr, 0.0f);
 		s.wantsBones = false;
 		s.steady = vr::MirrorSteadyState{};  // the next time up starts from the glass as it is
 		s.steadyTicks = 0;
@@ -903,14 +943,17 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 	const bool settingOn = t.mirror && t.mirrorWorld;
 	s.wantsBones = vr::MirrorWantsBoneCapture(true, settingOn, s.failures.stopped);
 	const bool eyesCaptured = stereoFrame && renderer.BothEyesCaptured() && BonesKeptThisFrame();
-	const MirrorFrame f = ReadMirrorFrame(s, page, settingOn, eyesCaptured, t.mirrorSteady);
+	MirrorFrame f = ReadMirrorFrame(s, page, settingOn, eyesCaptured, t.mirrorSteady);
+	if (vr::MirrorPhotoWantsPicture(s.camera.photo)) {
+		f.longSidePixels = static_cast<float>(t.mirrorPixels);  // the photo's picture at the texture's full size
+	}
+	const bool depth = t.mirrorDepth && !f.back;  // the back lens: one picture for both eyes, a screen
 	vr::NoteGlassDraws(s.cost, page.glassDraws, page.glassOutside, page.glassUnmapped);
 	const vr::MirrorSkip skip = vr::DecideMirrorPass(f.inputs);
 	MirrorFrameResult result;
 	if (skip == vr::MirrorSkip::None) {
 		SayMirrorOn(s, t.mirrorDepth, t.mirrorBudgetMs);
-		result = t.mirrorDepth ? RenderEachEye(s, renderer, f, page, t.mirrorPixels)
-		                       : RenderOneForBoth(s, renderer, f, t.mirrorPixels);
+		result = depth ? RenderEachEye(s, renderer, f, page, t.mirrorPixels) : RenderOneForBoth(s, renderer, f, t.mirrorPixels);
 		if (result.Rendered()) {
 			s.trace.FrameDone();
 		}
@@ -924,9 +967,13 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame) {
 	if (skip == vr::MirrorSkip::None && !result.Rendered()) {
 		counted = result.planned == 0 ? vr::MirrorSkip::OutOfView : vr::MirrorSkip::Stopped;
 	}
-	if (t.mirrorDepth) {
+	if (depth) {
 		StepBudget(s, f, result, t.mirrorBudgetMs);
 	}
+	const float margin = f.steadied && !f.back
+	                         ? vr::MirrorSteadyTuningFor(static_cast<std::int32_t>(t.mirrorSteady)).margin
+	                         : 0.0f;
+	StepPhoto(s, &result.pass[0], margin);
 	if (NoteFrameCost(s, f, counted, result)) {
 		LogMirrorCost(s, t.mirrorSteady, t.mirrorBudgetMs);
 		vr::ResetMirrorCost(s.cost);

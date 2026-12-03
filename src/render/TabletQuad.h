@@ -99,6 +99,7 @@ struct MirrorPageState {
 struct MirrorGlassUv {
 	float rect[4] = {0.0f, 0.0f, 1.0f, 1.0f};
 	vr::MirrorPictureView view;
+	bool unflipped = false;  // the back camera's picture: shown as a screen, not as a mirror (stuck to the corners)
 };
 
 struct TabletQuadFrame {
@@ -156,6 +157,10 @@ public:
 	// world camera's projection on the device.
 	bool DrawIntoWorld(void* device, const ControllerModels::WorldView& view, bool leftEye);
 
+	// The glass's colour under its picture (vr::MirrorShadeColour): the
+	// mirror's 90 percent, dark for the shutter's blink.
+	void SetMirrorShade(UInt32 colour) { m_glassShade = colour; }
+
 	// The game's paper and the mirror's dust made now, while nothing is seen to
 	// wait for them (the main menu): the paper made at the tablet's first draw
 	// cost that frame about 12 ms (tablet-open-hitch.txt, 2026-11-20). Once;
@@ -196,6 +201,7 @@ private:
 	bool m_dustTried = false;
 	void* m_glassTexture[2] = {nullptr, nullptr};
 	MirrorGlassUv m_glassUv[2];
+	UInt32 m_glassShade = 0xFFE6E6E6u;  // vr::MirrorShadeColour(vr::kMirrorShadeLevel)
 	// Where the glass went into each eye this frame, and on which hand pose (MirrorPage).
 	vr::GlassOnScreen m_glassSeen[2];
 	NiPoint3 m_glassHandPos{0.0f, 0.0f, 0.0f};

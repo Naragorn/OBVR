@@ -34,7 +34,6 @@ extern "C" void* _AddressOfReturnAddress(void);
 #include "game/MenuPause.h"
 #include "game/MenuType.h"
 #include "game/PlayerAim.h"
-#include "platform/Win32Min.h"
 #include "render/BackfacePass.h"
 #include "render/FirstPersonPass.h"
 #include "render/DdsImage.h"
@@ -52,6 +51,7 @@ extern "C" void* _AddressOfReturnAddress(void);
 #include "render/UiScreenSize.h"
 #include "render/WaterReflection.h"
 #include "render/WaterReflectionBlend.h"
+#include "render/WaterReflectionStandIn.h"
 #include "render/WaterReprojection.h"
 #include "render/DistantTreeShader.h"
 
@@ -715,12 +715,12 @@ SInt32 __stdcall HookedSetRenderTarget(void* self, UInt32 index, void* surface) 
 			++g_statsOtherTargets;
 		}
 	}
-	const SInt32 result = g_originalSetTarget(self, index, surface);
+	const SInt32 result = SetRenderTargetThroughWaterStandIn(g_originalSetTarget, self, index, surface,
+	                                                         surface == g_backBuffer, surface == g_substitute);
 	if (g_waterTargetProbeActive && index == 0 && result >= 0) {
 		d3d9::SurfaceDesc desc{};
 		auto getDesc = d3d9::Method<d3d9::GetDescFn>(surface, d3d9::kSurfaceGetDesc);
-		const bool readable = surface != nullptr && getDesc != nullptr &&
-		                      getDesc(surface, &desc) >= 0;
+		const bool readable = surface != nullptr && getDesc != nullptr && getDesc(surface, &desc) >= 0;
 		const bool candidate = IsWaterReflectionTargetCandidate(
 			index, surface != nullptr, surface == g_backBuffer, surface == g_substitute,
 			readable, desc.width, desc.height);
@@ -3403,10 +3403,10 @@ bool GetWaterReflectionTargetSnapshot(WaterReflectionTargetSnapshot& out) {
 	return true;
 }
 
-bool DumpWaterReflectionTarget(void* gameDevice, const char* path) {
+bool DumpWaterReflectionTarget(void* gameDevice, const char* path, UInt32 divisor) {
 	return g_waterTarget != nullptr && gameDevice != nullptr && path != nullptr &&
 	       DumpSurfaceBmp(gameDevice, g_waterTarget, g_waterTargetDesc.width,
-	                      g_waterTargetDesc.height, g_waterTargetDesc.format, path);
+	                      g_waterTargetDesc.height, g_waterTargetDesc.format, path, divisor);
 }
 
 bool StoreWaterReflectionTarget(void* gameDevice, unsigned slot) {

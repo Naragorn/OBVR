@@ -1,0 +1,63 @@
+# The reflected edges on the water from one frame to the next under a slow head
+# turn (Nadi in the headset at Anvil, 2026-12-02: at 1024 texels a side the
+# reflected walls' edges crawl, at 2048 they do not). One of three files that
+# differ in the map alone:
+#   water-edge-crawl-1024.txt           the map at 1024, one sample a texel
+#   water-edge-crawl-2048.txt           the map at 2048, one sample a texel
+#   water-edge-crawl-1024-samples4.txt  the map at 1024, four samples a texel
+# This one: the crawl as it is.
+#
+# The place, the hour and the measurement are water-turn-jitter.txt's (the rocky
+# north shore of Lake Rumare by the Talos Bridge, the game's clock slowed a
+# hundredfold, thirty frames still and thirty turning a tenth of a degree a frame,
+# the right eye at every frame): wide water with the far shore and the bridge
+# reflected. Anvil's harbour, where the crawl was seen, shows too little water from
+# the pier the cost runs stand on (the first run of 2026-12-02 17:53 was made
+# there: the picture is planks). tools/water-turn-jitter.ps1 reads a run: the
+# difference between frames in a row after the best shift; the crawl is the
+# turning frames' excess over the still ones.
+# Run with: powershell -ExecutionPolicy Bypass -File tools\hand-script-run.ps1 -Script tools\hand-scripts\water-edge-crawl-1024.txt -Direct
+# Then:     powershell -ExecutionPolicy Bypass -File tools\water-turn-jitter.ps1 -Run <the run's folder>
+
+ini Hands Enabled=1
+ini Render MirrorMenusToMonitor=1
+ini Render WaterReflectionMode=2
+ini Render WaterReflectionMapSize=1024
+ini Render WaterReflectionSamples=0
+ini Debug EyeDump=1
+ini Debug EyeDumpFrames=30
+ini Debug WaterCaptureTrace=1
+console-at ready cow Tamriel 1 15
+console-at placed player.setpos y 66400
+console-at placed fw 38EEE
+console-at placed sgtm 0.01
+console-at end sgtm 1
+
+expect HandScript: finished
+expect a world frame while the game loads
+expect Water reflection map: 1024 x 1024 texels asked for
+expect Water reflection target: 1024 x 1024 texels
+expect Water capture: the eyes look out to tangents
+expect the right eye's frames in a row written up to still-f29
+expect the right eye's frames in a row written up to turn-f29
+reject HandScript: WARNING
+reject Water reflection map: WaterReflectionMapSize
+reject Water reflection samples: the stand-in could not
+reject Water reflection samples: the device did not
+
+wait 12
+mark ready
+wait 20
+mark placed
+wait 6
+head pitch -15
+head yaw 120
+wait 3
+mark still
+wait 8
+head spin 0.1
+mark turn
+wait 8
+head spin 0
+wait 1
+mark end

@@ -353,12 +353,15 @@ add_library(OBVR SHARED
 	src/render/ControllerModels.cpp
 	src/render/TabletQuad.cpp
 	src/render/MirrorGlassPass.cpp
+	src/render/MirrorPhoto.cpp
+	src/render/MirrorCameraPass.cpp
 	src/render/ReachMarker.cpp
 	src/render/TeleportArcLayer.cpp
 	src/render/CullingHook.cpp
 	src/render/LeafFacingHook.cpp
 	src/render/DistantTreeShader.cpp
 	src/render/WaterReflectionHook.cpp
+	src/render/WaterReflectionStandIn.cpp
 	src/render/ShadowShareHook.cpp
 	src/render/WaterReflectionBlend.cpp
 	src/render/WaterReprojection.cpp

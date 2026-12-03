@@ -455,6 +455,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Bool, "Render", "WaterCaptureFollowsHead", waterCaptureFollowsHead),
 	OBVR_KEY(Float, "Render", "WaterCaptureMargin", waterCaptureMargin),
 	OBVR_KEY(UInt, "Render", "WaterReflectionMapSize", waterReflectionMapSize),
+	OBVR_KEY(UInt, "Render", "WaterReflectionSamples", waterReflectionSamples),
 	OBVR_KEY(AnchorIsWorld, "Render", "HudAnchor", tracker.hudAnchorWorld),
 	OBVR_KEY(Float, "Render", "FlatFollowDegrees", tracker.flatFollowDegrees),
 	OBVR_KEY(Bool, "Render", "MenusFaceBody", tracker.menusFaceBody),
@@ -1313,8 +1314,7 @@ bool Config::Load(const char* fileName) {
 	}
 
 	OBVR_LOG("Config: HookEnabled=%d Source=%s Fixed=(P %.1f, R %.1f, Y %.1f)",
-	         cameraHookEnabled ? 1 : 0,
-	         config_read::SourceName(tracker.source),
+	         cameraHookEnabled ? 1 : 0, config_read::SourceName(tracker.source),
 	         static_cast<double>(tracker.fixedPitch),
 	         static_cast<double>(tracker.fixedRoll),
 	         static_cast<double>(tracker.fixedYaw));

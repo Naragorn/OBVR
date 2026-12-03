@@ -314,7 +314,7 @@ struct WaterReflectionTargetSnapshot {
 void BeginWaterReflectionTargetProbe();
 void EndWaterReflectionTargetProbe();
 bool GetWaterReflectionTargetSnapshot(WaterReflectionTargetSnapshot& out);
-bool DumpWaterReflectionTarget(void* gameDevice, const char* path);
+bool DumpWaterReflectionTarget(void* gameDevice, const char* path, UInt32 divisor = 4);
 bool StoreWaterReflectionTarget(void* gameDevice, unsigned slot);
 bool DumpStoredWaterReflectionTarget(void* gameDevice, unsigned slot, const char* path);
 

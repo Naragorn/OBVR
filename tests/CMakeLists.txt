@@ -1181,6 +1181,32 @@ if(NOT MSVC)
 endif()
 add_test(NAME water_reflection COMMAND water_reflection_test)
 
+add_executable(water_reflection_msaa_test WaterReflectionMsaaTest.cpp)
+target_include_directories(water_reflection_msaa_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(water_reflection_msaa_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME water_reflection_msaa COMMAND water_reflection_msaa_test)
+
+# The stand-in on a real Direct3D 9 device (d3d9.h, VirtualProtect): Windows
+# only. Exit code 77 says the machine has no device to run it on.
+if(WIN32)
+	add_executable(water_reflection_standin_test
+		WaterReflectionStandInTest.cpp
+		../src/render/WaterReflectionStandIn.cpp
+		../src/core/Memory.cpp
+		../src/core/Log.cpp
+		../src/platform/PluginPath.cpp
+	)
+	target_include_directories(water_reflection_standin_test PRIVATE ../src)
+	target_link_libraries(water_reflection_standin_test PRIVATE d3d9)
+	if(NOT MSVC)
+		target_compile_options(water_reflection_standin_test PRIVATE -Wall -Wextra)
+	endif()
+	add_test(NAME water_reflection_standin COMMAND water_reflection_standin_test)
+	set_tests_properties(water_reflection_standin PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
 add_executable(water_reprojection_test
 	WaterReprojectionTest.cpp
 	../src/core/Rotation.cpp
@@ -3077,6 +3103,15 @@ if(NOT MSVC)
 	target_compile_options(mirror_glass_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME mirror_glass COMMAND mirror_glass_test)
+
+# The Mirror tab as a tablet's camera (vr/MirrorCameraLogic.h, docs/mirror-spec.md 20): the
+# lenses, the tap and the swipe on the glass, the back lens's camera, the shutter, the photo. Pure.
+add_executable(mirror_camera_test MirrorCameraTest.cpp)
+target_include_directories(mirror_camera_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(mirror_camera_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME mirror_camera COMMAND mirror_camera_test)
 
 # The skin build stamp across the mirror's passes (game/MirrorStampLogic.h, docs/mirror-spec.md
 # 15): the palette builder's rule, a frame of two passes played over plain values - every skin

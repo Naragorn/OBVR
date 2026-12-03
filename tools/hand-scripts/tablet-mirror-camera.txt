@@ -1,0 +1,142 @@
+# The Mirror tab as a tablet's camera (docs/mirror-spec.md 20): the inventory
+# opened, the Mirror tab pressed (as tablet-mirror-world.txt does), then the
+# controller's tip on the glass's middle: a tap takes a photo of the selfie
+# lens, a swipe up turns the camera to the back lens (the glass shows the room
+# in front of the tablet, the right way round, the same in both eyes), a tap
+# takes a photo of that, the right A another, a swipe down turns it back to
+# the selfie. Eye pictures at each mark; the photos land in
+# My Games\Oblivion\OBVR Photos (or beside Oblivion.exe), named
+# "OBVR Photo <date> <time>.png".
+#
+# WRITTEN, NOT RUN (2026-12-02). The glass's middle is derived from the Mirror
+# tab's place in tablet-mirror-world.txt and the tab strip's layout
+# (vr/TabletTabStrip.h: the third tab 0.66 of the page's width from the first,
+# so a page 0.34 m wide; its face leant as the tab's press shows, 2 cm down for
+# 3.5 cm in): about 0.12 m right of the tab and 0.2 m down the face. Whether the
+# tip lands on the glass is what the first run's "Mirror: a photo asked" line
+# says; if it does not, the tab's place in the eye dump at mirror-shown gives
+# the glass's. Linux, --headless --no-steamvr --parallel.
+
+ini Hands Enabled=1
+ini Tablet Enabled=1
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet DrawnFinger=0
+ini Tablet Unroll=vertical
+ini Tablet Figure=tab
+ini Tablet Mirror=1
+ini Tablet MirrorWorld=1
+ini Tablet MirrorPixels=1024
+ini Tablet MirrorSteady=60
+ini Tablet MirrorDepth=1
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Hands LaserPitchDegrees=0
+ini Hands LaserYawDegrees=0
+ini Hands LaserOffsetRightMetres=0
+ini Hands LaserOffsetUpMetres=0
+ini Hands PokeTipForward=0.08
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+
+expect HandScript: finished
+expect Tablet: the mirror's tab chosen
+expect Mirror: the reflection is on
+expect Mirror: a photo asked (selfie)
+expect Mirror: photo taken (selfie)
+expect Mirror: photo saved
+expect Mirror: the camera turned to the back camera
+expect Mirror: a photo asked (back camera)
+expect Mirror: photo taken (back camera)
+expect Mirror: the camera turned to the selfie
+reject the shutter's sound could not be played
+reject while a photo is on its way
+reject Mirror: the photo could not be written
+reject Mirror: no photo
+reject Mirror: switched off for this session
+reject HandScript: WARNING
+
+wait 12
+left pos -0.12 -0.32 -0.32
+left rot 0 0 0
+right pos 0.15 -0.30 -0.15
+right rot 0 0 0
+wait 1.5
+left b 1
+wait 0.2
+left b 0
+wait 2
+
+# The Mirror tab, the third (tablet-mirror-world.txt).
+right pos -0.2526 0.0614 -0.4051
+wait 0.5
+right pos -0.2526 0.0414 -0.4398
+wait 0.5
+right pos -0.2526 0.0614 -0.4051
+wait 0.5
+right pos 0.15 -0.30 -0.15
+wait 3
+mark mirror-shown
+
+# A tap on the glass's middle: the selfie's photo. In front, at the glass, out.
+right pos -0.134 -0.128 -0.305
+wait 0.5
+right pos -0.134 -0.148 -0.340
+wait 0.15
+right pos -0.134 -0.128 -0.305
+wait 1
+mark selfie-photo
+
+# A swipe up the glass, 6 cm: the back lens.
+right pos -0.134 -0.148 -0.340
+wait 0.1
+right pos -0.134 -0.122 -0.355
+wait 0.1
+right pos -0.134 -0.096 -0.370
+wait 0.1
+right pos -0.134 -0.070 -0.385
+wait 0.1
+right pos -0.134 -0.050 -0.350
+wait 0.5
+right pos 0.15 -0.30 -0.15
+wait 2
+mark back-lens
+
+# A tap: the back lens's photo.
+right pos -0.134 -0.128 -0.305
+wait 0.5
+right pos -0.134 -0.148 -0.340
+wait 0.15
+right pos -0.134 -0.128 -0.305
+wait 1
+mark back-photo
+
+# The A button: a photo of the back lens again, with the snap - two seconds
+# after the tap's, so that one is written ("a tap on the glass while a photo
+# is on its way" in the log would mean it was not).
+wait 1
+right a 1
+wait 0.2
+right a 0
+wait 1
+mark back-photo-a
+
+# A swipe down: the selfie again.
+right pos -0.134 -0.070 -0.385
+wait 0.1
+right pos -0.134 -0.096 -0.370
+wait 0.1
+right pos -0.134 -0.122 -0.355
+wait 0.1
+right pos -0.134 -0.148 -0.340
+wait 0.1
+right pos -0.134 -0.128 -0.305
+wait 0.5
+right pos 0.15 -0.30 -0.15
+wait 2
+mark selfie-again

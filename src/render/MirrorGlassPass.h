@@ -28,6 +28,7 @@
 // state a frame, and the glass handed back dark once when it goes.
 
 #include "core/Types.h"
+#include "vr/TabletTouch.h"
 
 namespace obvr::render {
 
@@ -42,5 +43,10 @@ void RunMirrorGlassPass(HeadsetRenderer& renderer, bool stereoFrame);
 // mirror's render to replace from (render/SceneRenderHook.cpp): the page was
 // up at the last frame's pass, the reflection on and not switched off.
 bool MirrorWantsBones();
+
+// The finger's gesture on the Mirror tab's glass this frame (vr::StepMirrorTouch,
+// from the hand mode's answer): a photo, or the camera turned between the
+// selfie and the back lens (docs/mirror-spec.md 20). Taken at the next pass.
+void NoteMirrorGesture(vr::MirrorGesture gesture);
 
 }  // namespace obvr::render

@@ -21,6 +21,7 @@
 #include "game/MenuPause.h"
 #include "game/MenuType.h"
 #include "render/GameDevice.h"
+#include "render/MirrorGlassPass.h"
 #include "vr/FlyCamLogic.h"
 #include "vr/HandInput.h"
 #include "vr/Holster.h"
@@ -401,6 +402,7 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 		links.headsetRenderer.PrepareTablet(render::GetGameDevice());  // the game's paper, before the first open
 	}
 	SayTabletState(state.tabletLines, hand, frame, config.hands.tablet.inScene, links.rolesSwapped);
+	render::NoteMirrorGesture(hand.tabletTouch.mirror);  // a photo or the camera turned (docs/mirror-spec.md 20)
 	// The frames its menus close on are the tablet's still (vr/TabletClose.h).
 	const UInt32 fadeFrames = state.tabletClose.frames;
 	layer.closing = vr::StepTabletClose(state.tabletClose, hand.menuOnTablet, frame.tablet.menusGone);

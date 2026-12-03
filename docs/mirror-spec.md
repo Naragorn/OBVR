@@ -1,4 +1,4 @@
-# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16; the head turned with the headset and the glass steadied in the room, section 17; the face made the headset's frame, section 18; the mouth following the voice, section 19)
+# A mirror on the tablet (feasibility and plan, 2026-11-28; stage 1 built, section 11; stage 2 built, section 12; stage 3 and the steady picture built, section 13; stage 4, the depth, built, section 14; its two faults fixed, section 15; the water's offset and the near sky, section 16; the head turned with the headset and the glass steadied in the room, section 17; the face made the headset's frame, section 18; the mouth following the voice, section 19; the tablet's camera - selfie, back lens and photos - built, section 20)
 
 The wish (Nadi, 2026-11-28): "neues feature: im inv egal wie eingestellt, gibts oben am ende ein
 neuen tab: spiegel, das gibt mir ein echtes spiegel erlebnis und ich kann mich selber ansehen und
@@ -1943,3 +1943,173 @@ The derived map of `BSFaceGenAnimationData`'s read/write pairs (19.3: expression
 modifiers 0x17/0x19, phonemes 0x1A/0x1B at +0x68/+0x6C, custom 0x1C/0x1D) belongs in
 `../OBNG/knowledge/actor-head-tracking.md` as [D], with the first run's read-back as its check. Not
 written there from the session that built this: its copy of OBNG was read-only.
+
+## 20. The tablet's camera: selfie, back lens, photos (feasibility and build, 2026-12-02)
+
+The wish (Nadi, 2026-12-02): "Machbarkeitsstudie zu einem selfie mode und einem camera mode am
+inventory mirror tab. Also screenshots von dem was der mirror sieht und wenn ich einmal hoch oder
+runter swipe dreht er sich und ich kann wie mit einer Tablet Kamera fotos schiessen. Mit swipe
+zurück zu selfie mode. Wie auf einem echten tablet mit kamera. Wenn machbar dann Implementierung."
+
+### 20.1 Verdict
+
+**Feasible, small to medium, built.** Everything hard is there already: the world rendered from a
+camera of OBVR's choice into a texture of its own once a frame (sections 12-15), the finger read on
+the tablet's face as on a touch screen (`vr/TabletTouch.h`), a PNG writer (`stage/PngStream.h`,
+miniz). What is new [R, this change]:
+
+- **The back lens** is one more camera for the same pass: in the glass's middle, looking away from
+  the face, a phone's 65 degrees across the glass's long side [G], the near plane at 10 units (14 cm).
+  It is a plain proper rotation whose right is the glass's right, so the picture goes onto the
+  glass unflipped (`vr::GlassTexCoords(..., flipped=false)`), stuck to the corners like a screen.
+  The bone rebase holds for it as for the mirror's camera: a translation whatever the turn (12.2,
+  point 2). The head is shown for its render as for the mirror's (`game/MirrorHead.h`).
+- **Cost:** the back lens renders one picture for both eyes (a screen has no depth), so with
+  `MirrorDepth=1` it costs one world render a frame where the selfie costs two: about half of the
+  selfie's 1.3-2.6 ms (14.1, 15.1 [M]) [D, not measured]. It sees a 65-degree cone, wider than the
+  mirror's about 46, so a pass may draw somewhat more than one selfie pass [G].
+- **The photo** costs nothing per frame. On the tap's frame: the picture rendered at the texture's
+  full size (`MirrorPixels`, 1024) instead of the glass's size on screen, a system-memory surface
+  made, and `GetRenderTargetData` queued. Two frames later the copy is locked and cut (the GPU has
+  long finished it, so the lock should not wait [G: on Windows' own D3D9 GetRenderTargetData may
+  itself wait for the GPU - the log line says]), and a thread of its own packs the PNG and writes it.
+  The log line "Mirror: photo taken ... the copy N ms, read N ms" measures the render thread's
+  share of each photo; "photo saved ... written in N ms on its own thread" the rest.
+
+### 20.2 How it works
+
+- **The touch** (`vr/MirrorCameraLogic.h` `StepMirrorTouch`, read in `vr/MenuPlace.h`
+  `StepMirrorFinger` from `StepFingerOnTarget`): only on the Mirror tab, only on the glass (inside the
+  frame, `vr::MirrorPageOf`), with the tablet's own contact (`StepTabletContact`: where a touch begins
+  and ends is the same as on the page). A tap - down and up within the slop (2 cm) and a second - is
+  a photo; drawn up or down past 4 cm (more up-down than across) turns the camera once per touch, the
+  moment it passes, as a camera app turns while the finger is still down. Held longer, moved and let
+  go, off the glass's edge, curled, pushed far through: nothing. The game's page underneath still
+  gets nothing (`MirrorTabToLayer`, `KeepMirrorFromGame`). The gesture rides out in
+  `TabletTouchReport::mirror` (so `HandMode.h`, at its size limit, did not grow) and
+  `camera/hands/ControlsOut.cpp` hands it to `render::NoteMirrorGesture` (counted atomically, taken
+  at the next pass).
+- **The A button** (Nadi, 2026-12-02: "lass uns auch per button auslösen ... mit A buttons auf einem
+  der beiden controller"): an A on either controller, on its press, is a photo too
+  (`vr::StepMirrorButton`, in `KeepMirrorFromGame`, which the hand mode calls last in every menu
+  frame). The press is tracked on every tab, so an A still held when the Mirror tab is chosen takes
+  nothing. In a menu the right A did nothing and the left A dropped the inventory's item under the
+  cursor [R, `PlanHandControls`, `JudgeDropPress`]: on the Mirror tab that drop's click was already
+  kept from the game, and now its gate says nothing either (`dropGate` None).
+- **The snap** (Nadi: "wir wollen einen schnapp ton"): `OBVR_Sounds\shutter.wav` through
+  `game::PlayPluginWave` (winmm, as the slap) when a photo is asked, not when a tap is dropped. The
+  file is synthesised by `tools/make-shutter-sound.py` - two clicks of band-limited noise 70 ms apart,
+  a thump under the first, a ring on the second, 0.16 s - so nothing is recorded and no licence is
+  carried; it is in the self-check's and the doctors' lists and the release's zip
+  (`assets/sounds`).
+- **The lens** (`render/MirrorGlassPass.cpp` `TakeGestures`): an odd count of swipes turns it; the
+  glass goes dark until the other lens's first picture (no old picture shown the wrong way round),
+  the eyes' budget and the trace start over, one line "Mirror: the camera turned to the back camera /
+  selfie". The lens is kept for the session (a camera app remembers it).
+- **The back lens's camera** (`vr::LensCameraFor`): built only while the mirror's camera says the eyes
+  see the glass's face (Ok); turned away, edge-on or out of view it skips as the mirror does. It
+  stands on the steadied glass (`MirrorSteady`): a phone's steadied video. Its picture is not laid
+  through its camera (that mapping is a mirror's: the glass lies behind a back camera) - stuck to the
+  corners, unflipped.
+- **The shutter** (`vr::MirrorShadeLevelAt`): the glass's tint drops to black for 60 ms and comes
+  back to the mirror's 90 percent over 0.25 s, as a phone's screen blinks; the turn of the camera
+  blinks the same. `TabletQuad::SetMirrorShade`, handed on only when it changes.
+- **The photo** (`render/MirrorPhoto.cpp`, `vr::StepMirrorPhoto`): one at a time; a tap while one is
+  on its way is said and dropped. The steadied margin is cut off a selfie's picture
+  (`vr::MirrorPhotoCropOf`), so the photo is the glass. A selfie is saved as the glass shows it, as
+  WhatsApp's selfie camera does (Nadi, 2026-12-02: "selfies sollen so wie in WhatsApp sein, also so wie
+  man es im Moment auf der selfie cam sieht ist das foto"): the mirror camera's raw render is the
+  right way round, the glass flips it, and the photo's rows are flipped the same at the read
+  (`vr::MirrorPhotoMirrored`, `MirrorPhotoRowToRgb(..., mirrored)`; the first build saved it
+  unflipped, as an iPhone does). The back lens's photo is as rendered, which is as shown.
+  With `MirrorDepth=1` the selfie's photo is the left eye's picture. The file:
+  `Documents\My Games\Oblivion\OBVR Photos\OBVR Photo 2026-12-02 14-03-11.png` (" (2)" for a second
+  in the same second), or `OBVR Photos` beside Oblivion.exe without that folder. A tap whose glass is
+  not seen for 90 frames is given up with a line. Only 32-bit colour back buffers (X8R8G8B8,
+  A8R8G8B8 - the owner's) make photos; another format says so once a tap.
+- **Words:** the settings row "Mirror on the hand menu" says how: "A mirror tab on your hand menu.
+  Tap the glass or press A for a photo, swipe up or down to turn the camera".
+
+### 20.3 Tests
+
+| Test | What |
+| --- | --- |
+| `mirror_camera_test` (new, `vr/MirrorCameraLogic.h`) | the lens step; the tap, a wobbling tap, swipes up and down (once each, however long), sideways, diagonal, short moves, held over a second, turned back from behind the glass, off the edge, curled, the tab left mid-touch, pushed far through, a finger only in front; the back lens's camera (forward, up, right, determinant, place, frustum portrait and landscape, near, no glass) and the frame's camera per lens (the glass's back to the eyes: none); the blink's curve and colours; the crop with and without margin, a margin that makes no sense, no picture; the file name, a second in the same second, buffers too small; the pixel row's colour order, the row mirrored (even and odd widths), which lens's photo is mirrored; the photo's way (asked, a second tap dropped, copied, read after the lag, given up) |
+| `menu_place_test` (`TestMirrorCamera`) | through the hand mode: a tap on the glass gives a photo and no game click; a swipe gives a turn, no scroll, no click, no photo on its release; a tap on the mirror's frame nothing; the same tap with the page's tab chosen is the game's tap, no photo. Red with the touch read on the wrong tab: 3 failing |
+| `mirror_camera_test` (`TestButton`), `menu_place_test` | the A button: a photo on the press, one a press, the next after letting go, nothing on another tab, nothing from a button held as the mirror is chosen, the hold remembered across the touch's reset; through the hand mode the right and the left A, no drop said and no click sent on the mirror, the inventory's drop as before on the page. Red with the button's answer forced off: 4 failing |
+| `obvr_doctor`, `self_check_assets` | the shutter's file in the lists (47 files) |
+| `mirror_page_test` | the unflipped texture coordinates |
+| `settings_list_test` | the pinned row with the new help line |
+
+Written logic first, the tests next; `menu_place_test` was shown red against a broken wiring. The
+whole suite on Linux (32-bit, clang, this container): 333 of 338 pass; the 5 that fail (`eye_geometry`,
+`hand_hud`, `dismember`, `touch_handover`, `mirror_glass_map`) fail the same on the unchanged parent
+commit here (float checks; not looked into). `function_sizes_test` green, no row raised. The
+sanitizer builds were not run (no 32-bit AddressSanitizer runtime in the container). The DLL was not built in the session's container (no Windows SDK); the branch merged with main
+(af15eba) was built and tested by the Windows workflow (run 46930267379, MSVC): the DLL builds, 354 of
+354 tests pass - the five that fail in the Linux container pass there. One new warning, C4996 for
+`fopen` in MirrorPhoto.cpp, taken out after that run (`fopen_s`). Scenario `tools/hand-scripts/tablet-mirror-camera.txt`
+**written, not run** (no game here).
+
+### 20.4 Not verified, and what settles each
+
+- **That it runs:** it builds (20.3); the scenario and the headset (20.5) settle the rest.
+- **Where the scenario's tip lands:** derived from the tab's place (the scenario's header); its log's
+  "Mirror: a photo asked" settles it.
+- **The back lens's look and cost:** its field of view (65 degrees [G]), the near plane, and a pass's
+  draws and milliseconds - the cost line with the back lens up ("one for both N frames"), the eye
+  dumps at `back-lens`.
+- **The photo's stall:** the "photo taken" line's copy and read milliseconds, on Windows' own D3D9
+  and under DXVK. If the read waits on Windows, the copy moves to a frame after the GPU's fence
+  (an event query) - small.
+- **The headset:** the swipe's 4 cm and the tap's second, the blink's feel, whether the laser should
+  take photos too (it does not: the finger and the A buttons).
+- **The snap's sound:** made and looked at as numbers only (two bursts at 5 and 75 ms, silent after
+  110 ms, peak 0.8) - **never listened to**. Its tone and loudness are for the headset; the
+  script's constants (the bands, the decays, the gap) are the knobs. winmm plays one sound at a
+  time, so a snap cuts a slap still playing and the other way round.
+
+### 20.5 For Nadi: what to test, and what accepts it (merged to main 2026-12-02)
+
+Merged without a run in the game: built and unit-tested by the Windows workflow only (20.3). The steps below are the
+acceptance; each names what counts as passed and what to send back when it does not.
+
+**Before the headset**
+
+1. Build and deploy **with the assets** (`tools/build-linux.sh --assets`, or the release's zip):
+   the snap is a new file, `OBVR_Sounds\shutter.wav`, not part of the DLL. Without it photos work
+   and stay silent, and the log says "the shutter's sound could not be played".
+2. Optional, Linux: `python3 tools/hand-script-run.py tools/hand-scripts/tablet-mirror-camera.txt
+   --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll`. Its finger places are
+   derived, not measured (the scenario's header): if it fails at "Mirror: a photo asked", the tip
+   missed the glass, and the eye dump at `mirror-shown` shows where the glass is.
+
+**In the headset** (the hand menu open, the Mirror tab chosen)
+
+| # | Do | Passed when | If not |
+| --- | --- | --- | --- |
+| 1 | Tap the glass with the index finger | the glass blinks dark, a snap sounds, a PNG is in `Documents\My Games\Oblivion\OBVR Photos` | the log's "Mirror:" lines of that moment |
+| 2 | Open that selfie | it is what the glass showed: mirrored, like WhatsApp's selfie camera; no frame, no dust, no margin around it | the photo and what was wrong |
+| 3 | Press A on the right controller, then A on the left | a photo each, one a press; nothing dropped from the inventory by the left A | which hand, and what happened instead |
+| 4 | Swipe up or down on the glass, about 4 cm | the glass blinks and shows what is in front of the tablet, the right way round (text on a sign readable), the same in both eyes | whether nothing happened (the swipe's length) or the picture is wrong (flipped, upside down, cut) |
+| 5 | Take a photo with the back camera | the photo is what the glass showed | the photo |
+| 6 | Point the back camera around, walk with it | the picture follows steadily; people and the player's own hands stand where they are | a film or what jumps |
+| 7 | Swipe again | back to the selfie, the mirror as before this change (depth, steady picture, the head in it) | what differs from before |
+| 8 | Tap, scroll and page through the page's own tab | the inventory as before: taps click, the left A drops | what changed |
+| 9 | Take five photos in a row, a second apart | no stutter that is felt; five files | the log's "photo taken ... the copy N ms, read N ms" lines - these are the stall's measure |
+
+**Yours to judge, each a small change if you want it different**
+
+- The snap's sound (never listened to here): tone, loudness, the gap between its two clicks -
+  the constants in `tools/make-shutter-sound.py`.
+- The back camera's width (65 degrees) and its near edge (14 cm).
+- The swipe's length (4 cm) and the tap's patience (1 s).
+- The blink (dark for 60 ms, back within 0.25 s).
+- The photo's size (`[Tablet] MirrorPixels`, 1024 a side at most).
+- Whether the laser's trigger should take photos too (it does not).
+- Where the photos go.
+
+**Numbers to send back for the spec** (AGENTS.md, "Measure, never guess"): the cost line with the
+back camera up for a few seconds ("Mirror: N frames up - ... ms mean ... one for both N frames"),
+and the "photo taken" lines of step 9.
+

@@ -215,6 +215,7 @@ public:
 	void SetMirrorGlass(void* leftEye, void* rightEye, const MirrorGlassUv& leftUv, const MirrorGlassUv& rightUv) {
 		m_tablet.SetMirrorGlass(leftEye, rightEye, leftUv, rightUv);
 	}
+	void SetMirrorShade(UInt32 colour) { m_tablet.SetMirrorShade(colour); }
 	// Both eye pictures of this frame are copied out of the back buffer
 	// (CaptureEye; cleared when the frame opens): from here on the back buffer
 	// may be drawn over without the headset seeing it (render/MirrorGlassPass.cpp).
