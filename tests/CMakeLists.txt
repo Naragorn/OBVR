@@ -1469,6 +1469,13 @@ endif()
 
 add_test(NAME quick_menu_painter COMMAND quick_menu_painter_test)
 
+add_executable(spell_orb_revert_test SpellOrbRevertTest.cpp)
+target_include_directories(spell_orb_revert_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(spell_orb_revert_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME spell_orb_revert COMMAND spell_orb_revert_test)
+
 add_executable(billboard_time_test BillboardTimeTest.cpp)
 target_include_directories(billboard_time_test PRIVATE ../src)
 if(NOT MSVC)

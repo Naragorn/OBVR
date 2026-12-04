@@ -326,6 +326,7 @@ add_library(OBVR SHARED
 	src/game/SwimStep.cpp
 	src/game/AnalogWalk.cpp
 	src/game/SpellOrb.cpp
+	src/game/SpellOrbRevert.cpp
 	src/game/SpellRelease.cpp
 	src/game/SpellStrength.cpp
 	src/camera/hands/SpellCharge.cpp
