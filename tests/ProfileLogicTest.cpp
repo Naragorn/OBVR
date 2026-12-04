@@ -235,6 +235,10 @@ void TestRelightClock() {
 	      "their OutputDebugStringA share is named log_debug_string");
 	Check(std::strcmp(EventTypeName(EventType::MirrorPass), "mirror_pass") == 0,
 	      "the mirror's world render (render/MirrorGlassPass.cpp) is named mirror_pass");
+	Check(std::strcmp(EventTypeName(EventType::PictureBlack), "picture_black") == 0,
+	      "a fresh pair blacked out for the view's fade is named picture_black");
+	Check(std::strcmp(EventTypeName(EventType::PictureShade), "picture_shade") == 0,
+	      "a fresh pair darkened or shaded is named picture_shade");
 }
 
 void TestRing() {

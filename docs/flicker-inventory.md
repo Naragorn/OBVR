@@ -1715,5 +1715,17 @@ fade (the faders at 0.00 0.00 1.00)", back at line 1179), not the load's held bl
   the evidence.
 - **Cost.** A whole black is one blit per eye from a 16x16 black surface. A partial fade is the menu
   shade's pass (a copy aside and a full-eye draw per eye), only on the frames the game's fader is
-  between 0 and 1 - about a second after a load and during the scripted fades. Not measured yet.
+  between 0 and 1 - after a load and during the scripted fades.
+- **Cost, measured (Windows harness, `-NoSteamVR`, `perf-picture-fade.txt`, 2026-12-04, run
+  20261204-123555, capture OBVR-performance-2026-12-04_12-37-08-1).** The profiler's
+  `picture_black` and `picture_shade` spans (render/HeadsetRenderer.cpp `DressFreshPair`), three coc
+  loads at the Dream Air's 4036x3376 an eye, 72 Hz: 12 blacked-out pairs and 54 darkened ones, so
+  about 4 black frames and 18 darkened frames a load (a quarter second at 72 Hz). CPU: the black
+  0.0024 ms mean (max 0.0034), the shade 0.046 ms mean (p95 0.057, max 0.081) - well under a tenth
+  of a millisecond, on those frames only. GPU: not measured - every D3D9 timestamp of the capture,
+  scene_pass and eye_capture included, came back with start equal to end (the zero spans of
+  performance-spec.md, open since 2026-10-26), so the new spans read 0 as well. Derived, not
+  measured: the shade copies and redraws each 13.6-megapixel eye once, a few hundred megabytes of
+  memory traffic a frame, which is a few tenths of a millisecond on a current desktop GPU; the
+  black is a stretch from a 16x16 surface, cheaper still. Settled only once the timestamps work.
 - **Open.** The headset alone shows the rim gone; the stand-in runtime draws no driver warp.

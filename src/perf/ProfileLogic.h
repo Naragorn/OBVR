@@ -180,6 +180,12 @@ enum class EventType : UInt8 {
 	// docs/mirror-spec.md stage 2): one span a pass, the CPU and GPU time of
 	// the engine's render from the mirror's camera and the copy to the glass.
 	MirrorPass,
+	// The view's fade in a fresh pair's pictures (render/HeadsetRenderer.cpp,
+	// DressFreshPair; vr/ScreenFade.h): a whole black is one blit per eye from
+	// the small black surface, a partial fade - or a live menu's sepia - the
+	// menu shade's pass. CPU and GPU time of each.
+	PictureBlack,
+	PictureShade,
 };
 
 enum class DeliveryMode : UInt8 {

@@ -538,11 +538,23 @@ void HeadsetRenderer::DressFreshPair(const FrameRequest& request) {
 	}
 	const vr::FreshPairDressing dressing =
 		vr::DressFreshPair(request.menuShadeColor, request.menuSingleBorder, request.pictureFade);
-	if (dressing.blackOut) {
-		m_mirror.BlackOut(request.gameDevice);
-	} else if (dressing.shade != 0 || dressing.singleBorder) {
-		m_mirror.PrepareHeldShade(request.gameDevice, dressing.shade, dressing.singleBorder);
+	if (!dressing.blackOut && dressing.shade == 0 && !dressing.singleBorder) {
+		return;
 	}
+	// Timed with the profiler on, CPU and GPU: what the fade costs a frame.
+	const perf::EventType type = dressing.blackOut ? perf::EventType::PictureBlack : perf::EventType::PictureShade;
+	perf::EventContext context{};
+	context.vrFrameId = perf::Profiler::Instance().CurrentVrFrameId();
+	perf::Profiler::Instance().GpuBegin(type, context, request.gameDevice);
+	{
+		perf::Profiler::ScopedSpan span(perf::Profiler::Instance(), type, context);
+		if (dressing.blackOut) {
+			m_mirror.BlackOut(request.gameDevice);
+		} else {
+			m_mirror.PrepareHeldShade(request.gameDevice, dressing.shade, dressing.singleBorder);
+		}
+	}
+	perf::Profiler::Instance().GpuEnd();
 }
 
 bool HeadsetRenderer::SubmitHeldEyes(const vr::OpenVRBackend& backend,
