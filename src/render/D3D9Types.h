@@ -97,7 +97,11 @@ constexpr UInt32 kQueryGetData = 7;
 constexpr UInt32 kQueryIssue = 6;
 constexpr UInt32 kQueryTimestamp = 10;
 constexpr UInt32 kQueryTimestampFrequency = 12;
-constexpr UInt32 kIssueEnd = 2;
+// D3DISSUE_END is 1 << 0; 2 is D3DISSUE_BEGIN. The value sat at 2 until
+// 2026-12-04: a timestamp query ignores BEGIN, so only the implicit END of a
+// query's first GetData ever reached the GPU, and DXVK answered every later
+// poll with that first, cached value - every GPU span of a capture zero.
+constexpr UInt32 kIssueEnd = 1;
 constexpr SInt32 kSOk = 0;
 constexpr SInt32 kSFalse = 1;
 

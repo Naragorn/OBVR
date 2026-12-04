@@ -122,8 +122,14 @@ void TestConstants() {
 	Check(kQueryIssue == 6, "query Issue is the seventh slot, after GetDataSize");
 	Check(kQueryGetData == 7, "query GetData is the eighth slot, after Issue");
 	Check(kQueryGetData != 5, "slot 5 is GetDataSize, a method with no arguments");
-	Check(kQueryTimestamp == 10 && kQueryTimestampFrequency == 12 && kIssueEnd == 2,
-	      "timestamp query types and END issue value match D3D9");
+	Check(kQueryTimestamp == 10 && kQueryTimestampFrequency == 12,
+	      "timestamp query types match D3D9");
+	// d3d9types.h: D3DISSUE_END (1 << 0), D3DISSUE_BEGIN (1 << 1). 2 is BEGIN,
+	// which a timestamp query ignores: DXVK then answers every later GetData
+	// with the value of the query's first, implicit END (2026-12-04, every GPU
+	// span of a capture zero).
+	Check(kIssueEnd == 1, "the END issue value is D3DISSUE_END, 1 << 0");
+	Check(kIssueEnd != 2, "2 is D3DISSUE_BEGIN, a no-op on a timestamp query");
 	Check(kSOk == 0 && kSFalse == 1, "S_OK and S_FALSE are preserved for nonblocking polling");
 }
 

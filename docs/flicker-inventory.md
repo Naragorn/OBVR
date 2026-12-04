@@ -1722,10 +1722,14 @@ fade (the faders at 0.00 0.00 1.00)", back at line 1179), not the load's held bl
   loads at the Dream Air's 4036x3376 an eye, 72 Hz: 12 blacked-out pairs and 54 darkened ones, so
   about 4 black frames and 18 darkened frames a load (a quarter second at 72 Hz). CPU: the black
   0.0024 ms mean (max 0.0034), the shade 0.046 ms mean (p95 0.057, max 0.081) - well under a tenth
-  of a millisecond, on those frames only. GPU: not measured - every D3D9 timestamp of the capture,
-  scene_pass and eye_capture included, came back with start equal to end (the zero spans of
-  performance-spec.md, open since 2026-10-26), so the new spans read 0 as well. Derived, not
-  measured: the shade copies and redraws each 13.6-megapixel eye once, a few hundred megabytes of
-  memory traffic a frame, which is a few tenths of a millisecond on a current desktop GPU; the
-  black is a stretch from a 16x16 surface, cheaper still. Settled only once the timestamps work.
+  of a millisecond, on those frames only. GPU: every D3D9 timestamp of that capture came back
+  with start equal to end - OBVR issued them with D3DISSUE_BEGIN (performance-spec.md, "The zero
+  GPU spans", fixed the same day).
+- **GPU cost, measured after the timestamp fix** (run 20261204-125839, capture
+  OBVR-performance-2026-12-04_12-59-53-1, RTX 4090, the same scenario): `picture_black` 0.12 ms
+  mean (median 0.07, max 0.45) on 12 frames; `picture_shade` 1.27 ms mean, median 1.77, p95 2.43,
+  max 3.34 ms on 51 frames - against a scene pass of 2.95 ms mean in the same capture. The shade
+  is the expensive one: for about 17 frames after every load it adds close to 2 ms of GPU work a
+  frame at the Dream Air's resolution. The guess before the fix (a few tenths of a millisecond)
+  was wrong by a factor of about five.
 - **Open.** The headset alone shows the rim gone; the stand-in runtime draws no driver warp.
