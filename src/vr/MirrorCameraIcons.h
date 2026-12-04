@@ -165,20 +165,31 @@ inline void Over(Texel& t, float alpha, float grey) {
 }
 
 inline constexpr float kStroke = 0.035f;  // half a line's width, cell units
-inline constexpr float kShadow = 0.030f;  // the shadow's reach past it
-// More opaque since 2026-12-03 (Nadi: "die buttons mehr opaque" - at 0.45 the
-// picture behind showed through the rounds): a stronger shadow, the small
-// buttons' round nearly solid, and a dark round inside the shutter's ring too,
-// under its disc.
-inline constexpr float kShadowAlpha = 0.65f;
-inline constexpr float kRoundAlpha = 0.80f;      // the small buttons' dark round
-inline constexpr float kRingRoundAlpha = 0.55f;  // the shutter's, between its ring and disc
+inline constexpr float kShadow = 0.025f;  // the shadow's reach past it, to the cell's edge round the ring
+// Softer and more see-through since 2026-12-04 (Nadi: "die camera buttons
+// noch weicher und durchsichtiger machen"), after the day before's "mehr
+// opaque" had made them nearly solid (shadow 0.65, the small buttons' round
+// 0.80, the ring's 0.55): the white lines and the disc at 0.8 so the picture
+// shows through them too, a light round under each button, and the lines'
+// shadow fading out from the line instead of ending at an edge.
+inline constexpr float kLineAlpha = 0.80f;       // the white lines and the shutter's disc
+inline constexpr float kShadowAlpha = 0.35f;     // the shadow at the line's edge
+inline constexpr float kRoundAlpha = 0.30f;      // the small buttons' dark round
+inline constexpr float kRingRoundAlpha = 0.20f;  // the shutter's, between its ring and disc
+
+// How much of the shadow is left `beyond` past a line's edge: all of it at
+// the edge, nothing at kShadow, smoothly between; none under the line, so the
+// picture shows through the white undarkened.
+inline float ShadowFade(float beyond) {
+	const float f = beyond < 0.0f || beyond >= kShadow ? 0.0f : 1.0f - beyond / kShadow;
+	return f * f;
+}
 
 // A line drawing of `distance` (to the lines' middles): white strokes over a
 // soft shadow.
 inline void Lines(Texel& t, float distance, float texel, float stroke = kStroke) {
-	Over(t, kShadowAlpha * Cover(distance - stroke - kShadow, texel), 0.0f);
-	Over(t, Cover(distance - stroke, texel), 1.0f);
+	Over(t, kShadowAlpha * ShadowFade(distance - stroke), 0.0f);
+	Over(t, kLineAlpha * Cover(distance - stroke, texel), 1.0f);
 }
 
 inline Texel IconTexel(MirrorIcon icon, P p, float texel) {
@@ -192,8 +203,8 @@ inline Texel IconTexel(MirrorIcon icon, P p, float texel) {
 		break;
 	}
 	case MirrorIcon::Disc:
-		Over(t, kShadowAlpha * Cover(fromMiddle - 0.50f, texel), 0.0f);
-		Over(t, Cover(fromMiddle - 0.47f, texel), 1.0f);
+		Over(t, kShadowAlpha * ShadowFade(fromMiddle - 0.47f), 0.0f);
+		Over(t, kLineAlpha * Cover(fromMiddle - 0.47f, texel), 1.0f);
 		break;
 	case MirrorIcon::Lens:
 	case MirrorIcon::Timer:

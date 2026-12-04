@@ -2217,6 +2217,15 @@ buttons: the small buttons' dark round from 0.45 to 0.80 alpha, the white lines'
 0.65, and a dark round of 0.55 inside the shutter's ring, under its disc (vr/MirrorCameraIcons.h;
 mirror_camera_ui_test red before, green after). Not seen or heard in the headset yet.
 
+**Softer, see-through buttons (2026-12-04).** Nadi after the next session: "die camera buttons noch
+weicher und durchsichtiger machen" - the other way from the evening before. vr/MirrorCameraIcons.h:
+the white lines and the shutter's disc at 0.8 alpha instead of solid; no shadow under the white, so
+the picture shows through it undarkened; the lines' shadow 0.35 at the line's edge, fading out
+quadratically over 0.025 of the cell instead of a flat band; the small buttons' dark round 0.30
+(was 0.80), the shutter ring's 0.20 (was 0.55). The count's digits are unchanged (they must read on
+a bright picture). mirror_camera_ui_test: the new checks fail on the header before (5 FAIL) and pass
+after. Not seen in the headset; the numbers are a first guess at "softer" [G].
+
 **Cost.** Per frame: the step and the layout (a few dozen float operations) and four more tablet
 pieces in each eye, five while the count runs. Measured [M]: the scenario run twice side by side in
 parallel slots, once with the buttons drawn (20261203-154703-slot2) and once with the same logic but
