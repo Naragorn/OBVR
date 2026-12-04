@@ -300,6 +300,101 @@ void TestPauseMenuUnchanged() {
 	      "the fade given back under the menu and on again after it, as before");
 }
 
+void TestPictureFade() {
+	std::printf("A fresh pair carries the fade itself (Nadi 2026-12-04: the world at the rim in the black)\n");
+	ScreenFadeState s;
+	ScreenFadeInput in = In(1.0f);
+	in.pictureFades = true;
+	in.frameSeconds = kFrame90;
+	ScreenFadeStep step = StepScreenFade(s, in);
+	Check(Near(step.picture, 1.0f), "the game's fader at 1 on a fresh pair: the picture black");
+	Check(step.send && Near(step.alpha, 1.0f), "and the compositor's fade too at a whole black (black over black)");
+
+	in.opacity = 0.6f;
+	step = StepScreenFade(s, in);
+	Check(Near(step.picture, 0.6f), "the fader at 0.6: the picture darkened by 0.6");
+	Check(step.send && Near(step.alpha, 0.0f), "and the compositor let go - not darkened twice");
+	step = StepScreenFade(s, in);
+	Check(!step.send && Near(step.picture, 0.6f), "held there, nothing sent again");
+
+	in.opacity = 0.0f;
+	step = StepScreenFade(s, in);
+	Check(Near(step.picture, 0.0f) && !step.send, "the fader down: the picture clear, nothing to send");
+
+	ScreenFadeState plain;
+	ScreenFadeInput old = In(0.6f);
+	step = StepScreenFade(plain, old);
+	Check(step.send && Near(step.alpha, 0.6f) && Near(step.picture, 0.0f),
+	      "a frame the picture cannot fade (alternate eyes, no shade pass): the compositor's, as before");
+
+	ScreenFadeState tp;
+	ScreenFadeInput teleport = In(1.0f);
+	teleport.pictureFades = true;
+	teleport.teleportFading = true;
+	step = StepScreenFade(tp, teleport);
+	Check(!step.send && Near(step.picture, 0.0f), "the teleport's own fade: neither the picture nor the compositor");
+
+	ScreenFadeState menu;
+	ScreenFadeInput pause = In(0.6f);
+	pause.pictureFades = true;
+	pause.worldFrame = false;
+	step = StepScreenFade(menu, pause);
+	Check(Near(step.picture, 0.0f) && !step.send, "a menu over the world: no fade in the picture either");
+}
+
+void TestPictureFadeDoorLoad() {
+	std::printf("A door's load with the fresh pairs fading themselves\n");
+	ScreenFadeState s;
+	ScreenFadeInput held;
+	held.enabled = true;
+	held.loadingBlack = true;
+	held.frameSeconds = kFrame90;
+	ScreenFadeStep step = StepScreenFade(s, held);
+	Check(step.send && Near(step.alpha, 1.0f) && Near(step.picture, 0.0f),
+	      "the held black pair: the compositor's fade (it reaches past the pinned picture's edge)");
+
+	ScreenFadeInput world = In(1.0f);
+	world.pictureFades = true;
+	world.frameSeconds = kFrame90;
+	step = StepScreenFade(s, world);
+	Check(Near(step.picture, 1.0f) && Near(s.sent, 1.0f),
+	      "the first world frame under the game's black: picture black, compositor still black");
+
+	bool noSnap = true;
+	bool compositorClear = true;
+	float before = step.picture;
+	for (int i = 0; i < 80; ++i) {  // the game's fader slower than the lift
+		world.opacity = world.opacity > 0.02f ? world.opacity - 0.02f : 0.0f;
+		step = StepScreenFade(s, world);
+		noSnap = noSnap && before - step.picture <= kLiftPerSecond * kFrame90 + 1e-3f;
+		compositorClear = compositorClear && (step.picture >= kWholeFade || !s.owned || Near(s.sent, 0.0f));
+		before = step.picture;
+	}
+	Check(noSnap, "the picture lifts at the load's rate at most, no snap");
+	Check(compositorClear, "below a whole black the compositor holds nothing of OBVR's");
+	Check(Near(step.picture, 0.0f) && !s.owned, "clear in the end");
+}
+
+void TestDressFreshPair() {
+	std::printf("How a fresh pair is dressed\n");
+	FreshPairDressing d = DressFreshPair(0, false, 0.0f);
+	Check(!d.blackOut && d.shade == 0 && !d.singleBorder, "no menu, no fade: left as drawn");
+	d = DressFreshPair(0, false, 1.0f);
+	Check(d.blackOut && d.shade == 0, "a whole black: blacked out (a blit, no shader)");
+	d = DressFreshPair(0, false, 0.999f);
+	Check(d.blackOut, "within half a step of 255: whole");
+	d = DressFreshPair(0, false, 0.5f);
+	Check(!d.blackOut && d.shade == 0x80000000u, "half: the shade's pass, black tone, alpha 128");
+	d = DressFreshPair(0, false, 0.001f);
+	Check(!d.blackOut && d.shade == 0, "less than a 255th: nothing to draw");
+	d = DressFreshPair(0x80A08060u, false, 0.0f);
+	Check(!d.blackOut && d.shade == 0x80A08060u, "a menu's shade: the menu's");
+	d = DressFreshPair(0, true, 0.0f);
+	Check(d.singleBorder && d.shade == 0, "the held-only border alone: kept");
+	d = DressFreshPair(0xFFFFFFFFu, false, 1.0f);
+	Check(!d.blackOut && d.shade == 0xFFFFFFFFu, "a shade wins over a fade (the caller never sends both)");
+}
+
 }  // namespace
 
 void TestHudHidden() {
@@ -321,6 +416,9 @@ int main() {
 	TestDoorLoad();
 	TestMenuLoadFirstFrame();
 	TestPauseMenuUnchanged();
+	TestPictureFade();
+	TestPictureFadeDoorLoad();
+	TestDressFreshPair();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

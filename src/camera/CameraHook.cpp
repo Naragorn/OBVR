@@ -6310,9 +6310,12 @@ void OnFrameEnd() {
 	// The view's fade before the eyes go out (camera/ViewFade.h): the game's faders, the load's black.
 	const bool loadBlack = HeldLoadingBlackWanted(delivery, loadingFrame || topMenuId == game::kMenuIdLoading,
 	                                              config.tracker.loadingBlack);
-	StepViewFade(config, g_headTracker.GetBackendForFrame(),
-	             {g_presentedFrame, delivery == FrameDelivery::HeldStereo, loadBlack,
-	              delivery != FrameDelivery::Cinema, hands::TeleportFading(g_teleport)});
+	const UInt32 stereoShade = ShadeForFrame(menuShadeColor, game::PlayerIsDead(), config.look.deathGrey,
+	                                         config.look.deathMenuTint, config.tracker.menuShadeColorRgb);
+	g_pendingRequest.pictureFade = StepViewFade(config, g_headTracker.GetBackendForFrame(),  // fresh, unshaded: in it
+		{g_presentedFrame, delivery == FrameDelivery::HeldStereo, loadBlack, delivery != FrameDelivery::Cinema,
+		 hands::TeleportFading(g_teleport), delivery == FrameDelivery::Stereo && stereoShade == 0 &&
+		 g_headsetRenderer.CanFadePicture(g_pendingRequest)});
 
 	if (delivery == FrameDelivery::Stereo) {
 		g_flatFramesSinceCamera = 0;
@@ -6321,10 +6324,7 @@ void OnFrameEnd() {
 		// desaturated sepia treatment that tells the player the world is
 		// paused. The single black border belongs only to a held pair; the pure
 		// decision above refuses it here so the fresh eyes keep their full view.
-		// Dead: the whole picture grey (Look.DeathGrey).
-		g_pendingRequest.menuShadeColor =
-			ShadeForFrame(menuShadeColor, game::PlayerIsDead(), config.look.deathGrey,
-			              config.look.deathMenuTint, config.tracker.menuShadeColorRgb);
+		g_pendingRequest.menuShadeColor = stereoShade;  // dead: the whole picture grey (Look.DeathGrey)
 		g_pendingRequest.menuSingleBorder = menuDressing.singleBorder;
 		if (menuIsUp && liveMenuFrame && !g_dressingReportedThisMenu &&
 		    g_dressingReportsLeft > 0) {

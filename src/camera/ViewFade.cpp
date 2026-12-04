@@ -22,6 +22,7 @@ struct ViewFadeLive {
 	vr::ScreenFadeState fade;
 	bool heldBlack = false;  // the held pair is the load's black (vr::HeldPairBlackAfter)
 	float now = 0.0f;        // what the compositor holds from OBVR
+	float picture = 0.0f;    // what the fresh eye pair carries
 	bool wasLoadingBlack = false;  // last step's
 	long long lastCounter = 0;
 };
@@ -42,8 +43,8 @@ float SecondsSinceLastStep() {
 
 // The change lines, the first several times each.
 // A load's black said where it starts (the load's black whole from below) and where it starts to lift.
-void SayChanges(const ViewFadeFrame& frame, const vr::ScreenFadeStep& step, const float (&opacities)[3],
-                bool loadingBlack, float carriedBefore, float carriedAfter) {
+void SayChanges(const ViewFadeFrame& frame, float viewBefore, float viewAfter, bool inPicture,
+                const float (&opacities)[3], bool loadingBlack, float carriedBefore, float carriedAfter) {
 	static UInt32 s_blackLines = 12;
 	static UInt32 s_fadeLines = 16;
 	if (carriedAfter >= 1.0f && carriedBefore < 1.0f && s_blackLines > 0) {
@@ -58,12 +59,15 @@ void SayChanges(const ViewFadeFrame& frame, const vr::ScreenFadeStep& step, cons
 		         "least %.2f s",
 		         frame.frame, static_cast<double>(vr::kLoadBlackLiftSeconds));
 	}
-	if (step.send && s_fadeLines > 0 && (step.alpha == 0.0f || step.alpha >= 0.99f) && !loadingBlack) {
+	const bool black = viewAfter >= 0.99f && viewBefore < 0.99f;
+	const bool back = viewAfter == 0.0f && viewBefore > 0.0f;
+	if ((black || back) && s_fadeLines > 0 && !loadingBlack) {
 		--s_fadeLines;
-		OBVR_LOG("Screen fade: the view %s (the faders at %.2f %.2f %.2f)",
-		         step.alpha > 0.0f ? "black with the game's fade" : "back from the game's fade",
+		OBVR_LOG("Screen fade: the view %s (the faders at %.2f %.2f %.2f)%s",
+		         black ? "black with the game's fade" : "back from the game's fade",
 		         static_cast<double>(opacities[0]), static_cast<double>(opacities[1]),
-		         static_cast<double>(opacities[2]));
+		         static_cast<double>(opacities[2]),
+		         black && inPicture ? " - in the eye pictures too, nothing of the world in them" : "");
 	}
 }
 
@@ -86,30 +90,35 @@ float StepViewFade(const Config& config, const vr::OpenVRBackend& backend, const
 	in.opacity = vr::ViewFadeOpacity(opacities, addr::kScreenFaderCount);  // not the letterbox
 	in.loadingBlack = frame.held && live.heldBlack;
 	in.frameSeconds = SecondsSinceLastStep();
+	in.pictureFades = frame.pictureCanFade;
 	const float carriedBefore = live.fade.carried;
+	const float viewBefore = ViewFadeNow();
 	const vr::ScreenFadeStep step = vr::StepScreenFade(live.fade, in);
 	live.now = live.fade.owned ? live.fade.sent : 0.0f;
+	live.picture = step.picture;
 	if (step.send) {
 		backend.FadeToColor(0.0f, 0.0f, 0.0f, 0.0f, step.alpha);
 	}
-	SayChanges(frame, step, opacities, in.loadingBlack, carriedBefore, live.fade.carried);
+	SayChanges(frame, viewBefore, ViewFadeNow(), step.picture > 0.0f, opacities, in.loadingBlack, carriedBefore,
+	           live.fade.carried);
 	live.wasLoadingBlack = in.loadingBlack;
 
 	static UInt32 s_traceLines = 0;
 	// The frames where something is decided: the load's black, a fade held or sent, a fader up.
 	const bool tracing = config.loadTrace && (in.loadingBlack || wasLoadingBlack || live.fade.carried > 0.0f ||
-	                                          live.now > 0.0f || step.send || in.opacity > 0.0f);
+	                                          live.now > 0.0f || live.picture > 0.0f || step.send ||
+	                                          in.opacity > 0.0f);
 	if (tracing && s_traceLines < kTraceLinesMax) {
 		++s_traceLines;
 		OBVR_LOG("View fade trace: frame %u - held %d, held black %d, loading %d, menu mode %d top 0x%03X, world's "
-		         "%d, faders %.2f, the load's black %.2f, the compositor %.2f%s",
+		         "%d, faders %.2f, the load's black %.2f, the compositor %.2f, the picture %.2f%s",
 		         frame.frame, frame.held ? 1 : 0, in.loadingBlack ? 1 : 0, loading ? 1 : 0, menuMode ? 1 : 0, top,
 		         in.worldFrame ? 1 : 0, static_cast<double>(in.opacity), static_cast<double>(live.fade.carried),
-		         static_cast<double>(live.now), step.send ? " (sent)" : "");
+		         static_cast<double>(live.now), static_cast<double>(live.picture), step.send ? " (sent)" : "");
 	}
-	return live.now;
+	return live.picture;
 }
 
-float ViewFadeNow() { return Live().now; }
+float ViewFadeNow() { return Live().now > Live().picture ? Live().now : Live().picture; }
 
 }  // namespace obvr::camera

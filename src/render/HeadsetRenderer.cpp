@@ -13,6 +13,7 @@
 #include "render/SubmitPacing.h"
 #include "vr/OpenVRBackend.h"
 #include "vr/OpenVRTypes.h"
+#include "vr/ScreenFade.h"
 
 namespace obvr::render {
 namespace {
@@ -467,16 +468,9 @@ bool HeadsetRenderer::SubmitDualEyes(const vr::OpenVRBackend& backend,
 	// tell the compositor where the picture actually came from.
 	m_heldPoseValid = backend.GetRenderPoseMatrix(m_heldPose);
 
-	// A live pause-menu background is newly drawn stereo rather than a held
-	// pair, but it still wears the same sepia shader as Oblivion's static menu
-	// snapshot. CopyBackBuffer cleared the previous dressing while capturing
-	// these eyes, so this runs once on each fresh pair before it is submitted.
-	// MenuDressingForFrame keeps the held-only border out of this request.
-	if ((request.menuShadeColor != 0 || request.menuSingleBorder) &&
-	    !m_mirror.IsHeldShaded()) {
-		m_mirror.PrepareHeldShade(request.gameDevice, request.menuShadeColor,
-		                          request.menuSingleBorder);
-	}
+	// A live pause-menu background wears the static snapshot's sepia; a
+	// world frame under the view's fade carries it (DressFreshPair).
+	DressFreshPair(request);
 
 	// The real controllers, while the hands are being adjusted: drawn into
 	// both fresh eyes before they go, so the in-game hand can be lined up
@@ -528,6 +522,27 @@ bool HeadsetRenderer::SubmitDualEyes(const vr::OpenVRBackend& backend,
 		OBVR_LOG("Dual trace: submitted, left=%d right=%d", left, right);
 	}
 	return true;
+}
+
+void HeadsetRenderer::DressFreshPair(const FrameRequest& request) {
+	// A live pause-menu background is newly drawn stereo rather than a held
+	// pair, but it still wears the same sepia shader as Oblivion's static menu
+	// snapshot. CopyBackBuffer cleared the previous dressing while capturing
+	// these eyes, so this runs once on each fresh pair before it is submitted.
+	// MenuDressingForFrame keeps the held-only border out of this request.
+	// Without a menu, the view's fade goes into the pictures (vr/ScreenFade.h
+	// kWholeFade): nothing of the world left in them for a driver's warp to
+	// show past the compositor's fade.
+	if (m_mirror.IsHeldShaded()) {
+		return;
+	}
+	const vr::FreshPairDressing dressing =
+		vr::DressFreshPair(request.menuShadeColor, request.menuSingleBorder, request.pictureFade);
+	if (dressing.blackOut) {
+		m_mirror.BlackOut(request.gameDevice);
+	} else if (dressing.shade != 0 || dressing.singleBorder) {
+		m_mirror.PrepareHeldShade(request.gameDevice, dressing.shade, dressing.singleBorder);
+	}
 }
 
 bool HeadsetRenderer::SubmitHeldEyes(const vr::OpenVRBackend& backend,

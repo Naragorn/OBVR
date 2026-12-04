@@ -1667,3 +1667,38 @@ nach dem laden füllt nicht die komplette vr sicht. mehr schwarz". Log:
   per frame only. The dark dome is now black during in-game loads too (it showed only around the
   black picture's edge before); a load from the main menu keeps its loading art (flat picture, no
   held pair, no load black).
+
+## LOAD-RIM (2026-12-04): the world at the rim of the black after a load
+
+Nadi in the headset, Windows, Pimax Dream Air, SteamVR branch "previous", DLL from main 10270636
+or later: "NACH dem Ladebild wo wir ein paar sekunden schwarz rendern ganz aussen am rand noch das
+Spiel zu sehen (Punkt 3) für wenige pixel". The black meant is the game's own fade from black after
+a load (log of 2026-12-03 22:18, `OBVR.log` line 858: "Screen fade: the view black with the game's
+fade (the faders at 0.00 0.00 1.00)", back at line 1179), not the load's held black.
+
+- **Cause (R for what was handed over; D for how the driver shows it).** That black was only the
+  compositor's fade (`IVRCompositor::FadeToColor`, alpha 1): the fresh eye pairs went out with the
+  world in them at full light. The Dream Air runs in direct mode (vrcompositor.txt 2026-12-03 22:17:
+  "Headset is using direct mode"; Pimax's `driver_aapvr.dll` exports `IVRDriverDirectModeComponent_009`):
+  the driver composes and warps the layers itself, and a driver layer is a texture, its bounds and its
+  pose, nothing else (`openvr_driver.h` `SubmitLayerPerEye_t`) - so the fade cannot ride on the world's
+  layer, and where the driver's warp reaches past it the world's own pixels show. How the driver
+  places the fade is closed code and not read; read is that the picture handed over held the world.
+- **Fix.** A fresh stereo pair carries the fade itself (`vr::kWholeFade`, `vr::DressFreshPair`,
+  `HeadsetRenderer::DressFreshPair`): at a whole black it is blacked out (`EyeMirror::BlackOut`, the
+  blit the load's black uses), below it darkened by the fade's alpha through the menu shade's pass
+  with a black tone (`lrp` towards black: the picture times 1 - alpha). At a whole black the
+  compositor's fade is sent too (black over black, and it covers a frame the picture could not be
+  faded on); below it only the picture fades, so nothing darkens twice. Only where the renderer can
+  (`HeadsetRenderer::CanFadePicture`: two eyes into the mirror, the shade's pass not refused) and the
+  pair has no shade of its own (a menu's sepia, death's grey): everywhere else the compositor's fade as
+  before - the held black pair of a load keeps it, since it reaches past the pinned picture's edge.
+  The overlays fade with the darker of the two (`ViewFadeNow`).
+- **Log.** "Screen fade: the view black with the game's fade (...) - in the eye pictures too,
+  nothing of the world in them"; with `[Debug] LoadTrace` the trace rows carry "the picture".
+- **Tests.** screen_fade_test: `TestPictureFade`, `TestPictureFadeDoorLoad`, `TestDressFreshPair`
+  (22 new checks); all 79 pass.
+- **Cost.** A whole black is one blit per eye from a 16x16 black surface. A partial fade is the menu
+  shade's pass (a copy aside and a full-eye draw per eye), only on the frames the game's fader is
+  between 0 and 1 - about a second after a load and during the scripted fades. Not measured yet.
+- **Open.** The headset alone shows the rim gone; the stand-in runtime draws no driver warp.

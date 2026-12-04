@@ -126,6 +126,9 @@ public:
 	// edge window to trim to.
 	bool PrepareFlatShade(void* gameDevice, UInt32 shadeColorArgb);
 	bool IsHeldShaded() const { return m_heldShaded; }
+	// The shade's pass tried and refused (no scratch copy or no shader): a
+	// partial fade cannot be drawn into the pictures (vr::DressFreshPair).
+	bool ShadeUnavailable() const { return m_shadeResourcesTried && (m_sepiaShader == nullptr || m_scratchSurface == nullptr); }
 
 	// Both pictures filled opaque black, whole: for a flat frame whose menu
 	// is shown on the overlay quad instead (HeadsetRenderer, flatBlack).
