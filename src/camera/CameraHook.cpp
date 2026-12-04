@@ -6314,8 +6314,8 @@ void OnFrameEnd() {
 	                                         config.look.deathMenuTint, config.tracker.menuShadeColorRgb);
 	g_pendingRequest.pictureFade = StepViewFade(config, g_headTracker.GetBackendForFrame(),  // fresh, unshaded: in it
 		{g_presentedFrame, delivery == FrameDelivery::HeldStereo, loadBlack, delivery != FrameDelivery::Cinema,
-		 hands::TeleportFading(g_teleport), delivery == FrameDelivery::Stereo && stereoShade == 0 &&
-		 g_headsetRenderer.CanFadePicture(g_pendingRequest)});
+		 hands::TeleportFading(g_teleport), delivery == FrameDelivery::Stereo &&
+		 g_headsetRenderer.CanFadePicture(g_pendingRequest), stereoShade != 0});
 
 	if (delivery == FrameDelivery::Stereo) {
 		g_flatFramesSinceCamera = 0;

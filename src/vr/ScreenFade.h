@@ -88,6 +88,7 @@ struct ScreenFadeInput {
 	bool loadingBlack = false;    // the eyes are black behind a loading screen (HeldPairBlackAfter)
 	float frameSeconds = 0.0f;    // since the last step
 	bool pictureFades = false;    // a fresh stereo pair that carries the fade itself (kWholeFade)
+	bool pictureShaded = false;   // that pair wears a shade (a menu's sepia, death's grey): only a whole black on it
 };
 
 struct ScreenFadeState {
@@ -207,8 +208,8 @@ inline ScreenFadeStep StepScreenFade(ScreenFadeState& s, const ScreenFadeInput& 
 	}
 	const float fader = in.enabled && in.worldFrame ? opacity : 0.0f;
 	const float all = fader > s.carried ? fader : s.carried;
-	step.picture = in.pictureFades ? all : 0.0f;
-	const float want = in.pictureFades && all < kWholeFade ? 0.0f : all;
+	step.picture = in.pictureFades && (!in.pictureShaded || all >= kWholeFade) ? all : 0.0f;
+	const float want = step.picture > 0.0f && all < kWholeFade ? 0.0f : all;
 	if (want > 0.0f) {
 		const float apart = want > s.sent ? want - s.sent : s.sent - want;
 		if (!s.owned || apart >= kScreenFadeStep) {
@@ -228,11 +229,14 @@ inline ScreenFadeStep StepScreenFade(ScreenFadeState& s, const ScreenFadeInput& 
 	return step;
 }
 
-// How a fresh stereo pair is dressed before it goes: the menus' shade (and
-// the held-only border) when a menu asked for it, else the view's fade -
-// blacked out whole at kWholeFade, below it the shade's pass with a black
-// tone at the fade's alpha (ARGB, alpha 0 meaning none). The caller hands a
-// fade only when the frame has no shade of its own (ViewFadeFrame).
+// How a fresh stereo pair is dressed before it goes: blacked out whole at
+// kWholeFade, whatever else it wears; else the menus' shade (and the
+// held-only border) when a menu asked for it; else the view's fade below a
+// whole black, through the shade's pass with a black tone at the fade's
+// alpha (ARGB, alpha 0 meaning none). A shaded pair is handed a fade only
+// when it is whole (pictureShaded): the frame after a load's screen, still in
+// menu mode, wears the live menu's sepia (harness 2026-12-04, frames 346 and
+// 1301) and the game's fader at 1 at once.
 struct FreshPairDressing {
 	bool blackOut = false;
 	UInt32 shade = 0;
@@ -241,13 +245,13 @@ struct FreshPairDressing {
 
 inline FreshPairDressing DressFreshPair(UInt32 menuShade, bool singleBorder, float pictureFade) {
 	FreshPairDressing d;
+	if (pictureFade >= kWholeFade) {
+		d.blackOut = true;
+		return d;
+	}
 	if (menuShade != 0 || singleBorder) {
 		d.shade = menuShade;
 		d.singleBorder = singleBorder;
-		return d;
-	}
-	if (pictureFade >= kWholeFade) {
-		d.blackOut = true;
 		return d;
 	}
 	const float clamped = pictureFade > 0.0f ? pictureFade : 0.0f;

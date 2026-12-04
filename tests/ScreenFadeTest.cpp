@@ -334,6 +334,18 @@ void TestPictureFade() {
 	step = StepScreenFade(tp, teleport);
 	Check(!step.send && Near(step.picture, 0.0f), "the teleport's own fade: neither the picture nor the compositor");
 
+	ScreenFadeState shaded;
+	ScreenFadeInput sepia = In(1.0f);
+	sepia.pictureFades = true;
+	sepia.pictureShaded = true;
+	step = StepScreenFade(shaded, sepia);
+	Check(Near(step.picture, 1.0f) && step.send && Near(step.alpha, 1.0f),
+	      "a shaded pair (the live menu's sepia right after a load) at a whole black: black too");
+	sepia.opacity = 0.6f;
+	step = StepScreenFade(shaded, sepia);
+	Check(Near(step.picture, 0.0f) && step.send && Near(step.alpha, 0.6f),
+	      "the same pair at 0.6: the shade stays, the compositor's fade as before");
+
 	ScreenFadeState menu;
 	ScreenFadeInput pause = In(0.6f);
 	pause.pictureFades = true;
@@ -391,8 +403,11 @@ void TestDressFreshPair() {
 	Check(!d.blackOut && d.shade == 0x80A08060u, "a menu's shade: the menu's");
 	d = DressFreshPair(0, true, 0.0f);
 	Check(d.singleBorder && d.shade == 0, "the held-only border alone: kept");
-	d = DressFreshPair(0xFFFFFFFFu, false, 1.0f);
-	Check(!d.blackOut && d.shade == 0xFFFFFFFFu, "a shade wins over a fade (the caller never sends both)");
+	d = DressFreshPair(0x80A08060u, false, 1.0f);
+	Check(d.blackOut && d.shade == 0, "a whole black wins over a menu's shade (the frame after a load's screen)");
+	d = DressFreshPair(0x80A08060u, true, 0.6f);
+	Check(!d.blackOut && d.shade == 0x80A08060u && d.singleBorder,
+	      "a partial fade on a shaded pair: the shade (the caller sends no partial fade with one)");
 }
 
 }  // namespace

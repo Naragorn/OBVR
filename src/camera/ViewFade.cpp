@@ -43,8 +43,16 @@ float SecondsSinceLastStep() {
 
 // The change lines, the first several times each.
 // A load's black said where it starts (the load's black whole from below) and where it starts to lift.
-void SayChanges(const ViewFadeFrame& frame, float viewBefore, float viewAfter, bool inPicture,
-                const float (&opacities)[3], bool loadingBlack, float carriedBefore, float carriedAfter) {
+void SayChanges(const ViewFadeFrame& frame, float viewBefore, float viewAfter, float pictureBefore,
+                float pictureAfter, const float (&opacities)[3], bool loadingBlack, float carriedBefore,
+                float carriedAfter) {
+	static UInt32 s_pictureLines = 12;
+	if (pictureAfter >= vr::kWholeFade && pictureBefore < vr::kWholeFade && s_pictureLines > 0) {
+		--s_pictureLines;
+		OBVR_LOG("Screen fade: the eye pictures black too (frame %u) - nothing of the world in them for the "
+		         "headset to show past the compositor's fade",
+		         frame.frame);
+	}
 	static UInt32 s_blackLines = 12;
 	static UInt32 s_fadeLines = 16;
 	if (carriedAfter >= 1.0f && carriedBefore < 1.0f && s_blackLines > 0) {
@@ -63,11 +71,10 @@ void SayChanges(const ViewFadeFrame& frame, float viewBefore, float viewAfter, b
 	const bool back = viewAfter == 0.0f && viewBefore > 0.0f;
 	if ((black || back) && s_fadeLines > 0 && !loadingBlack) {
 		--s_fadeLines;
-		OBVR_LOG("Screen fade: the view %s (the faders at %.2f %.2f %.2f)%s",
+		OBVR_LOG("Screen fade: the view %s (the faders at %.2f %.2f %.2f)",
 		         black ? "black with the game's fade" : "back from the game's fade",
 		         static_cast<double>(opacities[0]), static_cast<double>(opacities[1]),
-		         static_cast<double>(opacities[2]),
-		         black && inPicture ? " - in the eye pictures too, nothing of the world in them" : "");
+		         static_cast<double>(opacities[2]));
 	}
 }
 
@@ -91,7 +98,9 @@ float StepViewFade(const Config& config, const vr::OpenVRBackend& backend, const
 	in.loadingBlack = frame.held && live.heldBlack;
 	in.frameSeconds = SecondsSinceLastStep();
 	in.pictureFades = frame.pictureCanFade;
+	in.pictureShaded = frame.pictureShaded;
 	const float carriedBefore = live.fade.carried;
+	const float pictureBefore = live.picture;
 	const float viewBefore = ViewFadeNow();
 	const vr::ScreenFadeStep step = vr::StepScreenFade(live.fade, in);
 	live.now = live.fade.owned ? live.fade.sent : 0.0f;
@@ -99,8 +108,8 @@ float StepViewFade(const Config& config, const vr::OpenVRBackend& backend, const
 	if (step.send) {
 		backend.FadeToColor(0.0f, 0.0f, 0.0f, 0.0f, step.alpha);
 	}
-	SayChanges(frame, viewBefore, ViewFadeNow(), step.picture > 0.0f, opacities, in.loadingBlack, carriedBefore,
-	           live.fade.carried);
+	SayChanges(frame, viewBefore, ViewFadeNow(), pictureBefore, live.picture, opacities, in.loadingBlack,
+	           carriedBefore, live.fade.carried);
 	live.wasLoadingBlack = in.loadingBlack;
 
 	static UInt32 s_traceLines = 0;

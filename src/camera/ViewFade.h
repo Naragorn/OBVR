@@ -24,7 +24,8 @@ struct ViewFadeFrame {
 	bool heldBlacked = false;     // the held eyes blacked out behind a loading screen this frame
 	bool worldShown = false;      // a world pair drawn or held (not the flat picture)
 	bool teleportFading = false;  // the teleport's own fade owns the compositor
-	bool pictureCanFade = false;  // a fresh stereo pair with no shade of its own, which the renderer can fade
+	bool pictureCanFade = false;  // a fresh stereo pair, which the renderer can fade
+	bool pictureShaded = false;   // that pair wears a shade: only a whole black goes into it
 };
 
 // Steps the fade and sends the compositor's part when it changed. Returns the

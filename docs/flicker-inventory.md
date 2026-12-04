@@ -1697,7 +1697,22 @@ fade (the faders at 0.00 0.00 1.00)", back at line 1179), not the load's held bl
 - **Log.** "Screen fade: the view black with the game's fade (...) - in the eye pictures too,
   nothing of the world in them"; with `[Debug] LoadTrace` the trace rows carry "the picture".
 - **Tests.** screen_fade_test: `TestPictureFade`, `TestPictureFadeDoorLoad`, `TestDressFreshPair`
-  (22 new checks); all 79 pass.
+  (25 new checks); all 82 pass.
+- **The frame after a load's screen.** The harness found the first world frame after a load, still
+  in menu mode with nothing on the stack, dressed with the live pause menu's sepia (frames 346 and
+  1301 of the first after-run): a shaded pair, so the fade first stayed the compositor's there. A
+  whole black now wins over a shade (`vr::DressFreshPair`, `ScreenFadeInput::pictureShaded`); a
+  partial fade on a shaded pair keeps the shade and the compositor's fade, as before.
+- **Harness (Windows, `-NoSteamVR`, `load-black-view.txt`, 2026-12-04).** Before (OBVR.dll
+  479c1a4d = main 5dfe20f4, run 20261204-120659, FAIL only on the new expect line): 30 world frames
+  with the game's fader at 1.00, the compositor at 1.00 and nothing in the pictures - the world at
+  full light handed over under the fade. After (OBVR.dll c91f0825, run 20261204-121103, PASS): every
+  fresh world frame at the fader's 1.00 has the picture at 1.00 too (12 frames; the other 18 at 1.00
+  are the held black pairs of the two coc loads, black already), "the eye pictures black too" at
+  frames 347, 1313 and 2010, and while the game's fader lifts the picture carries it with the
+  compositor at 0.00 (e.g. 0.42, 0.34 ... 0.11). The eye dumps at the marks land outside the fade
+  (the lift takes about 15 frames after a coc load), so they show no difference; the trace rows are
+  the evidence.
 - **Cost.** A whole black is one blit per eye from a 16x16 black surface. A partial fade is the menu
   shade's pass (a copy aside and a full-eye draw per eye), only on the frames the game's fader is
   between 0 and 1 - about a second after a load and during the scripted fades. Not measured yet.
