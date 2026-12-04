@@ -1060,6 +1060,24 @@ hand holds something (the grip closed) or aims a spell.
     swing): "a power attack's grunt said (the game's chance 1.00)". Not
     heard yet: whether the player's voice has the lines. No grunt for light
     attacks - vanilla says Attack only for the combat AI (read).
+  - **Every swing yelled (a public tester, 2026-12-04: "whenever I swing my
+    weapon, my character makes that yelling noise every time as if I am
+    doing a heavy swing").** Cause [R]: the swings were power attacks. A
+    thrust is a power attack from 0.6 m, a slash or chop from 1.5 m, and
+    `ClassifyPowerSwing` called any way whose part ahead beat its part
+    across a thrust - so the slashes and chops that arc out in front and end
+    ahead met the thrust's 0.6 m (Oblivion.esm's fCombatSpeakPowerAttackChance
+    is 1.0: every power attack yells). The same misreading gave those swings
+    the forward power attack's damage and, at Master, paralysis. Fix
+    (vr/PowerSwingDirection.h, c2ca9767): a thrust needs its way ahead 1.5
+    times its larger part across or vertical, along a path at least 0.8
+    straight (the way over the path the hand took); anything else ending
+    ahead is named by its larger other part and needs the swing's length.
+    Both numbers are guesses [G]; the swing log says each swing's
+    "straight" now, to tune them by. power_swing_direction_test: five ways
+    the old rule all called forward (a diagonal chop, a slash round to the
+    front, ahead along a curve, ahead rising, a straight push) - now only
+    the push. Not run in the game or the headset.
 - **Headset (the tester, 2026-09-29, the next run).**
   - "linke hand heben wenn kein schild equiped, darf nicht als block zählen
     ... wenn schwert in rechter hand ... dann soll ich mit rechter hand das
