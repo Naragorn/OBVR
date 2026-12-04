@@ -243,6 +243,101 @@ void TestFigureRect() {
 	      "a negative radius counts as none");
 }
 
+// The figure turned about its root's upright axis by `degrees`.
+void TurnAbout(const FigurePoint* in, FigurePoint* out, UInt32 count, const NiPoint3& axis, float degrees) {
+	const float a = degrees * 3.14159265f / 180.0f;
+	const float c = std::cos(a);
+	const float s = std::sin(a);
+	for (UInt32 i = 0; i < count; ++i) {
+		const float dx = in[i].at.x - axis.x;
+		const float dy = in[i].at.y - axis.y;
+		out[i] = FigurePoint{NiPoint3{axis.x + c * dx - s * dy, axis.y + s * dx + c * dy, in[i].at.z}, in[i].radius};
+	}
+}
+
+bool SameRect(const FigureRect& a, const FigureRect& b, float eps = 0.0005f) {
+	return Near(a.left, b.left, eps) && Near(a.right, b.right, eps) && Near(a.top, b.top, eps) &&
+	       Near(a.bottom, b.bottom, eps);
+}
+
+void TestFigureTurnRect() {
+	std::printf("The figure's place on the screen, whichever way it is turned\n");
+	// The menu's view as the game has it (tan 0.420 x 0.236) and the root where
+	// the fit stood it (84.8 428.6 -76.2, Nadi's log of 2026-12-04).
+	const float tx = 0.420f;
+	const float ty = 0.236f;
+	const NiPoint3 root{84.8f, 428.6f, -76.2f};
+	// A body: head, hands held out to the sides, a backpack behind, the feet
+	// a little apart; the hands and the pack reach out unequally.
+	FigurePoint body[] = {{NiPoint3{root.x, root.y, root.z + 120.0f}, 14.0f},
+	                      {NiPoint3{root.x - 35.0f, root.y + 5.0f, root.z + 70.0f}, 4.0f},
+	                      {NiPoint3{root.x + 30.0f, root.y - 8.0f, root.z + 70.0f}, 4.0f},
+	                      {NiPoint3{root.x + 2.0f, root.y + 20.0f, root.z + 90.0f}, 19.0f},
+	                      {NiPoint3{root.x - 6.0f, root.y, root.z + 2.0f}, 4.0f},
+	                      {NiPoint3{root.x + 6.0f, root.y, root.z + 2.0f}, 4.0f}};
+	const UInt32 n = 6;
+	FigureRect front;
+	Check(FigureTurnRect(body, n, root, tx, ty, 0.0f, front), "the figure facing the view: read");
+	// What the tablet laid out before: the points' own rectangle, which moves
+	// as the figure turns (by up to 180 layer pixels in that log).
+	FigurePoint turned[6];
+	FigureRect plainFront;
+	FigureRect plainTurned;
+	TurnAbout(body, turned, n, root, 90.0f);
+	FigureScreenRect(body, n, tx, ty, 0.0f, plainFront);
+	FigureScreenRect(turned, n, tx, ty, 0.0f, plainTurned);
+	Check(!SameRect(plainFront, plainTurned, 0.01f), "the points' own rectangle changes as the figure turns");
+	bool same = true;
+	bool holds = true;
+	for (int degrees = 0; degrees < 360; degrees += 5) {
+		TurnAbout(body, turned, n, root, static_cast<float>(degrees));
+		FigureRect r;
+		same = same && FigureTurnRect(turned, n, root, tx, ty, 0.0f, r) && SameRect(r, front);
+		FigureRect plain;
+		FigureScreenRect(turned, n, tx, ty, 0.0f, plain);
+		holds = holds && plain.left >= front.left - 0.0005f && plain.right <= front.right + 0.0005f &&
+		        plain.top >= front.top - 0.0005f && plain.bottom <= front.bottom + 0.0005f;
+	}
+	Check(same, "turned all the way round in steps of 5 degrees: the same rectangle at every step");
+	Check(holds, "the points' own rectangle lies inside it at every turn");
+	// The sweep: the farthest reach from the upright axis, the left hand's
+	// with its radius. Left and right are the sight lines touching its circle.
+	const float sweep = std::sqrt(35.0f * 35.0f + 5.0f * 5.0f) + 4.0f;
+	const float d = std::sqrt(root.x * root.x + root.y * root.y);
+	const float axisAngle = std::atan2(root.x, root.y);
+	const float half = std::asin(sweep / d);
+	Check(Near(front.left, 0.5f + 0.5f * std::tan(axisAngle - half) / tx, 0.001f) &&
+	          Near(front.right, 0.5f + 0.5f * std::tan(axisAngle + half) / tx, 0.001f),
+	      "left and right: the sight lines touching the circle the farthest reach sweeps round the axis");
+	// The top and bottom: the crown over the root and the feet's lowest, each
+	// as near as the sweep comes, where they stand farthest from the middle.
+	const float crown = root.z + 120.0f + 14.0f;
+	const float sole = root.z + 2.0f - 4.0f;
+	Check(Near(front.top, 0.5f - 0.5f * (crown / (root.y - sweep)) / ty, 0.001f) &&
+	          Near(front.bottom, 0.5f - 0.5f * (sole / (root.y - sweep)) / ty, 0.001f),
+	      "top and bottom: the crown and the soles, seen at the sweep's nearest");
+	FigureRect grown;
+	Check(FigureTurnRect(body, n, root, tx, ty, 0.1f, grown) &&
+	          Near(grown.top, front.top - 0.1f * (front.bottom - front.top), 0.001f) &&
+	          Near(grown.left, front.left - 0.1f * (front.bottom - front.top), 0.001f),
+	      "a margin of a tenth of its height on every side");
+	// What counts nothing.
+	FigureRect r;
+	Check(!FigureTurnRect(nullptr, n, root, tx, ty, 0.0f, r) && !FigureTurnRect(body, 0, root, tx, ty, 0.0f, r),
+	      "no points: nothing");
+	Check(!FigureTurnRect(body, n, root, 0.0f, ty, 0.0f, r) && !FigureTurnRect(body, n, root, tx, -1.0f, 0.0f, r),
+	      "a view without an angle: nothing");
+	Check(!FigureTurnRect(body, n, NiPoint3{0.0f, 20.0f, 0.0f}, tx, ty, 0.0f, r),
+	      "a sweep that reaches the view: nothing");
+	Check(!FigureTurnRect(body, n, NiPoint3{std::nanf(""), 400.0f, 0.0f}, tx, ty, 0.0f, r),
+	      "an axis that is not a number: nothing");
+	FigurePoint odd[] = {body[0], {NiPoint3{std::nanf(""), root.y, root.z}, 0.0f}, {body[1].at, std::nanf("")}};
+	FigureRect headOnly;
+	Check(FigureTurnRect(odd, 3, root, tx, ty, 0.0f, r) && FigureTurnRect(body, 1, root, tx, ty, 0.0f, headOnly) &&
+	          SameRect(r, headOnly),
+	      "points that are not numbers count nothing");
+}
+
 }  // namespace
 
 int main() {
@@ -250,6 +345,7 @@ int main() {
 	TestViewScale();
 	TestBoundLog();
 	TestFigureRect();
+	TestFigureTurnRect();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

@@ -3658,3 +3658,42 @@ sword equipped while the fists are up (out in the hand) and the same try.
   tablet by mistake in a fist fight (a guard held at the chest, both fists squeezed together) is the
   headset's to say [G: the ring sits below a boxer's guard, and both grips have to close within
   0.5 s of each other at the ring].
+
+## 40. The figure jumps as it is turned (Nadi, 2026-12-04)
+
+Nadi after a Windows session: "die spielfigur im inv tab wenn man die nach rechts oder links
+dreht dann springt die etwas hin und her je nach drehung statt stabil zu bleiben beim drehen."
+
+- [R log, D:/Modding/OBVR-run-logs/2026-12-04-play/OBVR.log] 26.1's instrument: of 40 lines,
+  35 with the rectangle as read moving by 2 or 3 layer pixels (the breath, held steady), five
+  with 141, 146, 170, 179 and 180 pixels in 3 to 6 frames of 90 - the turns. The fit's
+  distance ("Hud model: the fit stands the figure ... ahead", said whenever it changes by
+  more than 3 %, 20 lines allowed) was said once in the whole session: the fit did not move.
+- **Cause [D: those lines and the code]:** the tablet centres and scales the figure behind
+  its tab, and widens the figure's page, by the figure's rectangle on the screen
+  (`render::FigureScreenRect`, from its bones and small bounds). The menu turns the figure
+  about its root's upright axis, so a hand held out, the backpack ("SK_BackPac" was the
+  rightmost point read) or a blade swing in and out of the sides and the rectangle's
+  width and middle change with the turn. Each change past 26.1's room was taken anew: the
+  figure moved and changed size on the tablet in steps, one every read (15 frames).
+- **Fix:** `render::FigureTurnRect` (render/MenuModelFit.h, pure), used by
+  `game::ReadMenuFigure`. The rectangle the figure fills at any turn: the circle the
+  farthest reach from the root's upright axis sweeps (each point's distance across plus its
+  radius), from the lowest sole to the highest crown. Left and right are the sight lines
+  touching that circle; top and bottom the crown and the sole where the sweep comes
+  nearest the view. A turn about the axis leaves the reach and the heights as they are, so
+  the rectangle holds still; the breath is still 26.1's. The points' own rectangle stays
+  for a figure without a root read.
+- The pivot is the model's root [D]: the model hangs on the holder at no offset ("0.0 0.0 0.0
+  off the holder" in every holder line), and the engine turns the figure in place. Which
+  node the engine turns is not read in the EXE.
+- The price: the figure behind its tab is fitted to the swept circle, not to its front
+  view, so it stands a little smaller there - by the reach of a hand held out or a pack.
+- Test: menu_model_fit_test - the body turned all the way round in steps of 5 degrees gives
+  the same rectangle at every step and holds the points' own rectangle at every one; the
+  points' own rectangle changes with the turn (the old behaviour); the sight lines and the
+  heights against the geometry; the margin; every refusal.
+- Not run: the game, the harness, the headset. 26.1's instrument watches what
+  `ReadMenuFigure` returns, now the swept rectangle: in the next session, P of a few pixels
+  while the figure is turned confirms the fix; moves of 100 pixels and more say the pivot
+  is not the root.
