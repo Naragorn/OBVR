@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "core/CrashReport.h"
+#include "core/CrashSoundMap.h"
 #include "core/Log.h"
 #include "core/StackScan.h"
 #include "core/Watchdog.h"
@@ -21,6 +22,40 @@ constexpr UInt32 kCodeAddressesNamed = 24;
 bool g_installed = false;
 ExceptionFilterFn g_previous = nullptr;
 ReportGate g_gate;
+bool ReadWord(UInt32 address, UInt32* out) { return ReadOwnMemory(reinterpret_cast<const void*>(address), out, sizeof(*out)); }
+
+// The crash in the game's sound loop (core/CrashSoundMap.h): the map and the
+// node pool's free list written out, a line each. No heap: the free list's
+// nodes go to a static array.
+void ReportSoundMap(const ThreadContext& context) {
+	static UInt32 s_free[kMostFree];
+	UInt32 head = 0;
+	bool ended = false;
+	const UInt32 freeCount = ReadWord(kNodePoolFreeHead, &head) ? WalkFreeList(head, &ReadWord, s_free, kMostFree, &ended) : 0;
+	UInt32 map = 0;
+	ReadWord(context.esi + kAudioManagerSoundMap, &map);
+	SoundMapWalk walk = WalkSoundMap(map, &ReadWord, s_free, freeCount);
+	walk.freeWalked = freeCount;
+	walk.freeEnded = ended;
+	static char text[2048];
+	FormatSoundMapWalk(walk, context.esi, context.eax, InList(context.eax, s_free, freeCount), text, sizeof(text));
+	for (char* line = text; *line != '\0';) {
+		char* end = line;
+		while (*end != '\0' && *end != '\n') {
+			++end;
+		}
+		const bool more = *end == '\n';
+		*end = '\0';
+		OBVR_LOG("CRASH: %s", line);
+		line = more ? end + 1 : end;
+	}
+	// eax: the node GetNext (0x00452600) just read, when it had a next; a bucket's index when it had none.
+	UInt32 words[3] = {0, 0, 0};
+	const bool read = ReadWord(context.eax, &words[0]) && ReadWord(context.eax + 4, &words[1]) && ReadWord(context.eax + 8, &words[2]);
+	OBVR_LOG("CRASH: eax %08X as a node: %s next %08X key %08X sound %08X", context.eax, read ? "read -" : "not readable -", words[0],
+	         words[1], words[2]);
+}
+
 // The crash's saver (SetCrashSaver), owned by its accessor.
 CrashSaver& Saver() {
 	static CrashSaver saver = nullptr;
@@ -46,6 +81,9 @@ void Report(const ExceptionPointersMin* pointers) {
 	OBVR_LOG("CRASH: eax %08X ebx %08X ecx %08X edx %08X esi %08X edi %08X ebp %08X esp %08X eip %08X",
 	         context->eax, context->ebx, context->ecx, context->edx, context->esi, context->edi, context->ebp,
 	         context->esp, context->eip);
+	if (IsSoundMapCrash(context->eip)) {
+		ReportSoundMap(*context);
+	}
 
 	// The stack from the crash's esp, bounded by its region as the
 	// watchdog's report bounds it.
