@@ -1764,11 +1764,15 @@ so until a save is reloaded.
   memory ran into its hold, and every frame after came back to it: the wrist twisted most of a
   turn with the hand at rest. Why the report is about the left more than the right is not
   settled [G].
-- **Fix:** `ContinueForeRoll` (game/ArmMemory.h, fore_roll_continue_test): a step over 100
-  degrees in one frame is a break and the roll starts again from the raw one; a roll continued
-  past 270 degrees (past the bones' share and any wrist) is the raw one a turn nearer. A slow roll
-  is followed past the half turn as before (to 250 degrees in the test). The test runs the
-  harness's caught arm through the old rule (stays a turn off) and the new (back at rest at once),
-  and every raw roll of the old trap's window.
-- Not run in the game or the headset yet: the harness check is a 180 degree head turn and back,
-  the hand's roll at the marks.
+- **Fix:** `ContinueForeRoll` (game/ArmMemory.h, fore_roll_continue_test): a step over 45
+  degrees in one frame is a break and the roll starts again from the raw one; and the roll is
+  kept within a half turn of `foreAnchor`, the raw roll as the arm began to follow (the hand as
+  it is held) - past it, the same pose a turn nearer. A twist bone can then flip only at the roll
+  opposite the hand's hold, which no wrist reaches. Tried first and not enough [M]: the break
+  alone at 100 and at 45 degrees - the head's turn swept the left arm round in small steps to
+  +269 and +243.
+- **Harness [M]** (obng-popin-probe.txt's eight 180 degree head turns, Windows, the stand-in):
+  before, five runs alike - the left held -364 to -371 degrees in 15 of 49 lines, the right
+  326.8 to 345.9 in 13; the break at 100: the right clean, the left at +243/+269 in 6 lines; at
+  45: the left at +243.4 in 3 lines, freed later; anchored (20261204-220813): the left -35.5 to
+  -74.6, the right 21.7 to 33.4 in every line. Not seen in the headset yet.

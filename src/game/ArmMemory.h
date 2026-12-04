@@ -20,12 +20,14 @@ struct ArmMemory {
 	NiPoint3 pole{0.0f, 0.0f, -1.0f};
 	float sideSign = 0.0f;
 	float upperRoll = 0.0f;
-	float foreRoll = 0.0f;  // the hand's roll on the forearm, continued (HoldForeRollMemory)
-	bool mirrored = false;  // the mirror it was taken under
+	float foreRoll = 0.0f;    // the hand's roll on the forearm, continued (ContinueForeRoll, HoldForeRollMemory)
+	float foreAnchor = 0.0f;  // that roll as the arm began to follow, raw (ContinueForeRoll)
+	bool mirrored = false;    // the mirror it was taken under
 };
 
 // After a frame's solve: what the next frame carries.
-inline ArmMemory ArmMemoryAfter(bool mirrored, const NiPoint3& pole, float sideSign, float upperRoll, float foreRoll) {
+inline ArmMemory ArmMemoryAfter(bool mirrored, const NiPoint3& pole, float sideSign, float upperRoll, float foreRoll,
+                                float foreAnchor = 0.0f) {
 	ArmMemory m;
 	m.valid = true;
 	m.mirrored = mirrored;
@@ -33,30 +35,35 @@ inline ArmMemory ArmMemoryAfter(bool mirrored, const NiPoint3& pole, float sideS
 	m.sideSign = sideSign;
 	m.upperRoll = upperRoll;
 	m.foreRoll = foreRoll;
+	m.foreAnchor = foreAnchor;
 	return m;
 }
 
 // The hand's roll on the forearm this frame, from last frame's `memory` and
 // this frame's `raw` (-pi..pi): the short way on from last frame, so a roll
-// past a half turn is followed - unless that way is over kForeRollBreakRadians
-// in one frame, which no wrist turns (100 degrees a frame is 9,000 a second at
-// 90 Hz): then it is a break - the hand's turn read across a jump (the elbow
-// switching sides, the tracking lost and back) - and the roll starts again
-// from the raw one. Until 2026-12-04 a break was taken the short way like any
-// step: a half turn in one frame could land on the wrong side, the memory ran
-// into its hold (HoldForeRollMemory, about 299 degrees) and every frame after
-// came back to it - the wrist twisted most of a turn, with the hand at rest,
-// until a load forgot the memory (the left wrist, Nadi and a tester; the
-// harness's arms after a 180 degree head turn: the left at -369.7 degrees from
-// a rest of -74.6). And a roll continued past kForeRollFoldRadians - past
-// what the forearm's bones are given (ForearmRollsFor, 270 degrees), and past
-// any wrist: the resting rolls are 63 and -110 degrees and a wrist turns about
-// half a turn - is the raw one a turn nearer: that frees an arm caught there
-// whatever way it went in. A raw roll not a number: the memory kept.
-inline constexpr float kForeRollBreakRadians = 100.0f * math::kDegreesToRadians;
-inline constexpr float kForeRollFoldRadians = 270.0f * math::kDegreesToRadians;
+// past a half turn is followed. Until 2026-12-04 that was all: the memory
+// could wind a whole turn away from the hand - a half turn in one frame
+// taken the wrong way, or the arm swept round in small steps (the harness's
+// 180 degree head turn wound the left arm from its -74.6 to -369.7, and with
+// only the jump below to +243 and +269) - ran into its hold
+// (HoldForeRollMemory, about 299 degrees) and came back to it every frame:
+// the wrist twisted most of a turn with the hand at rest, until a load forgot
+// the memory (the left wrist, Nadi and a tester). Now:
+// - a step over kForeRollBreakRadians in one frame, which no wrist turns (45
+//   degrees a frame is 4,000 a second at 90 Hz, 1,350 at a reprojected 30),
+//   is a break: the roll starts again from the raw one;
+// - a roll continued more than kForeRollReachRadians (a half turn) from
+//   `anchor` - the raw roll as the arm began to follow, the hand as it is
+//   held (63 and -110 degrees in the harness of 2026-10-12, 33.3 and -74.6
+//   in the stand-in's) - is past any wrist (about half a turn of travel in
+//   all) and is taken a turn nearer to it. So the roll stays within a half
+//   turn either way of how the hand was held: a twist bone flips only at the
+//   roll opposite that, which no wrist reaches.
+// A raw roll not a number: the memory kept.
+inline constexpr float kForeRollBreakRadians = 45.0f * math::kDegreesToRadians;
+inline constexpr float kForeRollReachRadians = 180.0f * math::kDegreesToRadians;
 
-inline float ContinueForeRoll(bool valid, float memory, float raw) {
+inline float ContinueForeRoll(bool valid, float memory, float raw, float anchor) {
 	if (!valid) {
 		return raw;
 	}
@@ -68,7 +75,8 @@ inline float ContinueForeRoll(bool valid, float memory, float raw) {
 		return raw;
 	}
 	const float continued = memory + step;
-	return continued > kForeRollFoldRadians || continued < -kForeRollFoldRadians ? raw : continued;
+	const float fromAnchor = continued - anchor;
+	return fromAnchor > kForeRollReachRadians || fromAnchor < -kForeRollReachRadians ? anchor + math::WrapAngle(fromAnchor) : continued;
 }
 
 // Before a frame's solve: nothing carried across a switched mirror.
