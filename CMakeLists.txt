@@ -157,6 +157,7 @@ add_library(OBVR SHARED
 	src/render/DdsImage.cpp
 	src/render/EyeGeometry.cpp
 	src/render/EyeMirror.cpp
+	src/render/EyeMirrorDarken.cpp
 	src/render/EyeRecorder.cpp
 	src/render/UiScreenSize.cpp
 	src/game/AimAtSource.cpp

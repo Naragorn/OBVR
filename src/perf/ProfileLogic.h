@@ -183,7 +183,8 @@ enum class EventType : UInt8 {
 	// The view's fade in a fresh pair's pictures (render/HeadsetRenderer.cpp,
 	// DressFreshPair; vr/ScreenFade.h): a whole black is one blit per eye from
 	// the small black surface, a partial fade - or a live menu's sepia - the
-	// menu shade's pass. CPU and GPU time of each.
+	// menu shade's pass; pass_index 1 a black shade's darkening quad
+	// (EyeMirror::DarkenEyes), 0 the sepia shader. CPU and GPU time of each.
 	PictureBlack,
 	PictureShade,
 };

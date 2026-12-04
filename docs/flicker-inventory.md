@@ -1732,4 +1732,24 @@ fade (the faders at 0.00 0.00 1.00)", back at line 1179), not the load's held bl
   is the expensive one: for about 17 frames after every load it adds close to 2 ms of GPU work a
   frame at the Dream Air's resolution. The guess before the fix (a few tenths of a millisecond)
   was wrong by a factor of about five.
+- **The darkening made cheaper (2026-12-04).** A shade with a black tone only darkens
+  (render/MenuShade.h `ShadeOnlyDarkens`): the sepia shader's lrp towards black is the picture
+  times 1 - alpha, which a black quad blended ZERO / INVSRCALPHA over each eye gives without the
+  copy aside (render/EyeMirrorDarken.cpp `EyeMirror::DarkenEyes`, colour channels only so the
+  picture's alpha stays). The fade sends exactly such a shade; a menu's sepia keeps the shader.
+  A/B on the same build, the darkening switched off for "before" (OBVR.dll 0b31108c) and on for
+  "after" (c1f23f57), `perf-picture-fade.txt` alternating before, after, after, before (captures
+  2026-12-04 13-10-48, 13-12-10, 13-13-58, 13-15-19), `picture_shade` pass_index 1:
+
+  | | frames | mean | median | p95 | max |
+  |---|---:|---:|---:|---:|---:|
+  | before (copy + sepia shader) | 85 | 1.42 ms | 1.78 ms | 3.67 ms | 5.88 ms |
+  | after (blended black quad) | 99 | 0.71 ms | 0.22 ms | 2.92 ms | 5.08 ms |
+
+  Single runs scatter widely (the after runs' medians 0.22 and 1.18 ms, the black blit's median
+  0.48 to 0.66 ms for the same work), so only the pooled numbers carry: the mean halved, the worst
+  frame barely moved. Why a run's spans scatter so (the GPU's clocks at the stand-in's light
+  load are the suspect) is unverified. The picture itself is not compared pixel for pixel: the
+  harness's eye dumps land outside the quarter second of the lift; the equality is the
+  arithmetic above.
 - **Open.** The headset alone shows the rim gone; the stand-in runtime draws no driver warp.

@@ -158,7 +158,7 @@ src/render/CullingHook.cpp	(file globals)	7
 src/render/CursorPickHook.cpp	(file globals)	2
 src/render/DistantTreeFacing.h	PatchDistantTreeFacing	141
 src/render/DistantTreeShader.cpp	(file globals)	5
-src/render/EyeMirror.cpp	(file lines)	1299
+src/render/EyeMirror.cpp	(file lines)	1290
 src/render/EyeMirror.cpp	EyeMirror::Create	373
 src/render/EyeMirror.cpp	EyeMirror::EnsureShadeResources	118
 src/render/EyeMirror.cpp	EyeMirror::PrepareShade	217

@@ -112,7 +112,8 @@ public:
 	// strength its alpha carries (0 meaning no shade at all). The side
 	// strips only one eye shows are blacked out too (trimToSharedWindow),
 	// so all four picture edges sit at angles both eyes agree on. See
-	// MenuShade.h for why each piece exists.
+	// MenuShade.h for why each piece exists. A black tone only darkens and is
+	// drawn as a blended black quad instead, without the copy (DarkenEyes).
 	//
 	// Runs once per captured pair: the flag it sets survives until the next
 	// CopyBackBuffer overwrites the pictures, which is also what naturally
@@ -126,9 +127,9 @@ public:
 	// edge window to trim to.
 	bool PrepareFlatShade(void* gameDevice, UInt32 shadeColorArgb);
 	bool IsHeldShaded() const { return m_heldShaded; }
-	// The shade's pass tried and refused (no scratch copy or no shader): a
-	// partial fade cannot be drawn into the pictures (vr::DressFreshPair).
-	bool ShadeUnavailable() const { return m_shadeResourcesTried && (m_sepiaShader == nullptr || m_scratchSurface == nullptr); }
+	// The darkening pass refused (DarkenEyes): a partial fade cannot be drawn
+	// into the pictures (vr::DressFreshPair), which is a black shade only.
+	bool ShadeUnavailable() const { return m_darkenUnavailable; }
 
 	// Both pictures filled opaque black, whole: for a flat frame whose menu
 	// is shown on the overlay quad instead (HeadsetRenderer, flatBlack).
@@ -195,6 +196,9 @@ public:
 private:
 	bool PrepareShade(void* gameDevice, UInt32 shadeColorArgb,
 	                  bool trimToSharedWindow, bool flatPicture);
+	// A black shade's cheap pass (EyeMirrorDarken.cpp): a blended black quad
+	// per eye instead of the copy and the sepia shader.
+	bool DarkenEyes(void* gameDevice, UInt32 shadeColorArgb, bool trimToSharedWindow, bool flatPicture);
 	bool BeginSubmit(void* gameDevice);
 	void EndSubmit() { m_bracket.Release(); }
 
@@ -298,6 +302,7 @@ private:
 	void* m_scratchSurface = nullptr;  // its level 0
 	void* m_sepiaShader = nullptr;     // IDirect3DPixelShader9
 	bool m_shadeResourcesTried = false;
+	bool m_darkenUnavailable = false;  // DarkenEyes refused once: no picture fade
 
 	// BlackOut's source: a small render target filled black once, built on
 	// first use. A blit from it reaches the compositor; a ColorFill on the

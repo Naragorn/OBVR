@@ -68,8 +68,9 @@ inline constexpr float kLoadBlackFrameSecondsMax = 0.05f;
 // pixels show: the rim the player saw. How the driver places the fade is
 // not read (closed code); what is read is that the picture handed over held
 // the world. So a fresh stereo pair carries the fade itself: blacked out
-// whole (EyeMirror::BlackOut) or darkened by the fade's alpha (the menu
-// shade's pass with a black tone: the picture times 1 - alpha), and there is
+// whole (EyeMirror::BlackOut) or darkened by the fade's alpha (a shade with a
+// black tone, drawn as a blended black quad, EyeMirror::DarkenEyes: the
+// picture times 1 - alpha), and there is
 // nothing of the world left in it to show at any edge.
 //
 // At a whole black the compositor's fade is sent as well - black over black

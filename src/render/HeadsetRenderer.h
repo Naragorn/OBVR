@@ -262,7 +262,7 @@ public:
 
 	// Whether this frame's request goes out as a fresh pair that can carry
 	// the view's fade itself (FrameRequest::pictureFade): two eyes drawn into
-	// the mirror and the shade's pass not refused. Before the frame's first
+	// the mirror and the darkening pass not refused. Before the frame's first
 	// submit it answers for the dual path the request asks for.
 	bool CanFadePicture(const FrameRequest& request) const {
 		return request.dualEyes && !request.flatFrame && !request.heldEyes && request.submitGameFrame &&

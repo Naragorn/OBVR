@@ -82,6 +82,16 @@ inline UInt32 ComposeShadeColor(UInt32 rgb, float strength) {
 	return (alpha << 24) | (rgb & 0x00FFFFFFu);
 }
 
+// A shade whose tone is black only darkens: the sepia shader's
+// lrp(s, grey * 0, picture) is picture * (1 - s), which a black quad blended
+// over the picture gives as well - without the copy aside the shader reads
+// (EyeMirror::DarkenEyes; the view's fade, vr::DressFreshPair, sends exactly
+// this). The copy and the full redraw cost 1.27 ms of GPU a frame on average,
+// 3.3 ms at worst (harness 2026-12-04, picture_shade). Zero is no shade.
+inline bool ShadeOnlyDarkens(UInt32 shadeColorArgb) {
+	return (shadeColorArgb & 0x00FFFFFFu) == 0 && (shadeColorArgb >> 24) != 0;
+}
+
 // Which part of an eye texture the shader repaints. Flat cinema pictures
 // have their own letterboxed rectangle and always outrank the held-pair edge
 // choice; ordinary held pictures optionally use the shared stereo window.

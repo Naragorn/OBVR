@@ -10,6 +10,7 @@
 #include "render/EyeGeometry.h"
 #include "render/GameFrame.h"
 #include "render/InteropBracket.h"
+#include "render/MenuShade.h"
 #include "render/SubmitPacing.h"
 #include "vr/OpenVRBackend.h"
 #include "vr/OpenVRTypes.h"
@@ -545,6 +546,7 @@ void HeadsetRenderer::DressFreshPair(const FrameRequest& request) {
 	const perf::EventType type = dressing.blackOut ? perf::EventType::PictureBlack : perf::EventType::PictureShade;
 	perf::EventContext context{};
 	context.vrFrameId = perf::Profiler::Instance().CurrentVrFrameId();
+	context.passIndex = ShadeOnlyDarkens(dressing.shade) ? 1 : 0;  // picture_shade: 1 the darkening, 0 the sepia
 	perf::Profiler::Instance().GpuBegin(type, context, request.gameDevice);
 	{
 		perf::Profiler::ScopedSpan span(perf::Profiler::Instance(), type, context);

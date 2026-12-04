@@ -1,7 +1,7 @@
 # What the view's fade in the eye pictures costs a frame (render/HeadsetRenderer.cpp
 # DressFreshPair, vr/ScreenFade.h; docs/flicker-inventory.md "Cost"): a fresh pair at the game's
 # fader 1 is blacked out (picture_black, one blit per eye from the small black surface), one below
-# it darkened by the menu shade's pass with a black tone (picture_shade). Both happen only on the
+# it darkened by a blended black quad (picture_shade, pass_index 1; 0 is a menu's sepia). Both happen only on the
 # frames the game's fader is above 0 - the black after a load and the lift over about 15 frames -
 # so the capture runs through three coc loads. Read with tools/perf-phases.py <run> --events
 # picture_black,picture_shade (the CPU of each span; the GPU spans are in gpu_samples.csv) and compare with the frame's own times.
