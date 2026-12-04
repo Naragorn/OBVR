@@ -252,3 +252,31 @@ headset has seen it; beta 8 is where those get that look.
 **Open.** The headset look at everything on the checklist; the Linux build
 and deploy of this state (no Python and no Linux toolchain in this Windows
 session - tools/build-linux.sh deploys both game folders).
+
+## The crash in the game's sound loop: the report walks the sound map (2026-12-04)
+
+A public tester's beta 10 (Windows, Quest 3, OBNG and MenuQue installed) crashed in the main menu
+about 1.2 s after the start guide ended: "access violation reading 00000000 at
+Oblivion.exe+2AE93E", and again in the main menu after a restart (that log not seen yet).
+
+- [R] 0x006AE93E is AudioManager::UpdateAudio (0x006AE860), its menu loop over the sound map at
+  AudioManager+0x300: GetNext (0x00452600) hands back a node's sound, and it was null. No game
+  path puts a null sound in the map; the map's DeleteItem (0x004B2ED0) zeroes the value and hands
+  the node to the pool every engine list shares (0x0044D880, free list head 0x00B33EAC). So the
+  node was freed while still linked - freed twice, or by an owner not the map's [D].
+- [R] OBVR's steps at the guide's end touch no game container (the title music's IBasicAudio and
+  IMediaPosition, the game's music volume setter 0x006AA1A0, OBVR's own graph, a tile's float, the
+  movie state word), and the map was walked about 85 times after them without a crash [D, from
+  the log's timing]. The guesses: the guide's last window (rebuilt in place for many pages) freed
+  a node twice as it was torn down in the frame before the crash; or the pool was broken
+  elsewhere (OBNG, other mods) - not settled.
+- **The report now looks** (core/CrashSoundMap.h, pure, crash_sound_map_test; called by
+  core/CrashHandler.cpp only for a crash at 0x006AE920..0x006AE972): it walks the pool's free
+  list (up to 16,384 nodes, into a static array) and the map (up to 4,096 buckets, 256 nodes a
+  chain), and writes the counts, each node with no sound or in the free list (key, bucket, next),
+  and the node in eax (GetNext's last node). The next log of that crash says whether the node was
+  freed while linked, how many such nodes there are and which keys. Memory is read with
+  ReadProcessMemory: an unreadable node cuts its chain and is counted, never read.
+- Next: the repro on Windows (the start guide to its end, then 30 s in the main menu with the
+  main menu's dome on, five times; then without OBNG) - a hand script copied from
+  newgame-after-guide.txt.
