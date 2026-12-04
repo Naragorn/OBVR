@@ -1744,3 +1744,31 @@ Not verified:
 - Not stressed: low frame rate, quick menu open/close, a load during a draw.
 - game/FirstPersonHide.cpp (which arm shapes are hidden in first person and when the walk runs
   again after an equip) was not audited per frame.
+
+
+## The wrist that stayed twisted until a load (2026-12-04)
+
+Report (Nadi and a tester, "for a long time"): sometimes the left wrist is badly twisted and stays
+so until a save is reloaded.
+
+- [R] SolveArm carries the hand's roll on the forearm from frame to frame, the short way on
+  from last frame's (UnwrapAngle), the memory held at about 299 degrees (HoldForeRollMemory);
+  only a frame the arm does not follow (a load does that) forgets it. Since d465fafa
+  (2026-10-12).
+- [M, harness logs] after a 180 degree head turn (obng-popin-probe.txt, Windows, 2026-12-04;
+  also 2026-12-01 obng-profile-anvil-harbour and tower runs): the left hand's roll from -74.6 to
+  -369.7 degrees, the forearm -108, its twist bone -216, and there it stayed for the rest of the
+  run; the right arm the same way at another turn (+326.8).
+- **Cause [D]:** a jump of about half a turn in one frame (the elbow switching sides, a
+  tracking jump) was taken the short way like any wrist roll; landing on the wrong side, the
+  memory ran into its hold, and every frame after came back to it: the wrist twisted most of a
+  turn with the hand at rest. Why the report is about the left more than the right is not
+  settled [G].
+- **Fix:** `ContinueForeRoll` (game/ArmMemory.h, fore_roll_continue_test): a step over 100
+  degrees in one frame is a break and the roll starts again from the raw one; a roll continued
+  past 270 degrees (past the bones' share and any wrist) is the raw one a turn nearer. A slow roll
+  is followed past the half turn as before (to 250 degrees in the test). The test runs the
+  harness's caught arm through the old rule (stays a turn off) and the new (back at rest at once),
+  and every raw roll of the old trap's window.
+- Not run in the game or the headset yet: the harness check is a 180 degree head turn and back,
+  the hand's roll at the marks.

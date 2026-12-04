@@ -649,7 +649,7 @@ bool SolveArm(UInt32 side, const BodyArmsFrame& f, const TorsoKeepOut& torso) {
 	const float upperRoll = memory.valid ? UnwrapAngle(memory.upperRoll, upperRollRaw) : upperRollRaw;
 	const float foreRollRaw =
 		HandRollOnForearm(s.lowerRot, targetRot, rests != nullptr ? rests->hand : hand->localTransform.rot);
-	const float foreRoll = memory.valid ? UnwrapAngle(memory.foreRoll, foreRollRaw) : foreRollRaw;
+	const float foreRoll = ContinueForeRoll(memory.valid, memory.foreRoll, foreRollRaw);  // ArmMemory.h: a jump is a break
 	memory = ArmMemoryAfter(f.mirrored, easedPole, clear.moved ? clear.sign : 0.0f, HoldRollMemory(upperRoll),
 	                        HoldForeRollMemory(foreRoll));
 	const float upperHalf = HalfOfRoll(upperRoll);
