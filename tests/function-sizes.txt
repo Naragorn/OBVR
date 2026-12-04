@@ -200,7 +200,7 @@ src/test/WaterVRTestRuntime.cpp	(file globals)	21
 src/ui/ControlPhrase.h	ControlPieces	106
 src/ui/MenuPainter.cpp	PaintMenu#2	163
 src/ui/NativeControlsCard.h	ControlsCardFor	126
-src/vr/HandInput.h	(file lines)	2071
+src/vr/HandInput.h	(file lines)	2033
 src/vr/HandInput.h	StepLaserPress	106
 src/vr/HandMode.cpp	(file lines)	1305
 src/vr/HandMode.cpp	HandMode::Update	654

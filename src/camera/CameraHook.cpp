@@ -5103,11 +5103,11 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	}
 	if (g_hand.swing != vr::SwingVerdict::None && g_handSwingLinesLeft > 0) {
 		--g_handSwingLinesLeft;
-		OBVR_LOG("Hands: a %s%s swing, %.1f m/s at its fastest, %.2f m long (Swing speed %.1f, a swing from %.2f m, a "
+		OBVR_LOG("Hands: a %s%s swing, %.1f m/s at its fastest, %.2f m long, straight %.2f (Swing speed %.1f, a swing from %.2f m, a "
 		         "power attack from %.2f m, a thrust from %.2f m)",
 		         g_hand.swing == vr::SwingVerdict::Heavy ? vr::PowerDirectionName(g_hand.powerDirection) : "",
 		         g_hand.swing == vr::SwingVerdict::Heavy ? " power" : "light", static_cast<double>(g_hand.swingPeakSpeed),
-		         static_cast<double>(g_hand.swingMetres), static_cast<double>(config.hands.gestures.swingLight),
+		         static_cast<double>(g_hand.swingMetres), static_cast<double>(vr::WayStraightness(g_hand.swingWay, g_hand.swingMetres)), static_cast<double>(config.hands.gestures.swingLight),
 		         static_cast<double>(vr::SwingMinMetresFor(config.hands.gestures)),
 		         static_cast<double>(config.hands.gestures.powerSwingMetres),
 		         static_cast<double>(config.hands.gestures.powerThrustMetres));
