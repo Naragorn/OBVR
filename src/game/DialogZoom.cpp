@@ -85,7 +85,9 @@ void __fastcall DialogCameraShim(UInt8* player, void* /*edx*/, void* actor, floa
 		OBVR_LOG("Dialog: SetDialogCamera(actor=%p reference %08X, focus=%g, flag=%u), third person=%d - "
 		         "%s",
 		         actor,
-		         actor != nullptr
+		         // Read only through an address that looks like an object, as the
+		         // speaker above is: a stray non-null value is logged, never followed.
+		         speakerValid
 		             ? *reinterpret_cast<const UInt32*>(static_cast<const UInt8*>(actor) + addr::kFormIdOffset)
 		             : 0u,
 		         static_cast<double>(focus), flag, isThirdPerson ? 1 : 0,
