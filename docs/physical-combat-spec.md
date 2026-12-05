@@ -1177,6 +1177,7 @@ once poise and the counter are OBVR's own.
 ### 12.5 Recommended order
 
 1. Parry/counter - the cheapest felt gain, and it rewards what VR does well: a real parry.
+   Specified 2026-12-05 as the hard parry and parked: docs/hard-parry-spec.md.
 2. Poise, counted first - ends the reel on every hit.
 3. Backstab - after measuring whether the vanilla sneak attack already reaches OBVR's strikes.
 Then clash, bashing and the power effects. Not dodge, lock-on or finishers - a VR rule, not a
