@@ -1,0 +1,26 @@
+# The stripe across the top of the view after entering The Count's Arms (Nadi, 2026-12-05), second
+# try: inn-load-flicker.txt's coc loads showed no stripe in the right eye's film, and they never
+# logged "Hud viewport: the layer's after-pass set ..." - which Nadi's session logged at the door
+# into the inn and at a load from the game. This loads the inn's save twice from the game's
+# console, as a quickload does, with the HUD layer's per-frame lines after each load
+# ([Debug] HudTileProbe: "Hud after load: ..." - captured, cleared, the menu on top, the fade).
+# Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\inn-quickload-hud.txt
+#   -Direct -NoSteamVR -StandInDll build\openvr_mock.dll -Save OBVRInnFlicker
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+ini Debug LoadTrace=1
+ini Debug HudTileProbe=1
+console-at q1 load OBVRInnFlicker
+console-at q2 load OBVRInnFlicker
+
+expect HandScript: finished
+reject HandScript: WARNING
+
+mark start
+wait 10
+mark q1
+wait 14
+mark q2
+wait 14
+mark done
