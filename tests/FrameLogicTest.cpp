@@ -3813,6 +3813,49 @@ void TestAimArcCorrection() {
 	Check(Near(moved, 2.60f, 0.02f), "and it is the size the log measured: 2.6 units at 33 degrees");
 }
 
+void TestAimArcMounted() {
+	std::printf("No arc to undo for a rider's first-person eye\n");
+
+	using obvr::camera::AimArcCorrection;
+	using obvr::camera::AimArcInput;
+	using obvr::NiPoint3;
+	using obvr::math::kPi;
+
+	const auto Near = [](float a, float b, float tolerance = 1e-3f) {
+		return a - b < tolerance && b - a < tolerance;
+	};
+
+	// Nadi's ride of 2026-12-05: the walk to the horse left the body holding
+	// about -35 degrees, and on a climb the saddle's eye sat 45 units behind
+	// the horse's place, the centre the arc turns about.
+	const auto Climb = [](float offset, bool firstPersonMounted) {
+		AimArcInput input;
+		input.cameraPosition = NiPoint3{0.0f, -45.0f, 120.0f};
+		input.turnCentre = NiPoint3{0.0f, 0.0f, 0.0f};
+		input.centreKnown = true;
+		input.bodyOffset = offset;
+		input.firstPersonMounted = firstPersonMounted;
+		return AimArcCorrection(input);
+	};
+	const float walked = -35.0f * kPi / 180.0f;
+
+	// Before the fix the arc ran for the rider too and threw the eye 25.8
+	// units to the side - the "slide off to the right" of that ride.
+	const NiPoint3 onFoot = Climb(walked, false);
+	Check(Near(onFoot.x, 25.81f, 0.05f) && Near(onFoot.y, 8.14f, 0.05f),
+	      "the same arm on foot is swung back 25.8 units to the side, as before");
+
+	const NiPoint3 mounted = Climb(walked, true);
+	Check(Near(mounted.x, 0.0f) && Near(mounted.y, 0.0f) && Near(mounted.z, 0.0f),
+	      "a rider's first-person eye is left where the saddle puts it");
+
+	// In third person on a horse the caller passes false: that camera does
+	// orbit the player's axis, so it keeps the arc exactly as on foot above.
+
+	Check(Near(Climb(0.0f, true).x, 0.0f) && Near(Climb(0.0f, true).y, 0.0f),
+	      "and a rider holding no turn needs nothing either way");
+}
+
 void TestAimYawRemaining() {
 	std::printf("How much turn the body still owes the gaze\n");
 
@@ -4884,6 +4927,7 @@ int main() {
 	TestCastWindow();
 	std::printf("\n");
 	TestAimArcCorrection();
+	TestAimArcMounted();
 	std::printf("\n");
 	TestYawWriteLanded();
 	std::printf("\n");
