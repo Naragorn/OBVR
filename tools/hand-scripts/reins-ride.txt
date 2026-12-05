@@ -14,8 +14,18 @@
 #   - spurred to a walk and both reins let go, it walks on for the coast's time
 #     and then stands.
 # The ride keeps to the line north-west from the priory's yard (heading 315,
-# 1750 units free, horse-ride-compass.txt): beside it stand a wall and rocks
-# that stopped the horse at -54842 89545 and -55240 90169 (2026-12-03).
+# horse-ride-compass.txt): beside it stand a wall and rocks that stopped the
+# horse at -54842 89545 and -55240 90169 (2026-12-03). The gallop is 1.1 s
+# (2 s until 2026-12-04, then 1.5 - its 658 and 761 units still left the coast
+# beside the Windows gate, 56.5 and 43.3 units, and the A opening the gate
+# instead of dismounting: 20261205-120609, -121430), so its bound is 400 units
+# (the walk makes about 150 a second): the line is free for about 1500 units in both games,
+# then the Windows game has Better Cities' closed fence gate on it (-55480
+# 90044; the Linux game an open gate frame there), which with the 2 s gallop
+# stopped both the gallop and the coast (20261204-221918: galloping to
+# standing 16 units, the coast 56.5; Linux 102 and 103 to 186). A start 300
+# units further back (-54369 88948, tried 2026-12-05 120226) is no way out:
+# something there stopped the horse after 110 units and slid it north-east.
 # The left stick is never touched: every step of the horse is the reins'.
 # The priory's two other horses are taken away first: one stands beside the
 # line's start, and the turn on the spot slid the horse 31.9 units with them
@@ -77,7 +87,7 @@ still steered-right straight 20
 turned-left straight steered-left 60
 still straight steered-left 10
 moved ahead walking 150
-moved walking galloping 500
+moved walking galloping 400
 still halted standing 80
 moved standing backing 20
 moved walk-again coasting 60
@@ -164,7 +174,7 @@ mark walking
 right trigger 1
 wait 0.2
 right trigger 0
-wait 2
+wait 1.1
 mark galloping
 # Both reins drawn back 12 cm: the walk at once, the stand when held.
 right pos 0.12 -0.40 -0.23
@@ -201,8 +211,14 @@ wait 3
 mark coasted
 wait 2
 mark rested
+# The eyes turned back before the A: with a door in the crosshair the A opens it instead of
+# dismounting (20261205-120609, -121941: the ride ends beside Better Cities' fence gate on
+# Windows; the eyes 70 degrees down still had the gate in the pick).
+head yaw 180
+wait 0.5
 right a 1
 wait 0.3
 right a 0
 wait 5
+head yaw 0
 mark dismounted
