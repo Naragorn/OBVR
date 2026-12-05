@@ -357,14 +357,18 @@ void TakeIn(Bench& b, const AlchemyBenchFrame& f, UInt32 ref, const alchemy_worl
 void GiveIntoHand(Bench& b, const AlchemyBenchFrame& f, UInt32 formId, int hand, const char* what,
                   AlchemyBenchOut& out) {
 	UInt8* const form = reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(formId));
+	// The pack's count before the drop: the engine's RemoveItem hands back no reference when it finds none
+	// (InventoryChanges::RemoveItem), the grind run of 2026-12-05 21:02 dropped nothing once.
+	const UInt32 inPack = form != nullptr ? PlayerItemCount(form) : 0;
 	const UInt32 ref = form != nullptr && f.hand[hand].valid ? DropItemForm(form, f.hand[hand].pos) : 0;
 	if (ref != 0) {
 		out.dropIntoHand = ref;
 		out.dropHand = hand;
 	}
 	if (Budget(b)) {
-		OBVR_LOG("Alchemy bench: %s %08X %s the %s hand (%08X)", what, formId,
-		         ref != 0 ? "dropped from the pack into" : "NOT dropped into", hand == 0 ? "main" : "other", ref);
+		OBVR_LOG("Alchemy bench: %s %08X %s the %s hand (%08X; the form %s, %u in the pack before, the hand %s)", what,
+		         formId, ref != 0 ? "dropped from the pack into" : "NOT dropped into", hand == 0 ? "main" : "other", ref,
+		         form != nullptr ? "found" : "NOT found", inPack, f.hand[hand].valid ? "tracked" : "NOT tracked");
 	}
 }
 
