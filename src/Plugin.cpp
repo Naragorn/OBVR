@@ -47,6 +47,9 @@ __declspec(dllexport) bool OBSEPlugin_Query(const obvr::obse::Interface* obse,
 
 	obvr::log::Open("OBVR.log");
 	OBVR_LOG("OBVR %s (plugin version %u) - Query", OBVR_VERSION_STRING, kPluginVersion);
+	// Branch beta10-diag only: beta 10 for one tester whose game crashed in the sound loop
+	// (0x006AE93E), with the crash report that walks the sound map (from d74f7378).
+	OBVR_LOG("OBVR build: beta 10 with the sound-loop crash report - a diagnostic build");
 
 	if (obse->isEditor != 0) {
 		// There is no game camera to hook in the Construction Set. The plugin
