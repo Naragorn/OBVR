@@ -234,3 +234,75 @@ or the harness, except the game that ended, whose cause is not known.
   6a91d952), so the next such end leaves them to read. No end since (two runs).
 - The trigger of a rein hand also reaches the game as Attack. The game ignores it in the
   saddle; if a mod allows mounted combat, the trigger has to be taken from the game there.
+
+## 7. Step 2: the reins drawn (specified 2026-12-05, not built)
+
+Nadi, after riding in the headset on 2026-12-05: "mit reins reiten ging aber ich sehe keine
+reins und habe auch keine in der hand, fügen wir die hinzu. wie macht es chasm wie machen es
+andere mods." Build after the drift bug of the same ride (the body sliding off to the right),
+and not while Nadi plays.
+
+Labels: [R] read, [D] derived, [G] guessed, to measure or tune.
+
+### 7.1 How others do it
+
+- **Oblivion's horses have no reins** [R: the rival's notes, below, and step 1's runs]: the
+  bridle (`bridle.nif`) is rigid on `Bip02 Head`, with a morph for the bit; nothing runs from
+  the bit to a rider. So whatever OBVR shows has to be drawn by OBVR.
+- **Chasms VR Oblivion** (github.com/chasmlol/chasms-vr-oblivion, MIT, `docs/design/riding.md`
+  section 5 and `crates/oblivion/src/riding.rs`, read 2026-12-05) [R]: two straps from the
+  bit's rings to the hands, hanging by their slack, drawn as a model that bends (each
+  cross-section a bone) with the body, so the game's depth hides them and its lights light
+  them. The leather is the saddle's own material (`Tack.dds`, its normal map). Where a strap
+  would pass through the neck or head it is laid on top (cross-sections of the neck bones).
+  Without the leather, flat ribbons of its colour. The bit was measured on `horsehead.nif`: the
+  corners of the mouth, 6 units behind the muzzle's tip, 70 % down it, the rings 1.5 units out.
+  A rein is taken by a grip within 15 cm of where it lies.
+- **Horse Reins** (Skyrim VR, Nexus 196305, GPL-3.0, page read 2026-12-05) [R]: Skyrim's
+  horses wear reins, so the mod lets the hands grab the real ones: steer by moving a hand,
+  whip to switch walk and run, drop them to stop. On foot the reins lead the horse, and
+  dropped against a tree or a fence they tie it there. NPCs use them too.
+
+### 7.2 The design
+
+- **What is seen:** two leather straps, one from each bit ring. A hand that holds a rein
+  holds its strap; one hand alone holds both, as in step 1. With no hand on them they lie on
+  the neck from the bit to the front of the saddle, where a hand goes to take them.
+- **The model:** a small strap of OBVR's own (`assets/meshes/obvr/rein.nif`, made by a script
+  in `tools/` as the stagger mirrors are), about 1.5 cm wide [G], cut in 12 pieces [G] skinned
+  to 13 bones, wearing the game's `Tack.dds` by path (no texture shipped). Loaded once,
+  cloned per strap and hung under the horse's scene node, as game/DismemberCaps loads,
+  clones, skins and hangs the wound caps [R]. So the engine draws it in both eyes, with its
+  depth, light and fog, and culls it with the horse.
+- **The shape, every frame while mounted:** the 13 bones along a curve from the bit ring to
+  the hand. Shorter than the strap, it sags (a parabola of the strap's length, [D] close
+  enough to a hanging rope at these lengths); as long or longer, it runs straight. A point
+  inside the neck is lifted onto it (the neck as capsules round its bones). The strap's
+  length from the bit: 1.2 m [G], tuned in the headset.
+- **The bit:** measured on `horsehead.nif` by OBVR's own measurement, Chasm's numbers as the
+  check; the rings mirrored left and right on `Bip02 Head`.
+- **Taking a rein:** step 1's place stays. A grip within 15 cm [G] of the lying reins takes
+  them too, so the drawn reins are where the hand expects them.
+- **The switch:** drawn whenever the reins steer (`[Hands] Reins=1`); off with them.
+- **Cost per frame** [D]: two straps, 26 bone transforms and a few capsule tests, only while
+  mounted. No allocation after the first load.
+
+### 7.3 Not in step 2
+
+- Leading the horse on foot and tying it to a tree, as Horse Reins does: Nadi's call, later.
+- The rider's body posed in the saddle (Chasm's `BodySolver::ride`): see the drift bug first.
+- A bit that opens as the reins pull (`BridleBitOpen` morph): later, if it is missed.
+
+### 7.4 Cost, model, tests
+
+- **Cost: medium.** Reused: the reins' hands and grips (step 1), loading, cloning and
+  skinning a model at run time (DismemberCaps), the horse's nodes (step 1's log reads them).
+  New: the strap model and its script, the bit's measurement, the curve with the neck, the
+  bones written every frame. The risk: a skinned model whose bones are moved by OBVR outside
+  the engine's animation update (when to write them so the skin follows in the same frame),
+  and the strap clipping through the neck or the hands.
+- **Model: Opus 5.5 high**: run-time skinning in the engine's scene graph and the order of
+  its updates are engine unknowns.
+- **Tests:** unit flows for the curve (slack, taut, one hand with both, two hands, none
+  holding, the neck lift, the mirrored rings); the harness's `reins-ride` filmed in both eyes
+  (`--record`, the head lowered) before and after; the look and the length in the headset.
