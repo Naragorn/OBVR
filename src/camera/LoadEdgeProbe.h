@@ -20,7 +20,22 @@ class OpenVRBackend;
 namespace obvr::camera {
 
 // Once a frame, after the eye pictures are final. `keep` the INI's value.
-void StepLoadEdgeProbe(const render::HeadsetRenderer& renderer, vr::OpenVRBackend& backend,
-                       const render::HudLayer& hud, void* gameDevice, UInt32 keep, bool worldFrame, float dt);
+void StepLoadEdgeProbe(const render::HeadsetRenderer& renderer, vr::OpenVRBackend& backend, void* gameDevice, UInt32 keep,
+                       UInt32 worldlessStreak, float dt);
+
+// The HUD layer's film, called just before the layer is handed to its overlay
+// (CameraHook.cpp MaybeSubmitOverlays): there it holds what the headset shows.
+// Filmed at the Present hook it was already the next frame's empty buffer -
+// every HUD picture of the first harness check black but the window's first
+// (2026-12-05). It follows the window of the frame before (the plan is stepped
+// at the Present hook, after this), so its pictures lag the eyes' by one frame;
+// a frame without a hand-over has no HUD picture. Only the believed part of the
+// layer (where the 2D draws, the top left) is filmed.
+void FilmLoadEdgeHud(const render::HudLayer& hud, void* gameDevice, float dt);
+
+// Debug.HudTileProbe's line for each of the first 90 frames after a load:
+// what the layer holds - captured and cleared this frame or not, the menu on
+// top, the interface fade (moved here from CameraHook.cpp unchanged).
+void SayHudAfterLoad(bool on, bool loading, bool worldFrame, UInt32 presentedFrame, const render::HudLayer& hud);
 
 }  // namespace obvr::camera

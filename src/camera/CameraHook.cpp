@@ -5996,7 +5996,7 @@ void OnPresent() {
 			OBVR_LOG("Render: the eye pictures at the mark %s", g_headsetRenderer.DumpMark(render::GetGameDevice(), test::HandScriptMarkName(), dump, g_hudLayer.CaptureTexture()));
 		}
 		DumpEyeFrames(config, marked, g_headsetRenderer, g_menuBasePos);
-		RecordFrameFilms(g_headsetRenderer, g_headTracker.GetBackendForFrame(), g_hudLayer, render::GetGameDevice(), config, g_frameOpen, marked, test::HandScriptMarkName(), g_deltaSeconds);
+		RecordFrameFilms(g_headsetRenderer, g_headTracker.GetBackendForFrame(), render::GetGameDevice(), config, g_worldlessStreak, marked, test::HandScriptMarkName(), g_deltaSeconds);
 	}
 	test::AdvanceWaterVRTest(game::PlayerInWorld() && !game::IsMenuMode());
 	// On an overlay-menu frame (the main menu on the quad) the back buffer
@@ -8456,23 +8456,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		}
 		s_loadingHid = loading && worldFrame;
 	}
-	// The first frames after a load, one line each (Debug.HudTileProbe): what
-	// the layer holds while the panel shows black with the lifted elements
-	// cut out of it (Nadi, 2026-10-27) - captured and cleared this frame or
-	// not, the menu on top, the interface fade.
-	if (config.hudTileProbe) {
-		static UInt32 s_afterLoad = 0xFFFFFFFFu;
-		if (loading) {
-			s_afterLoad = 0;
-		} else if (s_afterLoad < 90) {
-			++s_afterLoad;
-			OBVR_LOG("Hud after load: frame %u (%u after), world frame %d, layer captured %d, cleared this frame %d, "
-			         "menu mode %d top 0x%03X, fade %.3f",
-			         g_presentedFrame, s_afterLoad, worldFrame ? 1 : 0, g_hudLayer.HasCapture() ? 1 : 0,
-			         g_hudLayer.LastClearFrame() == g_presentedFrame ? 1 : 0, game::IsMenuMode() ? 1 : 0,
-			         game::TopVisibleMenu(), static_cast<double>(render::InterfaceFade()));
-		}
-	}
+	SayHudAfterLoad(config.hudTileProbe, loading, worldFrame, g_presentedFrame, g_hudLayer);  // Debug.HudTileProbe
 	MaybeWarmOverlays(config, loading);
 
 	// The crosshair first, and outside the HUD's two gates on purpose: it is
@@ -9276,6 +9260,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	if (!config.tracker.hudOverlay || !render::IsInterfaceRenderHooked()) {
 		return;
 	}
+	FilmLoadEdgeHud(g_hudLayer, render::GetGameDevice(), g_deltaSeconds);  // [Debug] LoadEdgeProbe: the layer as handed over
 	g_hudLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
 	                  overlayShown, hudFade, config.tracker.hudDistanceMetres,
 	                  // Looting's, talking's, or the menus' own size (a barter too).

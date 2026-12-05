@@ -6,7 +6,6 @@
 #include "game/PlayerTeleport.h"
 #include "render/GameDevice.h"
 #include "render/HeadsetRenderer.h"
-#include "render/HudLayer.h"
 #include "render/SceneRenderHook.h"
 #include "render/WaterReflectionHook.h"
 #include "test/EyeDumpSeries.h"
@@ -49,11 +48,10 @@ void DumpEyeFrames(const Config& config, bool marked, render::HeadsetRenderer& r
 	}
 }
 
-void RecordFrameFilms(const render::HeadsetRenderer& renderer, vr::OpenVRBackend& backend, const render::HudLayer& hud,
-                      void* gameDevice, const Config& config, bool worldFrame, bool marked, const char* markName,
-                      float dt) {
+void RecordFrameFilms(const render::HeadsetRenderer& renderer, vr::OpenVRBackend& backend, void* gameDevice,
+                      const Config& config, UInt32 worldlessStreak, bool marked, const char* markName, float dt) {
 	renderer.RecordRightEye(gameDevice, config.record, marked, markName, dt);
-	StepLoadEdgeProbe(renderer, backend, hud, gameDevice, config.loadEdgeProbe, worldFrame, dt);
+	StepLoadEdgeProbe(renderer, backend, gameDevice, config.loadEdgeProbe, worldlessStreak, dt);
 }
 
 }  // namespace obvr::camera

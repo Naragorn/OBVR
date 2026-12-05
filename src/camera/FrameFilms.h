@@ -6,6 +6,7 @@
 // and the load-edge probe ([Debug] LoadEdgeProbe, camera/LoadEdgeProbe.h).
 // Kept out of CameraHook.cpp, which is over the file limit.
 
+#include "camera/LoadEdgeProbe.h"
 #include "game/NiMath.h"
 
 namespace obvr {
@@ -13,7 +14,6 @@ struct Config;
 }
 namespace obvr::render {
 class HeadsetRenderer;
-class HudLayer;
 }  // namespace obvr::render
 namespace obvr::vr {
 class OpenVRBackend;
@@ -28,9 +28,9 @@ namespace obvr::camera {
 void DumpEyeFrames(const Config& config, bool marked, render::HeadsetRenderer& renderer, const NiPoint3& menuBase);
 
 // The harness's film of the right eye (render::HeadsetRenderer::RecordRightEye), then the load-edge probe's
-// step. `worldFrame`: the camera pass ran this frame.
-void RecordFrameFilms(const render::HeadsetRenderer& renderer, vr::OpenVRBackend& backend, const render::HudLayer& hud,
-                      void* gameDevice, const Config& config, bool worldFrame, bool marked, const char* markName,
-                      float dt);
+// step. `worldlessStreak`: the frames in a row without a camera pass or a menu, this one included (0: this
+// frame drew the world or a menu).
+void RecordFrameFilms(const render::HeadsetRenderer& renderer, vr::OpenVRBackend& backend, void* gameDevice,
+                      const Config& config, UInt32 worldlessStreak, bool marked, const char* markName, float dt);
 
 }  // namespace obvr::camera
