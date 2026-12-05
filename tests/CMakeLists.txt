@@ -3652,6 +3652,13 @@ if(NOT MSVC)
 endif()
 add_test(NAME recording COMMAND recording_test)
 
+add_executable(load_edge_probe_test LoadEdgeProbeTest.cpp)
+target_include_directories(load_edge_probe_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(load_edge_probe_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME load_edge_probe COMMAND load_edge_probe_test)
+
 # OBVR's stand-in bones (game/FakeBone.h): a parent the engine can read.
 add_executable(fake_bone_test FakeBoneTest.cpp)
 target_include_directories(fake_bone_test PRIVATE ../src)

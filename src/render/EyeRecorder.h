@@ -21,15 +21,23 @@ struct EyeRecorderStats {
 	UInt32 failed = 0;        // a blit, copy, lock or file refused
 };
 
-// Once a frame, after the eye pictures are final for the submit: films the
-// eye when the plan asks, reads back what the GPU finished, hands it to the
-// writer. `eyeSurface` the eye's level-0 surface, `width`/`height`/`format`
-// its size and D3DFORMAT (32-bit colour expected). True when this frame
-// filmed a picture.
-bool StepEyeRecorder(void* gameDevice, void* eyeSurface, UInt32 width, UInt32 height, UInt32 format,
+// The films kept apart, each with its own run, shrinking chain and read-back
+// slots (the writer's buffers are shared): 0 the harness's right eye
+// ([Debug] Record), 1-3 the load-edge probe's left eye, right eye and HUD
+// layer (test::LoadEdgeChannel, [Debug] LoadEdgeProbe).
+inline constexpr UInt32 kEyeRecorderChannels = 4;
+
+// Once a frame per channel in use, after the pictures are final for the
+// submit: films the picture when the channel's plan asks, reads back what the
+// GPU finished, hands it to the writer. `eyeSurface` the picture's level-0
+// surface, `width`/`height`/`format` its size and D3DFORMAT (32-bit colour
+// expected). True when this frame filmed a picture. A channel with nothing to
+// film still reads back what it copied before - keep stepping it with the
+// settings off until its slots are drained.
+bool StepEyeRecorder(UInt32 channel, void* gameDevice, void* eyeSurface, UInt32 width, UInt32 height, UInt32 format,
                      const test::RecordSettings& settings, bool marked, const char* markName, float dt);
 
-// What the recorder did so far, for the log.
+// What the recorder did so far, all channels together, for the log.
 EyeRecorderStats EyeRecorderTotals();
 
 // The film's size as planned for the last frame filmed, 0 before any.

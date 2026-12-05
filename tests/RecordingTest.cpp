@@ -69,6 +69,17 @@ void TestRun() {
 	Check(!StepRecordRun(r4, nan, true, "a", 0.02f, name, sizeof(name)), "seconds not a number: no film");
 	RecordRun r5;
 	Check(!StepRecordRun(r5, On(), true, "", 0.02f, name, sizeof(name)), "a mark with no name starts nothing");
+	RecordSettings probe = On();
+	probe.prefix = "OBVR-LoadEdge\\";
+	RecordRun r6;
+	Check(StepRecordRun(r6, probe, true, "2-L", 0.02f, name, sizeof(name)) &&
+	          std::strcmp(name, "OBVR-LoadEdge\\2-L-0000.bmp") == 0,
+	      "a prefix of its own (the load-edge probe's folder): the name starts with it");
+	RecordSettings nullPrefix = On();
+	nullPrefix.prefix = nullptr;
+	RecordRun r7;
+	Check(StepRecordRun(r7, nullPrefix, true, "a", 0.02f, name, sizeof(name)) && std::strcmp(name, "OBVR-Rec-a-0000.bmp") == 0,
+	      "no prefix: the recording's own");
 }
 
 void TestCut() {

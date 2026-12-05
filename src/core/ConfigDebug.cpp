@@ -15,6 +15,7 @@ void ReadRecordStep(Config& config, const char* path) {
 	using config_read::ReadUInt;
 	test::RecordSettings& r = config.record;
 	r.enabled = ReadBool("Debug", "Record", r.enabled, path);
+	config.loadEdgeProbe = ReadUInt("Debug", "LoadEdgeProbe", config.loadEdgeProbe, path);
 	r.seconds = ReadFloat("Debug", "RecordSeconds", r.seconds, path);
 	r.every = ReadUInt("Debug", "RecordEvery", r.every, path);
 	r.width = ReadUInt("Debug", "RecordWidth", r.width, path);

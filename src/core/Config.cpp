@@ -607,7 +607,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Bool, "Debug", "EyeDump", eyeDump),
 	OBVR_KEY(UInt, "Debug", "EyeDumpFrames", eyeDumpFrames),
 	OBVR_KEY(UInt, "Debug", "EyeDumpDivisor", eyeDumpDivisor),
-	OBVR_STEP(ReadRecord, "Debug", "Record RecordSeconds RecordEvery RecordWidth RecordCropLeft RecordCropTop RecordCropRight RecordCropBottom"),
+	OBVR_STEP(ReadRecord, "Debug", "Record RecordSeconds RecordEvery RecordWidth RecordCropLeft RecordCropTop RecordCropRight RecordCropBottom LoadEdgeProbe"),
 	OBVR_KEY(Bool, "Debug", "LayerDump", layerDump),
 	OBVR_KEY(Bool, "Debug", "WaterCaptureTrace", waterCaptureTrace),
 	OBVR_KEY(Bool, "Debug", "ShoveTrace", shoveTrace),

@@ -559,6 +559,12 @@ struct Config {
 	// as OBVR-Rec-<mark>-<NNNN>.bmp (test/RecordingPlan.h, render/EyeRecorder.h);
 	// the runner makes a film and a strip of each.
 	test::RecordSettings record;
+	// Debug.LoadEdgeProbe: the frames right after every load pictured and
+	// traced - both eyes and the HUD layer filmed small into
+	// OBVR-LoadEdge\<slot>-<L|R|H>-<NNNN>.bmp and a "Load edge:" line a frame
+	// (camera/LoadEdgeProbe.h, test/LoadEdgeProbePlan.h); the value is how
+	// many loads are kept (at most 8), 0 off.
+	UInt32 loadEdgeProbe = 0;
 	// Debug.LayerDump: at every hand-script mark the 2D layer the headset is
 	// handed for menus and the HUD as OBVR-Layer-<mark>.bmp - where a VR
 	// frame draws the inventory's paperdoll, which the eye pictures never show.
