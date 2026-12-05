@@ -1,8 +1,14 @@
 # The alchemy bench under a menu (game/AlchemyBench.h, docs/alchemy-bench-spec.md
 # "A menu opens"): an apple let go into the bowl as alchemy-bench-drop.txt
-# does, then the inventory opened (Tab): a carrot fed while it is up does not
-# go in - the bench waits, nothing moves, nothing is made -, the bowl keeps its
-# apple. The inventory closed, the carrot fed again goes in.
+# does, then the pause menu opened (the left B held, as button-defaults.txt): a
+# carrot fed while it is up does not go in - the bench waits, nothing moves,
+# nothing is made -, the bowl keeps its apple. The menu closed (the right B), the
+# carrot fed again goes in. Until 2026-12-05 the inventory was opened with a Tab
+# key, which opened no menu on Windows (20261205-203702: "menu 0" at every mark,
+# the carrot went in). The harness's keys go through keybd_event to the
+# foreground window; that the -Direct game was not in front is the likely reason,
+# not checked. The controllers' buttons reach the game through its own key
+# reader on both systems.
 # Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-bench-menu-up.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
 
 ini Hands Enabled=1
@@ -22,6 +28,7 @@ expect HandScript: finished
 count 2 into the pack quietly
 count 2 dropped from the pack, its 3D attached after
 expect Alchemy bench: at mark alchemy-feed-00033666-in-menu - bench
+expect Hands: the left B held
 expect Alchemy bench: at mark menu_closed - bench
 expect (fed under a menu)
 expect 2 in the bowl, 2 copies
@@ -116,16 +123,16 @@ wait 1.5
 mark apple_in
 right pos -0.20 -0.60 -0.30
 wait 2
-key 0x09 1
-wait 0.1
-key 0x09 0
+left b 1
+wait 1.6
+left b 0
 wait 2
 mark alchemy-feed-00033666-in-menu
 wait 1.5
 mark still_in_menu
-key 0x09 1
+right b 1
 wait 0.1
-key 0x09 0
+right b 0
 wait 2
 mark menu_closed
 mark alchemy-feed-00033666-after
