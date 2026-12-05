@@ -252,6 +252,8 @@ const char* EventTypeName(EventType type) {
 		case EventType::LogWrite: return "log_write";
 		case EventType::LogDebugString: return "log_debug_string";
 		case EventType::MirrorPass: return "mirror_pass";
+		case EventType::PictureBlack: return "picture_black";
+		case EventType::PictureShade: return "picture_shade";
 	}
 	return "unknown";
 }

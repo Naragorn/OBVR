@@ -1,30 +1,24 @@
 #!/usr/bin/env python3
-"""Makes the camera's sounds on the Mirror tab (docs/mirror-spec.md 20):
-assets/sounds/shutter.wav, the snap when a photo is taken, and
-assets/sounds/timer-tick.wav, the self-timer's tick once a second; both played
-by game::PlayPluginWave.
+"""Makes the self-timer's tick on the Mirror tab (docs/mirror-spec.md 20):
+assets/sounds/timer-tick.wav, once a second while the timer counts, played by
+game::PlayPluginWave. The snap, assets/sounds/shutter.wav, was made here too
+until 2026-12-03 (Nadi: it "muss mehr nach schnappschuss klingen"); it is now a
+real shutter recorded under CC0, see assets/sounds/README.txt.
 
-Synthesised, so there is no recording and no licence to carry. The snap is a
-phone camera's mechanical shutter, "ch-chk": two clicks 62 ms apart - the
-shutter opening, then closing, a little brighter and louder. Each click is a
-struck small metal part: a set of damped resonances (modal synthesis, 1.6 to
-9.6 kHz, dying in 3.5 to 17 ms) set ringing by a 1.5 ms burst of noise, with a
-short low knock under it for body (a damped 160-230 Hz sine). Between the two,
-a faint whirr of the mechanism (band-limited noise). Two early reflections a
-few milliseconds late give it a small case to sound in; a gentle low-pass at
-11 kHz keeps it from sounding digital. The tick is one such click, smaller,
-higher and quieter.
+Synthesised, so there is no recording and no licence to carry: a struck small
+metal part - a set of damped resonances (modal synthesis) set ringing by a
+1.5 ms burst of noise, with a short low knock under it for body. Two early
+reflections a few milliseconds late give it a small case to sound in; a gentle
+low-pass at 11 kHz keeps it from sounding digital.
 
 Loudness is matched to slap.wav, OBVR's other sound: the loudest 50 ms of the
-snap aimed at 0.55 of the slap's and held at 0.16 against 0.32 RMS by the
-peak's limit, 0.9 of full scale (the first snap of 2026-12-02 was 0.11), the
-tick at 0.25 of it (0.08). Both end within 0.12 s and 0.04 s.
+tick at 0.25 of the slap's (0.08). It ends within 0.04 s.
 
 The same bytes every run (fixed seeds, the standard library only), 16-bit mono
 48 kHz like slap.wav.
 
-    python3 tools/make-shutter-sound.py            writes both files
-    python3 tools/make-shutter-sound.py --check    fails if a file differs
+    python3 tools/make-shutter-sound.py            writes the file
+    python3 tools/make-shutter-sound.py --check    fails if the file differs
                                                    (on the machine it was made on:
                                                    another C library may round a
                                                    sample differently)
@@ -111,14 +105,6 @@ def click(mix, at_seconds, seed, modes, knock_hz, knock_level, level):
     add(mix, at_seconds, out, level)
 
 
-def whirr(mix, from_seconds, to_seconds, seed, level):
-    """The mechanism between the clicks: band-limited noise under a raised cosine."""
-    count = int((to_seconds - from_seconds) * RATE)
-    band = low_pass(high_pass(noise(count, seed), 500.0), 2500.0)
-    shaped = [x * 0.5 * (1.0 - math.cos(2.0 * math.pi * i / count)) for i, x in enumerate(band)]
-    add(mix, from_seconds, shaped, level)
-
-
 def loudest_rms(samples, seconds=0.05):
     window = int(seconds * RATE)
     return max(
@@ -146,18 +132,6 @@ def finish(mix, target_rms, fade_seconds):
     return header + data
 
 
-def make_shutter():
-    mix = [0.0] * int(0.17 * RATE)
-    # The shutter opening: darker, a little softer.
-    click(mix, 0.004, 20261203, [(1650.0, 0.014, 0.7), (2850.0, 0.010, 1.0), (4300.0, 0.007, 0.7),
-                                 (6150.0, 0.005, 0.45), (8300.0, 0.0035, 0.25)], 160.0, 0.55, 0.6)
-    whirr(mix, 0.010, 0.064, 31415926, 0.08)
-    # The shutter closing: brighter, louder, the case's knock firmer.
-    click(mix, 0.066, 16032006, [(2050.0, 0.017, 0.8), (3350.0, 0.011, 1.0), (4950.0, 0.008, 0.8),
-                                 (7050.0, 0.0055, 0.5), (9600.0, 0.004, 0.3)], 230.0, 0.7, 1.0)
-    return finish(mix, 0.55 * SLAP_RMS, 0.025)
-
-
 def make_tick():
     mix = [0.0] * int(0.06 * RATE)
     click(mix, 0.002, 27182818, [(3100.0, 0.005, 1.0), (4800.0, 0.0035, 0.6), (1900.0, 0.006, 0.4)],
@@ -165,7 +139,7 @@ def make_tick():
     return finish(mix, 0.25 * SLAP_RMS, 0.015)
 
 
-FILES = (("shutter.wav", make_shutter), ("timer-tick.wav", make_tick))
+FILES = (("timer-tick.wav", make_tick),)
 
 
 def main():

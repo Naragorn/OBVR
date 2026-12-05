@@ -649,9 +649,9 @@ bool SolveArm(UInt32 side, const BodyArmsFrame& f, const TorsoKeepOut& torso) {
 	const float upperRoll = memory.valid ? UnwrapAngle(memory.upperRoll, upperRollRaw) : upperRollRaw;
 	const float foreRollRaw =
 		HandRollOnForearm(s.lowerRot, targetRot, rests != nullptr ? rests->hand : hand->localTransform.rot);
-	const float foreRoll = memory.valid ? UnwrapAngle(memory.foreRoll, foreRollRaw) : foreRollRaw;
+	const float foreRoll = ContinueForeRoll(memory.valid, memory.foreRoll, foreRollRaw, memory.foreAnchor);  // ArmMemory.h
 	memory = ArmMemoryAfter(f.mirrored, easedPole, clear.moved ? clear.sign : 0.0f, HoldRollMemory(upperRoll),
-	                        HoldForeRollMemory(foreRoll));
+	                        HoldForeRollMemory(foreRoll), memory.valid ? memory.foreAnchor : foreRollRaw);
 	const float upperHalf = HalfOfRoll(upperRoll);
 	const ForearmRolls rolls = ForearmRollsFor(foreRoll);
 	const NiMatrix33 foreRot = s.lowerRot * TurnAboutX(rolls.forearm);

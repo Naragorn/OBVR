@@ -696,15 +696,6 @@ bool EyeMirror::EnsureShadeResources(void* gameDevice) {
 	return m_sepiaShader != nullptr;
 }
 
-bool EyeMirror::PrepareHeldShade(void* gameDevice, UInt32 shadeColorArgb,
-                                 bool trimToSharedWindow) {
-	return PrepareShade(gameDevice, shadeColorArgb, trimToSharedWindow, false);
-}
-
-bool EyeMirror::PrepareFlatShade(void* gameDevice, UInt32 shadeColorArgb) {
-	return PrepareShade(gameDevice, shadeColorArgb, false, true);
-}
-
 bool EyeMirror::DumpEyes(void* gameDevice, const char* mark, UInt32 divisor) {
 	if (!IsReady() || gameDevice == nullptr) {
 		return false;

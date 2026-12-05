@@ -194,6 +194,7 @@ These stay listed; nothing was changed in their code.
 | NEW-9 | The engine shows the game's cursor sprite again by itself ("Menu cursor: the engine showed the sprite again since the last frame", OBVR.log of 2026-11-28 line 320, .prev line 302; said once a session). If that happens before a menu's 2D pass, that frame's layer has the sprite - on the tablet's first eye too. R the line; G how often and on which frames. | S3? | Open: say each re-show (bounded, with the menu) and look in a run; out of the tablet's code (game/MenuType.cpp) |
 | NEW-10 | Every change on the tablet's page (a box, a page turn, the cursor) shows in the eye captured after the 2D pass one frame before the other, which draws the layer as the last pass left it. | R: the eye series of tablet-box-first-frames (2026-11-30): the box in the right eye from f04, in the left from f05, both on the page; `camera/CameraHook.cpp` captures the first eye before the 2D pass | S2 | Open, not this round's: capture the first eye after the pass, or run the pass before both captures (the render order). Medium-large, Opus 5.5 high: the render path and the pass's cost |
 | NEW-11 | A new box wider than the page (a message, the tutorial's help) is cut to the page's width for its first frame in the eye captured after the 2D pass; from the next frame its parts beyond the page's edges show. | R: the eye series of tablet-box-first-frames after TAB-6's fix (2026-11-30, 20261130-134401-slot1): the right eye's f04 to f05 differ in two strips at the box's side edges; the quad that eye draws was set at the last Present, before the box joined the face | S3 | Open, decision (see "Decisions for Nadi"): add the moved box's piece to the quad at the pass's entry. Medium, Opus 5.5 high |
+| NEW-12 | A stripe of a texture or a colour across the top of the view for a few frames on entering The Count's Arms (Anvil, AnvilTheCountsArms 000308D1) by its door, then all well (Nadi's Windows headset run 2026-12-05, once; OBVR.log of that run kept in OBVR-run-logs/2026-12-05-runs/inn-flicker with his quicksave). Not reproduced without SteamVR: inn-load-flicker.txt (coc out and in twice, the right eye filmed: the fade-in clean frame by frame, no band at the top) and inn-quickload-hud.txt (the save loaded from the console twice, per-frame view and HUD fade traces: nothing in the top of the picture to explain it). Read in his log: the culler left one object out after the change that its own test saw (OBNG, up to 2 frames), and one worldless frame bridged with the held pair as the load's black let go - neither a band. Unverified guesses: the compositor's reprojection of the first late frames after the load (the stand-in cannot show it), or the left eye only (the film is the right eye). Seen beside it, not his: after a console `load` the load's black lifts while the game's own fader rises to black - the world at a third of its light for about three frames, then black, then the fade-in (inn-quickload-hud 20261205-144426, frames 1145-1155). | S3 | Open: needs a second sighting (which eye, does it move with the head, which door) or a run with SteamVR |
 
 ### Found in the second scan (2026-11-30)
 
@@ -1667,3 +1668,89 @@ nach dem laden füllt nicht die komplette vr sicht. mehr schwarz". Log:
   per frame only. The dark dome is now black during in-game loads too (it showed only around the
   black picture's edge before); a load from the main menu keeps its loading art (flat picture, no
   held pair, no load black).
+
+## LOAD-RIM (2026-12-04): the world at the rim of the black after a load
+
+Nadi in the headset, Windows, Pimax Dream Air, SteamVR branch "previous", DLL from main 10270636
+or later: "NACH dem Ladebild wo wir ein paar sekunden schwarz rendern ganz aussen am rand noch das
+Spiel zu sehen (Punkt 3) für wenige pixel". The black meant is the game's own fade from black after
+a load (log of 2026-12-03 22:18, `OBVR.log` line 858: "Screen fade: the view black with the game's
+fade (the faders at 0.00 0.00 1.00)", back at line 1179), not the load's held black.
+
+- **Cause (R for what was handed over; D for how the driver shows it).** That black was only the
+  compositor's fade (`IVRCompositor::FadeToColor`, alpha 1): the fresh eye pairs went out with the
+  world in them at full light. The Dream Air runs in direct mode (vrcompositor.txt 2026-12-03 22:17:
+  "Headset is using direct mode"; Pimax's `driver_aapvr.dll` exports `IVRDriverDirectModeComponent_009`):
+  the driver composes and warps the layers itself, and a driver layer is a texture, its bounds and its
+  pose, nothing else (`openvr_driver.h` `SubmitLayerPerEye_t`) - so the fade cannot ride on the world's
+  layer, and where the driver's warp reaches past it the world's own pixels show. How the driver
+  places the fade is closed code and not read; read is that the picture handed over held the world.
+- **Fix.** A fresh stereo pair carries the fade itself (`vr::kWholeFade`, `vr::DressFreshPair`,
+  `HeadsetRenderer::DressFreshPair`): at a whole black it is blacked out (`EyeMirror::BlackOut`, the
+  blit the load's black uses), below it darkened by the fade's alpha through the menu shade's pass
+  with a black tone (`lrp` towards black: the picture times 1 - alpha). At a whole black the
+  compositor's fade is sent too (black over black, and it covers a frame the picture could not be
+  faded on); below it only the picture fades, so nothing darkens twice. Only where the renderer can
+  (`HeadsetRenderer::CanFadePicture`: two eyes into the mirror, the shade's pass not refused) and the
+  pair has no shade of its own (a menu's sepia, death's grey): everywhere else the compositor's fade as
+  before - the held black pair of a load keeps it, since it reaches past the pinned picture's edge.
+  The overlays fade with the darker of the two (`ViewFadeNow`).
+- **Log.** "Screen fade: the view black with the game's fade (...) - in the eye pictures too,
+  nothing of the world in them"; with `[Debug] LoadTrace` the trace rows carry "the picture".
+- **Tests.** screen_fade_test: `TestPictureFade`, `TestPictureFadeDoorLoad`, `TestDressFreshPair`
+  (25 new checks); all 82 pass.
+- **The frame after a load's screen.** The harness found the first world frame after a load, still
+  in menu mode with nothing on the stack, dressed with the live pause menu's sepia (frames 346 and
+  1301 of the first after-run): a shaded pair, so the fade first stayed the compositor's there. A
+  whole black now wins over a shade (`vr::DressFreshPair`, `ScreenFadeInput::pictureShaded`); a
+  partial fade on a shaded pair keeps the shade and the compositor's fade, as before.
+- **Harness (Windows, `-NoSteamVR`, `load-black-view.txt`, 2026-12-04).** Before (OBVR.dll
+  479c1a4d = main 5dfe20f4, run 20261204-120659, FAIL only on the new expect line): 30 world frames
+  with the game's fader at 1.00, the compositor at 1.00 and nothing in the pictures - the world at
+  full light handed over under the fade. After (OBVR.dll c91f0825, run 20261204-121103, PASS): every
+  fresh world frame at the fader's 1.00 has the picture at 1.00 too (12 frames; the other 18 at 1.00
+  are the held black pairs of the two coc loads, black already), "the eye pictures black too" at
+  frames 347, 1313 and 2010, and while the game's fader lifts the picture carries it with the
+  compositor at 0.00 (e.g. 0.42, 0.34 ... 0.11). The eye dumps at the marks land outside the fade
+  (the lift takes about 15 frames after a coc load), so they show no difference; the trace rows are
+  the evidence.
+- **Cost.** A whole black is one blit per eye from a 16x16 black surface. A partial fade is the menu
+  shade's pass (a copy aside and a full-eye draw per eye), only on the frames the game's fader is
+  between 0 and 1 - after a load and during the scripted fades.
+- **Cost, measured (Windows harness, `-NoSteamVR`, `perf-picture-fade.txt`, 2026-12-04, run
+  20261204-123555, capture OBVR-performance-2026-12-04_12-37-08-1).** The profiler's
+  `picture_black` and `picture_shade` spans (render/HeadsetRenderer.cpp `DressFreshPair`), three coc
+  loads at the Dream Air's 4036x3376 an eye, 72 Hz: 12 blacked-out pairs and 54 darkened ones, so
+  about 4 black frames and 18 darkened frames a load (a quarter second at 72 Hz). CPU: the black
+  0.0024 ms mean (max 0.0034), the shade 0.046 ms mean (p95 0.057, max 0.081) - well under a tenth
+  of a millisecond, on those frames only. GPU: every D3D9 timestamp of that capture came back
+  with start equal to end - OBVR issued them with D3DISSUE_BEGIN (performance-spec.md, "The zero
+  GPU spans", fixed the same day).
+- **GPU cost, measured after the timestamp fix** (run 20261204-125839, capture
+  OBVR-performance-2026-12-04_12-59-53-1, RTX 4090, the same scenario): `picture_black` 0.12 ms
+  mean (median 0.07, max 0.45) on 12 frames; `picture_shade` 1.27 ms mean, median 1.77, p95 2.43,
+  max 3.34 ms on 51 frames - against a scene pass of 2.95 ms mean in the same capture. The shade
+  is the expensive one: for about 17 frames after every load it adds close to 2 ms of GPU work a
+  frame at the Dream Air's resolution. The guess before the fix (a few tenths of a millisecond)
+  was wrong by a factor of about five.
+- **The darkening made cheaper (2026-12-04).** A shade with a black tone only darkens
+  (render/MenuShade.h `ShadeOnlyDarkens`): the sepia shader's lrp towards black is the picture
+  times 1 - alpha, which a black quad blended ZERO / INVSRCALPHA over each eye gives without the
+  copy aside (render/EyeMirrorDarken.cpp `EyeMirror::DarkenEyes`, colour channels only so the
+  picture's alpha stays). The fade sends exactly such a shade; a menu's sepia keeps the shader.
+  A/B on the same build, the darkening switched off for "before" (OBVR.dll 0b31108c) and on for
+  "after" (c1f23f57), `perf-picture-fade.txt` alternating before, after, after, before (captures
+  2026-12-04 13-10-48, 13-12-10, 13-13-58, 13-15-19), `picture_shade` pass_index 1:
+
+  | | frames | mean | median | p95 | max |
+  |---|---:|---:|---:|---:|---:|
+  | before (copy + sepia shader) | 85 | 1.42 ms | 1.78 ms | 3.67 ms | 5.88 ms |
+  | after (blended black quad) | 99 | 0.71 ms | 0.22 ms | 2.92 ms | 5.08 ms |
+
+  Single runs scatter widely (the after runs' medians 0.22 and 1.18 ms, the black blit's median
+  0.48 to 0.66 ms for the same work), so only the pooled numbers carry: the mean halved, the worst
+  frame barely moved. Why a run's spans scatter so (the GPU's clocks at the stand-in's light
+  load are the suspect) is unverified. The picture itself is not compared pixel for pixel: the
+  harness's eye dumps land outside the quarter second of the lift; the equality is the
+  arithmetic above.
+- **Open.** The headset alone shows the rim gone; the stand-in runtime draws no driver warp.

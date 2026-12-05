@@ -23,6 +23,7 @@ expect the held eyes blacked out behind a loading screen
 expect the whole view black with the compositor's fade
 expect Screen fade: the load's black let go
 expect View fade trace: frame
+expect Screen fade: the eye pictures black too
 reject HandScript: WARNING
 
 wait 12

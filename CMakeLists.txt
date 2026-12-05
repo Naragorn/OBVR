@@ -161,6 +161,7 @@ add_library(OBVR SHARED
 	src/render/DdsImage.cpp
 	src/render/EyeGeometry.cpp
 	src/render/EyeMirror.cpp
+	src/render/EyeMirrorDarken.cpp
 	src/render/EyeRecorder.cpp
 	src/render/UiScreenSize.cpp
 	src/game/AimAtSource.cpp
@@ -341,6 +342,7 @@ add_library(OBVR SHARED
 	src/game/SwimStep.cpp
 	src/game/AnalogWalk.cpp
 	src/game/SpellOrb.cpp
+	src/game/SpellOrbRevert.cpp
 	src/game/SpellRelease.cpp
 	src/game/SpellStrength.cpp
 	src/camera/hands/SpellCharge.cpp

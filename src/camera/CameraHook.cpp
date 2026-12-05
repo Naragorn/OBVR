@@ -5103,11 +5103,11 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	}
 	if (g_hand.swing != vr::SwingVerdict::None && g_handSwingLinesLeft > 0) {
 		--g_handSwingLinesLeft;
-		OBVR_LOG("Hands: a %s%s swing, %.1f m/s at its fastest, %.2f m long (Swing speed %.1f, a swing from %.2f m, a "
+		OBVR_LOG("Hands: a %s%s swing, %.1f m/s at its fastest, %.2f m long, straight %.2f (Swing speed %.1f, a swing from %.2f m, a "
 		         "power attack from %.2f m, a thrust from %.2f m)",
 		         g_hand.swing == vr::SwingVerdict::Heavy ? vr::PowerDirectionName(g_hand.powerDirection) : "",
 		         g_hand.swing == vr::SwingVerdict::Heavy ? " power" : "light", static_cast<double>(g_hand.swingPeakSpeed),
-		         static_cast<double>(g_hand.swingMetres), static_cast<double>(config.hands.gestures.swingLight),
+		         static_cast<double>(g_hand.swingMetres), static_cast<double>(vr::WayStraightness(g_hand.swingWay, g_hand.swingMetres)), static_cast<double>(config.hands.gestures.swingLight),
 		         static_cast<double>(vr::SwingMinMetresFor(config.hands.gestures)),
 		         static_cast<double>(config.hands.gestures.powerSwingMetres),
 		         static_cast<double>(config.hands.gestures.powerThrustMetres));
@@ -6310,9 +6310,12 @@ void OnFrameEnd() {
 	// The view's fade before the eyes go out (camera/ViewFade.h): the game's faders, the load's black.
 	const bool loadBlack = HeldLoadingBlackWanted(delivery, loadingFrame || topMenuId == game::kMenuIdLoading,
 	                                              config.tracker.loadingBlack);
-	StepViewFade(config, g_headTracker.GetBackendForFrame(),
-	             {g_presentedFrame, delivery == FrameDelivery::HeldStereo, loadBlack,
-	              delivery != FrameDelivery::Cinema, hands::TeleportFading(g_teleport)});
+	const UInt32 stereoShade = ShadeForFrame(menuShadeColor, game::PlayerIsDead(), config.look.deathGrey,
+	                                         config.look.deathMenuTint, config.tracker.menuShadeColorRgb);
+	g_pendingRequest.pictureFade = StepViewFade(config, g_headTracker.GetBackendForFrame(),  // fresh, unshaded: in it
+		{g_presentedFrame, delivery == FrameDelivery::HeldStereo, loadBlack, delivery != FrameDelivery::Cinema,
+		 hands::TeleportFading(g_teleport), delivery == FrameDelivery::Stereo &&
+		 g_headsetRenderer.CanFadePicture(g_pendingRequest), stereoShade != 0});
 
 	if (delivery == FrameDelivery::Stereo) {
 		g_flatFramesSinceCamera = 0;
@@ -6321,10 +6324,7 @@ void OnFrameEnd() {
 		// desaturated sepia treatment that tells the player the world is
 		// paused. The single black border belongs only to a held pair; the pure
 		// decision above refuses it here so the fresh eyes keep their full view.
-		// Dead: the whole picture grey (Look.DeathGrey).
-		g_pendingRequest.menuShadeColor =
-			ShadeForFrame(menuShadeColor, game::PlayerIsDead(), config.look.deathGrey,
-			              config.look.deathMenuTint, config.tracker.menuShadeColorRgb);
+		g_pendingRequest.menuShadeColor = stereoShade;  // dead: the whole picture grey (Look.DeathGrey)
 		g_pendingRequest.menuSingleBorder = menuDressing.singleBorder;
 		if (menuIsUp && liveMenuFrame && !g_dressingReportedThisMenu &&
 		    g_dressingReportsLeft > 0) {

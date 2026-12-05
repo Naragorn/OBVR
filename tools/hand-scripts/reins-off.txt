@@ -123,7 +123,7 @@ mark walking
 right trigger 1
 wait 0.2
 right trigger 0
-wait 2
+wait 1.1
 mark galloping
 right pos 0.12 -0.40 -0.23
 left pos -0.12 -0.40 -0.23
@@ -157,8 +157,14 @@ wait 3
 mark coasted
 wait 2
 mark rested
+# The eyes turned back before the A: with a door in the crosshair the A opens it instead of
+# dismounting (20261205-120609, -121941: the ride ends beside Better Cities' fence gate on
+# Windows; the eyes 70 degrees down still had the gate in the pick).
+head yaw 180
+wait 0.5
 right a 1
 wait 0.3
 right a 0
 wait 5
+head yaw 0
 mark dismounted

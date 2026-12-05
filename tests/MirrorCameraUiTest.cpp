@@ -437,17 +437,35 @@ void TestIcons() {
 	std::vector<UInt32> again(texels.size());
 	FillMirrorCameraIcons(again.data());
 	Check(again == texels, "the same texels every time");
-	Check(Alpha(At(texels, MirrorIcon::Ring, 0.5f, 0.5f)) == 0, "the ring: clear in its middle (the disc shows there)");
-	Check(Alpha(At(texels, MirrorIcon::Ring, 0.94f, 0.5f)) == 255 && Grey(At(texels, MirrorIcon::Ring, 0.94f, 0.5f)) == 255,
-	      "and white on its line");
+	const UInt32 ringMiddle = At(texels, MirrorIcon::Ring, 0.5f, 0.5f);
+	Check(Alpha(ringMiddle) > 40 && Alpha(ringMiddle) < 62 && Grey(ringMiddle) == 0,
+	      "the ring: a faint dark round in its middle, under the disc (2026-12-04: softer, more see-through)");
+	const UInt32 ringLine = At(texels, MirrorIcon::Ring, 0.94f, 0.5f);
+	Check(Grey(ringLine) >= 200 && Grey(ringLine) <= 208 && Alpha(ringLine) < 235,
+	      "and white on its line, the picture still showing through it");
 	Check(Alpha(At(texels, MirrorIcon::Ring, 0.02f, 0.02f)) == 0, "clear in its corners");
-	Check(Grey(At(texels, MirrorIcon::Disc, 0.5f, 0.5f)) == 255 && Alpha(At(texels, MirrorIcon::Disc, 0.5f, 0.5f)) == 255,
-	      "the disc: solid white");
+	const UInt32 disc = At(texels, MirrorIcon::Disc, 0.5f, 0.5f);
+	Check(Grey(disc) >= 200 && Grey(disc) <= 208 && Alpha(disc) == Grey(disc),
+	      "the disc: white, not solid (2026-12-04)");
 	const UInt32 lensRound = At(texels, MirrorIcon::Lens, 0.5f, 0.5f);
-	Check(Alpha(lensRound) > 90 && Alpha(lensRound) < 140 && Grey(lensRound) == 0,
-	      "the lens's middle: its dark round, see-through");
-	Check(Grey(At(texels, MirrorIcon::Lens, 0.5f, 0.25f)) == 255, "and the arrows' arc white at its top");
-	Check(Grey(At(texels, MirrorIcon::Timer, 0.5f + 0.22f, 0.55f)) == 255, "the stopwatch's face white at its edge");
+	Check(Alpha(lensRound) > 65 && Alpha(lensRound) < 90 && Grey(lensRound) == 0,
+	      "the lens's middle: its dark round, mostly see-through (2026-12-04: softer, more see-through)");
+	Check(Grey(At(texels, MirrorIcon::Lens, 0.5f, 0.25f)) >= 200, "and the arrows' arc white at its top");
+	Check(Grey(At(texels, MirrorIcon::Timer, 0.5f + 0.22f, 0.55f)) >= 200, "the stopwatch's face white at its edge");
+	// The lines' shadow fades out from the line instead of ending at an edge.
+	{
+		using namespace mirror_icons;
+		const float texel = 1.0f / static_cast<float>(kMirrorIconCell);
+		Texel nearShadow;
+		Texel farShadow;
+		Texel past;
+		Lines(nearShadow, kStroke + 0.004f, texel);
+		Lines(farShadow, kStroke + 0.016f, texel);
+		Lines(past, kStroke + kShadow + 0.005f, texel);
+		Check(nearShadow.white == 0.0f && farShadow.white == 0.0f && nearShadow.alpha > farShadow.alpha + 0.08f &&
+		          farShadow.alpha > 0.0f && past.alpha == 0.0f,
+		      "the line's shadow soft: darker near the line, fading out to nothing");
+	}
 	Check(Alpha(At(texels, MirrorIcon::Timer, 0.02f, 0.02f)) == 0, "the round's corners clear");
 	for (MirrorIcon digit : {MirrorIcon::One, MirrorIcon::Two, MirrorIcon::Three}) {
 		UInt32 white = 0;

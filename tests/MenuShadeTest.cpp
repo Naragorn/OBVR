@@ -17,6 +17,7 @@ using obvr::render::CommonWindowInEye;
 using obvr::render::ComposeShadeColor;
 using obvr::render::EdgeStrips;
 using obvr::render::ParseHexColor;
+using obvr::render::ShadeOnlyDarkens;
 using obvr::render::ShadeRectangleForPicture;
 using obvr::render::d3d9::Rect;
 
@@ -65,6 +66,17 @@ void TestComposeShadeColor() {
 	      "a black shade at full strength still counts as a tint");
 	Check(ComposeShadeColor(0xFF5A452E, 1.0f) == 0xFF5A452E,
 	      "stray high bits in the colour are masked off");
+}
+
+void TestShadeOnlyDarkens() {
+	std::printf("A black shade only darkens\n");
+	Check(ShadeOnlyDarkens(0x80000000), "a black tone at half strength: the darkening pass");
+	Check(ShadeOnlyDarkens(0x01000000), "the weakest black shade: still the darkening pass");
+	Check(ShadeOnlyDarkens(ComposeShadeColor(0x000000, 1.0f)), "a black menu shade at full strength: darkening");
+	Check(!ShadeOnlyDarkens(0), "no shade at all: nothing to draw");
+	Check(!ShadeOnlyDarkens(0xFF5A452E), "vanilla's sepia tone: the shader, it desaturates");
+	Check(!ShadeOnlyDarkens(0x80000001), "one bit of tone: the shader");
+	Check(!ShadeOnlyDarkens(0x00000000 | 0x00FFFFFF), "a tone without strength: no shade, not darkening");
 }
 
 void TestShadeRectangle() {
@@ -240,6 +252,7 @@ int main() {
 	TestDialogApproach();
 	TestParseHexColor();
 	TestComposeShadeColor();
+	TestShadeOnlyDarkens();
 	TestShadeRectangle();
 	TestCommonWindow();
 	TestEdgeStrips();

@@ -8,6 +8,7 @@
 #include "vr/ChordHold.h"
 #include "vr/DropPress.h"
 #include "vr/OpenVRTypes.h"
+#include "vr/PowerSwingDirection.h"
 #include "vr/Quaternion.h"
 
 namespace obvr::vr {
@@ -321,10 +322,6 @@ inline float HandSpeed(const NiPoint3& previous, const NiPoint3& current, float 
 	return math::Sqrt(delta.LengthSquared()) / dtSeconds;
 }
 
-// The direction of a power attack, from the hand's way through the swing -
-// see ClassifyPowerSwing below.
-enum class PowerDirection : UInt8 { Standing, Forward, Back, Left, Right };
-
 // How far a swing in this direction travels to be a power attack: a thrust
 // its own, shorter length.
 inline float PowerMetresFor(PowerDirection d, const GestureThresholds& t) {
@@ -451,41 +448,6 @@ inline bool StepDrawGrace(DrawGraceState& g, bool meleeInHand, float dtSeconds, 
 	g.known = true;
 	g.wasInHand = meleeInHand;
 	return g.left > 0.0f;
-}
-
-// The direction of a power attack, from the hand's way through the swing
-// (the tester, 2026-09-29: "die entsprechende richtung die man macht können
-// wir dann an oblivion übergeben"). The engine keys its power attacks'
-// effects on the attacker's attack animation group (AttackHandling reads the
-// low byte of AnimData+0x42 at 0x005FF355 and 0x0060028E): the damage bonus
-// by mastery (0x00546BA0), knockdown on a backward one (Expert), paralysis
-// on a forward one (Master), disarm on a side one (Journeyman, 0x005FC090).
-//
-// In VR the direction is the blow's own, not the walk's (the tester,
-// 2026-09-29: "powerattacks brauchen in full vr mode keine bewegungsrichtung
-// mehr. stattdessen einfach die schlagrichtung"; a pull back to the body
-// was "dumm und nicht machbar in VR"):
-// - chopping down: standing (the damage bonus);
-// - striking up from below: the engine's backward one (knockdown);
-// - slashing across, left or right: sideways (disarm);
-// - thrusting ahead: forward (paralysis);
-// - a hand pulled back towards the body is no blow's direction: standing.
-//
-// `way` is the hand's travel since the swing began, in the head's frame
-// (x right, y forward, z up).
-inline PowerDirection ClassifyPowerSwing(const NiPoint3& way) {
-	const float across = math::Sqrt(way.x * way.x + way.y * way.y);
-	const float up = way.z < 0.0f ? -way.z : way.z;
-	if (!(across > 0.0f) || up >= 1.2f * across) {
-		// Mostly up or down: a chop down, or a blow up from below.
-		return way.z > 0.0f ? PowerDirection::Back : PowerDirection::Standing;
-	}
-	const float side = way.x < 0.0f ? -way.x : way.x;
-	const float ahead = way.y < 0.0f ? -way.y : way.y;
-	if (ahead >= side) {
-		return way.y >= 0.0f ? PowerDirection::Forward : PowerDirection::Standing;
-	}
-	return way.x >= 0.0f ? PowerDirection::Right : PowerDirection::Left;
 }
 
 // The engine's animation groups (xOBSE's list: 20 AttackLeft, 22 AttackPower,

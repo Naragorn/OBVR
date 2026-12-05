@@ -1,0 +1,73 @@
+# The crash of 2026-12-03 22:28 (Windows, Nadi's own save): an access violation at 0x006C6E0E,
+# NiControllerSequence::SetInterpsWeightAndTime, in the first frames after a save's load, the
+# first person's Fireball hand effect on the stack ("BASE MagicEffects\Fireball.NIF" under
+# magicNode) - an interp array item's blend interpolator freed and its memory reused by a KF path.
+# EngineCrashFixes' probe StaleBlendInterpolator (993e209, default on) logs each such item to
+# EngineCrashFixes.log with what took its place. This run does what the crash session did: in
+# Anvil's Flowing Bowl a fire spell (Flare) charged to stage 3 and released, a load right after,
+# three times; then three loads while the charge is still held. A crash or a probe line is the
+# finding; the log decides who freed it.
+# Run with: powershell -File tools\hand-script-run.ps1 -Script tools\hand-scripts\crash-fire-load.txt -Direct
+
+ini Hands Enabled=1
+ini Hands SpellCharge=1
+console-at settle CloseAllMenus
+console-at settle coc AnvilTheFlowingBowl
+console-at arm player.addspell 000A97DF
+console-at arm SetActiveSpell 000A97DF
+console-at arm player.setav magicka 500
+console-at arm save OBVRCrashFire
+console-at load1 load OBVRCrashFire
+console-at load2 load OBVRCrashFire
+console-at load3 load OBVRCrashFire
+console-at held1 load OBVRCrashFire
+console-at held2 load OBVRCrashFire
+console-at held3 load OBVRCrashFire
+
+expect HandScript: finished
+reject HandScript: WARNING
+
+wait 12
+mark settle
+wait 8
+right pos 0.25 -0.60 -0.10
+left pos -0.05 -0.20 -0.45
+left rot 0 0 0
+mark arm
+wait 3
+left trigger 1
+wait 2.5
+left trigger 0
+wait 0.3
+mark load1
+wait 10
+left trigger 1
+wait 2.5
+left trigger 0
+wait 0.3
+mark load2
+wait 10
+left trigger 1
+wait 2.5
+left trigger 0
+wait 0.3
+mark load3
+wait 10
+left trigger 1
+wait 2.0
+mark held1
+wait 0.5
+left trigger 0
+wait 10
+left trigger 1
+wait 2.0
+mark held2
+wait 0.5
+left trigger 0
+wait 10
+left trigger 1
+wait 2.0
+mark held3
+wait 0.5
+left trigger 0
+wait 10

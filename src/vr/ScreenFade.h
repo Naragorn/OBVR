@@ -53,6 +53,34 @@ inline constexpr float kLoadBlackLiftSeconds = 0.25f;
 // so the lift is not skipped in a frame.
 inline constexpr float kLoadBlackFrameSecondsMax = 0.05f;
 
+// The fade in the eye pictures themselves (Nadi, 2026-12-04, Windows headset,
+// Pimax Dream Air: "NACH dem Ladebild wo wir ein paar sekunden schwarz rendern
+// ganz aussen am rand noch das Spiel zu sehen (Punkt 3) für wenige pixel").
+// After a load the game's fader holds the view black for a second or more,
+// and that black was only the compositor's: the eyes went out with the world
+// in them at full light, FadeToColor on top. Under a direct-mode driver
+// (Pimax's driver_aapvr implements IVRDriverDirectModeComponent_009; the
+// compositor log of 2026-12-03 says "Headset is using direct mode") the
+// driver composes and warps the layers itself, and a driver layer carries a
+// texture, its bounds and its pose, nothing else (openvr_driver.h
+// SubmitLayerPerEye_t) - so the compositor's colour cannot ride on the
+// world's layer, and where the driver's warp reaches past it the world's own
+// pixels show: the rim the player saw. How the driver places the fade is
+// not read (closed code); what is read is that the picture handed over held
+// the world. So a fresh stereo pair carries the fade itself: blacked out
+// whole (EyeMirror::BlackOut) or darkened by the fade's alpha (a shade with a
+// black tone, drawn as a blended black quad, EyeMirror::DarkenEyes: the
+// picture times 1 - alpha), and there is
+// nothing of the world left in it to show at any edge.
+//
+// At a whole black the compositor's fade is sent as well - black over black
+// changes nothing, and it covers a frame the picture could not be faded on.
+// Below it only the picture fades: both together would darken by the square.
+// Held pairs (the load's black, pinned at the last world frame's pose) keep
+// the compositor's fade, which is what reaches past their edge as the head
+// turns.
+inline constexpr float kWholeFade = 254.5f / 255.0f;
+
 struct ScreenFadeInput {
 	bool enabled = false;         // [Hud] FadesInView
 	bool worldFrame = false;      // the world shown, no menu over it (ViewFadeWorldFrame)
@@ -60,6 +88,8 @@ struct ScreenFadeInput {
 	float opacity = 0.0f;         // the faders' opacity, FaderOpacity
 	bool loadingBlack = false;    // the eyes are black behind a loading screen (HeldPairBlackAfter)
 	float frameSeconds = 0.0f;    // since the last step
+	bool pictureFades = false;    // a fresh stereo pair that carries the fade itself (kWholeFade)
+	bool pictureShaded = false;   // that pair wears a shade (a menu's sepia, death's grey): only a whole black on it
 };
 
 struct ScreenFadeState {
@@ -93,6 +123,7 @@ struct ScreenFadeStep {
 	bool send = false;  // FadeToColor(0 s, black, alpha)
 	float alpha = 0.0f;
 	bool cullFaders = false;  // keep the faders out of the 2D pass this frame
+	float picture = 0.0f;     // the fade the fresh eye pair carries (pictureFades)
 };
 
 // The most opaque of the faders, within 0..1.
@@ -177,7 +208,9 @@ inline ScreenFadeStep StepScreenFade(ScreenFadeState& s, const ScreenFadeInput& 
 		s.carried = s.carried < 0.0f ? 0.0f : s.carried;
 	}
 	const float fader = in.enabled && in.worldFrame ? opacity : 0.0f;
-	const float want = fader > s.carried ? fader : s.carried;
+	const float all = fader > s.carried ? fader : s.carried;
+	step.picture = in.pictureFades && (!in.pictureShaded || all >= kWholeFade) ? all : 0.0f;
+	const float want = step.picture > 0.0f && all < kWholeFade ? 0.0f : all;
 	if (want > 0.0f) {
 		const float apart = want > s.sent ? want - s.sent : s.sent - want;
 		if (!s.owned || apart >= kScreenFadeStep) {
@@ -195,6 +228,36 @@ inline ScreenFadeStep StepScreenFade(ScreenFadeState& s, const ScreenFadeInput& 
 	s.owned = false;
 	s.sent = 0.0f;
 	return step;
+}
+
+// How a fresh stereo pair is dressed before it goes: blacked out whole at
+// kWholeFade, whatever else it wears; else the menus' shade (and the
+// held-only border) when a menu asked for it; else the view's fade below a
+// whole black, through the shade's pass with a black tone at the fade's
+// alpha (ARGB, alpha 0 meaning none). A shaded pair is handed a fade only
+// when it is whole (pictureShaded): the frame after a load's screen, still in
+// menu mode, wears the live menu's sepia (harness 2026-12-04, frames 346 and
+// 1301) and the game's fader at 1 at once.
+struct FreshPairDressing {
+	bool blackOut = false;
+	UInt32 shade = 0;
+	bool singleBorder = false;
+};
+
+inline FreshPairDressing DressFreshPair(UInt32 menuShade, bool singleBorder, float pictureFade) {
+	FreshPairDressing d;
+	if (pictureFade >= kWholeFade) {
+		d.blackOut = true;
+		return d;
+	}
+	if (menuShade != 0 || singleBorder) {
+		d.shade = menuShade;
+		d.singleBorder = singleBorder;
+		return d;
+	}
+	const float clamped = pictureFade > 0.0f ? pictureFade : 0.0f;
+	d.shade = static_cast<UInt32>(clamped * 255.0f + 0.5f) << 24;  // black tone: the picture times 1 - alpha
+	return d;
 }
 
 }  // namespace obvr::vr

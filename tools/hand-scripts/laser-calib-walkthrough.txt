@@ -1,0 +1,371 @@
+# Calibration for the tester-crash repro (0x006AE93E): where the right laser meets the
+# walkthrough window's tiles ("classic", "motion") on the menu quad, pitch x yaw.
+# 2026-12-05 12:49 PASS (Dream Air stand-in, believed 4036x2270): the laser's pixel x ~ 2230 - 38
+# per degree of yaw, y ~ 1640 + 39 * (45 - pitch); 2.365 pixels a menu unit (the
+# screen 960 units high) fits every tile edge crossed. guide-end-laser-*.txt aim from it.
+# Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\laser-calib-walkthrough.txt -Direct -NoSteamVR -StandInDll build\openvr_mock.dll
+start main-menu
+ini Hands Enabled=1
+ini Onboarding StartGuide=1
+ini Onboarding ShowAtStart=1
+ini Render MainMenuDome=1
+
+expect HandScript: finished
+reject HandScript: WARNING
+
+wait 10
+mark walkthrough
+right pos 0.15 -0.25 -0.35
+right rot 48 0 0
+wait 1
+right rot 66 -20 0
+wait 0.3
+mark p66_y-20
+right rot 66 -15 0
+wait 0.3
+mark p66_y-15
+right rot 66 -10 0
+wait 0.3
+mark p66_y-10
+right rot 66 -5 0
+wait 0.3
+mark p66_y-5
+right rot 66 0 0
+wait 0.3
+mark p66_y0
+right rot 66 5 0
+wait 0.3
+mark p66_y5
+right rot 66 10 0
+wait 0.3
+mark p66_y10
+right rot 66 15 0
+wait 0.3
+mark p66_y15
+right rot 66 20 0
+wait 0.3
+mark p66_y20
+right rot 63 -20 0
+wait 0.3
+mark p63_y-20
+right rot 63 -15 0
+wait 0.3
+mark p63_y-15
+right rot 63 -10 0
+wait 0.3
+mark p63_y-10
+right rot 63 -5 0
+wait 0.3
+mark p63_y-5
+right rot 63 0 0
+wait 0.3
+mark p63_y0
+right rot 63 5 0
+wait 0.3
+mark p63_y5
+right rot 63 10 0
+wait 0.3
+mark p63_y10
+right rot 63 15 0
+wait 0.3
+mark p63_y15
+right rot 63 20 0
+wait 0.3
+mark p63_y20
+right rot 60 -20 0
+wait 0.3
+mark p60_y-20
+right rot 60 -15 0
+wait 0.3
+mark p60_y-15
+right rot 60 -10 0
+wait 0.3
+mark p60_y-10
+right rot 60 -5 0
+wait 0.3
+mark p60_y-5
+right rot 60 0 0
+wait 0.3
+mark p60_y0
+right rot 60 5 0
+wait 0.3
+mark p60_y5
+right rot 60 10 0
+wait 0.3
+mark p60_y10
+right rot 60 15 0
+wait 0.3
+mark p60_y15
+right rot 60 20 0
+wait 0.3
+mark p60_y20
+right rot 57 -20 0
+wait 0.3
+mark p57_y-20
+right rot 57 -15 0
+wait 0.3
+mark p57_y-15
+right rot 57 -10 0
+wait 0.3
+mark p57_y-10
+right rot 57 -5 0
+wait 0.3
+mark p57_y-5
+right rot 57 0 0
+wait 0.3
+mark p57_y0
+right rot 57 5 0
+wait 0.3
+mark p57_y5
+right rot 57 10 0
+wait 0.3
+mark p57_y10
+right rot 57 15 0
+wait 0.3
+mark p57_y15
+right rot 57 20 0
+wait 0.3
+mark p57_y20
+right rot 54 -20 0
+wait 0.3
+mark p54_y-20
+right rot 54 -15 0
+wait 0.3
+mark p54_y-15
+right rot 54 -10 0
+wait 0.3
+mark p54_y-10
+right rot 54 -5 0
+wait 0.3
+mark p54_y-5
+right rot 54 0 0
+wait 0.3
+mark p54_y0
+right rot 54 5 0
+wait 0.3
+mark p54_y5
+right rot 54 10 0
+wait 0.3
+mark p54_y10
+right rot 54 15 0
+wait 0.3
+mark p54_y15
+right rot 54 20 0
+wait 0.3
+mark p54_y20
+right rot 51 -20 0
+wait 0.3
+mark p51_y-20
+right rot 51 -15 0
+wait 0.3
+mark p51_y-15
+right rot 51 -10 0
+wait 0.3
+mark p51_y-10
+right rot 51 -5 0
+wait 0.3
+mark p51_y-5
+right rot 51 0 0
+wait 0.3
+mark p51_y0
+right rot 51 5 0
+wait 0.3
+mark p51_y5
+right rot 51 10 0
+wait 0.3
+mark p51_y10
+right rot 51 15 0
+wait 0.3
+mark p51_y15
+right rot 51 20 0
+wait 0.3
+mark p51_y20
+right rot 48 -20 0
+wait 0.3
+mark p48_y-20
+right rot 48 -15 0
+wait 0.3
+mark p48_y-15
+right rot 48 -10 0
+wait 0.3
+mark p48_y-10
+right rot 48 -5 0
+wait 0.3
+mark p48_y-5
+right rot 48 0 0
+wait 0.3
+mark p48_y0
+right rot 48 5 0
+wait 0.3
+mark p48_y5
+right rot 48 10 0
+wait 0.3
+mark p48_y10
+right rot 48 15 0
+wait 0.3
+mark p48_y15
+right rot 48 20 0
+wait 0.3
+mark p48_y20
+right rot 45 -20 0
+wait 0.3
+mark p45_y-20
+right rot 45 -15 0
+wait 0.3
+mark p45_y-15
+right rot 45 -10 0
+wait 0.3
+mark p45_y-10
+right rot 45 -5 0
+wait 0.3
+mark p45_y-5
+right rot 45 0 0
+wait 0.3
+mark p45_y0
+right rot 45 5 0
+wait 0.3
+mark p45_y5
+right rot 45 10 0
+wait 0.3
+mark p45_y10
+right rot 45 15 0
+wait 0.3
+mark p45_y15
+right rot 45 20 0
+wait 0.3
+mark p45_y20
+right rot 42 -20 0
+wait 0.3
+mark p42_y-20
+right rot 42 -15 0
+wait 0.3
+mark p42_y-15
+right rot 42 -10 0
+wait 0.3
+mark p42_y-10
+right rot 42 -5 0
+wait 0.3
+mark p42_y-5
+right rot 42 0 0
+wait 0.3
+mark p42_y0
+right rot 42 5 0
+wait 0.3
+mark p42_y5
+right rot 42 10 0
+wait 0.3
+mark p42_y10
+right rot 42 15 0
+wait 0.3
+mark p42_y15
+right rot 42 20 0
+wait 0.3
+mark p42_y20
+right rot 39 -20 0
+wait 0.3
+mark p39_y-20
+right rot 39 -15 0
+wait 0.3
+mark p39_y-15
+right rot 39 -10 0
+wait 0.3
+mark p39_y-10
+right rot 39 -5 0
+wait 0.3
+mark p39_y-5
+right rot 39 0 0
+wait 0.3
+mark p39_y0
+right rot 39 5 0
+wait 0.3
+mark p39_y5
+right rot 39 10 0
+wait 0.3
+mark p39_y10
+right rot 39 15 0
+wait 0.3
+mark p39_y15
+right rot 39 20 0
+wait 0.3
+mark p39_y20
+right rot 36 -20 0
+wait 0.3
+mark p36_y-20
+right rot 36 -15 0
+wait 0.3
+mark p36_y-15
+right rot 36 -10 0
+wait 0.3
+mark p36_y-10
+right rot 36 -5 0
+wait 0.3
+mark p36_y-5
+right rot 36 0 0
+wait 0.3
+mark p36_y0
+right rot 36 5 0
+wait 0.3
+mark p36_y5
+right rot 36 10 0
+wait 0.3
+mark p36_y10
+right rot 36 15 0
+wait 0.3
+mark p36_y15
+right rot 36 20 0
+wait 0.3
+mark p36_y20
+right rot 33 -20 0
+wait 0.3
+mark p33_y-20
+right rot 33 -15 0
+wait 0.3
+mark p33_y-15
+right rot 33 -10 0
+wait 0.3
+mark p33_y-10
+right rot 33 -5 0
+wait 0.3
+mark p33_y-5
+right rot 33 0 0
+wait 0.3
+mark p33_y0
+right rot 33 5 0
+wait 0.3
+mark p33_y5
+right rot 33 10 0
+wait 0.3
+mark p33_y10
+right rot 33 15 0
+wait 0.3
+mark p33_y15
+right rot 33 20 0
+wait 0.3
+mark p33_y20
+right rot 30 -20 0
+wait 0.3
+mark p30_y-20
+right rot 30 -15 0
+wait 0.3
+mark p30_y-15
+right rot 30 -10 0
+wait 0.3
+mark p30_y-10
+right rot 30 -5 0
+wait 0.3
+mark p30_y-5
+right rot 30 0 0
+wait 0.3
+mark p30_y0
+right rot 30 5 0
+wait 0.3
+mark p30_y5
+right rot 30 10 0
+wait 0.3
+mark p30_y10
+right rot 30 15 0
+wait 0.3
+mark p30_y15
+right rot 30 20 0
+wait 0.3
+mark p30_y20

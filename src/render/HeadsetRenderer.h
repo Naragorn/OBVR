@@ -145,6 +145,11 @@ public:
 		UInt32 menuShadeColor = 0;
 		bool menuSingleBorder = false;
 
+		// The view's fade carried by a fresh stereo pair itself (vr/ScreenFade.h
+		// kWholeFade): blacked out at a whole black, darkened by it below.
+		// Only on a pair without a menu shade (camera/ViewFade.h).
+		float pictureFade = 0.0f;
+
 		// How large a flat picture is drawn, as a fraction of the world's
 		// placement.
 		float menuScale = 0.7f;
@@ -254,6 +259,15 @@ public:
 	// again. False until the first dual frame has been captured, which is what
 	// keeps a menu opened before then off the held path. See DeliverFrame.
 	bool HasHeldEyes() const { return m_mirrorUsable && m_heldPoseValid; }
+
+	// Whether this frame's request goes out as a fresh pair that can carry
+	// the view's fade itself (FrameRequest::pictureFade): two eyes drawn into
+	// the mirror and the darkening pass not refused. Before the frame's first
+	// submit it answers for the dual path the request asks for.
+	bool CanFadePicture(const FrameRequest& request) const {
+		return request.dualEyes && !request.flatFrame && !request.heldEyes && request.submitGameFrame &&
+		       m_mirrorUsable && !m_mirror.ShadeUnavailable();
+	}
 
 	// The flat picture as a thing to point at, while one is being shown:
 	// its anchor pose's axes, its angular half-extents, and the frame
@@ -368,6 +382,8 @@ private:
 	// for the difference. Refuses when there is nothing held to send, so a
 	// menu opened before the first world render falls back rather than
 	// submitting whatever the mirror happens to contain.
+	// The menus' shade or the view's fade on a fresh pair (vr::DressFreshPair).
+	void DressFreshPair(const FrameRequest& request);
 	bool SubmitHeldEyes(const vr::OpenVRBackend& backend, const FrameRequest& request,
 	                    int& left, int& right);
 

@@ -3,12 +3,19 @@
 # over the saddle (the rider's pelvis, camera/RidingBase.h).
 # A Quest 3 tester, beta 8, 2026-11-06: "the issue where the camera shifts
 # sideways during ascents or descents (as the horse's body tilts) still
-# persists". The hill is the only slope this ride reaches: the horse takes no
-# console line - by form ID (0002008C.setpos, .moveto, prid) or by editor ID
-# (WeynonHorsePlayer.setpos, .moveto) its place stays, measured 2026-11-10 -
-# so the steeper slopes found in Oblivion.esm's LAND heights 2 to 4 km east
-# (26 and 35 degrees) stay out of reach of a mount at the priory; they have
-# saves of their own (horse-ride-incline-26.txt, -35.txt).
+# persists". Until 2026-12-03 the horse took no console line (by form ID or
+# editor ID its place stayed, measured 2026-11-10), so this ride went from
+# wherever the horse stood; the steeper slopes found in Oblivion.esm's LAND
+# heights 2 to 4 km east (26 and 35 degrees) have saves of their own
+# (horse-ride-incline-26.txt, -35.txt). Since OBVR runs such a line as that
+# reference (SplitScriptConsoleRef) the horse does move, and the old lines
+# here (setpos x first put the horse onto the player's own spot, then the
+# player was put 100 units behind where it was meant to be) left it 247 units
+# from the player, off to the side and out of the aim: no mount
+# (20261204-221417). The mount is horse-ride-compass.txt's now - the
+# player put first, the horse 100 units ahead of him in one move, the hand
+# tilted up 30 degrees - and the horse is put in place a second time 5 s
+# after the mount, with the people's AI on from the aim on.
 # Read with: python3 tools/riding-inclines.py <run>/OBVR.log --uphill 315
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-ride-incline-priory.txt --run-timeout 400 --headless
 
@@ -18,19 +25,20 @@ ini Hands ReachOpens=0
 console-at ready player.moveto 0002008C
 console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
 console-at priory tai
-console-at priory 0002008C.setpos x -54701
-console-at priory 0002008C.setpos y 89209
-console-at priory 0002008C.setpos z 13445
-console-at priory 0002008C.setangle z 315
-console-at priory player.moveto 0002008C 0 -100 0
-console-at priory player.setangle z 0
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
 console-at aimed tai
-console-at mounted tai
 console-at mounted 0002008C.setpos x -54581
 console-at mounted 0002008C.setpos y 89160
 console-at mounted 0002008C.setangle z 315
 console-at mounted player.setangle z 315
-console-at yaw-ahead tai
+console-at mounted-5 0002008C.setpos x -54581
+console-at mounted-5 0002008C.setpos y 89160
+console-at mounted-5 0002008C.setangle z 315
+console-at mounted-5 player.setangle z 315
 
 expect HandScript: finished
 expect Camera: the camera node's ancestry
@@ -46,11 +54,17 @@ wait 12
 mark ready
 wait 30
 mark priory
-wait 4
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
 head yaw 0
 head pitch -20
 right pos 0.15 -0.35 -0.35
-right rot -5 0 0
+right rot 30 0 0
 wait 2
 mark aimed
 right a 1
@@ -116,3 +130,6 @@ wait 0.3
 right a 0
 wait 5
 mark dismounted
+# The mark's camera line ("the player has dismounted") is written a few frames after the mark:
+# the script waits for it before it finishes (20261205-115937 finished first and missed it).
+wait 2

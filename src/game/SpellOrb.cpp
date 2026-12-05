@@ -9,6 +9,8 @@
 #include "game/GameCamera.h"
 #include "game/GameTypes.h"
 #include "game/OwnedNode.h"
+#include "game/SpellOrbRevert.h"
+#include "game/SpellOrbRevertLogic.h"
 
 namespace obvr::game {
 namespace {
@@ -115,6 +117,22 @@ void PrepareOrb(Orb& o, const char* modelPath) {
 
 bool IsSpellOrbNode(const NiAVObject* node) { return node != nullptr && node == State().node; }
 
+const NiAVObject* DropSpellOrbUnder(const NiAVObject* root) {
+	Orb& o = State();
+	const auto parentOf = [](UInt32 node) {
+		return reinterpret_cast<UInt32>(reinterpret_cast<const NiAVObject*>(node)->parent);
+	};
+	const bool under = orb_revert::LiesUnder(reinterpret_cast<UInt32>(o.node), reinterpret_cast<UInt32>(root), parentOf);
+	if (orb_revert::ActFor(o.node != nullptr, under) != orb_revert::Act::DropOrb) {
+		return nullptr;
+	}
+	const NiAVObject* const copy = o.node;
+	Say(o, "let go before the engine strips its skeleton's interpolators", o.path);
+	Drop(o, o.node->parent);
+	o.shownWas = false;  // the next shown frame plays the new copy's sequence
+	return copy;
+}
+
 void WantSpellOrb(bool shown, float scale, bool full, bool prepare) {
 	Orb& o = State();
 	o.wanted = shown;
@@ -126,6 +144,7 @@ void WantSpellOrb(bool shown, float scale, bool full, bool prepare) {
 
 void StepSpellOrb(const char* modelPath) {
 	Orb& o = State();
+	InstallSpellOrbRevert();  // once, before the first copy is made: what the engine's strip must not meet
 	++o.frame;
 	const bool lapsed = o.frame > o.wantedAt + kLapseFrames;
 	const bool shown = o.wanted && !lapsed;

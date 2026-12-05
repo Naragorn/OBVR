@@ -32,6 +32,10 @@ struct Collect {
 	// off: paperdoll-size.txt 2026-10-26).
 	NiPoint3 boundCentre{0.0f, 0.0f, 0.0f};
 	float boundRadius = 0.0f;
+	// The model's root in the view's frame: the menu turns the figure about
+	// its upright axis (render::FigureTurnRect).
+	NiPoint3 root{0.0f, 0.0f, 0.0f};
+	bool rootRead = false;
 };
 
 void Add(Collect& c, const NiPoint3& at, float radius, const char* name) {
@@ -114,6 +118,7 @@ bool ReadMenuFigure(float aspect, render::FigureRect& out) {
 	NiAVObject* const* children = NodeChildren(holder, count);
 	static Collect c;  // 2.3 KB, one walk at a time on the game's thread
 	c.count = 0;
+	c.rootRead = false;
 	// The view stands at the scene's origin: the holder's parent, which places
 	// it unturned (its world less its local place).
 	c.sceneOrigin = holder->worldTransform.pos - holder->localTransform.pos;
@@ -125,11 +130,19 @@ bool ReadMenuFigure(float aspect, render::FigureRect& out) {
 		c.boundCentre = model->worldBound.center;
 		c.boundRadius = model->worldBound.radius;
 		if (c.boundRadius > 20.0f && c.boundRadius < 400.0f) {
+			if (!c.rootRead) {
+				c.root = model->worldTransform.pos - c.sceneOrigin;
+				c.rootRead = true;
+			}
 			Walk(c, model, 0);
 		}
 	}
 	const float tanHalfY = 1.0f / yScale;
-	const bool ok = render::FigureScreenRect(c.points, c.count, tanHalfY * aspect, tanHalfY, kFigureMargin, out);
+	// The rectangle the figure fills at any turn, so the tablet's cut holds
+	// still while it is turned; the points' own one only without a root.
+	const bool ok =
+	    c.rootRead ? render::FigureTurnRect(c.points, c.count, c.root, tanHalfY * aspect, tanHalfY, kFigureMargin, out)
+	               : render::FigureScreenRect(c.points, c.count, tanHalfY * aspect, tanHalfY, kFigureMargin, out);
 	static UInt32 s_lines = 3;
 	if (s_lines > 0 && c.count > 0) {
 		--s_lines;

@@ -24,13 +24,17 @@ struct ViewFadeFrame {
 	bool heldBlacked = false;     // the held eyes blacked out behind a loading screen this frame
 	bool worldShown = false;      // a world pair drawn or held (not the flat picture)
 	bool teleportFading = false;  // the teleport's own fade owns the compositor
+	bool pictureCanFade = false;  // a fresh stereo pair, which the renderer can fade
+	bool pictureShaded = false;   // that pair wears a shade: only a whole black goes into it
 };
 
-// Steps the fade and sends it when it changed. Returns what the compositor
-// holds from OBVR now (0 none).
+// Steps the fade and sends the compositor's part when it changed. Returns the
+// fade the fresh eye pair carries itself (vr::kWholeFade; 0 none), for the
+// frame's request (HeadsetRenderer::FrameRequest::pictureFade).
 float StepViewFade(const Config& config, const vr::OpenVRBackend& backend, const ViewFadeFrame& frame);
 
-// What the last step left the compositor holding (0 none).
+// How dark the last step left the view (0 none): the compositor's fade or the
+// picture's, whichever is darker - what the overlays fade with.
 float ViewFadeNow();
 
 }  // namespace obvr::camera

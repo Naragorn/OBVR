@@ -359,7 +359,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 			// The direction so far decides how long the swing must be: a thrust
 			// is shorter than a slash.
 			const PowerDirection soFar =
-				m_swing.swinging ? ClassifyPowerSwing(OffsetFromPose(f.head, f.right.position, m_swingStartRoom, 1.0f))
+				m_swing.swinging ? ClassifyPowerSwing(OffsetFromPose(f.head, f.right.position, m_swingStartRoom, 1.0f), m_swing.metres)
 				                 : m_powerDirection;
 			r.swing = StepSwing(m_swing, speed, f.dtSeconds, s.gestures, soFar);
 			r.swingSpeedNow = speed == speed ? speed : 0.0f;
@@ -392,7 +392,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	r.swingTravelledMetres = m_swing.metres;
 	r.swingLongEnough = SwingLongEnough(m_swing, s.gestures);
 	if (m_swing.swinging && f.right.valid) {
-		m_powerDirection = ClassifyPowerSwing(m_swingWay = OffsetFromPose(f.head, f.right.position, m_swingStartRoom, 1.0f));
+		m_powerDirection = ClassifyPowerSwing(m_swingWay = OffsetFromPose(f.head, f.right.position, m_swingStartRoom, 1.0f), m_swing.metres);
 	}
 	r.swingHeavy = m_swing.swinging && SwingIsPower(m_swing, s.gestures, m_powerDirection);
 
@@ -406,7 +406,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 			const bool wasSwinging = m_leftSwing.swinging;
 			const PowerDirection soFar =
 				m_leftSwing.swinging
-					? ClassifyPowerSwing(OffsetFromPose(f.head, f.left.position, m_leftSwingStartRoom, 1.0f))
+					? ClassifyPowerSwing(OffsetFromPose(f.head, f.left.position, m_leftSwingStartRoom, 1.0f), m_leftSwing.metres)
 					: m_leftPowerDirection;
 			r.leftSwing = StepSwing(m_leftSwing, speed, f.dtSeconds, s.gestures, soFar);
 			r.leftSwingSpeedNow = speed == speed ? speed : 0.0f;
@@ -423,7 +423,7 @@ HandModeResult HandMode::Update(const HandModeFrame& f, const HandSettings& s) {
 	}
 	if (m_leftSwing.swinging && f.left.valid) {
 		m_leftPowerDirection =
-			ClassifyPowerSwing(m_leftSwingWay = OffsetFromPose(f.head, f.left.position, m_leftSwingStartRoom, 1.0f));
+			ClassifyPowerSwing(m_leftSwingWay = OffsetFromPose(f.head, f.left.position, m_leftSwingStartRoom, 1.0f), m_leftSwing.metres);
 	}
 	r.leftSwingActive = m_leftSwing.swinging;
 	r.leftSwingLongEnough = SwingLongEnough(m_leftSwing, s.gestures);

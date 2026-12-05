@@ -252,3 +252,57 @@ headset has seen it; beta 8 is where those get that look.
 **Open.** The headset look at everything on the checklist; the Linux build
 and deploy of this state (no Python and no Linux toolchain in this Windows
 session - tools/build-linux.sh deploys both game folders).
+
+## The crash in the game's sound loop: the report walks the sound map (2026-12-04)
+
+A public tester's beta 10 (Windows, Quest 3, OBNG and MenuQue installed) crashed in the main menu
+about 1.2 s after the start guide ended: "access violation reading 00000000 at
+Oblivion.exe+2AE93E", and again in the main menu after a restart (that log not seen yet).
+
+- [R] 0x006AE93E is AudioManager::UpdateAudio (0x006AE860), its menu loop over the sound map at
+  AudioManager+0x300: GetNext (0x00452600) hands back a node's sound, and it was null. No game
+  path puts a null sound in the map; the map's DeleteItem (0x004B2ED0) zeroes the value and hands
+  the node to the pool every engine list shares (0x0044D880, free list head 0x00B33EAC). So the
+  node was freed while still linked - freed twice, or by an owner not the map's [D].
+- [R] OBVR's steps at the guide's end touch no game container (the title music's IBasicAudio and
+  IMediaPosition, the game's music volume setter 0x006AA1A0, OBVR's own graph, a tile's float, the
+  movie state word), and the map was walked about 85 times after them without a crash [D, from
+  the log's timing]. The guesses: the guide's last window (rebuilt in place for many pages) freed
+  a node twice as it was torn down in the frame before the crash; or the pool was broken
+  elsewhere (OBNG, other mods) - not settled.
+- **The report now looks** (core/CrashSoundMap.h, pure, crash_sound_map_test; called by
+  core/CrashHandler.cpp only for a crash at 0x006AE920..0x006AE972): it walks the pool's free
+  list (up to 16,384 nodes, into a static array) and the map (up to 4,096 buckets, 256 nodes a
+  chain), and writes the counts, each node with no sound or in the free list (key, bucket, next),
+  and the node in eax (GetNext's last node). The next log of that crash says whether the node was
+  freed while linked, how many such nodes there are and which keys. Memory is read with
+  ReadProcessMemory: an unreadable node cuts its chain and is counted, never read.
+- **The repro, 27 runs, no crash** [M] (Windows, the stand-in runtime, -Direct; logs under
+  D:\Modding\OBVR-run-logs\2026-12-04-runs\repro-beta10* and 2026-12-05-repro):
+  - 2026-12-04, guide-end-main-menu.txt: 5 PASS with beta 10's DLLs, 5 PASS without OBNG, 2 PASS
+    with the game's own track for the soft music (as the tester had it); that variant's third run
+    ended before its script started (the runner's FAIL, no crash line).
+  - The tester's log against those runs showed three differences [R]: the tester clicked every page
+    with the laser (a click through the engine, with its sounds), the harness pressed them by
+    "action" and Escape; the walkthrough window ("How do you want to explore?") came first; and
+    1.2 s after the guide closed the laser came onto the main menu ("Menu trace: a menu just
+    changed - Main", InterfaceManager's active menu = the one under the cursor) - the crash in
+    that frame.
+  - 2026-12-05, guide-end-laser-clicks.txt (aimed by laser-calib-walkthrough.txt): the walkthrough,
+    Full VR, every page and both settings pages' Close clicked on their tiles, 30 s idle: 5 PASS
+    with the live DLL (b779847d, the sound-map report in), 4 PASS with beta 10's OBVR, OBNG,
+    FoliageAA and OblivionFrameFixes swapped in.
+  - guide-end-laser-hover.txt, the same and then the laser over the main menu's buttons
+    (main_options, main_load hovered; "a menu just changed - Main" logged as in the tester's
+    run): 3 PASS live, 3 PASS beta 10.
+- **Not reproduced, so not settled.** What the harness does not have [D]: SteamVR itself (the
+  compositor, the dome on it, the overlays, the half-rate fallback the tester's log shows), the
+  tester's PC (both amdvlk32.dll and nvwgf2um.dll in the process, the Quest 3 through SteamVR's
+  Oculus driver, its sound device), the intro films (the tester watched them; "start main-menu"
+  skips them), other mods outside the zip, and the tester's second crash after a restart (its
+  log not seen). Nadi's install also carries EngineCrashFixes and Crash Logger Improved, which the
+  tester's beta 10 zip does not (EngineCrashFixes fixes StaleActionSequence only, nothing in the
+  sound path [R]).
+- Next: a build with d74f7378 in the tester's hands (its crash log then says which node was
+  freed while linked), or a run with SteamVR and a headset. A probe that records every removal
+  from the sound map with its caller would name the freeing owner; not built.

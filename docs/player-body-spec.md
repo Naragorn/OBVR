@@ -1744,3 +1744,35 @@ Not verified:
 - Not stressed: low frame rate, quick menu open/close, a load during a draw.
 - game/FirstPersonHide.cpp (which arm shapes are hidden in first person and when the walk runs
   again after an equip) was not audited per frame.
+
+
+## The wrist that stayed twisted until a load (2026-12-04)
+
+Report (Nadi and a tester, "for a long time"): sometimes the left wrist is badly twisted and stays
+so until a save is reloaded.
+
+- [R] SolveArm carries the hand's roll on the forearm from frame to frame, the short way on
+  from last frame's (UnwrapAngle), the memory held at about 299 degrees (HoldForeRollMemory);
+  only a frame the arm does not follow (a load does that) forgets it. Since d465fafa
+  (2026-10-12).
+- [M, harness logs] after a 180 degree head turn (obng-popin-probe.txt, Windows, 2026-12-04;
+  also 2026-12-01 obng-profile-anvil-harbour and tower runs): the left hand's roll from -74.6 to
+  -369.7 degrees, the forearm -108, its twist bone -216, and there it stayed for the rest of the
+  run; the right arm the same way at another turn (+326.8).
+- **Cause [D]:** a jump of about half a turn in one frame (the elbow switching sides, a
+  tracking jump) was taken the short way like any wrist roll; landing on the wrong side, the
+  memory ran into its hold, and every frame after came back to it: the wrist twisted most of a
+  turn with the hand at rest. Why the report is about the left more than the right is not
+  settled [G].
+- **Fix:** `ContinueForeRoll` (game/ArmMemory.h, fore_roll_continue_test): a step over 45
+  degrees in one frame is a break and the roll starts again from the raw one; and the roll is
+  kept within a half turn of `foreAnchor`, the raw roll as the arm began to follow (the hand as
+  it is held) - past it, the same pose a turn nearer. A twist bone can then flip only at the roll
+  opposite the hand's hold, which no wrist reaches. Tried first and not enough [M]: the break
+  alone at 100 and at 45 degrees - the head's turn swept the left arm round in small steps to
+  +269 and +243.
+- **Harness [M]** (obng-popin-probe.txt's eight 180 degree head turns, Windows, the stand-in):
+  before, five runs alike - the left held -364 to -371 degrees in 15 of 49 lines, the right
+  326.8 to 345.9 in 13; the break at 100: the right clean, the left at +243/+269 in 6 lines; at
+  45: the left at +243.4 in 3 lines, freed later; anchored (20261204-220813): the left -35.5 to
+  -74.6, the right 21.7 to 33.4 in every line. Not seen in the headset yet.

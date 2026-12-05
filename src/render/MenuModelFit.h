@@ -201,6 +201,17 @@ struct FigureRect {
 	float bottom = 0.0f;
 };
 
+// The rectangle grown by `margin` of its height on every side and kept on
+// the screen; false when nothing of it is left.
+inline bool GrowFigureRect(FigureRect& out, float margin) {
+	const float grow = margin * (out.bottom - out.top);
+	out.left = out.left - grow < 0.0f ? 0.0f : out.left - grow;
+	out.top = out.top - grow < 0.0f ? 0.0f : out.top - grow;
+	out.right = out.right + grow > 1.0f ? 1.0f : out.right + grow;
+	out.bottom = out.bottom + grow > 1.0f ? 1.0f : out.bottom + grow;
+	return out.right > out.left && out.bottom > out.top;
+}
+
 inline bool FigureScreenRect(const FigurePoint* points, UInt32 count, float tanHalfX, float tanHalfY, float margin,
                              FigureRect& out) {
 	if (points == nullptr || !(tanHalfX > 0.0f) || !(tanHalfY > 0.0f)) {
@@ -230,12 +241,73 @@ inline bool FigureScreenRect(const FigurePoint* points, UInt32 count, float tanH
 	if (!any) {
 		return false;
 	}
-	const float grow = margin * (out.bottom - out.top);
-	out.left = out.left - grow < 0.0f ? 0.0f : out.left - grow;
-	out.top = out.top - grow < 0.0f ? 0.0f : out.top - grow;
-	out.right = out.right + grow > 1.0f ? 1.0f : out.right + grow;
-	out.bottom = out.bottom + grow > 1.0f ? 1.0f : out.bottom + grow;
-	return out.right > out.left && out.bottom > out.top;
+	return GrowFigureRect(out, margin);
+}
+
+// The figure's rectangle whichever way it is turned (Nadi, 2026-12-04: the
+// figure on the inventory tab jumped back and forth as it was turned left or
+// right). The menu turns the figure about its root's upright axis, and the
+// points' own rectangle (FigureScreenRect) turns with it: a hand held out, a
+// backpack, a drawn blade swing in and out of the sides, and the tablet,
+// which centres and scales the figure by that rectangle, moved it by up to
+// 180 layer pixels (TabletFigureWatch, that session's log). Here the
+// rectangle is what the figure fills at any turn: the circle the farthest
+// reach from the axis sweeps (each point's distance across plus its radius),
+// from the lowest sole to the highest crown. Left and right are the sight
+// lines touching that circle; top and bottom the crown and the sole where
+// the sweep stands nearest the view, or farthest for a height on the other
+// side of the view's axis. It depends only on the reach and the heights,
+// which a turn about the axis leaves as they are, so it holds still while
+// the figure turns and still holds the figure at every turn. `axis` is the
+// root's place in the view's frame. False with no point, no view, an axis
+// that is not a number, or a sweep that reaches the view.
+inline bool FigureTurnRect(const FigurePoint* points, UInt32 count, const NiPoint3& axis, float tanHalfX,
+                           float tanHalfY, float margin, FigureRect& out) {
+	if (points == nullptr || !(tanHalfX > 0.0f) || !(tanHalfY > 0.0f) || !MenuModelNumber(axis.x) ||
+	    !MenuModelNumber(axis.y)) {
+		return false;
+	}
+	bool any = false;
+	float sweep = 0.0f;
+	float top = 0.0f;
+	float bottom = 0.0f;
+	for (UInt32 i = 0; i < count; ++i) {
+		const FigurePoint& p = points[i];
+		if (!MenuModelNumber(p.at.x) || !MenuModelNumber(p.at.y) || !MenuModelNumber(p.at.z) ||
+		    !MenuModelNumber(p.radius)) {
+			continue;
+		}
+		const float r = p.radius > 0.0f ? p.radius : 0.0f;
+		const float dx = p.at.x - axis.x;
+		const float dy = p.at.y - axis.y;
+		const float reach = math::Sqrt(dx * dx + dy * dy) + r;
+		sweep = !any || reach > sweep ? reach : sweep;
+		top = !any || p.at.z + r > top ? p.at.z + r : top;
+		bottom = !any || p.at.z - r < bottom ? p.at.z - r : bottom;
+		any = true;
+	}
+	const float distance = math::Sqrt(axis.x * axis.x + axis.y * axis.y);
+	if (!any || !(axis.y - sweep > 1.0f) || !(distance > sweep)) {
+		return false;
+	}
+	// The sight lines touching the circle: the axis's direction turned by the
+	// circle's half-angle either way, as x over y.
+	const float tanAxis = axis.x / axis.y;
+	const float tanHalf = sweep / math::Sqrt(distance * distance - sweep * sweep);
+	const float leftBelow = 1.0f + tanAxis * tanHalf;
+	const float rightBelow = 1.0f - tanAxis * tanHalf;
+	if (!(leftBelow > 0.0f) || !(rightBelow > 0.0f)) {
+		return false;  // a sight line at or past a right angle to the view's axis
+	}
+	const float leftSlope = (tanAxis - tanHalf) / leftBelow;
+	const float rightSlope = (tanAxis + tanHalf) / rightBelow;
+	const float nearest = axis.y - sweep;
+	const float farthest = axis.y + sweep;
+	out.left = 0.5f + 0.5f * leftSlope / tanHalfX;
+	out.right = 0.5f + 0.5f * rightSlope / tanHalfX;
+	out.top = 0.5f - 0.5f * (top / (top > 0.0f ? nearest : farthest)) / tanHalfY;
+	out.bottom = 0.5f - 0.5f * (bottom / (bottom < 0.0f ? nearest : farthest)) / tanHalfY;
+	return GrowFigureRect(out, margin);
 }
 
 }  // namespace obvr::render

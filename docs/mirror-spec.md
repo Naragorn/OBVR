@@ -2208,6 +2208,24 @@ smaller, higher click: 0.06 s, 0.08 RMS. Both made by the script, nothing record
 tick is in the self-check's and the doctors' lists (48 files). **Neither was listened to here**: the
 headset judges them.
 
+**A real snap, buttons more opaque (2026-12-03 evening).** Nadi after the headset: the selfie camera
+works, but the snap "muss noch mehr nach schnappschuss klingen", and "die buttons mehr opaque". The
+snap is now a recording: one shot of an Olympus E-1 digital SLR, CC0 (Internet Archive
+CameraShutterSound; the cut and the levels in `assets/sounds/README.txt`), 0.205 s, its loudest 50 ms
+at 0.16 RMS as the synthesised one was [M]; `tools/make-shutter-sound.py` makes only the tick now. The
+buttons: the small buttons' dark round from 0.45 to 0.80 alpha, the white lines' shadow from 0.45 to
+0.65, and a dark round of 0.55 inside the shutter's ring, under its disc (vr/MirrorCameraIcons.h;
+mirror_camera_ui_test red before, green after). Not seen or heard in the headset yet.
+
+**Softer, see-through buttons (2026-12-04).** Nadi after the next session: "die camera buttons noch
+weicher und durchsichtiger machen" - the other way from the evening before. vr/MirrorCameraIcons.h:
+the white lines and the shutter's disc at 0.8 alpha instead of solid; no shadow under the white, so
+the picture shows through it undarkened; the lines' shadow 0.35 at the line's edge, fading out
+quadratically over 0.025 of the cell instead of a flat band; the small buttons' dark round 0.30
+(was 0.80), the shutter ring's 0.20 (was 0.55). The count's digits are unchanged (they must read on
+a bright picture). mirror_camera_ui_test: the new checks fail on the header before (5 FAIL) and pass
+after. Not seen in the headset; the numbers are a first guess at "softer" [G].
+
 **Cost.** Per frame: the step and the layout (a few dozen float operations) and four more tablet
 pieces in each eye, five while the count runs. Measured [M]: the scenario run twice side by side in
 parallel slots, once with the buttons drawn (20261203-154703-slot2) and once with the same logic but

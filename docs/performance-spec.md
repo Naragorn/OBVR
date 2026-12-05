@@ -1858,7 +1858,9 @@ section 7) and OBVR's scene_pass ms (both eyes, CPU):
   one in its sampler run, none in beta 6's).
 - OBVR's D3D9 timestamp timing returned zero spans on DXVK this time
   (gpu_samples.csv start and end equal), although it worked on 2026-10-23;
-  the compositor's number stands in. Why is unverified.
+  the compositor's number stands in. Cause found 2026-12-04: OBVR issued
+  its timestamps with 2, which is D3DISSUE_BEGIN, not END (1) - see "The
+  zero GPU spans" below.
 - The render sampler on main, facing west at spot 1: OBVR's own code is
   0.2 to 0.3 ms of the passes a frame (HookedSetVsConstantF 0.12,
   StreamCopyFast 0.08 at the east view), the rest the engine's and DXVK's.
@@ -1892,8 +1894,8 @@ section 7) and OBVR's scene_pass ms (both eyes, CPU):
   build (a2d192f or later) on avolpe's setup.
 - The noise's source: a line at each mark with the actors in view and the
   weather's state (small: the harness's mark hook, one log line).
-- The D3D9 timestamp timing on DXVK: why the spans are zero now (small to
-  medium: compare the device and the query path with the 2026-10-23 runs).
+- The D3D9 timestamp timing on DXVK: why the spans are zero now. Solved
+  2026-12-04, "The zero GPU spans" below.
 - Comparability: every run above predates 2026-10-26 09:31, when the
   Walkers' install turned its horde on by default (walkers out of combat
   form groups outdoors and get packages by the console once a second). A
@@ -2521,3 +2523,31 @@ So the default of `WaterReflectionSamples` stays 0, and 2048 stays the setting n
 crawl: it is the one confirmed in the headset and costs the same. What the samples do to the map's
 edges is in docs/controls-spec.md ("Several samples a texel for the reflection map"). Not measured:
 two samples, and the samples on top of the 2048 map.
+
+## The zero GPU spans (2026-12-04)
+
+**Read.** render/D3D9Types.h had `kIssueEnd = 2`; d3d9types.h (Windows SDK 10.0.26100)
+defines `D3DISSUE_END (1 << 0)` and `D3DISSUE_BEGIN (1 << 1)`. DXVK's `D3D9Query::Issue`
+(doitsujin/dxvk, src/d3d9/d3d9_query.cpp) does nothing for BEGIN on a query that cannot begin, a
+timestamp among them, and leaves the state as it was; `GetData` on a query never ended issues the
+END itself, and on a query in the cached state returns the cached value. So each of OBVR's 32
+pooled timestamp queries reached the GPU once, at its first poll, and answered every later poll
+with that value. D3D9TypesTest asserted the wrong number (`kIssueEnd == 2`).
+
+**Measured.** Capture OBVR-performance-2026-12-04_12-37-08-1 (Windows, DXVK 3.1.1-1-gplasync,
+RTX 4090): 9776 GPU samples, every one with start equal to end and only three distinct values in
+49 s - 9660 at the first sample's time (present 344), the rest at presents 345 and 346. A
+standalone probe (D3D9 device through the game's d3d9.dll, three reused timestamp queries
+around 10 to 60 alpha-blended 4096x4096 quads a frame, GetData with FLUSH): with Issue(2) every
+frame returns frame 0's values; with Issue(1) the span grows with the work, 0.89, 2.90, 4.57,
+5.43, 5.92, 9.12 ms, as the native d3d9.dll's does (0.95 to 4.70 ms). Clears alone are not a
+test: DXVK folds them, and a span around 240 full-target clears reads 0 on every version
+(3.0.2, 3.1.1, 3.1.1-1-gplasync).
+
+**Measured in the game, after the fix.** Windows harness, `perf-picture-fade.txt` without
+SteamVR (OBVR.dll f158e5c2, run 20261204-125839, capture OBVR-performance-2026-12-04_12-59-53-1):
+9728 GPU samples ready, every one with its own start and none with start equal to end; the
+scene pass 2.95 ms mean (median 3.11, p95 4.09), an eye's capture 0.16 ms mean.
+
+**Derived.** Every GPU number OBVR's profiler wrote since GpuTiming went in rests on this:
+spans were zero or stale, never measured. What "worked on 2026-10-23" showed is unverified.

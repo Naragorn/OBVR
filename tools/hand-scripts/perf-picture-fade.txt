@@ -1,0 +1,41 @@
+# What the view's fade in the eye pictures costs a frame (render/HeadsetRenderer.cpp
+# DressFreshPair, vr/ScreenFade.h; docs/flicker-inventory.md "Cost"): a fresh pair at the game's
+# fader 1 is blacked out (picture_black, one blit per eye from the small black surface), one below
+# it darkened by a blended black quad (picture_shade, pass_index 1; 0 is a menu's sepia). Both happen only on the
+# frames the game's fader is above 0 - the black after a load and the lift over about 15 frames -
+# so the capture runs through three coc loads. Read with tools/perf-phases.py <run> --events
+# picture_black,picture_shade (the CPU of each span; the GPU spans are in gpu_samples.csv) and compare with the frame's own times.
+# The capture is written at the game's end, after the runner has read the log: no expect on the
+# export. Result: docs/flicker-inventory.md, "Cost, measured".
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/perf-picture-fade.txt --headless --no-steamvr --exclusive
+
+ini Hands Enabled=1
+ini Look FadesInView=1
+ini Render LoadingBlack=1
+ini Performance Enabled=1
+ini Performance Ring=0
+ini Performance GpuTiming=1
+ini Performance StartAfterSeconds=0
+ini Performance CaptureSeconds=75
+ini Performance MaxRecords=262144
+console-at go1 coc WeynonPrioryHouse
+console-at go2 coc ImperialDungeon01
+console-at go3 coc ICMarketDistrict
+
+expect HandScript: finished
+expect Performance: capture 1 started
+expect Screen fade: the eye pictures black too
+reject HandScript: WARNING
+
+wait 15
+mark world
+mark go1
+wait 10
+mark arrived1
+mark go2
+wait 10
+mark arrived2
+mark go3
+wait 12
+mark arrived3
+wait 2

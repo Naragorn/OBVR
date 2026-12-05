@@ -31,4 +31,10 @@ void StepSpellOrb(const char* modelPath);
 // Whether `node` is the orb's copy (shown or hidden): what the hand's held-item read leaves out.
 bool IsSpellOrbNode(const NiAVObject* node);
 
+// Lets the orb's copy go when it lies under `root` - the node whose controllers the engine is about to
+// strip of their interpolators (game/SpellOrbRevert.h) - and answers the copy let go (no longer to be
+// read), or nullptr when there was none under it. The next frame that wants the orb makes a new copy
+// and starts its sequence again.
+const NiAVObject* DropSpellOrbUnder(const NiAVObject* root);
+
 }  // namespace obvr::game

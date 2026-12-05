@@ -1,0 +1,138 @@
+# The tester's crash at 0x006AE93E (AudioManager::UpdateAudio's menu loop over the sound map,
+# 1.2 s after the start guide closed), replayed as the tester went through it: the walkthrough
+# window first ("How do you want to explore?", ShowAtStart=1), then every page of the guide
+# clicked with the laser (a real click through the engine, with its sounds) instead of
+# "action menu-primary" and Escape, then 30 s idle on the main menu.
+# Aim from laser-calib-walkthrough (2026-12-05 12:49): the right hand at 0.15 -0.25 -0.35 from
+# the eyes, pixel x ~ 2230 - 38*yaw, the believed 4036x2270 picture at 2.365 pixels a menu unit.
+# 2026-12-05: 5 PASS with the live DLL (b779847d), 4 PASS with beta 10's - every click on its tile,
+# no crash.
+# Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\guide-end-laser-clicks.txt -Direct -NoSteamVR -StandInDll build\openvr_mock.dll
+
+start main-menu
+ini Hands Enabled=1
+ini Onboarding StartGuide=1
+ini Onboarding ShowAtStart=1
+ini Render MainMenuDome=1
+ini Hands Dismemberment=1
+
+expect HandScript: finished
+expect Native onboarding: Full VR selected and saved
+expect Native menus: first start - You're ready
+expect Native menus: first start - the guide is over, the main menu next
+expect Guide stage: the main menu shown again
+reject CRASH:
+reject HandScript: WARNING
+
+wait 10
+mark walkthrough
+right pos 0.15 -0.25 -0.35
+# "motion" (Full VR): 376..684 x 144..354 of the 720x440 parchment.
+right rot 56 -5 0
+wait 0.8
+mark on_motion
+right trigger 1
+wait 0.2
+right trigger 0
+wait 3
+mark welcome
+# The welcome page's one button, centred (user5 1): 260..460 x 345..390 of 720x420.
+right rot 48 5 0
+wait 0.8
+mark on_welcome
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark choice
+# Two or three buttons: primary 36..236, secondary 260..460, reset 484..684, y 345..390.
+right rot 48 18 0
+wait 0.8
+mark on_choice
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark measure_page
+right pos 0.75 -0.2 0
+left pos -0.75 -0.2 0
+wait 1
+right trigger 1
+left trigger 1
+wait 1.2
+right trigger 0
+left trigger 0
+wait 2
+right pos 0.15 -0.25 -0.35
+left pos -0.20 -0.40 -0.30
+wait 1
+mark weapon_places
+right rot 48 18 0
+wait 0.8
+mark on_weapon_places
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark stow_spot
+right rot 48 18 0
+wait 0.8
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark which_hand
+right rot 48 18 0
+wait 0.8
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark run_by
+right rot 48 18 0
+wait 0.8
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark card
+# The controls card (760x630): secondary 524..724 x 560..605.
+right rot 41.5 -10 0
+wait 0.8
+mark on_card
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark comfort
+# The settings window (900x660): close 743..864 x 590..635.
+right rot 40.7 -16.5 0
+wait 0.8
+mark on_comfort_close
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark combat
+right rot 40.7 -16.5 0
+wait 0.8
+mark on_combat_close
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark ready
+right rot 48 18 0
+wait 0.8
+mark on_ready
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark menu
+wait 5
+mark idle-5
+wait 10
+mark idle-15
+wait 15
+mark idle-30

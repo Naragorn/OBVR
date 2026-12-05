@@ -1,7 +1,7 @@
 # The reins up and down a hill (docs/riding-reins-spec.md; Nadi, 2026-12-03:
 # "ein harness dass ... das reiten in alle Richtungen und hoch und runter
 # testet"): horse-ride-slopes.txt's mount at the priory, then the horse put
-# at the foot of the steep slope north-west of it, heading 315, up the slope. Both reins taken; two spurs by the trigger are the
+# at the foot of a slope 3.8 km east of it, heading 210, up the slope. Both reins taken; two spurs by the trigger are the
 # gallop up the hill (the player rises); a pull is the walk; both hands 20 cm to
 # the left turn the horse round at the game's full turn until it heads back
 # down; in the middle again and spurred, it gallops down (the player falls);
@@ -23,16 +23,16 @@ console-at stall-horse 0002008C.moveto player 0 100 0
 console-at stall-angle 0002008C.setangle z 315
 console-at stall-angle player.setangle z 0
 console-at aimed tai
-console-at mounted 0002008C.setpos x -55792
-console-at mounted 0002008C.setpos y 91553
-console-at mounted 0002008C.setpos z 13700
-console-at mounted 0002008C.setangle z 315
-console-at mounted player.setangle z 315
-console-at settled 0002008C.setpos x -55792
-console-at settled 0002008C.setpos y 91553
-console-at settled 0002008C.setpos z 13700
-console-at settled 0002008C.setangle z 315
-console-at settled player.setangle z 315
+console-at mounted 0002008C.setpos x -50944
+console-at mounted 0002008C.setpos y 89052
+console-at mounted 0002008C.setpos z 12340
+console-at mounted 0002008C.setangle z 210
+console-at mounted player.setangle z 210
+console-at settled 0002008C.setpos x -50944
+console-at settled 0002008C.setpos y 89052
+console-at settled 0002008C.setpos z 12340
+console-at settled 0002008C.setangle z 210
+console-at settled player.setangle z 210
 
 expect HandScript: finished
 expect the player has mounted
@@ -80,10 +80,17 @@ mark pressed
 head pitch 0
 wait 12
 mark mounted
-# The horse, with its rider, put at the foot of the steep slope north-west of
-# the priory, heading up it (horse-ride-compass.txt rode it on 2026-12-03:
-# 412 units up over 1194 from here). The people's AI stays on from the mount:
-# with it off a horse that was walking when mounted walked on under its rider.
+# The horse, with its rider, put at the foot of a slope 3.8 km east of the
+# priory, heading up it. The land and the objects there are the same in both
+# games, read from the plugins on 2026-12-04: the land 12326 at the foot and
+# 12690 after 1170 units up; heading 53 from the top (the turn round, 157
+# degrees left) it falls 840 over 1400; nothing solid within 450 units of
+# either line. The slope used until then, at -55792 91553 heading 315, is a
+# hill only in the Linux game (Unique Landscapes' full merge with Chorrol
+# Hinterland): the Windows game's Better Cities and Chorrol Hinterland for it
+# make that line flat, with a farmhouse beside it, and the horse rose -10
+# (20261204-222137). The people's AI stays on from the mount: with it off a
+# horse that was walking when mounted walked on under its rider.
 wait 4
 # Put there a second time: in its first seconds under the rider the horse
 # took steps of its own (up to 61 units and 20 degrees, 20261203-135528-slot1).

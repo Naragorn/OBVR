@@ -1,0 +1,34 @@
+# Nadi's headset run of 2026-12-05: entering The Count's Arms (Anvil, AnvilTheCountsArms, cell
+# 000308D1) showed a stripe of a texture or a colour across the top of the picture for a few
+# frames, then all was well. From Nadi's quicksave in the inn, copied into the saves as
+# OBVRInnFlicker (-Save OBVRInnFlicker): out to The Flowing Bowl and back into The Count's Arms
+# by coc, twice - each a loading screen and the view's fade back in - with the per-frame load
+# trace and the right eye filmed from every mark ([Debug] Record; the frames lie beside the game).
+# Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\inn-load-flicker.txt
+#   -Direct -NoSteamVR -StandInDll build\openvr_mock.dll -Save OBVRInnFlicker
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+ini Debug LoadTrace=1
+ini Debug Record=1
+ini Debug RecordSeconds=7
+console-at out-1 coc AnvilTheFlowingBowl
+console-at in-1 coc AnvilTheCountsArms
+console-at out-2 coc AnvilTheFlowingBowl
+console-at in-2 coc AnvilTheCountsArms
+
+expect HandScript: finished
+expect Load trace: the load took
+reject HandScript: WARNING
+
+mark start
+wait 12
+mark out-1
+wait 9
+mark in-1
+wait 9
+mark out-2
+wait 9
+mark in-2
+wait 9
+mark done

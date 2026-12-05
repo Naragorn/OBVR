@@ -158,12 +158,12 @@ src/render/CullingHook.cpp	(file globals)	7
 src/render/CursorPickHook.cpp	(file globals)	2
 src/render/DistantTreeFacing.h	PatchDistantTreeFacing	141
 src/render/DistantTreeShader.cpp	(file globals)	5
-src/render/EyeMirror.cpp	(file lines)	1299
+src/render/EyeMirror.cpp	(file lines)	1290
 src/render/EyeMirror.cpp	EyeMirror::Create	373
 src/render/EyeMirror.cpp	EyeMirror::EnsureShadeResources	118
 src/render/EyeMirror.cpp	EyeMirror::PrepareShade	217
 src/render/EyeMirror.cpp	EyeMirror::BlendLayerOntoBackBuffer	170
-src/render/HeadsetRenderer.cpp	HeadsetRenderer::SubmitDualEyes	113
+src/render/HeadsetRenderer.cpp	HeadsetRenderer::SubmitDualEyes	106
 src/render/HeadsetRenderer.cpp	HeadsetRenderer::SubmitAlternateEyes	220
 src/render/InterfaceRenderHook.cpp	(file lines)	3663
 src/render/InterfaceRenderHook.cpp	SampleFirstDraw	131
@@ -200,7 +200,7 @@ src/test/WaterVRTestRuntime.cpp	(file globals)	21
 src/ui/ControlPhrase.h	ControlPieces	106
 src/ui/MenuPainter.cpp	PaintMenu#2	163
 src/ui/NativeControlsCard.h	ControlsCardFor	126
-src/vr/HandInput.h	(file lines)	2071
+src/vr/HandInput.h	(file lines)	2033
 src/vr/HandInput.h	StepLaserPress	106
 src/vr/HandMode.cpp	(file lines)	1305
 src/vr/HandMode.cpp	HandMode::Update	654

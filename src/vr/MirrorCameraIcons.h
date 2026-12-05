@@ -3,7 +3,7 @@
 // The camera's icons on the Mirror tab's glass (vr/MirrorCameraUi.h,
 // docs/mirror-spec.md 20.6): one texture made once on the CPU, as the
 // mirror's dust is (vr/MirrorDust.h) - no file to ship, no shader. Eight
-// square cells side by side in two rows: the shutter's ring, its disc, the
+// square cells side by side in two rows: the shutter's ring (on a dark round), its disc, the
 // lens's turn (two curved arrows on a dark round), the self-timer (a
 // stopwatch with a 3 on a dark round), the count's 1, 2 and 3 (white, a dark
 // edge round them, readable on a bright picture), and one left empty.
@@ -165,15 +165,31 @@ inline void Over(Texel& t, float alpha, float grey) {
 }
 
 inline constexpr float kStroke = 0.035f;  // half a line's width, cell units
-inline constexpr float kShadow = 0.030f;  // the shadow's reach past it
-inline constexpr float kShadowAlpha = 0.45f;
-inline constexpr float kRoundAlpha = 0.45f;  // the small buttons' dark round
+inline constexpr float kShadow = 0.025f;  // the shadow's reach past it, to the cell's edge round the ring
+// Softer and more see-through since 2026-12-04 (Nadi: "die camera buttons
+// noch weicher und durchsichtiger machen"), after the day before's "mehr
+// opaque" had made them nearly solid (shadow 0.65, the small buttons' round
+// 0.80, the ring's 0.55): the white lines and the disc at 0.8 so the picture
+// shows through them too, a light round under each button, and the lines'
+// shadow fading out from the line instead of ending at an edge.
+inline constexpr float kLineAlpha = 0.80f;       // the white lines and the shutter's disc
+inline constexpr float kShadowAlpha = 0.35f;     // the shadow at the line's edge
+inline constexpr float kRoundAlpha = 0.30f;      // the small buttons' dark round
+inline constexpr float kRingRoundAlpha = 0.20f;  // the shutter's, between its ring and disc
+
+// How much of the shadow is left `beyond` past a line's edge: all of it at
+// the edge, nothing at kShadow, smoothly between; none under the line, so the
+// picture shows through the white undarkened.
+inline float ShadowFade(float beyond) {
+	const float f = beyond < 0.0f || beyond >= kShadow ? 0.0f : 1.0f - beyond / kShadow;
+	return f * f;
+}
 
 // A line drawing of `distance` (to the lines' middles): white strokes over a
 // soft shadow.
 inline void Lines(Texel& t, float distance, float texel, float stroke = kStroke) {
-	Over(t, kShadowAlpha * Cover(distance - stroke - kShadow, texel), 0.0f);
-	Over(t, Cover(distance - stroke, texel), 1.0f);
+	Over(t, kShadowAlpha * ShadowFade(distance - stroke), 0.0f);
+	Over(t, kLineAlpha * Cover(distance - stroke, texel), 1.0f);
 }
 
 inline Texel IconTexel(MirrorIcon icon, P p, float texel) {
@@ -182,12 +198,13 @@ inline Texel IconTexel(MirrorIcon icon, P p, float texel) {
 	switch (icon) {
 	case MirrorIcon::Ring: {
 		const float ring = fromMiddle - 0.44f;
+		Over(t, kRingRoundAlpha * Cover(fromMiddle - 0.44f, texel), 0.0f);
 		Lines(t, ring < 0.0f ? -ring : ring, texel);
 		break;
 	}
 	case MirrorIcon::Disc:
-		Over(t, kShadowAlpha * Cover(fromMiddle - 0.50f, texel), 0.0f);
-		Over(t, Cover(fromMiddle - 0.47f, texel), 1.0f);
+		Over(t, kShadowAlpha * ShadowFade(fromMiddle - 0.47f), 0.0f);
+		Over(t, kLineAlpha * Cover(fromMiddle - 0.47f, texel), 1.0f);
 		break;
 	case MirrorIcon::Lens:
 	case MirrorIcon::Timer:
