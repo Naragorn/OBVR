@@ -7,6 +7,9 @@
 # (log line 448), then 30 s on the main menu doing nothing - the tester crashed in that time.
 # Five runs with beta 10's DLLs, then without OBNG, tell whether it reproduces and with what.
 # Since d74f7378 a crash there writes the sound map and the node pool's free list into the log.
+# Ran 2026-12-04 (Windows, the stand-in runtime): 5 PASS with beta 10's DLLs, 5 PASS without
+# OBNG, 2 PASS with the game's own track for the soft music - no crash. Its pages are pressed by
+# "action" and Escape, not clicked; guide-end-laser-clicks.txt clicks them as the tester did.
 # Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\guide-end-main-menu.txt -Direct -NoSteamVR -StandInDll build\openvr_mock.dll
 
 start main-menu

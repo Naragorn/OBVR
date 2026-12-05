@@ -1,0 +1,368 @@
+# The tester's crash at 0x006AE93E (AudioManager::UpdateAudio's menu loop over the sound map,
+# 1.2 s after the start guide closed), replayed as the tester went through it: the walkthrough
+# window first ("How do you want to explore?", ShowAtStart=1), then every page of the guide
+# clicked with the laser (a real click through the engine, with its sounds) instead of
+# "action menu-primary" and Escape, then the laser swept over the main menu's buttons.
+# Aim from laser-calib-walkthrough (2026-12-05 12:49): the right hand at 0.15 -0.25 -0.35 from
+# the eyes, pixel x ~ 2230 - 38*yaw, the believed 4036x2270 picture at 2.365 pixels a menu unit.
+# 2026-12-05: 3 PASS with the live DLL (b779847d), 3 PASS with beta 10's - "a menu just changed -
+# Main" as in the tester's log, the laser over main_options and main_load, no crash.
+# Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\guide-end-laser-hover.txt -Direct -NoSteamVR -StandInDll build\openvr_mock.dll
+
+start main-menu
+ini Hands Enabled=1
+ini Onboarding StartGuide=1
+ini Onboarding ShowAtStart=1
+ini Render MainMenuDome=1
+ini Hands Dismemberment=1
+
+expect HandScript: finished
+expect Native onboarding: Full VR selected and saved
+expect Native menus: first start - You're ready
+expect Native menus: first start - the guide is over, the main menu next
+expect Guide stage: the main menu shown again
+reject CRASH:
+reject HandScript: WARNING
+
+wait 10
+mark walkthrough
+right pos 0.15 -0.25 -0.35
+# "motion" (Full VR): 376..684 x 144..354 of the 720x440 parchment.
+right rot 56 -5 0
+wait 0.8
+mark on_motion
+right trigger 1
+wait 0.2
+right trigger 0
+wait 3
+mark welcome
+# The welcome page's one button, centred (user5 1): 260..460 x 345..390 of 720x420.
+right rot 48 5 0
+wait 0.8
+mark on_welcome
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark choice
+# Two or three buttons: primary 36..236, secondary 260..460, reset 484..684, y 345..390.
+right rot 48 18 0
+wait 0.8
+mark on_choice
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark measure_page
+right pos 0.75 -0.2 0
+left pos -0.75 -0.2 0
+wait 1
+right trigger 1
+left trigger 1
+wait 1.2
+right trigger 0
+left trigger 0
+wait 2
+right pos 0.15 -0.25 -0.35
+left pos -0.20 -0.40 -0.30
+wait 1
+mark weapon_places
+right rot 48 18 0
+wait 0.8
+mark on_weapon_places
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark stow_spot
+right rot 48 18 0
+wait 0.8
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark which_hand
+right rot 48 18 0
+wait 0.8
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2
+mark run_by
+right rot 48 18 0
+wait 0.8
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark card
+# The controls card (760x630): secondary 524..724 x 560..605.
+right rot 41.5 -10 0
+wait 0.8
+mark on_card
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark comfort
+# The settings window (900x660): close 743..864 x 590..635.
+right rot 40.7 -16.5 0
+wait 0.8
+mark on_comfort_close
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark combat
+right rot 40.7 -16.5 0
+wait 0.8
+mark on_combat_close
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
+mark ready
+right rot 48 18 0
+wait 0.8
+mark on_ready
+right trigger 1
+wait 0.2
+right trigger 0
+# The tester's laser came onto the main menu 1.2 s after the guide closed ("Menu trace: a menu
+# just changed - Main") and the game crashed in that frame: the laser swept over the main
+# menu's buttons, as a player looks for New or Continue.
+wait 1.2
+mark menu
+right rot 48 4 0
+wait 0.2
+mark h1_p48_y4
+right rot 47 4 0
+wait 0.2
+right rot 46 4 0
+wait 0.2
+mark h1_p46_y4
+right rot 45 4 0
+wait 0.2
+right rot 44 4 0
+wait 0.2
+mark h1_p44_y4
+right rot 43 4 0
+wait 0.2
+right rot 42 4 0
+wait 0.2
+mark h1_p42_y4
+right rot 41 4 0
+wait 0.2
+right rot 40 4 0
+wait 0.2
+mark h1_p40_y4
+right rot 39 4 0
+wait 0.2
+right rot 38 4 0
+wait 0.2
+mark h1_p38_y4
+right rot 37 4 0
+wait 0.2
+right rot 36 4 0
+wait 0.2
+mark h1_p36_y4
+right rot 35 4 0
+wait 0.2
+right rot 34 4 0
+wait 0.2
+mark h1_p34_y4
+right rot 48 0 0
+wait 0.2
+mark h1_p48_y0
+right rot 47 0 0
+wait 0.2
+right rot 46 0 0
+wait 0.2
+mark h1_p46_y0
+right rot 45 0 0
+wait 0.2
+right rot 44 0 0
+wait 0.2
+mark h1_p44_y0
+right rot 43 0 0
+wait 0.2
+right rot 42 0 0
+wait 0.2
+mark h1_p42_y0
+right rot 41 0 0
+wait 0.2
+right rot 40 0 0
+wait 0.2
+mark h1_p40_y0
+right rot 39 0 0
+wait 0.2
+right rot 38 0 0
+wait 0.2
+mark h1_p38_y0
+right rot 37 0 0
+wait 0.2
+right rot 36 0 0
+wait 0.2
+mark h1_p36_y0
+right rot 35 0 0
+wait 0.2
+right rot 34 0 0
+wait 0.2
+mark h1_p34_y0
+right rot 48 8 0
+wait 0.2
+mark h1_p48_y8
+right rot 47 8 0
+wait 0.2
+right rot 46 8 0
+wait 0.2
+mark h1_p46_y8
+right rot 45 8 0
+wait 0.2
+right rot 44 8 0
+wait 0.2
+mark h1_p44_y8
+right rot 43 8 0
+wait 0.2
+right rot 42 8 0
+wait 0.2
+mark h1_p42_y8
+right rot 41 8 0
+wait 0.2
+right rot 40 8 0
+wait 0.2
+mark h1_p40_y8
+right rot 39 8 0
+wait 0.2
+right rot 38 8 0
+wait 0.2
+mark h1_p38_y8
+right rot 37 8 0
+wait 0.2
+right rot 36 8 0
+wait 0.2
+mark h1_p36_y8
+right rot 35 8 0
+wait 0.2
+right rot 34 8 0
+wait 0.2
+mark h1_p34_y8
+right rot 48 4 0
+wait 0.2
+mark h2_p48_y4
+right rot 47 4 0
+wait 0.2
+right rot 46 4 0
+wait 0.2
+mark h2_p46_y4
+right rot 45 4 0
+wait 0.2
+right rot 44 4 0
+wait 0.2
+mark h2_p44_y4
+right rot 43 4 0
+wait 0.2
+right rot 42 4 0
+wait 0.2
+mark h2_p42_y4
+right rot 41 4 0
+wait 0.2
+right rot 40 4 0
+wait 0.2
+mark h2_p40_y4
+right rot 39 4 0
+wait 0.2
+right rot 38 4 0
+wait 0.2
+mark h2_p38_y4
+right rot 37 4 0
+wait 0.2
+right rot 36 4 0
+wait 0.2
+mark h2_p36_y4
+right rot 35 4 0
+wait 0.2
+right rot 34 4 0
+wait 0.2
+mark h2_p34_y4
+right rot 48 0 0
+wait 0.2
+mark h2_p48_y0
+right rot 47 0 0
+wait 0.2
+right rot 46 0 0
+wait 0.2
+mark h2_p46_y0
+right rot 45 0 0
+wait 0.2
+right rot 44 0 0
+wait 0.2
+mark h2_p44_y0
+right rot 43 0 0
+wait 0.2
+right rot 42 0 0
+wait 0.2
+mark h2_p42_y0
+right rot 41 0 0
+wait 0.2
+right rot 40 0 0
+wait 0.2
+mark h2_p40_y0
+right rot 39 0 0
+wait 0.2
+right rot 38 0 0
+wait 0.2
+mark h2_p38_y0
+right rot 37 0 0
+wait 0.2
+right rot 36 0 0
+wait 0.2
+mark h2_p36_y0
+right rot 35 0 0
+wait 0.2
+right rot 34 0 0
+wait 0.2
+mark h2_p34_y0
+right rot 48 8 0
+wait 0.2
+mark h2_p48_y8
+right rot 47 8 0
+wait 0.2
+right rot 46 8 0
+wait 0.2
+mark h2_p46_y8
+right rot 45 8 0
+wait 0.2
+right rot 44 8 0
+wait 0.2
+mark h2_p44_y8
+right rot 43 8 0
+wait 0.2
+right rot 42 8 0
+wait 0.2
+mark h2_p42_y8
+right rot 41 8 0
+wait 0.2
+right rot 40 8 0
+wait 0.2
+mark h2_p40_y8
+right rot 39 8 0
+wait 0.2
+right rot 38 8 0
+wait 0.2
+mark h2_p38_y8
+right rot 37 8 0
+wait 0.2
+right rot 36 8 0
+wait 0.2
+mark h2_p36_y8
+right rot 35 8 0
+wait 0.2
+right rot 34 8 0
+wait 0.2
+mark h2_p34_y8
+mark swept
+wait 10
+mark idle-10
+wait 10
+mark idle-20

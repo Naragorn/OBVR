@@ -277,6 +277,32 @@ Oblivion.exe+2AE93E", and again in the main menu after a restart (that log not s
   and the node in eax (GetNext's last node). The next log of that crash says whether the node was
   freed while linked, how many such nodes there are and which keys. Memory is read with
   ReadProcessMemory: an unreadable node cuts its chain and is counted, never read.
-- Next: the repro on Windows (the start guide to its end, then 30 s in the main menu with the
-  main menu's dome on, five times; then without OBNG) - a hand script copied from
-  newgame-after-guide.txt.
+- **The repro, 27 runs, no crash** [M] (Windows, the stand-in runtime, -Direct; logs under
+  D:\Modding\OBVR-run-logs\2026-12-04-runs\repro-beta10* and 2026-12-05-repro):
+  - 2026-12-04, guide-end-main-menu.txt: 5 PASS with beta 10's DLLs, 5 PASS without OBNG, 2 PASS
+    with the game's own track for the soft music (as the tester had it); that variant's third run
+    ended before its script started (the runner's FAIL, no crash line).
+  - The tester's log against those runs showed three differences [R]: the tester clicked every page
+    with the laser (a click through the engine, with its sounds), the harness pressed them by
+    "action" and Escape; the walkthrough window ("How do you want to explore?") came first; and
+    1.2 s after the guide closed the laser came onto the main menu ("Menu trace: a menu just
+    changed - Main", InterfaceManager's active menu = the one under the cursor) - the crash in
+    that frame.
+  - 2026-12-05, guide-end-laser-clicks.txt (aimed by laser-calib-walkthrough.txt): the walkthrough,
+    Full VR, every page and both settings pages' Close clicked on their tiles, 30 s idle: 5 PASS
+    with the live DLL (b779847d, the sound-map report in), 4 PASS with beta 10's OBVR, OBNG,
+    FoliageAA and OblivionFrameFixes swapped in.
+  - guide-end-laser-hover.txt, the same and then the laser over the main menu's buttons
+    (main_options, main_load hovered; "a menu just changed - Main" logged as in the tester's
+    run): 3 PASS live, 3 PASS beta 10.
+- **Not reproduced, so not settled.** What the harness does not have [D]: SteamVR itself (the
+  compositor, the dome on it, the overlays, the half-rate fallback the tester's log shows), the
+  tester's PC (both amdvlk32.dll and nvwgf2um.dll in the process, the Quest 3 through SteamVR's
+  Oculus driver, its sound device), the intro films (the tester watched them; "start main-menu"
+  skips them), other mods outside the zip, and the tester's second crash after a restart (its
+  log not seen). Nadi's install also carries EngineCrashFixes and Crash Logger Improved, which the
+  tester's beta 10 zip does not (EngineCrashFixes fixes StaleActionSequence only, nothing in the
+  sound path [R]).
+- Next: a build with d74f7378 in the tester's hands (its crash log then says which node was
+  freed while linked), or a run with SteamVR and a headset. A probe that records every removal
+  from the sound map with its caller would name the freeing owner; not built.
