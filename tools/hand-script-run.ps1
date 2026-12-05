@@ -147,6 +147,10 @@ $consoleLines = @()
 # {near} replaced by the form ID of the item nearest the eyes from that
 # mark's "HandScript: items" line.
 $consoleAt = @{}
+# Settings changed when a mark is reached ("ini-at <mark> <Section> <Key=Value>"):
+# OBVR-test.ini written again with the key replaced, which OBVR's own reload of
+# its settings takes up - as the Linux runner does (tools/hand_script_runner.py).
+$iniAt = @{}
 $counts = @()
 # Marks at which a window of another process is put in front of the game and
 # kept there ("background-at <mark>"): from then on the runner no longer
@@ -173,6 +177,10 @@ foreach ($raw in [IO.File]::ReadAllLines($scriptPath)) {
 	elseif ($line -match "^console-at\s+(\S+)\s+(.+)$") {
 		if (-not $consoleAt.ContainsKey($Matches[1])) { $consoleAt[$Matches[1]] = @() }
 		$consoleAt[$Matches[1]] += $Matches[2].Trim()
+	}
+	elseif ($line -match "^ini-at\s+(\S+)\s+(\S+)\s+(\S+=\S*)$") {
+		if (-not $iniAt.ContainsKey($Matches[1])) { $iniAt[$Matches[1]] = @() }
+		$iniAt[$Matches[1]] += ,@($Matches[2], $Matches[3])
 	}
 	elseif ($line -match "^console\s+(.+)$") { $consoleLines += $Matches[1].Trim() }
 	elseif ($line -match "^count\s+(\d+)\s+(.+)$") { $counts += ,@([int]$Matches[1], $Matches[2].Trim()) }
@@ -671,6 +679,20 @@ try {
 				$marks += $Matches[1]
 				Write-Host "Mark $($Matches[1])"
 				$markName = $Matches[1]
+				if ($iniAt.ContainsKey($markName)) {
+					foreach ($pair in $iniAt[$markName]) {
+						$key = ($pair[1] -split "=", 2)[0]
+						if (-not $sections.ContainsKey($pair[0])) { $sections[$pair[0]] = @() }
+						$sections[$pair[0]] = @($sections[$pair[0]] | Where-Object { ($_ -split "=", 2)[0] -ne $key }) + $pair[1]
+						Write-Host "Ini at ${markName}: [$($pair[0])] $($pair[1])"
+					}
+					$ini = @("; Written by tools/hand-script-run.ps1 for one run and deleted after it.")
+					foreach ($k in $sections.Keys) {
+						$ini += "[$k]"
+						$ini += $sections[$k]
+					}
+					[IO.File]::WriteAllLines($testIni, $ini)
+				}
 				Take-Shots $markName
 				if ($background) {
 					# The game must still be behind at every later mark, else what
