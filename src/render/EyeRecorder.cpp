@@ -14,8 +14,9 @@
 namespace obvr::render {
 namespace {
 
-// The writer's buffers: enough for the lag and a slow disk at a few frames.
-constexpr UInt32 kWriterBuffers = 8;
+// The writer's buffers: enough for the lag and a slow disk at a few frames,
+// with the load-edge probe's three films a frame on top of the harness's one.
+constexpr UInt32 kWriterBuffers = 16;
 constexpr int kFree = 0;
 constexpr int kFilled = 1;
 constexpr int kWriting = 2;
@@ -45,10 +46,10 @@ struct Recorder {
 	bool broken = false;  // resources refused once: no more tries this session
 };
 
-// The recorder's one state, owned here: the render thread's side and the
-// writer's buffers it shares with the writer thread.
+// The recorder's one state, owned here: the render thread's side of each
+// channel and the writer's buffers they share with the writer thread.
 struct RecorderState {
-	Recorder recorder;
+	Recorder recorders[kEyeRecorderChannels];
 	WriterBuffer buffers[kWriterBuffers];
 	std::atomic<UInt32> written{0};
 	std::atomic<UInt32> writeFailed{0};
@@ -253,9 +254,12 @@ bool HandOver(Recorder& r, UInt32 slot, bool& noBuffer) {
 
 }  // namespace
 
-bool StepEyeRecorder(void* gameDevice, void* eyeSurface, UInt32 width, UInt32 height, UInt32 format,
+bool StepEyeRecorder(UInt32 channel, void* gameDevice, void* eyeSurface, UInt32 width, UInt32 height, UInt32 format,
                      const test::RecordSettings& settings, bool marked, const char* markName, float dt) {
-	Recorder& r = State().recorder;
+	if (channel >= kEyeRecorderChannels) {
+		return false;
+	}
+	Recorder& r = State().recorders[channel];
 	++r.frame;
 	// What the GPU finished first: the slots copied kRecordLagFrames ago.
 	for (UInt32 slot = 0; slot < test::kRecordSlots; ++slot) {
@@ -290,9 +294,9 @@ bool StepEyeRecorder(void* gameDevice, void* eyeSurface, UInt32 width, UInt32 he
 	const test::RecordCut cut = test::PlanRecordCut(width, height, settings);
 	if (!cut.valid || !Ensure(r, gameDevice, format, cut)) {
 		r.broken = true;
-		OBVR_LOG("Record: the film's surfaces were refused (eye %ux%u, format %u, film %ux%u) - the recording is off "
-		         "for this session",
-		         width, height, format, cut.outWidth, cut.outHeight);
+		OBVR_LOG("Record: the film's surfaces were refused (channel %u, picture %ux%u, format %u, film %ux%u) - that "
+		         "channel's recording is off for this session",
+		         channel, width, height, format, cut.outWidth, cut.outHeight);
 		return false;
 	}
 	const UInt32 slot = test::FreeRecordSlot(r.slots);
@@ -319,8 +323,8 @@ EyeRecorderStats EyeRecorderTotals() {
 }
 
 void EyeRecorderSize(UInt32& width, UInt32& height) {
-	width = State().recorder.cut.outWidth;
-	height = State().recorder.cut.outHeight;
+	width = State().recorders[0].cut.outWidth;
+	height = State().recorders[0].cut.outHeight;
 }
 
 void RecordRightEye(const HeadsetRenderer& renderer, void* gameDevice, const test::RecordSettings& settings,
@@ -333,13 +337,13 @@ void RecordRightEye(const HeadsetRenderer& renderer, void* gameDevice, const tes
 	UInt32 height = 0;
 	UInt32 format = 0;
 	const bool eye = renderer.EyeForRecording(1, surface, width, height, format);
-	StepEyeRecorder(gameDevice, eye ? surface : nullptr, width, height, format, settings, marked, markName, dt);
+	StepEyeRecorder(0, gameDevice, eye ? surface : nullptr, width, height, format, settings, marked, markName, dt);
 	if (marked) {
 		const EyeRecorderStats s = EyeRecorderTotals();
 		OBVR_LOG("Record: at the mark %s - %s; so far %u pictures filmed, %u written, %u dropped (the writer behind), "
 		         "%u refused; the film %ux%u, every %u. frame for %.1f s",
 		         markName != nullptr ? markName : "?", eye ? "filming the right eye" : "no eye picture to film",
-		         s.filmed, s.written, s.skippedSlots, s.failed, State().recorder.cut.outWidth, State().recorder.cut.outHeight,
+		         s.filmed, s.written, s.skippedSlots, s.failed, State().recorders[0].cut.outWidth, State().recorders[0].cut.outHeight,
 		         settings.every > 0 ? settings.every : 1, static_cast<double>(settings.seconds));
 	}
 }

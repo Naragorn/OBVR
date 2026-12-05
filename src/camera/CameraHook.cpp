@@ -250,7 +250,7 @@
 #include "render/MirrorGlassPass.h"
 #include "render/WaterReflectionHook.h"
 #include "render/WaterReprojection.h"
-#include "test/EyeDumpSeries.h"
+#include "camera/FrameFilms.h"
 #include "test/HandScriptRuntime.h"
 #include "test/PoseRecorder.h"
 #include "test/WaterVRTestRuntime.h"
@@ -5921,43 +5921,6 @@ void OnFrameEnd();
 // Both facts the copy depends on are read before the delivery: the overlay
 // submit inside it consumes the layer's capture flag, and a menu can close
 // on this very frame.
-// Debug.EyeDumpFrames: the right eye every frame from the mark's on, at half size (test/EyeDumpSeries.h),
-// for what one frame does to the next - the water's reflection under a turning head; with Debug.WaterCaptureTrace
-// a line per frame (the head's yaw, the feet, the camera's base) and the reflection map at the run's last frame.
-void DumpEyeFrames(const Config& config, bool marked) {
-	static test::EyeDumpSeries s_eyeSeries;
-	char seriesName[96];
-	if (!config.eyeDump ||
-	    !test::StepEyeDumpSeries(s_eyeSeries, marked, test::HandScriptMarkName(), config.eyeDumpFrames,
-	                             seriesName, sizeof(seriesName))) {
-		return;
-	}
-	// Both eyes: the left beside the right, for what the two eyes disagree on at the same frame
-	// (the grass, 2026-11-02); the log names the right. With Stereo=none the eye pictures are a
-	// flat frame OBVR does not refresh, so the back buffer stands in for the right eye - the world
-	// as the engine drew it once a frame, the control for the dual pass.
-	const bool mono = config.tracker.stereo == vr::StereoMode::None;
-	if (!mono) {
-		g_headsetRenderer.DumpEye(render::GetGameDevice(), 0, seriesName, 2);
-	}
-	const bool written = mono ? g_headsetRenderer.DumpBackBuffer(render::GetGameDevice(), seriesName, 2)
-	                          : g_headsetRenderer.DumpEye(render::GetGameDevice(), 1, seriesName, 2);
-	if (config.waterCaptureTrace) {
-		NiPoint3 feet{0.0f, 0.0f, 0.0f};
-		const bool feetRead = game::ReadPlayerFeet(feet);
-		OBVR_LOG("Water capture trace: the eye frame %s at scene call %u, the head's yaw %.3f, the feet %.2f %.2f %.2f (%s), the base %.2f %.2f %.2f",
-		         seriesName, render::CurrentSceneCall(), static_cast<double>(test::HandScriptHeadYaw()),
-		         static_cast<double>(feet.x), static_cast<double>(feet.y), static_cast<double>(feet.z),
-		         feetRead ? "read" : "unread", static_cast<double>(g_menuBasePos.x),
-		         static_cast<double>(g_menuBasePos.y), static_cast<double>(g_menuBasePos.z));
-	}
-	if (config.waterCaptureTrace && s_eyeSeries.left == 0) render::DumpWaterReflectionMapAtMark(s_eyeSeries.mark);
-	if (!written || s_eyeSeries.left == 0) {
-		OBVR_LOG("Render: the right eye's frames in a row %s %s (%u frames asked)", written ? "written up to" : "refused at",
-		         seriesName, config.eyeDumpFrames);
-	}
-}
-
 void MaybeReloadConfig() {
 	Config& config = GetConfig();
 	if (!IsDue(g_presentedFrame, config.reloadEveryFrames)) {
@@ -6032,8 +5995,8 @@ void OnPresent() {
 		if (dump.eyes || dump.layer) {
 			OBVR_LOG("Render: the eye pictures at the mark %s", g_headsetRenderer.DumpMark(render::GetGameDevice(), test::HandScriptMarkName(), dump, g_hudLayer.CaptureTexture()));
 		}
-		DumpEyeFrames(config, marked);
-		g_headsetRenderer.RecordRightEye(render::GetGameDevice(), config.record, marked, test::HandScriptMarkName(), g_deltaSeconds);
+		DumpEyeFrames(config, marked, g_headsetRenderer, g_menuBasePos);
+		RecordFrameFilms(g_headsetRenderer, g_headTracker.GetBackendForFrame(), render::GetGameDevice(), config, g_worldlessStreak, marked, test::HandScriptMarkName(), g_deltaSeconds);
 	}
 	test::AdvanceWaterVRTest(game::PlayerInWorld() && !game::IsMenuMode());
 	// On an overlay-menu frame (the main menu on the quad) the back buffer
@@ -8493,23 +8456,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		}
 		s_loadingHid = loading && worldFrame;
 	}
-	// The first frames after a load, one line each (Debug.HudTileProbe): what
-	// the layer holds while the panel shows black with the lifted elements
-	// cut out of it (Nadi, 2026-10-27) - captured and cleared this frame or
-	// not, the menu on top, the interface fade.
-	if (config.hudTileProbe) {
-		static UInt32 s_afterLoad = 0xFFFFFFFFu;
-		if (loading) {
-			s_afterLoad = 0;
-		} else if (s_afterLoad < 90) {
-			++s_afterLoad;
-			OBVR_LOG("Hud after load: frame %u (%u after), world frame %d, layer captured %d, cleared this frame %d, "
-			         "menu mode %d top 0x%03X, fade %.3f",
-			         g_presentedFrame, s_afterLoad, worldFrame ? 1 : 0, g_hudLayer.HasCapture() ? 1 : 0,
-			         g_hudLayer.LastClearFrame() == g_presentedFrame ? 1 : 0, game::IsMenuMode() ? 1 : 0,
-			         game::TopVisibleMenu(), static_cast<double>(render::InterfaceFade()));
-		}
-	}
+	SayHudAfterLoad(config.hudTileProbe, loading, worldFrame, g_presentedFrame, g_hudLayer);  // Debug.HudTileProbe
 	MaybeWarmOverlays(config, loading);
 
 	// The crosshair first, and outside the HUD's two gates on purpose: it is
@@ -9313,6 +9260,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	if (!config.tracker.hudOverlay || !render::IsInterfaceRenderHooked()) {
 		return;
 	}
+	FilmLoadEdgeHud(g_hudLayer, render::GetGameDevice(), g_deltaSeconds);  // [Debug] LoadEdgeProbe: the layer as handed over
 	g_hudLayer.Submit(g_headTracker.GetBackendForFrame(), render::GetGameDevice(),
 	                  overlayShown, hudFade, config.tracker.hudDistanceMetres,
 	                  // Looting's, talking's, or the menus' own size (a barter too).

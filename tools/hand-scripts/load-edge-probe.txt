@@ -1,0 +1,27 @@
+# The load-edge probe itself ([Debug] LoadEdgeProbe, camera/LoadEdgeProbe.cpp; flicker-inventory
+# NEW-12): from Nadi's quicksave in The Count's Arms (OBVRInnFlicker), coc out to The Flowing Bowl
+# and back in, so the session sees three loads (the save's and two doors' worth). Each load's end
+# must open a window with its "Load edge:" lines, and the game folder must get
+# OBVR-LoadEdge\<slot>-L|R|H-NNNN.bmp for the slots 0, 1, 2.
+# Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\load-edge-probe.txt
+#   -Direct -NoSteamVR -StandInDll build\openvr_mock.dll -Save OBVRInnFlicker
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+ini Debug LoadEdgeProbe=3
+console-at out-1 coc AnvilTheFlowingBowl
+console-at in-1 coc AnvilTheCountsArms
+
+expect HandScript: finished
+expect Load edge: load 0
+expect Load edge: load 1
+expect Load edge: load 2
+reject HandScript: WARNING
+
+mark start
+wait 12
+mark out-1
+wait 9
+mark in-1
+wait 9
+mark done

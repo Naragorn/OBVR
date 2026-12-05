@@ -36,6 +36,7 @@ struct RecordSettings {
 	float cropTop = 0.0f;        // as fractions of its width and height
 	float cropRight = 1.0f;
 	float cropBottom = 1.0f;
+	const char* prefix = "OBVR-Rec-";  // the files' names start with it (a folder too, made by the caller); null: this one
 };
 
 inline constexpr UInt32 kRecordMinWidth = 64;
@@ -52,7 +53,8 @@ struct RecordRun {
 };
 
 // One frame of the run. True when this frame is to be filmed, its file name
-// in nameOut ("OBVR-Rec-<mark>-<NNNN>.bmp", the number counting pictures,
+// in nameOut ("<prefix><mark>-<NNNN>.bmp", OBVR-Rec- unless the settings name
+// another prefix; the number counting pictures,
 // so the frames of a film are numbered without gaps). A mark starts a new
 // film from its own frame.
 inline bool StepRecordRun(RecordRun& run, const RecordSettings& s, bool marked, const char* markName, float dt,
@@ -78,7 +80,7 @@ inline bool StepRecordRun(RecordRun& run, const RecordSettings& s, bool marked, 
 	if (!take) {
 		return false;
 	}
-	std::snprintf(nameOut, nameSize, "OBVR-Rec-%s-%04u.bmp", run.mark, run.picture);
+	std::snprintf(nameOut, nameSize, "%s%s-%04u.bmp", s.prefix != nullptr ? s.prefix : "OBVR-Rec-", run.mark, run.picture);
 	++run.picture;
 	return true;
 }

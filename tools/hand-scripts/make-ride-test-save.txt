@@ -1,0 +1,37 @@
+# Not a test: writes OBVRRideTest.ess for Nadi to ride with and without the reins in the headset
+# (2026-12-05). His own character from the quicksave in The Count's Arms (copied as
+# OBVRInnFlicker), at Weynon Priory's stable with Prior Maborel's paint horse (0002008C) standing
+# in front of him, made his (SetOwnership) so that riding it is no theft. The reins are switched
+# in the VR options (Moving, "Ride with the reins"). The slope of reins-hill.txt is about 55 m
+# east (-50944 89052); the road past the priory is flat.
+# Run with (Windows): tools\hand-script-run.ps1 -Script tools\hand-scripts\make-ride-test-save.txt
+#   -Direct -NoSteamVR -StandInDll build\openvr_mock.dll -Save OBVRInnFlicker
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at stall-angle 0002008C.setownership
+console-at standing save OBVRRideTest
+
+expect HandScript: finished
+reject HandScript: WARNING
+
+wait 12
+mark ready
+wait 8
+mark priory
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 4
+mark standing
+wait 10
+mark saved
