@@ -24,10 +24,13 @@ void StepLoadEdgeProbe(const render::HeadsetRenderer& renderer, vr::OpenVRBacken
                        UInt32 worldlessStreak, float dt);
 
 // The HUD layer's film, called just before the layer is handed to its overlay
-// (CameraHook.cpp MaybeSubmitOverlays): there it holds what the headset shows.
-// Filmed at the Present hook it was already the next frame's empty buffer -
-// every HUD picture of the first harness check black but the window's first
-// (2026-12-05). It follows the window of the frame before (the plan is stepped
+// (CameraHook.cpp MaybeSubmitOverlays): what the panel in front of the eyes
+// shows. With the hands on, the HUD's elements are lifted onto the hands' quads
+// and erased from the layer (render/HandHudLayer.cpp), so this film is black
+// but for what stays on the panel - a loading screen's text, a message, a
+// subtitle: every HUD picture of both harness checks of 2026-12-05 was black
+// after the load's first frame, before and after the film moved here from the
+// Present hook. It follows the window of the frame before (the plan is stepped
 // at the Present hook, after this), so its pictures lag the eyes' by one frame;
 // a frame without a hand-over has no HUD picture. Only the believed part of the
 // layer (where the 2D draws, the top left) is filmed.
