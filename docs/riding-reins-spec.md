@@ -214,8 +214,7 @@ or the harness, except the game that ended, whose cause is not known.
 
 - **Headset:** every number in section 2 is a first guess. To feel: the dead zones, the
   flick's threshold, whether a turn at a stand looks right, the coast.
-- **Step 2, reins drawn:** from the bit to the hands. The bit's place has to be measured on
-  `horsehead.nif`; a strap that bends is new drawing code. Medium to large.
+- **Step 2, reins drawn:** specified in section 7 (2026-12-05), medium.
 - **Step 3, fluid pace:** the pace factor for the mount, a trot-like slow gallop. Small to
   medium, feel in the headset.
 - **Step 4, on and off by hand:** grab the saddle to mount, a gesture to get off. Medium.
