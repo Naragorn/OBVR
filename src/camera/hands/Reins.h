@@ -33,4 +33,10 @@ void StepReins(ReinsRideState& state, const HandStep& step, const HandShared& sh
 // The hand controls do not run: the horse's turn is the game's own again.
 void ReleaseReins(ReinsRideState& state);
 
+// The reins drawn (game/ReinsDrawn.h): each frame before the scene is drawn,
+// after the hands are pinned (CameraHook BeforeFirstScenePass), from the
+// reins' state the controls' step left - whether they ride, which hand holds
+// a rein. `rolesSwapped`: the hands' roles swapped; `dt` the frame's seconds.
+void DrawReins(const ReinsRideState& state, const Config& config, bool rolesSwapped, float dt);
+
 }  // namespace obvr::camera::hands

@@ -5,9 +5,11 @@
 #include "game/HorseTurn.h"
 #include "game/PlayerAim.h"
 #include "game/PlayerTeleport.h"
+#include "game/ReinsDrawn.h"
 #include "test/HandScriptRuntime.h"
 #include "vr/AnalogWalkLogic.h"
 #include "vr/HeadOffset.h"
+#include "vr/ReinsDrawn.h"
 
 namespace obvr::camera::hands {
 
@@ -176,6 +178,19 @@ void ReleaseReins(ReinsRideState& state) {
 		state.wasBacking = false;
 	}
 	game::SetHorseTurnShare(1.0f);
+}
+
+void DrawReins(const ReinsRideState& state, const Config& config, bool rolesSwapped, float dt) {
+	game::ReinsDrawnInput in;
+	in.enabled = config.reins.enabled;
+	in.riding = state.wasRiding;
+	in.holds[0] = state.reins.hand[0].holding;
+	in.holds[1] = state.reins.hand[1].holding;
+	in.rolesSwapped = rolesSwapped;
+	in.unitsPerMetre = config.tracker.unitsPerMetre;
+	in.lengthUnits = vr::ReinsLengthUnits(config.reins.lengthMetres, in.unitsPerMetre);
+	in.dt = dt;
+	game::StepReinsDrawn(in);
 }
 
 }  // namespace obvr::camera::hands
