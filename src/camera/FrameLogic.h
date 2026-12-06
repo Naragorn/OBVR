@@ -1996,16 +1996,6 @@ struct AimArcInput {
 
 	// How much turn the body is currently holding, in radians.
 	float bodyOffset = 0.0f;
-
-	// The player rides and the view is first person. The engine's eye is then
-	// Camera01 of the first-person skeleton hung under the horse's
-	// ActorParent (tes4decomp PlayerCharacter.cpp: currentPos is
-	// p1stPersonCamera's world translate), which the rider's body turn never
-	// swung - so there is no arc to undo, and undoing one moved the eye
-	// sideways by up to 43 cm on slopes, where the saddle sits far behind the
-	// horse's place (Nadi's ride of 2026-12-05: "ich rutsche ... nach rechts
-	// vom pferd und schwebe dann in der luft").
-	bool firstPersonMounted = false;
 };
 
 // How far to move the camera to put it back where it stood before the body

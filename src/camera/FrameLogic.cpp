@@ -730,7 +730,7 @@ float NextReleaseClock(float current, const ReleaseClockInput& input) {
 }
 
 NiPoint3 AimArcCorrection(const AimArcInput& input) {
-	if (!input.centreKnown || input.bodyOffset == 0.0f || input.firstPersonMounted) {
+	if (!input.centreKnown || input.bodyOffset == 0.0f) {
 		return NiPoint3{0.0f, 0.0f, 0.0f};
 	}
 

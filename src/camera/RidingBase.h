@@ -313,4 +313,18 @@ inline NiPoint3 StepRidingBase(RidingBaseState& state, UInt32 horse, const NiPoi
 // Off the horse: the next mount starts anew.
 inline void ResetRidingBase(RidingBaseState& state) { state = RidingBaseState{}; }
 
+// The aim arc's share of the body turn (FrameLogic.h AimArcCorrection) for a
+// rider. In first person the engine's eye is Camera01 of the first-person
+// skeleton under the horse's ActorParent (above; tes4decomp
+// PlayerCharacter.cpp: currentPos is p1stPersonCamera's world translate),
+// which the body turn a walk left held (g_aimBodyOffset) never swung: there
+// is no arc to undo. Undoing one threw the eye sideways about the horse's
+// place, up to 43 cm on the priory's climbs, where the saddle sits far behind
+// it (Nadi's ride of 2026-12-05: "ich rutsche mit dem player body nach rechts
+// vom pferd und schwebe dann in der luft"). A third-person camera does orbit
+// the player, so it keeps the arc.
+inline float RiddenAimArcShare(float cameraShare, bool riding, bool thirdPerson) {
+	return riding && !thirdPerson ? 0.0f : cameraShare;
+}
+
 }  // namespace obvr::camera

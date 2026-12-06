@@ -17,6 +17,7 @@
 #include <limits>
 
 #include "camera/FrameLogic.h"
+#include "camera/RidingBase.h"
 #include "camera/MenuStandIn.h"
 #include "camera/MovieScreen.h"
 #include "game/VanityCamera.h"
@@ -3818,6 +3819,7 @@ void TestAimArcMounted() {
 
 	using obvr::camera::AimArcCorrection;
 	using obvr::camera::AimArcInput;
+	using obvr::camera::RiddenAimArcShare;
 	using obvr::NiPoint3;
 	using obvr::math::kPi;
 
@@ -3828,32 +3830,36 @@ void TestAimArcMounted() {
 	// Nadi's ride of 2026-12-05: the walk to the horse left the body holding
 	// about -35 degrees, and on a climb the saddle's eye sat 45 units behind
 	// the horse's place, the centre the arc turns about.
-	const auto Climb = [](float offset, bool firstPersonMounted) {
+	const auto Climb = [](float offset, bool riding, bool thirdPerson) {
 		AimArcInput input;
 		input.cameraPosition = NiPoint3{0.0f, -45.0f, 120.0f};
 		input.turnCentre = NiPoint3{0.0f, 0.0f, 0.0f};
 		input.centreKnown = true;
-		input.bodyOffset = offset;
-		input.firstPersonMounted = firstPersonMounted;
+		input.bodyOffset = RiddenAimArcShare(offset, riding, thirdPerson);
 		return AimArcCorrection(input);
 	};
 	const float walked = -35.0f * kPi / 180.0f;
 
-	// Before the fix the arc ran for the rider too and threw the eye 25.8
-	// units to the side - the "slide off to the right" of that ride.
-	const NiPoint3 onFoot = Climb(walked, false);
+	// On foot the arc is as before: that arm is swung back 25.8 units to the
+	// side. Before the fix a rider got the same - the "slide off to the
+	// right" of that ride.
+	const NiPoint3 onFoot = Climb(walked, false, false);
 	Check(Near(onFoot.x, 25.81f, 0.05f) && Near(onFoot.y, 8.14f, 0.05f),
-	      "the same arm on foot is swung back 25.8 units to the side, as before");
+	      "on foot the arm is swung back 25.8 units to the side, as before");
 
-	const NiPoint3 mounted = Climb(walked, true);
+	const NiPoint3 mounted = Climb(walked, true, false);
 	Check(Near(mounted.x, 0.0f) && Near(mounted.y, 0.0f) && Near(mounted.z, 0.0f),
 	      "a rider's first-person eye is left where the saddle puts it");
 
-	// In third person on a horse the caller passes false: that camera does
-	// orbit the player's axis, so it keeps the arc exactly as on foot above.
+	// A third-person camera orbits the player's axis, mounted or not.
+	const NiPoint3 thirdPerson = Climb(walked, true, true);
+	Check(Near(thirdPerson.x, onFoot.x) && Near(thirdPerson.y, onFoot.y),
+	      "a rider in third person keeps the arc");
 
-	Check(Near(Climb(0.0f, true).x, 0.0f) && Near(Climb(0.0f, true).y, 0.0f),
-	      "and a rider holding no turn needs nothing either way");
+	Check(Near(Climb(0.0f, true, false).x, 0.0f) && Near(Climb(0.0f, true, false).y, 0.0f),
+	      "and a rider holding no turn needs nothing");
+	Check(RiddenAimArcShare(0.4f, false, true) == 0.4f && RiddenAimArcShare(0.4f, false, false) == 0.4f,
+	      "off the horse the share passes through in both views");
 }
 
 void TestAimYawRemaining() {

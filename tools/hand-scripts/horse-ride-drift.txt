@@ -60,7 +60,10 @@ mark stall-horse
 wait 1.5
 mark stall-angle
 wait 3
-head yaw 0
+# The walk left the view turned 45 degrees from the player's heading ("Free
+# aim: ... the view turned 45.0", 20261206-084331): the head turned back by as
+# much looks at the horse, so the pick finds it (head yaw 0 found nothing).
+head yaw -45
 head pitch -20
 right pos 0.15 -0.35 -0.35
 right rot 30 0 0
