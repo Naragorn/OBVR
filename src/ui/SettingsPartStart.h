@@ -273,11 +273,19 @@ inline constexpr SettingDefinition kStartRows[] = {
 	},
 	{
 		"Moving", "Ride with the reins",
-		"On a horse, grab the reins in front of you. Move them to steer, flick to speed up, pull back to slow",
+		"On a horse, move the reins to steer, flick them to speed up, pull back to slow",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Hands", "Reins",
 		+[](const Config& c) { return c.reins.enabled ? 1.0f : 0.0f; },
 		+[](Config& c, float v) { c.reins.enabled = v != 0.0f; },
+	},
+	{
+		"Moving", "Reins in your hands",
+		"In the saddle, the reins are in your hands. Grip to let go, grip in front of you to take them again",
+		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+		"Hands", "ReinsInHand",
+		+[](const Config& c) { return c.reins.inHand ? 1.0f : 0.0f; },
+		+[](Config& c, float v) { c.reins.inHand = v != 0.0f; },
 	},
 	{
 		"Moving", "Walk direction", "Walk where you look, where your hand points, or both",

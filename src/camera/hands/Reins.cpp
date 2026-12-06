@@ -52,10 +52,12 @@ void LogEvents(ReinsRideState& state, const vr::ReinsVerdict& v, bool riding) {
 		                             : "off the horse - the reins are forgotten");
 	}
 	const char* const took[2] = {"the right hand took a rein", "the left hand took a rein"};
+	const char* const given[2] = {"the rein put into the right hand (in hand, the mount over)",
+	                              "the rein put into the left hand (in hand, the mount over)"};
 	const char* const letGo[2] = {"the right hand let its rein go", "the left hand let its rein go"};
 	for (int i = 0; i < 2; ++i) {
 		if (v.tookNow[i]) {
-			Say(state, took[i], v);
+			Say(state, v.givenNow[i] ? given[i] : took[i], v);
 		}
 		if (v.letGoNow[i] && riding) {
 			Say(state, letGo[i], v);
@@ -149,10 +151,11 @@ void StepReins(ReinsRideState& state, const HandStep& step, const HandShared& sh
 		in.hand[1].grip = shared.hand.leftHold;
 		in.hand[1].trigger = frame.left.trigger;
 	}
-	const vr::ReinsVerdict v = vr::StepReins(state.reins, settings, in);
-	// The keys beside the stick's. The stick's own turn and run stay the stick's.
+	// The stick moving the horse rides alone (vr/Reins.h): the reins then give no key.
 	const bool stickTurns = controls.move.left || controls.move.right;
 	const bool stickMoves = stickTurns || controls.move.forward || controls.move.back;
+	in.stickRides = stickMoves;
+	const vr::ReinsVerdict v = vr::StepReins(state.reins, settings, in);
 	controls.move.forward = controls.move.forward || v.forward;
 	controls.move.back = controls.move.back || v.back;
 	controls.move.left = controls.move.left || v.left;

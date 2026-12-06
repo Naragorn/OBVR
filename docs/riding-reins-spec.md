@@ -455,3 +455,55 @@ place against the horse's head in the film.
   the hand bone [G as `HeldObject.h`'s palm].
 - The cost per frame is derived, not measured (the profiler's spans while riding would show it).
 - Not built: a second place to take the lying reins (7.5), and 7.3's items.
+
+## 8. The reins in hand (built 2026-12-06)
+
+Nadi, reading the test hints for step 2 ("Greif vor dir in die Luft, um die Zügel zu
+nehmen"): "warum nicht direkt dem player in die hand geben nachdem er aufgestiegen ist";
+after the trade-offs (the grip held was step 1's guard against steering by accident; the
+lying reins are hard to see from the saddle; a grip held for a whole ride tires the hand;
+the game allows no fighting or casting in the saddle, so free hands gain little): "ja bau
+das so, go".
+
+- `[Hands] ReinsInHand=1` (the default; Settings, Moving, "Reins in your hands"): once the
+  mount is over - 2 s of live riding (`kReinsInHandAfterSeconds` [G]; the view went back to
+  first person 1.4 s after the mount began in Nadi's ride of 2026-12-05) - both reins are put
+  into the hands and stay there with the grips open. A menu holds that clock; an untracked
+  hand gets its rein once it is seen again.
+- A grip pressed lets that hand's rein go (the other hand then holds both, as in step 1); a
+  grip pressed in front (step 1's place) takes it again. A rein is put in once a mount: one
+  let go stays let go until taken. A rein taken by hand before the mount is over keeps it,
+  and only the other is put in.
+- Everything else is step 1's: the trigger or a flick spurs, the hands' way steers, both
+  drawn back slow and stand, the dead zones and the rest that follows a still hand guard
+  against steering by drift.
+- Two guards, found by the first in-hand runs (2026-12-06): in reins-in-hand.txt the hands
+  brought down to the belly after the put-in read as a flick (a walk, steer +0.22) before
+  any input; in horse-ride-drift.txt, a stick ride, the reins in hand steered full left
+  (-1.00) and the ride went south instead of up the hill. (The scripted hands move with the
+  head, so its turns moved them - a harness trait, but a player's hands move while riding by
+  the stick too.)
+  - **Taking up:** a put-in rein follows its hand until the hand has been slower than
+    0.15 m/s for 0.3 s, at most 2.5 s (`kReinsTakeUp*` [G], as the rival's notes do it):
+    settling the hands is no spur, pull or turn. A rein taken by the grip has none: it is
+    held where it was taken, as in step 1.
+  - **The stick rides alone:** while the stick moves the horse (`ReinsInput::stickRides`,
+    from the caller's stick keys) the reins give no key, their gait goes back to a stand and
+    their rests follow the hands; let go, the reins steer from where the hands are. This
+    holds in both modes (step 1's reins are never ridden with the stick by its scenarios).
+  - reins_test "the in-hand reins' guards": settling with no input, taken up once still or
+    after the whole time, none for a taken rein, the stick's ride and the hand-over back.
+- `ReinsInHand=0`: step 1 as it was, a rein held only while its grip is. reins-drawn.txt,
+  reins-hill.txt and reins-ride.txt pin it (they test that mode).
+- Logic: vr/Reins.h (`ReinsSettings::inHand`, `ReinsHandState::given`,
+  `ReinsState::riddenSeconds`, `ReinsVerdict::givenNow`, `StepHands`); the log says "the rein
+  put into the right hand (in hand, the mount over)". reins_test "the reins in hand": 24
+  checks (put in after the mount and not before, kept with the grips open, the trigger
+  spurs, a press lets go, a held grip takes nothing back, not put in again, a press in front
+  takes it, a press out of reach takes nothing, a rein taken early, a menu, an untracked
+  hand, a remount, the mode off).
+- Harness: tools/hand-scripts/reins-in-hand.txt (mount, put in, spur with the grips open,
+  stand, a press lets the right go, a press takes it again, dismount).
+- Open: the hand stays as the fingers are - an open hand shows holding a rein; whether 2 s
+  is right after the mount, the taking up's numbers, and whether resting hands ever steer,
+  in the headset.

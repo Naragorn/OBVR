@@ -28,6 +28,9 @@
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-ride.txt --run-timeout 300 --direct
 
 ini Hands Enabled=1
+# The scripted hands move with the head, so its turns would steer reins put
+# in hand (riding-reins-spec.md section 8); this ride is not about them.
+ini Hands ReinsInHand=0
 ini Hands ReachOpens=0
 console-at ready player.moveto 0002008C
 console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000

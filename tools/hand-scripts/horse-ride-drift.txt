@@ -11,9 +11,16 @@
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-ride-drift.txt --run-timeout 400 --headless
 
 ini Hands Enabled=1
+# The scripted hands move with the head, so its turns would steer reins put
+# in hand (riding-reins-spec.md section 8); this ride is not about them.
+ini Hands ReinsInHand=0
 ini Debug HorseTurnProbe=1
 ini Hands ReachOpens=0
 console-at ready player.moveto 0002008C
+# The priory's two other horses away before the walk: walked into, one went into
+# combat and the aim then found the paint horse (20261206-090448, -104516).
+console-at ready 0002008B.disable
+console-at ready 0002008A.disable
 console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
 console-at priory tai
 console-at priory player.setpos x -54701
