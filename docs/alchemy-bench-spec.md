@@ -761,6 +761,24 @@ the menu does. The bottle: the made potion leaves the pack into the world
 (`RemoveItem` with drop, as the console's Drop) at the mouth of the bowl,
 its body keyframed while OBVR raises it 12 cm over 0.9 s.
 
+**A potion a mod takes back (found 2026-12-06).** 11 of 19 Windows grind runs
+on 2026-12-05 handed no bottle: the potion was in the pack right after the make
+and gone about 5 s later ("0 in the pack before", `RemoveItem` returning 0).
+Read in Ascension.esp: `ascEvOnCreatePotion` (an `OnCreatePotion` handler)
+fails a brew with a chance of 45 % less 0.4 a point of luck-modified Alchemy
+(`asc.bAlchemyFailure`), plays SPLPoisonFail, sets the menu's message to
+"failed" and starts `ascCraftedPotionQuest`, whose script removes the potion
+(`RemoveItemNS`) on its first pass - the quest's default 5 s delay. MOO and
+Ultimate Leveling handle `OnCreatePotion` too but take nothing. The bench now
+reads the pack once a second and at a take (`ReadPack`): a waiting bottle whose
+potion is gone goes, and no hand gets it (`BenchInput::potionGone`,
+`StepBottle`; alchemy_bench_test "bottle whose potion left the pack").
+alchemy-bench-grind.txt turns Ascension's failure off (`set
+asc.bAlchemyFailure to 0`) so every run tests the take. Windows, 2026-12-06,
+build b1ca4265: 4 of 4 runs with the failure off handed the bottle over; with
+it on, 3 handed it over and 1 failed brew logged "no longer in the pack - its
+bottle goes" (20261206-090309); no "NOT dropped" in any.
+
 ## Performance
 
 | What | When | Cost (measured / guessed) |
