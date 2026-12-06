@@ -1,0 +1,50 @@
+# Probe 2's other half (docs/alchemy-bench-spec.md): the game's own alchemy
+# menu opened the game's way (EquipItem on a mortar in the pack, Actor::
+# EquipObject 0x005FAEA0) with the apprentice mortar as the only apparatus
+# (every vanilla apparatus taken out first), the same ingredients set as its
+# own selection sets them, and its tiles read (game/AlchemyProbe.h, mark
+# alchemy-menu) - to compare with alchemy-probe-create.txt's prediction.
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-probe-menu.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Debug AlchemyProbe=1
+ini Debug AlchemyProbeIngredients=0003365D,00033666
+console player.removeitem 000105E3 99
+console player.removeitem 000C7968 99
+console player.removeitem 0006E312 99
+console player.removeitem 0006EE57 99
+console player.removeitem 0006EE60 99
+console player.removeitem 0006EE68 99
+console player.removeitem 00081E6F 99
+console player.removeitem 00081E6E 99
+console player.removeitem 00010604 99
+console player.removeitem 0006E310 99
+console player.removeitem 0006EE52 99
+console player.removeitem 0006EE5C 99
+console player.removeitem 0006EE64 99
+console player.removeitem 0001057D 99
+console player.removeitem 0006E311 99
+console player.removeitem 0006EE55 99
+console player.removeitem 0006EE5E 99
+console player.removeitem 0006EE66 99
+console player.removeitem 00000C4F 99
+console player.removeitem 0006E313 99
+console player.removeitem 0006EE59 99
+console player.removeitem 0006EE62 99
+console player.removeitem 0006EE6A 99
+console player.additem 0006E312 1
+console player.additem 0003365D 3
+console player.additem 00033666 2
+console-at open player.equipitem 0006E312
+
+expect HandScript: finished
+expect Alchemy probe: open menu - "
+reject Alchemy probe: no alchemy menu open
+reject Alchemy probe: the code at
+reject HandScript: WARNING
+
+wait 22
+mark open
+wait 4
+mark alchemy-menu
+wait 2
+mark end

@@ -902,6 +902,46 @@ if(NOT MSVC)
 endif()
 add_test(NAME torch_release COMMAND torch_release_test)
 
+add_executable(alchemy_probe_test AlchemyProbeTest.cpp)
+target_include_directories(alchemy_probe_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_probe_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_probe COMMAND alchemy_probe_test)
+
+add_executable(alchemy_bench_test AlchemyBenchTest.cpp)
+target_include_directories(alchemy_bench_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_bench_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_bench COMMAND alchemy_bench_test)
+
+add_executable(alchemy_grind_test AlchemyGrindTest.cpp)
+target_include_directories(alchemy_grind_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_grind_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_grind COMMAND alchemy_grind_test)
+
+add_executable(alchemy_predict_test AlchemyPredictTest.cpp)
+target_include_directories(alchemy_predict_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_predict_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_predict COMMAND alchemy_predict_test)
+
+add_executable(alchemy_card_test
+	AlchemyCardTest.cpp
+	../src/ui/AlchemyCardPainter.cpp
+	../src/ui/MenuCanvas.cpp
+	../src/ui/MenuFont.cpp
+)
+target_include_directories(alchemy_card_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(alchemy_card_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME alchemy_card COMMAND alchemy_card_test)
+
 add_executable(torch_keep_test TorchKeepTest.cpp)
 target_include_directories(torch_keep_test PRIVATE ../src)
 if(NOT MSVC)

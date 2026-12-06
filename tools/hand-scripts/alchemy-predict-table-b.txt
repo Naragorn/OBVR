@@ -1,0 +1,140 @@
+# The card's prediction (game/AlchemyPredict.h) checked against the game's own alchemy
+# menu (docs/alchemy-bench-spec.md "How exactly it matches"), apparatus set b: master mortar, master alembic, master calcinator, master retort.
+# Every vanilla apparatus taken out, these put in the pack (the menu uses the best of each
+# kind it carries, Actor::EquipObject 0x005FAEA0), the menu opened the game's way
+# (EquipItem on the mortar), then at each alchemy-check-* mark (Debug.AlchemyPredictCheck)
+# the open menu filled with each case of AlchemyPredictCases in turn, read, and compared
+# with OBVR's prediction; the skill and luck set by setav between the marks. The cases:
+#    0 Apple + Carrot: Restore Fatigue (Probe 2's pair)
+#    1 Apple + Pear: Restore Fatigue, Damage Health only from expert (fourth effects)
+#    2 Nightshade + Harrada: Damage Health, a poison
+#    3 Bone Marrow + Harrada: Damage Health, Damage Magicka, Paralyze (duration only), a poison
+#    4 Human Heart + Orange: nothing shared
+#    5 Alkanet + Arrowroot: Restore Intelligence vs Restore Agility, no match
+#    6 Alkanet + Watcher's Eye: Restore Intelligence, Light (feet) from journeyman
+#    7 Alkanet + Foxglove: Resist Poison (percent) from apprentice
+#    8 Clannfear Claws + Mandrake: Cure Disease (no magnitude, no duration)
+#    9 Aster Bloom Core + Bergamot: Dispel (magnitude only) from apprentice
+#   10 Carrot + Blister Pod Cap: Night-Eye (duration only) from journeyman
+#   11 Apple, Pear, Bone Marrow, Harrada: four, the pair order
+#   12 Apple alone: its first effect at master, nothing below
+#   13 Apple + Cheese Wheel: Restore Fatigue, Damage Luck, Fortify Willpower
+#   14 Felldew + Greenmote: two script effects
+#   15 Apple, Carrot, Potato, Rice: Probe 2's four
+#   16 Harrada, Bone Marrow, Apple: three
+#   17 Blackberry + Fire Salts: Restore Magicka from expert
+# Fixtures for tests/AlchemyPredictTest.cpp: tools/alchemy-predict-fixtures.py over the run's OBVR.log.
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-predict-table-b.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Debug AlchemyPredictCheck=1
+ini Debug AlchemyPredictCases=0003365D,00033666;0003365D,0003368B;00033688,0003367D;00044E61,0003367D;000CD51C,0007588E;0003365C,0003365E;0003365C,0001B6AF;0003365C,00033687;0003366A,00033683;0001B035,000A7933;00033666,0001F3AA;0003365D,0003368B,00044E61,0003367D;0003365D;0003365D,00033669;00013186,0005589A;0003365D,00033666,0003368C,00033690;0003367D,00044E61,0003365D;00033663,00033675
+console player.removeitem 000105E3 99
+console player.removeitem 000C7968 99
+console player.removeitem 0006E312 99
+console player.removeitem 0006EE57 99
+console player.removeitem 0006EE60 99
+console player.removeitem 0006EE68 99
+console player.removeitem 00081E6F 99
+console player.removeitem 00081E6E 99
+console player.removeitem 00010604 99
+console player.removeitem 0006E310 99
+console player.removeitem 0006EE52 99
+console player.removeitem 0006EE5C 99
+console player.removeitem 0006EE64 99
+console player.removeitem 0001057D 99
+console player.removeitem 0006E311 99
+console player.removeitem 0006EE55 99
+console player.removeitem 0006EE5E 99
+console player.removeitem 0006EE66 99
+console player.removeitem 00000C4F 99
+console player.removeitem 0006E313 99
+console player.removeitem 0006EE59 99
+console player.removeitem 0006EE62 99
+console player.removeitem 0006EE6A 99
+console player.additem 0006EE68 1
+console player.additem 0006EE64 1
+console player.additem 0006EE66 1
+console player.additem 0006EE6A 1
+console player.additem 00013186 2
+console player.additem 0001B035 2
+console player.additem 0001B6AF 2
+console player.additem 0001F3AA 2
+console player.additem 0003365C 2
+console player.additem 0003365D 2
+console player.additem 0003365E 2
+console player.additem 00033663 2
+console player.additem 00033666 2
+console player.additem 00033669 2
+console player.additem 0003366A 2
+console player.additem 00033675 2
+console player.additem 0003367D 2
+console player.additem 00033683 2
+console player.additem 00033687 2
+console player.additem 00033688 2
+console player.additem 0003368B 2
+console player.additem 0003368C 2
+console player.additem 00033690 2
+console player.additem 00044E61 2
+console player.additem 0005589A 2
+console player.additem 0007588E 2
+console player.additem 000A7933 2
+console player.additem 000CD51C 2
+console player.setav luck 50
+console player.setav alchemy 5
+console-at open player.equipitem 0006EE68
+console-at set-apprentice player.setav alchemy 30
+console-at set-apprentice player.setav luck 50
+console-at set-journeyman player.setav alchemy 55
+console-at set-journeyman player.setav luck 50
+console-at set-expert player.setav alchemy 80
+console-at set-expert player.setav luck 50
+console-at set-master player.setav alchemy 100
+console-at set-master player.setav luck 50
+console-at set-journeyman-luck0 player.setav alchemy 55
+console-at set-journeyman-luck0 player.setav luck 0
+console-at set-apprentice-luck100 player.setav alchemy 40
+console-at set-apprentice-luck100 player.setav luck 100
+
+expect HandScript: finished
+expect Alchemy predict: alchemy-check-novice - 18 of 18 cases match the open menu
+expect Alchemy predict: alchemy-check-apprentice - 18 of 18 cases match the open menu
+expect Alchemy predict: alchemy-check-journeyman - 18 of 18 cases match the open menu
+expect Alchemy predict: alchemy-check-expert - 18 of 18 cases match the open menu
+expect Alchemy predict: alchemy-check-master - 18 of 18 cases match the open menu
+expect Alchemy predict: alchemy-check-journeyman-luck0 - 18 of 18 cases match the open menu
+expect Alchemy predict: alchemy-check-apprentice-luck100 - 18 of 18 cases match the open menu
+reject Alchemy predict: the code at
+reject Alchemy predict: the game setting
+reject no alchemy menu open
+reject HandScript: WARNING
+
+wait 22
+mark open
+wait 4
+mark alchemy-check-novice
+wait 1
+mark set-apprentice
+wait 2
+mark alchemy-check-apprentice
+wait 1
+mark set-journeyman
+wait 2
+mark alchemy-check-journeyman
+wait 1
+mark set-expert
+wait 2
+mark alchemy-check-expert
+wait 1
+mark set-master
+wait 2
+mark alchemy-check-master
+wait 1
+mark set-journeyman-luck0
+wait 2
+mark alchemy-check-journeyman-luck0
+wait 1
+mark set-apprentice-luck100
+wait 2
+mark alchemy-check-apprentice-luck100
+wait 1
+mark end

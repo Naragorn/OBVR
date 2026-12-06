@@ -1,0 +1,36 @@
+# The alchemy bench's harness set-up (game/AlchemyBench.h, docs/alchemy-bench-spec.md):
+# the apprentice mortar (0006E312, the pestle a shape of its own) dropped,
+# then set down 0.45 m before the eyes on the floor at mark alchemy-place
+# ([Debug] AlchemyBenchPlace). At each mark the bench says where the bowl's
+# top and the pestle's grip are in the hand script's frame (x right, y up, z
+# back, metres from the eyes) - the numbers the other alchemy-bench-*.txt
+# scenarios put the hands at. Also: the bench found, the unseen menu warmed
+# while the player stands near it (its first read, 59 ms, not on a drop).
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-bench-place.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Alchemy Enabled=1
+ini Debug AlchemyBenchPlace=1
+ini Debug AlchemyBenchTrace=3
+console-at settle CloseAllMenus
+console player.additem 0006E312 1
+console player.drop 0006E312 1
+
+expect HandScript: finished
+expect Alchemy bench: placed - the mortar
+expect Alchemy bench: the game's alchemy menu warmed (made unseen and taken down, made)
+expect Alchemy bench: at mark settled - bench
+reject Alchemy bench: MISMATCH
+reject Alchemy menu: the code at
+reject HandScript: WARNING
+
+wait 12
+mark settle
+wait 1
+mark alchemy-place
+wait 4
+mark settled
+head pitch -45
+wait 1
+mark looking
+wait 1
+mark end

@@ -1,0 +1,80 @@
+# The card over the mortar (ui/AlchemyCard.h, docs/alchemy-bench-spec.md "The
+# card"), driven by Debug.AlchemyCardTest's stand-in until the bench feeds its
+# view: the ingredients named there as if they lay in the nearest mortar's
+# bowl. The apprentice mortar (0006E312) dropped at the feet, the head down.
+#   card-shown    Apple + Carrot: "Restore Fatigue", faded in, its picture
+#   card-four     changed to Apple, Pear, Bone Marrow, Harrada (ini-at): the
+#                 new content painted while up, no frame without a card
+#   card-nothing  Human Heart + Orange: "Nothing in common"
+#   card-one      Apple alone: "Nothing yet" (below master)
+#   card-menu     the alchemy menu opened over it (a novice mortar equipped):
+#                 hidden at once; card-back after CloseAllMenus: back as it was
+#   card-empty    the stand-in emptied: the card fades out, then is gone
+# Every frame's state in the log (Debug.AlchemyCardTrace); an overlay does not
+# show in a --no-steamvr film, so the evidence is the trace and the card's
+# picture as painted (OBVR-AlchemyCard-<mark>.png, beside the run's log).
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-card.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Debug AlchemyCardTest=0003365D,00033666
+ini Debug AlchemyCardTrace=1
+console player.additem 0006E312 1
+console player.drop 0006E312 1
+console player.additem 000105E3 1
+console player.setav alchemy 30
+console player.setav luck 50
+ini-at set-four Debug AlchemyCardTest=0003365D,0003368B,00044E61,0003367D
+ini-at set-nothing Debug AlchemyCardTest=000CD51C,0007588E
+ini-at set-one Debug AlchemyCardTest=0003365D
+ini-at set-two Debug AlchemyCardTest=0003365D,00033666
+console-at open-menu player.equipitem 000105E3
+console-at close-menu CloseAllMenus
+ini-at set-empty Debug AlchemyCardTest=
+
+expect HandScript: finished
+expect Alchemy card: appears - "Restore Fatigue"
+expect Alchemy card: (mark card-shown) shown, alpha 1.00, overlay up
+expect Alchemy card: (mark card-four) shown, alpha 1.00, overlay up
+expect Alchemy card: (mark card-nothing) shown, alpha 1.00, overlay up, content
+expect "Nothing in common" 0 lines (nothing)
+expect "Nothing yet" 0 lines (nothing)
+expect Alchemy card: (mark card-menu) shown, alpha 1.00, overlay down
+expect Alchemy card: (mark card-back) shown, alpha 1.00, overlay up
+expect Alchemy card: (mark card-empty) hidden, alpha 0.00, overlay down
+expect Alchemy card: gone
+reject Alchemy predict: the code at
+reject Alchemy predict: the game setting
+reject OBVR Alchemy Card: not shown
+reject HandScript: WARNING
+
+wait 10
+head pitch -40
+wait 3
+mark card-shown
+wait 1
+mark set-four
+wait 2
+mark card-four
+wait 1
+mark set-nothing
+wait 2
+mark card-nothing
+wait 1
+mark set-one
+wait 2
+mark card-one
+wait 1
+mark set-two
+wait 2
+mark open-menu
+wait 2
+mark card-menu
+wait 1
+mark close-menu
+wait 2
+mark card-back
+wait 1
+mark set-empty
+wait 2
+mark card-empty
+wait 1
+mark end

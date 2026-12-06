@@ -625,6 +625,40 @@ struct Config {
 	bool flameProbe = false;
 	// Debug.HorseTurnProbe: every turn of the mounted horse with its caller (game/HorseTurnProbe.h).
 	bool horseTurnProbe = false;
+	// Debug.AlchemyProbe: at a hand script mark named alchemy-*, the apparatus'
+	// node trees, the potion of the ingredients in AlchemyProbeIngredients worked
+	// out (and made) by the game's own alchemy menu made unseen
+	// (game/AlchemyProbe.h). In [Debug], off by default.
+	bool alchemyProbe = false;
+	// Up to four ingredient form ids, hexadecimal, space separated.
+	char alchemyProbeIngredients[64] = {};
+	// [Alchemy] Enabled: every mortar within reach is a bench - an ingredient let
+	// go over its bowl goes in, the pestle (or the closed hand) grinds, the game
+	// makes the potion (game/AlchemyBench.h, docs/alchemy-bench-spec.md). Off by
+	// default until the first headset run.
+	bool alchemyBench = false;
+	// Debug.AlchemyBenchPlace: at a hand script mark named alchemy-place the
+	// nearest mortar is set down at a fixed place before the player's feet (for
+	// the harness's bench scenarios). Off by default.
+	bool alchemyBenchPlace = false;
+	// Debug.AlchemyBenchTrace: this many frames of "Alchemy bench trace:" lines
+	// after each hand script mark (the bench's state every frame). 0 none.
+	UInt32 alchemyBenchTrace = 0;
+	// Debug.AlchemyPredictCheck: every check of the card's prediction against
+	// the game's alchemy menu logged, matches too, and at a hand script mark
+	// named alchemy-check* the open menu filled with each case of
+	// AlchemyPredictCases and checked (game/AlchemyPredict.h). Off by default:
+	// only a difference is logged then.
+	bool alchemyPredictCheck = false;
+	// Cases separated by ';', each up to four ingredient form ids (hexadecimal).
+	char alchemyPredictCases[640] = {};
+	// Debug.AlchemyCardTest: up to four ingredient form ids the card shows over
+	// the nearest mortar as if they lay in its bowl - a stand-in until the bench
+	// feeds the view (ui/AlchemyCard.h). Empty by default.
+	char alchemyCardTest[64] = {};
+	// Debug.AlchemyCardTrace: the card's state every frame in the log (alpha,
+	// shown text's revision, the wanted one, the bench's revision).
+	bool alchemyCardTrace = false;
 
 	// Points the player where the head is looking, so an arrow leaves along
 	// the gaze instead of along the mouse.

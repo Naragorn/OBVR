@@ -1,0 +1,448 @@
+# The alchemy bench, filling the bowl (game/AlchemyBench.h, docs/alchemy-bench-spec.md
+# "Ingredient over the bowl"): an apple (0003365D) pulled from the floor into
+# the right hand, the apprentice mortar (0006E312) then dropped and set down
+# 0.40 m before the eyes and 0.60 m to the right, beside the drops ([Debug] AlchemyBenchPlace), the apple let go over the
+# bowl's mouth: into the pack quietly, its copy lying in the bowl from that
+# frame (the trace: "1 in the bowl, 1 copies" every frame after, never a
+# MISMATCH). A carrot (00033666) goes in as the second kind; the closed
+# left hand reaches into the bowl and lifts out the top one (the carrot)
+# back into the hand. Last a second apple is refused (that kind is in it
+# already) and stays where it fell.
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/alchemy-bench-drop.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands GripByPull=1
+ini Hands PullToHand=1
+ini Alchemy Enabled=1
+ini Debug AlchemyBenchPlace=1
+ini Debug AlchemyBenchTrace=12
+console-at settle CloseAllMenus
+console player.additem 0006E312 1
+console player.additem 0003365D 2
+console player.additem 00033666 1
+console-at settle player.drop 0003365D 1
+console-at apple_held player.drop 0006E312 1
+
+expect HandScript: finished
+expect Alchemy bench: placed - the mortar
+count 2 dropped from the pack, its 3D attached after
+count 2 into the pack quietly
+expect Alchemy bench: a copy of 0003365D
+expect Alchemy bench: a copy of 00033666
+expect that kind is in it already
+expect Alchemy bench trace: frame
+expect 1 in the bowl, 1 copies
+expect 2 in the bowl, 2 copies
+expect Alchemy bench: taken back out: 00033666 dropped from the pack into the other hand
+reject Alchemy bench: MISMATCH
+reject not taken into the bowl
+reject HandScript: WARNING
+reject CRASH
+
+wait 15
+mark settle
+wait 1
+# The apple at the feet into the right hand.
+head pitch -50
+right pos 0.00 -1.00 -0.50
+wait 0.3
+right pos 0.00 -1.22 -0.73
+right rot -80 0 0
+wait 1.5
+mark apple_near
+right grip 0.9
+wait 4
+head pitch 0
+right rot 0 0 0
+right pos 0.25 -0.40 -0.25
+wait 1
+mark apple_held
+wait 2
+mark alchemy-place
+wait 4
+mark placed
+head pitch -45
+# Over the bowl's mouth (its top at about 0.60 -1.48 -0.40 from the level eyes; the held thing
+# hangs about 8 cm nearer the player than the hand) - from above, so the
+# held thing does not push the mortar on the way.
+right pos 0.60 -1.00 -0.48
+wait 0.5
+# Lowered a centimetre every 0.02 s (0.5 m/s): a scripted hand jumping into the
+# mortar flings it away (the mortar 11 m off, 20261203-200411-slot1).
+right pos 0.60 -1.010 -0.48
+wait 0.02
+right pos 0.60 -1.020 -0.48
+wait 0.02
+right pos 0.60 -1.030 -0.48
+wait 0.02
+right pos 0.60 -1.040 -0.48
+wait 0.02
+right pos 0.60 -1.050 -0.48
+wait 0.02
+right pos 0.60 -1.060 -0.48
+wait 0.02
+right pos 0.60 -1.070 -0.48
+wait 0.02
+right pos 0.60 -1.080 -0.48
+wait 0.02
+right pos 0.60 -1.090 -0.48
+wait 0.02
+right pos 0.60 -1.100 -0.48
+wait 0.02
+right pos 0.60 -1.110 -0.48
+wait 0.02
+right pos 0.60 -1.120 -0.48
+wait 0.02
+right pos 0.60 -1.130 -0.48
+wait 0.02
+right pos 0.60 -1.140 -0.48
+wait 0.02
+right pos 0.60 -1.150 -0.48
+wait 0.02
+right pos 0.60 -1.160 -0.48
+wait 0.02
+right pos 0.60 -1.170 -0.48
+wait 0.02
+right pos 0.60 -1.180 -0.48
+wait 0.02
+right pos 0.60 -1.190 -0.48
+wait 0.02
+right pos 0.60 -1.200 -0.48
+wait 0.02
+right pos 0.60 -1.210 -0.48
+wait 0.02
+right pos 0.60 -1.220 -0.48
+wait 0.02
+right pos 0.60 -1.230 -0.48
+wait 0.02
+right pos 0.60 -1.240 -0.48
+wait 0.02
+right pos 0.60 -1.250 -0.48
+wait 0.02
+wait 1.5
+mark over_bowl
+right grip 0
+wait 1.5
+mark apple_in
+# The carrot (and later a second apple): a scripted pull of a second thing lying
+# beside the mortar took the mortar itself (20261203-131146-slot2), so these
+# are fed ([Debug] AlchemyBenchPlace, a mark named alchemy-feed-<form>: one
+# of that kind dropped from the pack 10 cm over the bowl and taken as let go
+# there - the bowl's rules, the take and the copy are the real ones).
+right pos -0.20 -0.60 -0.30
+wait 2
+mark alchemy-feed-00033666
+wait 1.5
+mark carrot_in
+wait 0.5
+right pos 0.25 -0.40 -0.25
+# The left hand closed in the bowl and lifted out: the carrot back. It comes
+# in far over the bowl and down a centimetre at a time: the scripted hand's
+# jump of a metre in one frame (its body keyframed through it) shoved the
+# mortar 2.5 to 21 cm from the frame of the jump, before the hand was near
+# (20261203-203426-slot2's trace, -202941-slot1, -202357-slot3).
+left pos 0.60 -0.60 -0.40
+wait 0.5
+left pos 0.60 -0.610 -0.40
+wait 0.02
+left pos 0.60 -0.620 -0.40
+wait 0.02
+left pos 0.60 -0.630 -0.40
+wait 0.02
+left pos 0.60 -0.640 -0.40
+wait 0.02
+left pos 0.60 -0.650 -0.40
+wait 0.02
+left pos 0.60 -0.660 -0.40
+wait 0.02
+left pos 0.60 -0.670 -0.40
+wait 0.02
+left pos 0.60 -0.680 -0.40
+wait 0.02
+left pos 0.60 -0.690 -0.40
+wait 0.02
+left pos 0.60 -0.700 -0.40
+wait 0.02
+left pos 0.60 -0.710 -0.40
+wait 0.02
+left pos 0.60 -0.720 -0.40
+wait 0.02
+left pos 0.60 -0.730 -0.40
+wait 0.02
+left pos 0.60 -0.740 -0.40
+wait 0.02
+left pos 0.60 -0.750 -0.40
+wait 0.02
+left pos 0.60 -0.760 -0.40
+wait 0.02
+left pos 0.60 -0.770 -0.40
+wait 0.02
+left pos 0.60 -0.780 -0.40
+wait 0.02
+left pos 0.60 -0.790 -0.40
+wait 0.02
+left pos 0.60 -0.800 -0.40
+wait 0.02
+left pos 0.60 -0.810 -0.40
+wait 0.02
+left pos 0.60 -0.820 -0.40
+wait 0.02
+left pos 0.60 -0.830 -0.40
+wait 0.02
+left pos 0.60 -0.840 -0.40
+wait 0.02
+left pos 0.60 -0.850 -0.40
+wait 0.02
+left pos 0.60 -0.860 -0.40
+wait 0.02
+left pos 0.60 -0.870 -0.40
+wait 0.02
+left pos 0.60 -0.880 -0.40
+wait 0.02
+left pos 0.60 -0.890 -0.40
+wait 0.02
+left pos 0.60 -0.900 -0.40
+wait 0.02
+left pos 0.60 -0.910 -0.40
+wait 0.02
+left pos 0.60 -0.920 -0.40
+wait 0.02
+left pos 0.60 -0.930 -0.40
+wait 0.02
+left pos 0.60 -0.940 -0.40
+wait 0.02
+left pos 0.60 -0.950 -0.40
+wait 0.02
+left pos 0.60 -0.960 -0.40
+wait 0.02
+left pos 0.60 -0.970 -0.40
+wait 0.02
+left pos 0.60 -0.980 -0.40
+wait 0.02
+left pos 0.60 -0.990 -0.40
+wait 0.02
+left pos 0.60 -1.00 -0.40
+wait 0.02
+left pos 0.60 -1.010 -0.40
+wait 0.02
+left pos 0.60 -1.020 -0.40
+wait 0.02
+left pos 0.60 -1.030 -0.40
+wait 0.02
+left pos 0.60 -1.040 -0.40
+wait 0.02
+left pos 0.60 -1.050 -0.40
+wait 0.02
+left pos 0.60 -1.060 -0.40
+wait 0.02
+left pos 0.60 -1.070 -0.40
+wait 0.02
+left pos 0.60 -1.080 -0.40
+wait 0.02
+left pos 0.60 -1.090 -0.40
+wait 0.02
+left pos 0.60 -1.100 -0.40
+wait 0.02
+left pos 0.60 -1.110 -0.40
+wait 0.02
+left pos 0.60 -1.120 -0.40
+wait 0.02
+left pos 0.60 -1.130 -0.40
+wait 0.02
+left pos 0.60 -1.140 -0.40
+wait 0.02
+left pos 0.60 -1.150 -0.40
+wait 0.02
+left pos 0.60 -1.160 -0.40
+wait 0.02
+left pos 0.60 -1.170 -0.40
+wait 0.02
+left pos 0.60 -1.180 -0.40
+wait 0.02
+left pos 0.60 -1.190 -0.40
+wait 0.02
+left pos 0.60 -1.200 -0.40
+wait 0.02
+left pos 0.60 -1.210 -0.40
+wait 0.02
+left pos 0.60 -1.220 -0.40
+wait 0.02
+left pos 0.60 -1.230 -0.40
+wait 0.02
+left pos 0.60 -1.240 -0.40
+wait 0.02
+left pos 0.60 -1.250 -0.40
+wait 0.02
+left pos 0.60 -1.260 -0.40
+wait 0.02
+left pos 0.60 -1.270 -0.40
+wait 0.02
+left pos 0.60 -1.280 -0.40
+wait 0.02
+left pos 0.60 -1.290 -0.40
+wait 0.02
+left pos 0.60 -1.300 -0.40
+wait 0.02
+left pos 0.60 -1.310 -0.40
+wait 0.02
+left pos 0.60 -1.320 -0.40
+wait 0.02
+left pos 0.60 -1.330 -0.40
+wait 0.02
+left pos 0.60 -1.340 -0.40
+wait 0.02
+left pos 0.60 -1.350 -0.40
+wait 0.02
+left pos 0.60 -1.360 -0.40
+wait 0.02
+left pos 0.60 -1.370 -0.40
+wait 0.02
+left pos 0.60 -1.380 -0.40
+wait 0.02
+left pos 0.60 -1.390 -0.40
+wait 0.02
+left pos 0.60 -1.400 -0.40
+wait 0.02
+left pos 0.60 -1.410 -0.40
+wait 0.02
+left pos 0.60 -1.420 -0.40
+wait 0.02
+left pos 0.60 -1.430 -0.40
+wait 0.02
+left pos 0.60 -1.440 -0.40
+wait 0.02
+left pos 0.60 -1.450 -0.40
+wait 0.02
+left pos 0.60 -1.460 -0.40
+wait 0.02
+left pos 0.60 -1.470 -0.40
+wait 0.02
+left pos 0.60 -1.480 -0.40
+wait 0.02
+left pos 0.60 -1.490 -0.40
+wait 0.02
+left pos 0.60 -1.500 -0.40
+wait 0.02
+left pos 0.60 -1.510 -0.40
+wait 0.02
+left pos 0.60 -1.520 -0.40
+wait 0.02
+wait 1
+left grip 0.9
+wait 0.5
+mark left_closed_in_bowl
+left pos 0.60 -1.510 -0.40
+wait 0.02
+left pos 0.60 -1.500 -0.40
+wait 0.02
+left pos 0.60 -1.490 -0.40
+wait 0.02
+left pos 0.60 -1.480 -0.40
+wait 0.02
+left pos 0.60 -1.470 -0.40
+wait 0.02
+left pos 0.60 -1.460 -0.40
+wait 0.02
+left pos 0.60 -1.450 -0.40
+wait 0.02
+left pos 0.60 -1.440 -0.40
+wait 0.02
+left pos 0.60 -1.430 -0.40
+wait 0.02
+left pos 0.60 -1.420 -0.40
+wait 0.02
+left pos 0.60 -1.410 -0.40
+wait 0.02
+left pos 0.60 -1.400 -0.40
+wait 0.02
+left pos 0.60 -1.390 -0.40
+wait 0.02
+left pos 0.60 -1.380 -0.40
+wait 0.02
+left pos 0.60 -1.370 -0.40
+wait 0.02
+left pos 0.60 -1.360 -0.40
+wait 0.02
+left pos 0.60 -1.350 -0.40
+wait 0.02
+left pos 0.60 -1.340 -0.40
+wait 0.02
+left pos 0.60 -1.330 -0.40
+wait 0.02
+left pos 0.60 -1.320 -0.40
+wait 0.02
+left pos 0.60 -1.310 -0.40
+wait 0.02
+left pos 0.60 -1.300 -0.40
+wait 0.02
+left pos 0.60 -1.290 -0.40
+wait 0.02
+left pos 0.60 -1.280 -0.40
+wait 0.02
+left pos 0.60 -1.270 -0.40
+wait 0.02
+left pos 0.60 -1.260 -0.40
+wait 0.02
+left pos 0.60 -1.250 -0.40
+wait 0.02
+left pos 0.60 -1.240 -0.40
+wait 0.02
+left pos 0.60 -1.230 -0.40
+wait 0.02
+left pos 0.60 -1.220 -0.40
+wait 0.02
+left pos 0.60 -1.210 -0.40
+wait 0.02
+left pos 0.60 -1.200 -0.40
+wait 0.02
+left pos 0.60 -1.190 -0.40
+wait 0.02
+left pos 0.60 -1.180 -0.40
+wait 0.02
+left pos 0.60 -1.170 -0.40
+wait 0.02
+left pos 0.60 -1.160 -0.40
+wait 0.02
+left pos 0.60 -1.150 -0.40
+wait 0.02
+left pos 0.60 -1.140 -0.40
+wait 0.02
+left pos 0.60 -1.130 -0.40
+wait 0.02
+left pos 0.60 -1.120 -0.40
+wait 0.02
+left pos 0.60 -1.110 -0.40
+wait 0.02
+left pos 0.60 -1.100 -0.40
+wait 0.02
+left pos 0.60 -1.090 -0.40
+wait 0.02
+left pos 0.60 -1.080 -0.40
+wait 0.02
+left pos 0.60 -1.070 -0.40
+wait 0.02
+left pos 0.60 -1.060 -0.40
+wait 0.02
+left pos 0.60 -1.050 -0.40
+wait 0.02
+left pos 0.60 -1.040 -0.40
+wait 0.02
+left pos 0.60 -1.030 -0.40
+wait 0.02
+left pos 0.60 -1.020 -0.40
+wait 0.02
+left pos 0.60 -1.010 -0.40
+wait 0.02
+left pos 0.60 -1.000 -0.40
+wait 0.02
+wait 1
+mark lifted
+# A second apple last: refused (that kind is in it already), it falls
+# into the bowl and stays - after the lift, so the left hand does not
+# close on it and tip the mortar (20261203-201645-slot2).
+wait 0.5
+mark alchemy-feed-0003365D
+wait 1.5
+mark second_refused
+wait 2
+mark end

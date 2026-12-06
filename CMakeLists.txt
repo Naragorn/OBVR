@@ -44,6 +44,7 @@ add_library(OBVR SHARED
 	src/camera/RoomFollowFrame.cpp
 	src/camera/StandingEyeFrame.cpp
 	src/camera/ViewHandoverTrace.cpp
+	src/camera/hands/Alchemy.cpp
 	src/camera/hands/Archery.cpp
 	src/camera/hands/ControllerLog.cpp
 	src/camera/hands/ControlsOut.cpp
@@ -123,6 +124,9 @@ add_library(OBVR SHARED
 	src/ui/QuickMenuPainter.cpp
 	src/ui/StowSpotPainter.cpp
 	src/ui/HoldRingPainter.cpp
+	src/ui/AlchemyCard.cpp
+	src/ui/AlchemyCardPainter.cpp
+	src/ui/AlchemyCardSource.cpp
 	src/ui/HolsterSignPainter.cpp
 	src/ui/GuidePanel.cpp
 	src/ui/SettingsMenu.cpp
@@ -212,6 +216,7 @@ add_library(OBVR SHARED
 	src/game/PlayerStagger.cpp
 	src/game/StaggerSides.cpp
 	src/camera/hands/PotionBelt.cpp
+	src/camera/hands/AlchemyBenchHands.cpp
 	src/game/HitShader.cpp
 	src/game/ArrowShield.cpp
 	src/game/BlockCone.cpp
@@ -314,6 +319,16 @@ add_library(OBVR SHARED
 	src/game/MeleeHits.cpp
 	src/game/MeleeSweep.cpp
 	src/game/TorchFire.cpp
+	src/game/AlchemyBench.cpp
+	src/game/GameLoadCount.cpp
+	src/game/AlchemyBenchScene.cpp
+	src/game/AlchemyBenchWorld.cpp
+	src/game/AlchemyPredict.cpp
+	src/game/AlchemyPredictCheck.cpp
+	src/game/AlchemyPredictRead.cpp
+	src/game/AlchemyPredictSettings.cpp
+	src/game/AlchemyProbe.cpp
+	src/game/AlchemyUnseenMenu.cpp
 	src/game/TorchKeep.cpp
 	src/game/FatigueCost.cpp
 	src/game/BillboardTime.cpp
