@@ -238,7 +238,7 @@ or the harness, except the game that ended, whose cause is not known.
 - The trigger of a rein hand also reaches the game as Attack. The game ignores it in the
   saddle; if a mod allows mounted combat, the trigger has to be taken from the game there.
 
-## 7. Step 2: the reins drawn (specified 2026-12-05, built 2026-12-06, not run in the game)
+## 7. Step 2: the reins drawn (specified 2026-12-05, built 2026-12-06, harness PASS on Windows, headset open)
 
 Nadi, after riding in the headset on 2026-12-05: "mit reins reiten ging aber ich sehe keine
 reins und habe auch keine in der hand, fügen wir die hinzu. wie macht es chasm wie machen es
@@ -433,10 +433,22 @@ place against the horse's head in the film.
 
 ### 7.8 Open, not verified
 
-- **Not run in the game.** Nothing of 7.5 has been seen: that the model loads, that the
-  engine draws the strap where its bones are in the same frame, the texture and its normal map,
-  the straps through or over the neck. The harness run above is the first check, the headset
-  the look and the length.
+- **Run in the game, Windows, 2026-12-06** (headless, no SteamVR, filmed): the model loads and
+  hangs twice under the horse, each skin on its own 13 bones, 7 of the horse's 7 bones found;
+  the engine draws the straps where OBVR writes their bones, seen in the films (lying on the
+  neck, in both hands, both in the right hand with a sag of 22 to 25 units, in the fist at a
+  walk; 20261206-093007). The texture reads as dark leather; from the saddle the mane hides much
+  of the strap and the bit lies under the horse's head, so mostly the part to the hand shows.
+  Final check on main (20261206-094432, -094632, -094849): reins-drawn, reins-ride and
+  horse-ride-drift PASS.
+- **Found by that run and fixed (step 1):** off the horse, and with the setting off, the
+  caller gave the reins no grips (`in.hand` was filled only while riding), so `Forget` kept
+  every grip as open and a grip held into the mount, or through the setting switched on, read as
+  a fresh close and took a rein - against section 2 ("a hand already closed takes nothing").
+  At "on" in 20261206-093645 both held grips took a rein; now the grips and triggers go in off
+  the horse too (camera/hands/Reins.cpp) and at "on" the reins lie on the neck (-094432).
+- **The headset:** the look, the strap's width and length, whether the lying reins are where
+  the hand goes for them.
 - The engine's own update of the horse may run a selective pass over the straps later in the
   frame; with the same locals it gives the same world [D], not seen.
 - Whether the hand script's hands land the straps' ends in the fists: the palm is 7 cm along

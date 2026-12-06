@@ -138,6 +138,16 @@ void StepReins(ReinsRideState& state, const HandStep& step, const HandShared& sh
 		const NiMatrix33& camera = shared.cyclopeanCamera.rot;
 		in.hand[0] = HandNow(frame.right, shared.hand.rightHold, headRotation, headAt, state.anchor, camera, heading);
 		in.hand[1] = HandNow(frame.left, shared.hand.leftHold, headRotation, headAt, state.anchor, camera, heading);
+	} else {
+		// Off the horse (or the setting off) the grips and triggers still
+		// count: StepReins' Forget keeps them, so a grip held into the mount or
+		// through the setting switched on is no fresh close and takes nothing.
+		// Left empty, every held grip read as closed anew on the first frame
+		// (reins-drawn.txt, 20261206-093645: both hands took a rein at "on").
+		in.hand[0].grip = shared.hand.rightHold;
+		in.hand[0].trigger = frame.right.trigger;
+		in.hand[1].grip = shared.hand.leftHold;
+		in.hand[1].trigger = frame.left.trigger;
 	}
 	const vr::ReinsVerdict v = vr::StepReins(state.reins, settings, in);
 	// The keys beside the stick's. The stick's own turn and run stay the stick's.
