@@ -280,6 +280,33 @@ void StepGrinding(Bench& b, const AlchemyBenchFrame& f, BenchInput& in, AlchemyB
 	}
 }
 
+// The pack, read once a second and at a take: the kinds in the bowl still
+// carried, and the waiting bottle's potion still there. A mod can take a made
+// potion away - Ascension's failed brew does, about 5 s after the make
+// (ascEvOnCreatePotion rolls it, ascCraftedPotionQuestSCRIPT runs RemoveItemNS
+// on its first pass) - and the bench must not show or hand over a bottle the
+// pack no longer holds.
+void ReadPack(Bench& b, const AlchemyBenchFrame& f, BenchInput& in) {
+	b.missingIn -= f.dt;
+	const bool due = b.missingIn <= 0.0f && !f.menuUp;
+	const bool waiting = b.record.state == alchemy::BenchState::PotionReady && b.record.potion != 0;
+	if (due && b.record.count > 0) {
+		in.missing = alchemy_world::MissingMask(b.record);
+	}
+	if (waiting && (due || in.bottleTaken)) {
+		UInt8* const form = reinterpret_cast<UInt8*>(alchemy_menu::LookupForm(b.record.potion));
+		in.potionGone = form == nullptr || PlayerItemCount(form) == 0;
+		if (in.potionGone) {
+			OBVR_LOG("Alchemy bench: the potion %08X is no longer in the pack (a mod took it - a failed brew?) - its "
+			         "bottle goes, nothing to hand over",
+			         b.record.potion);
+		}
+	}
+	if (due && (b.record.count > 0 || waiting)) {
+		b.missingIn = kMissingCheckSeconds;
+	}
+}
+
 void StepBottleReach(Bench& b, const AlchemyBenchFrame& f, BenchInput& in, AlchemyBenchOut& out,
                      const bool (&closedNow)[2]) {
 	NiPoint3 bottle{};
@@ -678,11 +705,7 @@ void StepBenchFrame(Bench& b, const AlchemyBenchFrame& f, AlchemyBenchOut& out, 
 		}
 	}
 	StepHands(b, f, in, out);
-	b.missingIn -= f.dt;
-	if (b.missingIn <= 0.0f && b.record.count > 0 && !f.menuUp) {
-		in.missing = alchemy_world::MissingMask(b.record);
-		b.missingIn = kMissingCheckSeconds;
-	}
+	ReadPack(b, f, in);
 	in.inCombat = PlayerInCombat();
 	const BenchVerdict v = alchemy::StepBench(b.record, in, b.settings);
 	if (v.forgotten || in.recordGone) {

@@ -415,6 +415,38 @@ void TestBottleLeft() {
 	Check(run.broken == 0 && walk.broken == 0 && next.broken == 0, "the view held");
 }
 
+// A mod took the made potion out of the pack (Ascension's failed brew, about
+// 5 s after the make - 11 of 19 grind runs on 2026-12-05 handed nothing).
+void TestBottlePotionGone() {
+	std::printf("bottle whose potion left the pack\n");
+	Run run;
+	run.Drop(kApple);
+	GrindToMake(run);
+	run.Answer(MakeAnswer::Made, kPotion);
+	BenchInput still = run.Base();
+	BenchVerdict v = run.Step(still);
+	Check(!v.bottleGone && run.r.state == BenchState::PotionReady, "the bottle waits while the pack holds the potion");
+	BenchInput gone = run.Base();
+	gone.potionGone = true;
+	v = run.Step(gone);
+	Check(v.bottleGone && v.bottleToHand == 0 && run.r.state == BenchState::Empty && run.r.potion == 0,
+	      "the potion gone from the pack: the bottle goes, nothing for a hand");
+	BenchInput take = run.Base();
+	take.bottleTaken = true;
+	v = run.Step(take);
+	Check(v.bottleToHand == 0, "and a hand closing after finds nothing");
+	Run both;
+	both.Drop(kApple);
+	GrindToMake(both);
+	both.Answer(MakeAnswer::Made, kPotion);
+	BenchInput grab = both.Base();
+	grab.bottleTaken = true;
+	grab.potionGone = true;
+	v = both.Step(grab);
+	Check(v.bottleGone && v.bottleToHand == 0, "taken in the frame its potion is found gone: nothing handed over");
+	Check(run.broken == 0 && both.broken == 0, "the view held");
+}
+
 void TestRefused() {
 	std::printf("refused make\n");
 	Run run;
@@ -585,6 +617,7 @@ int main() {
 	TestRecordGone();
 	TestMissing();
 	TestBottleLeft();
+	TestBottlePotionGone();
 	TestRefused();
 	TestOffAndNoAnswer();
 	TestWarm();

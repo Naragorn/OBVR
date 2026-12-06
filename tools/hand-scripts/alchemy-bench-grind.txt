@@ -20,6 +20,11 @@ console-at settle CloseAllMenus
 console player.additem 0006E312 1
 console player.additem 0003365D 2
 console player.additem 00033666 1
+# Ascension's failed brew (asc.bAlchemyFailure, a chance of 45 % less 0.4 a
+# point of Alchemy) takes a made potion back out of the pack about 5 s later:
+# 11 of 19 runs on 2026-12-05 had no bottle to hand over. Off here, so the
+# take is tested every run; without Ascension the line does nothing.
+console set asc.bAlchemyFailure to 0
 console-at settle player.drop 0003365D 1
 console-at apple_held player.drop 0006E312 1
 

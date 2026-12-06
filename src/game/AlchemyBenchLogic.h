@@ -87,6 +87,7 @@ struct BenchInput {
 	MakeAnswer answer = MakeAnswer::None;
 	UInt32 madePotion = 0;    // with Made: the potion's form id
 	bool bottleTaken = false; // a hand closed on the waiting bottle
+	bool potionGone = false;  // the waiting bottle's potion is no longer in the pack
 };
 
 struct BenchVerdict {
@@ -292,7 +293,11 @@ inline void StepBottle(BenchRecord& r, const BenchInput& in, const BenchSettings
 		return;
 	}
 	r.bottleSeconds += in.dt;
-	if (in.bottleTaken && r.inReach == r.bench) {
+	if (in.potionGone) {
+		// Something took the potion from the pack (Ascension's failed brew
+		// removes it about 5 s after the make): no bottle to show or hand over.
+		v.bottleGone = true;
+	} else if (in.bottleTaken && r.inReach == r.bench) {
 		v.bottleToHand = r.potion;
 		v.bottleGone = true;
 	} else if (r.bottleSeconds >= s.bottleWaitSeconds || r.inReach != r.bench) {
