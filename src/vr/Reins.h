@@ -39,6 +39,7 @@ namespace obvr::vr {
 struct ReinsSettings {
 	bool enabled = true;        // [Hands] Reins
 	float coastSeconds = 2.5f;  // [Hands] ReinsCoastSeconds: the gait kept with the reins let go
+	float lengthMetres = 1.6f;  // [Hands] ReinsLength: each drawn strap, bit to hand (vr/ReinsDrawn.h)
 };
 
 // Where a rein can be taken, from the rider's head: ahead of the body, within

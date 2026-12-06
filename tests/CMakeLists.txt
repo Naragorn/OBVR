@@ -1331,6 +1331,9 @@ if(Python3_Interpreter_FOUND)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ObvrDoctorTest.py)
 	add_test(NAME package_release
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/package-release-test.py)
+	# The rein model (tools/make-rein-nif.py) and the NIF reader and writer it is made with.
+	add_test(NAME rein_nif
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/make-rein-nif-test.py)
 	add_test(NAME chargen_face
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ChargenFaceTest.py)
 	add_test(NAME third_person_moments
@@ -3975,6 +3978,17 @@ if(NOT MSVC)
 	target_compile_options(reins_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME reins COMMAND reins_test)
+
+# The reins drawn: the straps' curve (slack, taut, exactly the length), the
+# neck laid under them, the ends (two hands, one with both, none, the roles
+# swapped), the rings mirrored, the length setting, a mount, a dismount, a
+# load and the switch off (vr/ReinsDrawn.h, docs/riding-reins-spec.md 7).
+add_executable(reins_drawn_test ReinsDrawnTest.cpp)
+target_include_directories(reins_drawn_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(reins_drawn_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME reins_drawn COMMAND reins_drawn_test)
 
 add_executable(power_swing_direction_test PowerSwingDirectionTest.cpp)
 target_include_directories(power_swing_direction_test PRIVATE ../src)

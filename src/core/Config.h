@@ -213,8 +213,8 @@ struct Config {
 	// (vr/SwimStroke.h, docs/swimming-spec.md); here and not in
 	// vr::HandSettings, whose file may only shrink.
 	vr::SwimSettings swim;
-	// [Hands] Reins, ReinsCoastSeconds: riding by the reins (vr/Reins.h,
-	// docs/riding-reins-spec.md).
+	// [Hands] Reins, ReinsCoastSeconds, ReinsLength: riding by the reins
+	// (vr/Reins.h, vr/ReinsDrawn.h, docs/riding-reins-spec.md).
 	vr::ReinsSettings reins;
 	game::HandKeyMap handKeys;
 	// [Hands] ArmorWearMult, WeaponWearMult, PlayerGearBreaksOff (game/GearWearLogic.h).

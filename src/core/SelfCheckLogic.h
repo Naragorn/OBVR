@@ -136,6 +136,7 @@ constexpr ExpectedFile kExpectedFiles[] = {
 	{false, "Meshes\\characters\\_male\\specialanims\\OneHandStagger_OBVRMirror.kf"},
 	{false, "Meshes\\characters\\_male\\specialanims\\StaffStagger_OBVRMirror.kf"},
 	{false, "Meshes\\characters\\_male\\specialanims\\TwoHandStagger_OBVRMirror.kf"},
+	{false, "Meshes\\obvr\\rein.nif"},
 };
 constexpr UInt32 kExpectedFileCount = sizeof(kExpectedFiles) / sizeof(kExpectedFiles[0]);
 

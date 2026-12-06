@@ -5,7 +5,8 @@ für skyrim vr und so weiter auf in chasm vr oblivion. Dann ein harness dass das
 reiten in alle Richtungen und hoch und runter testet."
 
 Status: step 1 built 2026-12-03 (the controls and their harness). Not tried in the headset.
-Steps 2 to 4 below are open.
+Step 2 (the reins drawn, section 7) built 2026-12-06 on branch `reins-drawn-1206`: unit tests
+green, not yet run in the game. Steps 3 and 4 are open.
 
 ## 1. What other mods do
 
@@ -87,6 +88,7 @@ a point of the room fixed when the first rein is taken, so leaning is no pull.
 Unit: `reins_test` covers every flow of `vr/Reins.h` (taking, the place, trigger and flick,
 steering with one and two hands, the pull's three stages, the coast, the rest that follows,
 lost tracking, the menu, the dismount, bad numbers).
+`reins_drawn_test` covers `vr/ReinsDrawn.h` (section 7.5), `rein_nif` the strap model.
 
 Harness, on the priory's hill (results in section 5):
 
@@ -96,6 +98,7 @@ Harness, on the priory's hill (results in section 5):
 | `reins-off.txt` | the reins switched off (`Reins=0`): the mount and every hand move of `reins-ride.txt`, step for step; nothing may reach the horse |
 | `reins-hill.txt` | the reins up and down the hill: gallop up, turn round by the reins, ride down |
 | `horse-ride-compass.txt` | the stick in every direction: ahead, left, right, back, the diagonals, the gallop |
+| `reins-drawn.txt` | step 2, the reins drawn: lying, in both hands, in one, ridden on, let go, taken again, switched off and on, the dismount (section 7.7; not run yet) |
 
 The runner got `turned-left`, `turned-right`, `rose` and `fell` for these, and
 `--plugin-set FILE:Section:Key=Value` for a setting of another plugin in the run's slot.
@@ -214,7 +217,8 @@ or the harness, except the game that ended, whose cause is not known.
 
 - **Headset:** every number in section 2 is a first guess. To feel: the dead zones, the
   flick's threshold, whether a turn at a stand looks right, the coast.
-- **Step 2, reins drawn:** specified in section 7 (2026-12-05), medium.
+- **Step 2, reins drawn:** built 2026-12-06 (section 7); its harness run and the headset are
+  open (7.7, 7.8).
 - **Step 3, fluid pace:** the pace factor for the mount, a trot-like slow gallop. Small to
   medium, feel in the headset.
 - **Step 4, on and off by hand:** grab the saddle to mount, a gesture to get off. Medium.
@@ -234,7 +238,7 @@ or the harness, except the game that ended, whose cause is not known.
 - The trigger of a rein hand also reaches the game as Attack. The game ignores it in the
   saddle; if a mod allows mounted combat, the trigger has to be taken from the game there.
 
-## 7. Step 2: the reins drawn (specified 2026-12-05, not built)
+## 7. Step 2: the reins drawn (specified 2026-12-05, built 2026-12-06, not run in the game)
 
 Nadi, after riding in the headset on 2026-12-05: "mit reins reiten ging aber ich sehe keine
 reins und habe auch keine in der hand, fügen wir die hinzu. wie macht es chasm wie machen es
@@ -305,3 +309,137 @@ Labels: [R] read, [D] derived, [G] guessed, to measure or tune.
 - **Tests:** unit flows for the curve (slack, taut, one hand with both, two hands, none
   holding, the neck lift, the mirrored rings); the harness's `reins-ride` filmed in both eyes
   (`--record`, the head lowered) before and after; the look and the length in the headset.
+
+### 7.5 What was built (2026-12-06)
+
+As 7.2, with three changes, each with its reason:
+
+- **The length is 1.6 m, not 1.2** (`[Hands] ReinsLength`, 0.8 to 3). [D] At the horse's bind
+  pose the rein ring is 96.9 units (1.38 m) from the saddle's front (measured below), and a
+  hand 35 cm ahead and 40 cm below the eyes is about 1.5 m from it [G: the rider's eye height
+  over the saddle]. A 1.2 m strap would never hang in the hand: it would always run straight.
+  At 1.6 m it hangs a little at rest and runs straight when drawn back. To tune in the headset.
+- **The rings are the bridle's own rein rings, not the mouth's corners.** The game's bit is a
+  curb: a cheek ring at the mouth (the headstall hangs from it) and a shank down to a lower
+  ring. The straps start at that lower ring, where the drawn bit has its rein ring. Chasm's
+  point, the corner of the mouth, is 7.3 units above it.
+- **No second place to take the reins.** The lying reins end at the saddle's front, about
+  37 cm ahead of and 89 cm below the eyes [D from the bind pose and a guessed eye height]:
+  inside step 1's place already (10 to 75 cm ahead, 20 to 90 cm below). So a grip there takes
+  them. Whether that holds for every rider is to see in the headset; if not, a grip within
+  15 cm of the lying straps is the addition.
+
+| Part | File |
+|---|---|
+| The curve, the neck, the ends, the switch, plain values | `src/vr/ReinsDrawn.h` (`reins_drawn_test`, 92 checks) |
+| Load, clone, hang, place, take off, log | `src/game/ReinsDrawn.cpp` |
+| The call, after the hands are pinned | `camera/hands/Reins.cpp` `DrawReins`, from `CameraHook.cpp` `BeforeFirstScenePass` |
+| The strap model | `assets/meshes/obvr/rein.nif`, made by `tools/make-rein-nif.py` (`rein_nif` test) |
+| A NIF reader and writer without pyffi | `tools/nif_lite.py` |
+| The horse measured | `tools/nif-reins-measure.py` |
+| The setting | `[Hands] ReinsLength` (metres) |
+| The harness scenario | `tools/hand-scripts/reins-drawn.txt` |
+
+**The model** (`rein.nif`, 12960 bytes): a root `OBVRRein` over one skinned shape `Rein:0`
+and 13 bones `Rein00` to `Rein12`, flat under the root. 13 rings of 8 vertices (1.5 cm wide,
+4 mm thick, each face its own normals), 96 triangles wound as the vanilla meshes are, each
+ring wholly on its own bone, one skin partition of 4 weights a vertex. It wears
+`textures\creatures\horse\Tack.dds` by path, the saddle's texture, on that texture's plain black
+strap (pixels 78 to 102 across, 240 to 444 along), back and forth along the length; its
+tangent space is the vanilla meshes' extra data (`Tangent space (binormal & tangent vectors)`,
+the vectors along v first, then along u: measured on saddle.nif, 0.886 and 0.897 against the
+UV directions). Node flags 0x000E, so a selective update brings the bones up too. The file is
+OBVR's own; it ships in the zip and is in the self-check and both doctors' lists.
+
+**Each frame** (only while drawn): the rings from `Bip02 Head`, the rest ends from
+`Bip02 Spine3`, seven capsules from the head and the five neck bones, the drawn palms
+(`HandPinnedThisFrame` and `ReadHandBoneWorld`, 7 cm along the hand bone). Each strap:
+straight when lying or when as long as its span or shorter; else the sag whose curve is the
+strap's length (20 halvings over 48 pieces), 13 bones at equal lengths of strap along it.
+A bone inside a capsule is moved out square to the strap's run (over the neck when the strap
+crosses it, at its side when it runs along it). Each bone's frame along the strap, its face up
+where it hangs and out of the horse where it lies on it. The locals are written under the
+strap's root and the engine's update `0x00707370` run on the root. Cost [D]: two straps of
+about 2000 square roots, 26 bone writes and two node updates of 15 nodes; no allocation.
+Not measured.
+
+**Taken off**: on a dismount, a new horse model under the rider (a load, another horse) and
+`[Hands] Reins=0`, the straps leave the horse and OBVR's reference goes. A horse model that
+died has let go of them already (NiNode's destructor detaches each child, tes4decomp
+`NiNode::~NiNode`), so OBVR takes a strap off only while it still hangs where it was put.
+A model that would not hang is tried again only on another horse model.
+
+### 7.6 Read, measured, derived, guessed
+
+- [R] A skinned shape is drawn from its bones' world transforms at the draw: the bone
+  palette is built from each bone's world transform when it is drawn (`0x007655F0`, OBNG
+  knowledge/bone-palettes.md), and its bound is its bones' (`NiGeometry::UpdateWorldBound`
+  `0x00722AA0` merges the bones' spheres in `NiSkinInstance::UpdateModelBound` `0x0072BB30`,
+  tes4decomp). So each bone of the model carries its ring's sphere; the data's own bound is
+  not read for a skinned shape.
+- [R] On a horse the player's update updates the horse (`pHorse->Update`, with its
+  skeleton's world update in `ApplyAnimData`) and then the camera (`PlayerCharacter::Update`
+  `0x00671620`, tes4decomp `PlayerCharacter.cpp`: the horse at line 5421, `UpdateCamera(0)` at
+  its end).
+- [R, OBVR's own finding] Bones written in the camera hook are overwritten by the animation
+  before they are drawn; before the first scene pass they are drawn as written. That is where
+  the hands are pinned (`CameraHook.cpp` `BeforeFirstScenePass`), and the straps are placed
+  right after the pins, so their hand end is this frame's drawn hand.
+- [R] Cloning a whole model maps its skin's bones to their clones (OBNG
+  knowledge/skinned-part-attach.md, `0x0072BFA0`). OBVR checks it at the hang: the clone's
+  skin must hold the clone's 13 bones, else nothing is hung ("NOT drawn").
+- [M, `tools/nif-reins-measure.py`, the game's meshes] The rein rings in `Bip02 Head`'s
+  frame: (29.41, 28.25, -5.98) on the right, z mirrored on the left (82 vertices each, the
+  lower ring of the bridle's shank, half size 1.11 by 1.61). Both head parts hang on
+  `Bip02 Head` under a root turned so a point p of the part is (p.y, -p.z, -p.x) on the bone.
+  Chasm's point in the same frame: (28.32, 21.0, -6.96).
+- [M] The neck's capsules (the body's vertices each neck bone owns most, their widest to a
+  side): Neck1 to Neck2 10.8, Neck2 to Neck3 9.7, Neck3 to Neck4 8.4, Neck4 to the head 8.8;
+  OBVR uses 11, 10, 9 and 9. Neck to Neck1 had 2 vertices (17.0): 14 there [G]. The head from
+  its slices: half widths 8.4 to 12.0 over the cheeks, 5.4 to 7.1 over the nose; two capsules
+  of 9.5 and 5.5.
+- [M] The saddle's front at the top: (-5.95, 20.04, 123.81) in the skeleton's frame; the rest
+  ends 5 units to each side, (9.66, -21.58, -5.0) in `Bip02 Spine3`'s frame. At bind a ring
+  is 96.9 units from its rest end.
+- [M] The model: read back by `nif_lite`, the same bytes again; `nif_lite` reads the vanilla
+  saddle.nif and horse.nif (every block type the model has, in its version) to their last
+  byte (`OBVR_TEST_GAME_DATA=<Data> tools/make-rein-nif-test.py`).
+- [D, `reins_drawn_test`'s bind-pose flow] With the horse at its bind pose (horse.nif's bone
+  nodes) the rings land where the measurement put them (the right one at the horse's right),
+  a lying strap runs 96.9 units with 4 of its 11 inner bones laid onto the neck and none inside
+  a capsule; to a hand 35 cm ahead of and 40 cm below eyes 0.85 m over the seat [G] it spans
+  107.4 units and hangs 15 units at 1.6 m, and at 1.2 m it is taut.
+- [G] The strap's width (1.5 cm) and thickness (4 mm), the length (above), the clearance over
+  the horse (0.5 units), the spread of two straps in one hand (0.6 units each side).
+
+### 7.7 What the harness must show
+
+`tools/hand-scripts/reins-drawn.txt` (needs `Meshes/obvr/rein.nif` in the game's Data:
+`tools/build-linux.sh` deploys `assets/meshes`):
+
+    python3 tools/hand-script-run.py tools/hand-scripts/reins-drawn.txt --run-timeout 400 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --plugin-set OblivionWalkers.ini:Dungeons:MessengerHours=0 --record 3 --clothed
+
+reins-ride's mount, the head lowered 45 degrees from the seat on, then each state with its
+line at the mark: lying on the neck (`lying`), a strap to each hand (`held-both`), both in
+the right hand (`held-right`, a walk on it, the once-a-second "riding" lines), drawn back to a
+stand, lying again (`let-go`), both hands again (`taken-again`), `Reins=0` taking them off and
+`Reins=1` hanging them again, lying (`on`), the dismount taking them off. It rejects "NOT
+drawn" and "the straps hidden". The films at those marks are the look: the straps from the
+bit's rings to the fists, lying on the neck, not through it.
+
+Read off the run's log, beyond the expects: each strap's span against its sag (slack in the
+hand at rest, taut when drawn back), the number laid on the horse when lying, the ring's world
+place against the horse's head in the film.
+
+### 7.8 Open, not verified
+
+- **Not run in the game.** Nothing of 7.5 has been seen: that the model loads, that the
+  engine draws the strap where its bones are in the same frame, the texture and its normal map,
+  the straps through or over the neck. The harness run above is the first check, the headset
+  the look and the length.
+- The engine's own update of the horse may run a selective pass over the straps later in the
+  frame; with the same locals it gives the same world [D], not seen.
+- Whether the hand script's hands land the straps' ends in the fists: the palm is 7 cm along
+  the hand bone [G as `HeldObject.h`'s palm].
+- The cost per frame is derived, not measured (the profiler's spans while riding would show it).
+- Not built: a second place to take the lying reins (7.5), and 7.3's items.

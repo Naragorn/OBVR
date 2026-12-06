@@ -7399,9 +7399,8 @@ void BeforeFirstScenePass() {
 			const TwoHandPins twoHand =
 				adjusting ? TwoHandPins{} : hands::StepTwoHands(g_twoHands, twoHandEnv, hands, cameraRot, cameraPos);
 			const bool rightCommitted = PinAdjustableHand(
-				true, hands, adjusting, g_hand.rightHandValid, g_hand.rightGripDown,
-			                  g_hand.weaponHandRotation, g_hand.weaponHandOffsetUnits, cameraRot,
-			                  cameraPos, sharedGrip, perMetre);
+				true, hands, adjusting, g_hand.rightHandValid, g_hand.rightGripDown, g_hand.weaponHandRotation,
+				g_hand.weaponHandOffsetUnits, cameraRot, cameraPos, sharedGrip, perMetre);
 			// Half-swording: the sword placed for the right hand's hold before the
 			// left hand is put on it.
 			if (!adjusting) {
@@ -7609,6 +7608,7 @@ void BeforeFirstScenePass() {
 	// The first-person particle updates held back for the pins run now, with
 	// the hands where they are drawn (game/ParticlesAfterPins.h).
 	game::RunDeferredParticleUpdates(pinHands);
+	hands::DrawReins(g_locomotion.reins, GetConfig(), g_handRolesSwapped, g_deltaSeconds);  // on the hands just pinned
 	if (test::HandScriptMarkedThisFrame() && GetConfig().flameProbe) {
 		game::ProbeFlames("after the pins");
 	}

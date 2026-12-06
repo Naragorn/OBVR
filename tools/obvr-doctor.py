@@ -92,6 +92,7 @@ DATA_FILES = [
     "Meshes/characters/_male/specialanims/OneHandStagger_OBVRMirror.kf",
     "Meshes/characters/_male/specialanims/StaffStagger_OBVRMirror.kf",
     "Meshes/characters/_male/specialanims/TwoHandStagger_OBVRMirror.kf",
+    "Meshes/obvr/rein.nif",
 ]
 
 OK, PROBLEM, INFO = "OK", "PROBLEM", "INFO"
