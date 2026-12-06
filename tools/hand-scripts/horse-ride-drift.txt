@@ -1,0 +1,137 @@
+# The rider drifting off the horse (Nadi's ride of 2026-12-05: "ich rutsche mit
+# dem player body nach rechts vom pferd und schwebe dann in der luft"): the
+# walk to the horse turns the body by the head (WalkDirection HeadAndHand, "Walk:
+# the body turns"), and that held turn (g_aimBodyOffset) swung the rider's
+# first-person eye about the horse's place by the aim arc - 20 to 30 units to a
+# side on the priory's climbs, where the saddle sits far behind the horse's
+# place. horse-ride-incline-priory.txt never walked before the mount, so it
+# never saw it. This is that ride with a walk first, the head turned 45 degrees.
+# Read with: python3 tools/riding-inclines.py <run>/OBVR.log --uphill 315, and the
+# riding detail lines' "the engine's camera world" against the horse's place.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-ride-drift.txt --run-timeout 400 --headless
+
+ini Hands Enabled=1
+ini Debug HorseTurnProbe=1
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted 0002008C.setpos x -54581
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at mounted-5 0002008C.setpos x -54581
+console-at mounted-5 0002008C.setpos y 89160
+console-at mounted-5 0002008C.setangle z 315
+console-at mounted-5 player.setangle z 315
+
+expect HandScript: finished
+expect Walk: the body turns
+expect Camera: the camera node's ancestry
+expect the player has mounted
+expect the player has dismounted
+expect Camera: riding at the mark
+expect a world frame while the game loads
+reject HandScript: WARNING
+expect the seat read
+reject the seat not read
+
+wait 12
+mark ready
+wait 18
+head yaw -45
+left stick 0 1
+wait 0.8
+left stick 0 0
+mark walked
+head yaw 0
+wait 11.2
+mark priory
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+# The walk left the view turned 45 degrees from the player's heading ("Free
+# aim: ... the view turned 45.0", 20261206-084331): the head turned back by as
+# much looks at the horse, so the pick finds it (head yaw 0 found nothing).
+head yaw -45
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+wait 5
+mark mounted-5
+wait 5
+mark mounted-10
+head yaw 45
+wait 3
+mark yaw-left
+head yaw -45
+wait 3
+mark yaw-right
+head yaw 0
+wait 2
+mark yaw-ahead
+mark rides
+left click 1
+left stick 0 1
+wait 4
+mark gallop
+wait 4
+mark gallop-8
+left stick 0.8 0.6
+wait 1
+left stick 0 1
+mark turned-right
+wait 6
+mark climb
+left stick -0.9 0.4
+wait 2.5
+left stick 0 1
+mark turned-back
+wait 6
+head yaw 45
+mark down-look
+wait 2
+head yaw 0
+mark down-ahead
+wait 3
+left stick 0.8 0.6
+wait 1
+left stick 0 1
+mark across
+wait 6
+mark last
+mark rides-done
+left click 0
+wait 4
+mark walk
+left stick 0 0
+wait 2
+mark stopped
+right a 1
+wait 0.3
+right a 0
+wait 5
+mark dismounted
+# The mark's camera line ("the player has dismounted") is written a few frames after the mark:
+# the script waits for it before it finishes (20261205-115937 finished first and missed it).
+wait 2

@@ -17,6 +17,7 @@
 #include <limits>
 
 #include "camera/FrameLogic.h"
+#include "camera/RidingBase.h"
 #include "camera/MenuStandIn.h"
 #include "camera/MovieScreen.h"
 #include "game/VanityCamera.h"
@@ -3813,6 +3814,54 @@ void TestAimArcCorrection() {
 	Check(Near(moved, 2.60f, 0.02f), "and it is the size the log measured: 2.6 units at 33 degrees");
 }
 
+void TestAimArcMounted() {
+	std::printf("No arc to undo for a rider's first-person eye\n");
+
+	using obvr::camera::AimArcCorrection;
+	using obvr::camera::AimArcInput;
+	using obvr::camera::RiddenAimArcShare;
+	using obvr::NiPoint3;
+	using obvr::math::kPi;
+
+	const auto Near = [](float a, float b, float tolerance = 1e-3f) {
+		return a - b < tolerance && b - a < tolerance;
+	};
+
+	// Nadi's ride of 2026-12-05: the walk to the horse left the body holding
+	// about -35 degrees, and on a climb the saddle's eye sat 45 units behind
+	// the horse's place, the centre the arc turns about.
+	const auto Climb = [](float offset, bool riding, bool thirdPerson) {
+		AimArcInput input;
+		input.cameraPosition = NiPoint3{0.0f, -45.0f, 120.0f};
+		input.turnCentre = NiPoint3{0.0f, 0.0f, 0.0f};
+		input.centreKnown = true;
+		input.bodyOffset = RiddenAimArcShare(offset, riding, thirdPerson);
+		return AimArcCorrection(input);
+	};
+	const float walked = -35.0f * kPi / 180.0f;
+
+	// On foot the arc is as before: that arm is swung back 25.8 units to the
+	// side. Before the fix a rider got the same - the "slide off to the
+	// right" of that ride.
+	const NiPoint3 onFoot = Climb(walked, false, false);
+	Check(Near(onFoot.x, 25.81f, 0.05f) && Near(onFoot.y, 8.14f, 0.05f),
+	      "on foot the arm is swung back 25.8 units to the side, as before");
+
+	const NiPoint3 mounted = Climb(walked, true, false);
+	Check(Near(mounted.x, 0.0f) && Near(mounted.y, 0.0f) && Near(mounted.z, 0.0f),
+	      "a rider's first-person eye is left where the saddle puts it");
+
+	// A third-person camera orbits the player's axis, mounted or not.
+	const NiPoint3 thirdPerson = Climb(walked, true, true);
+	Check(Near(thirdPerson.x, onFoot.x) && Near(thirdPerson.y, onFoot.y),
+	      "a rider in third person keeps the arc");
+
+	Check(Near(Climb(0.0f, true, false).x, 0.0f) && Near(Climb(0.0f, true, false).y, 0.0f),
+	      "and a rider holding no turn needs nothing");
+	Check(RiddenAimArcShare(0.4f, false, true) == 0.4f && RiddenAimArcShare(0.4f, false, false) == 0.4f,
+	      "off the horse the share passes through in both views");
+}
+
 void TestAimYawRemaining() {
 	std::printf("How much turn the body still owes the gaze\n");
 
@@ -4884,6 +4933,7 @@ int main() {
 	TestCastWindow();
 	std::printf("\n");
 	TestAimArcCorrection();
+	TestAimArcMounted();
 	std::printf("\n");
 	TestYawWriteLanded();
 	std::printf("\n");

@@ -10532,8 +10532,8 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	// views: measured in third person as well, where the camera's distance
 	// from the player's axis held at radius times cosine of its pitch at
 	// every tilt.
-	g_aimArcApplied = AimArcCorrection(AimArcInput{g_cameraLocalPos, g_playerWorldPos,
-	                                               g_playerWorldValid, cameraShare});
+	g_aimArcApplied = AimArcCorrection(AimArcInput{g_cameraLocalPos, g_playerWorldPos, g_playerWorldValid,
+	                                               RiddenAimArcShare(cameraShare, game::PlayerRiding(), isThirdPerson)});
 	cameraNode->localTransform.pos = cameraNode->localTransform.pos + g_aimArcApplied;
 
 	// And the vertical half, which only third person has: the swing of that

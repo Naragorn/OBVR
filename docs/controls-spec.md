@@ -4959,6 +4959,20 @@ weight of the character being lifted and my own strength affect the action?"
   frame -12.6 to -2.6, as on the flat (0.01). RidingBase takes the node's rotation now: the
   eyes off the saddle on the climb 2.8 to 6.1 units (mean 4.7, the bob's own share) against
   1.6 to 18.1 (mean 9.4) before. Headset open.
+  **Sideways, found and fixed 2026-12-06** (Nadi in the headset, 2026-12-05: "ich rutsche mit
+  dem player body nach rechts vom pferd und schwebe dann in der luft"; likely the beta 8
+  tester's "camera shifts sideways during ascents or descents" too): the walk to the horse
+  turns the body by the head ("Walk: the body turns", -34.7 degrees in his log) and that held
+  turn, `g_aimBodyOffset`, was given to the aim arc (FrameLogic.h `AimArcCorrection`) every
+  mounted frame, which swung the eye about the horse's place - though the mounted eye is
+  Camera01 under the horse's ActorParent and was never swung by it. Small on the flat, 20 to
+  30 units on a climb where the saddle sits far behind that place. Now a rider's first-person
+  share of the arc is 0 (`RiddenAimArcShare`, camera/RidingBase.h); the view's rotation keeps
+  its share, so the horse still faces where the player looks in the room. The scenarios had
+  never walked before a mount; `horse-ride-drift.txt` does (head turned 45 degrees). Windows,
+  2026-12-06, the final eye right of the horse's centreline on the priory's climbs: before
+  (20261206-091047) median 37.1 units, up to 51.7 (74 cm); after (-091350) median 2.5, up to
+  4.0 (6 cm); level 5.3 and 5.9 both, Camera01's own 4 units. His ride: 19.1, up to 30.2.
 - *the torch*: no new data - he has no plugins; a mesh or texture replacer is not a plugin and
   is not asked yet. The asks stand: a minute with a torch and `[Debug] FlameProbe=1` (in beta
   6), his OBVR.log, whether the flame is frozen or the torch gives no light at all, whether
