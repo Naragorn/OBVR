@@ -1291,6 +1291,9 @@ if(Python3_Interpreter_FOUND)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ObvrDoctorTest.py)
 	add_test(NAME package_release
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/package-release-test.py)
+	# The rein model (tools/make-rein-nif.py) and the NIF reader and writer it is made with.
+	add_test(NAME rein_nif
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/make-rein-nif-test.py)
 	add_test(NAME chargen_face
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ChargenFaceTest.py)
 	add_test(NAME third_person_moments

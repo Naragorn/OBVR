@@ -26,6 +26,7 @@ Mod Organizer 2 mod alike:
   Menus/Generic/OBVR_*.xml, Menus/Prefabs/OBVR/   (assets/menus)
   Textures/Menus/OBVR/controls_*.dds              (assets/textures: the controls card's drawings)
   Meshes/characters/_male/specialanims/*_OBVRMirror.kf  (assets/meshes: the mirrored staggers, tools/kf-mirror.py)
+  Meshes/obvr/rein.nif                            (assets/meshes: the drawn reins' strap, tools/make-rein-nif.py)
 
 The linker map is copied beside the archive as OBVR-<version><tag>.map, for
 reading an OBVR.dll+offset from a report back to a function, and OBNG.dll's

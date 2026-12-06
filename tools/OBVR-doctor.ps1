@@ -73,7 +73,8 @@ $DataFiles = @(
 	"Meshes\characters\_male\specialanims\HandToHandStagger_OBVRMirror.kf",
 	"Meshes\characters\_male\specialanims\OneHandStagger_OBVRMirror.kf",
 	"Meshes\characters\_male\specialanims\StaffStagger_OBVRMirror.kf",
-	"Meshes\characters\_male\specialanims\TwoHandStagger_OBVRMirror.kf"
+	"Meshes\characters\_male\specialanims\TwoHandStagger_OBVRMirror.kf",
+	"Meshes\obvr\rein.nif"
 )
 
 $script:Results = New-Object System.Collections.ArrayList
