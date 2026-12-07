@@ -1,0 +1,118 @@
+# The dismount from a running horse (Nadi in the headset, 2026-12-07: "am ende vom
+# ritt hab ich a gedrückt zum absteigen, die camera view war auf einmal 100 m in der
+# luft dann black screen forever"; riding-reins-spec.md section 9.1: the horse moved
+# about 6350 units in one step around the A press, then a load that never ended).
+# horse-dismount-view.txt's mount on the priory's hill (heading 315, about 2200
+# units free), then the gallop for three seconds and A with the stick still held
+# forward and the run, held on three seconds more - the harness had only ever
+# dismounted a standing horse. Debug.HorseTurnProbe=1 gives the per-frame riding
+# trace while the horse moves; the marks every quarter second after the press give
+# the riding line with the horse's and the player's places. Read: no step of the
+# horse over about 30 units a frame, the press at a gallop does nothing (the sit/mount
+# bytes stay 0000), the press standing dismounts within 2.5 s, no "Refs: a load runs".
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-dismount-moving.txt --run-timeout 300 --headless
+
+ini Hands Enabled=1
+# The scripted hands move with the head, so its turns would steer reins put
+# in hand (riding-reins-spec.md section 8); Nadi had let them go before the press.
+ini Hands ReinsInHand=0
+ini Debug HorseTurnProbe=1
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+# The priory's two other horses away (horse-ride-drift.txt: walked into, one went into
+# combat and the aim then found the paint horse), the horse brought before the player.
+console-at ready 0002008B.disable
+console-at ready 0002008A.disable
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted tai
+console-at mounted 0002008C.setpos x -54581
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at yaw-ahead tai
+
+expect HandScript: finished
+expect Camera: the camera node's ancestry
+expect the player has mounted
+expect the player has dismounted
+expect Camera: riding at the mark
+expect a world frame while the game loads
+reject HandScript: WARNING
+
+wait 12
+mark ready
+wait 30
+mark priory
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+head yaw 0
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+wait 5
+mark yaw-ahead
+left click 1
+left stick 0 1
+wait 3
+mark gallop
+right a 1
+wait 0.3
+right a 0
+mark dismount-0
+wait 0.25
+mark dismount-1
+wait 0.25
+mark dismount-2
+wait 0.25
+mark dismount-3
+wait 0.25
+mark dismount-4
+wait 0.25
+mark dismount-5
+wait 0.25
+mark dismount-6
+wait 0.25
+mark dismount-7
+wait 0.25
+mark dismount-8
+wait 0.25
+mark dismount-9
+wait 0.25
+mark dismount-10
+wait 0.25
+mark dismount-11
+left click 0
+left stick 0 0
+wait 2
+mark standing
+# The press at a gallop did nothing in the run of 2026-12-07 13:44 (the sit/mount bytes
+# stayed 0000, no third person): the dismount needs the horse to stand. A again, standing.
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark dismounted
+wait 8
+mark after

@@ -211,6 +211,8 @@ add_library(OBVR SHARED
 	src/game/FlameProbe.cpp
 	src/game/HorseTurn.cpp
 	src/game/HorseTurnProbe.cpp
+	src/game/DismountTrace.cpp
+	src/game/HorseAccum.cpp
 	src/game/ReinsDrawn.cpp
 	src/game/PlayerAnimProbe.cpp
 	src/game/FirstPersonDepth.cpp

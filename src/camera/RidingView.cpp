@@ -5,7 +5,9 @@
 #include "core/Config.h"
 #include "core/Log.h"
 #include "core/MathFns.h"
+#include "game/DismountTrace.h"
 #include "game/FirstPersonHide.h"
+#include "game/HorseAccum.h"
 #include "game/GameAddresses.h"
 #include "game/PlayerBody.h"
 #include "game/PlayerTeleport.h"
@@ -61,6 +63,10 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
 	static UInt32 s_ridingBaseLines = 9000;
 	SeatHoldSlot() = NiPoint3{0.0f, 0.0f, 0.0f};
 	const UInt32 horse = game::PlayerMountedHorse();
+	if (GetConfig().horseTurnProbe) {
+		game::TraceDismountFrame(horse);  // the dismount frame by frame, with or without the hands (DismountTrace.h)
+	}
+	game::ClearHorseAccumulationAtDismount(horse);  // no pile of the ride handed out at the dismount (HorseAccum.h)
 	float horseYaw = 0.0f;
 	NiPoint3 horseAt{0.0f, 0.0f, 0.0f};
 	if (horse != 0 && firstPersonWithHeadset &&
@@ -106,16 +112,14 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
 				actorParentRead = true;
 			}
 		}
-		// Always upright over the seat when it is read (decided 2026-11-10: no
-		// switch for it).
+		// Always upright over the seat when it is read (decided 2026-11-10: no switch for it).
 		const NiPoint3 base = StepRidingBase(s_ridingBase, horse, engineCamera, horseAt, horseFrame,
 		                                     saddleRead ? &saddleInNode : nullptr, deltaSeconds,
 		                                     GetConfig().look.horseBob);
 		cameraNode->localTransform.pos = base;
 		SeatHoldSlot() = RidingSeatHold(engineCamera, base);
-		// Written on the frames the riding trace wrote on (the horse moving,
-		// Debug.HorseTurnProbe), so the two join by frame: the first 900
-		// frames of flags alone were spent before the ride (10:13).
+		// Written on the frames the riding trace wrote on (the horse moving, Debug.HorseTurnProbe), so the two join by
+		// frame: the first 900 frames of flags alone were spent before the ride (10:13).
 		if (traceWrote && s_ridingBaseLines > 0) {
 			--s_ridingBaseLines;
 			traceWrote = false;

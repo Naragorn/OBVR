@@ -1,0 +1,105 @@
+# The dismount after a horse stood stuck with the run held, then ran free (Nadi's ride of
+# 2026-12-07, riding-reins-spec.md section 9.1: the horse stood about eight seconds, ran about
+# three and a half, then moved about 6350 units in one step along its heading and stood, the
+# dismount began, and a load followed that never ended). The guess: the run's motion piles up
+# while the horse is stuck and lands later. horse-dismount-moving.txt's mount; the gallop at
+# 315 degrees meets a wall after about 1170 units (its run of 2026-12-07 13:44), held on into
+# it ten seconds, then the horse turned back and galloped free four seconds, stopped, and A.
+# Debug.HorseTurnProbe=1's per-frame trace while the horse moves: no step over about 30 units.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-dismount-stuck.txt --run-timeout 300 --headless
+
+ini Hands Enabled=1
+# The scripted hands move with the head, so its turns would steer reins put
+# in hand (riding-reins-spec.md section 8); Nadi had let them go before the press.
+ini Hands ReinsInHand=0
+ini Debug HorseTurnProbe=1
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+# The priory's two other horses away (horse-ride-drift.txt: walked into, one went into
+# combat and the aim then found the paint horse), the horse brought before the player.
+console-at ready 0002008B.disable
+console-at ready 0002008A.disable
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted tai
+console-at mounted 0002008C.setpos x -54581
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at yaw-ahead tai
+
+expect HandScript: finished
+expect Camera: the camera node's ancestry
+expect the player has mounted
+expect the player has dismounted
+expect Camera: riding at the mark
+expect a world frame while the game loads
+reject HandScript: WARNING
+
+wait 12
+mark ready
+wait 30
+mark priory
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+head yaw 0
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+wait 5
+mark yaw-ahead
+left click 1
+left stick 0 1
+wait 4
+mark gallop
+wait 4
+mark stuck-4
+wait 4
+mark stuck-8
+left stick -0.9 0.4
+wait 2.5
+left stick 0 1
+mark turned-back
+wait 2
+mark free-2
+wait 2
+mark free-4
+left click 0
+left stick 0 0
+wait 2
+mark stopped
+right a 1
+wait 0.3
+right a 0
+mark dismount-0
+wait 0.5
+mark dismount-1
+wait 0.5
+mark dismount-2
+wait 0.5
+mark dismount-3
+wait 3
+mark dismounted
+wait 8
+mark after
