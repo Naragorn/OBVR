@@ -617,7 +617,7 @@ trace, game/DismountTrace.h):
 Nadi in the headset: "jetzt clippt mir der körper in die vr sicht. war davor eig besser .... aufsteigen: der 3rd
 person char ist nun rechts von mir statt vor mir. absteigen: immernoch sicht 100m in der höhe, dann wars ok. beim 2.
 mal absteigen: sicht 100m höhe dann falle ich und pferd aus 5m höhe auf den boden." Log saved in
-`D:\Modding\OBVR-run-logs�6-12-07-ride2`.
+`D:\Modding\OBVR-run-logs\2026-12-07-ride2`.
 
 - [M] Both dismounts zeroed the accumulation at their first frame ("Horse: the dismount begins") and the horse still
   jumped: 2691 and 2829 units (the second 600 up, then it fell with the player), the player left where the horse had
