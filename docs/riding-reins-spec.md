@@ -507,3 +507,68 @@ das so, go".
 - Open: the hand stays as the fingers are - an open hand shows holding a rein; whether 2 s
   is right after the mount, the taking up's numbers, and whether resting hands ever steer,
   in the headset.
+
+## 9. Nadi's ride of 2026-12-07: what works, two bugs (read, not fixed)
+
+Nadi in the headset (main 9afe3480): the reins in hand "ging gut". Two bugs, read from the
+log and the capture of that ride (saved in `D:\Modding\OBVR-run-logs\2026-12-07-ride`, the
+capture `OBVR-performance-2026-12-07_12-56-54-2`); no harness run yet (Nadi: "keine harness
+runs"). Labels as in section 7.
+
+### 9.1 The dismount: a jump, then a load that never ends
+
+"am ende vom ritt hab ich a gedrückt zum absteigen, die camera view war auf einmal 100 m in
+der luft dann black screen forever."
+
+- [M] The dismount itself took about 1.35 s (the capture's present clock: A at 871.07 s,
+  "dismounted" at about 872.42 s, the Loading menu at 873.06 s). The log's two "frame"
+  numbers (CameraHook's `frameCount`, ViewFade's presented frame) are different counters.
+- [D, from the once-a-second "Reins drawn" lines timed by the capture] The horse moved about
+  450 units/s before; between 870.40 s and 871.42 s it moved about 6350 units along its own
+  heading and 911 units up, almost all in one step, then stood. A one-off displacement, not
+  a gallop. Whether it came just before or just after the A press is not settled.
+- [R] Vanilla blocks the player's movement input during the dismount
+  (`InitiateDisMountHorsePackage` 0x0066CF20 sets +0x71D; the handler 0x00671620 reads input
+  only when not under AI control); OBVR's reins, stick and horse turn all go through that
+  handler, AnalogWalk is off while riding, room follow is off in third person, no teleport
+  line. [D] None of OBVR's input moved the horse.
+- [D] About 1.5 cells in one step is past the loaded grid's recentre (0x00444FB0), which
+  opens the Loading menu while cells are queued. The menu stayed open 20.7 s until Nadi quit;
+  the main loop ran on (world renders, menu input). OBVR blacked the view for it, hence "black
+  forever". Why the menu never closed is unread.
+- [G] What moved the horse: the engine when a moving horse switches to the dismount idle; or
+  OBVR's hand bodies or capsule (they once made a horse jump, 2026-10-19); or the physics
+  step going from 1/90 s back to 1/60 s on that frame. The harness never dismounted a horse
+  that was moving freely.
+- Next (needs Nadi's go for harness runs): `horse-dismount-moving.txt` - gallop on open
+  ground, A with the stick still held, a per-frame line of the horse's and the player's
+  places from the press to "dismounted"; bisect with `[Hands] Enabled=0`, `Reins=0`, the
+  stick let go before A, and Full VR off. Expect no horse step over about 30 units, the
+  dismount within 2.5 s, no load after it. Small (Sonnet 5.5, medium); the fix once the
+  trace names the frame and the caller (Opus 5.5, high).
+
+### 9.2 The body shakes on the horse and the legs clip into it
+
+"der körper zittert ausserdem auf dem pferd ständig ... unterkörper clippt oft in das pferd
+hinein."
+
+- [R] While riding, `ShowPlayerBody` (game/PlayerBody.cpp) still moves `Bip01` every frame
+  so the head lands under the camera, and the camera is RidingBase's steady one (a 2 s
+  settle, 0.3 of the bob, upright over the seat). Only the torso turn has a riding case.
+- [M] The engine's own camera stayed 118.5-120.4 units over the rider's root through the
+  ride; OBVR's camera stood 99.5-125.8 units over the engine's `Bip01` (the "let down" lines,
+  logged only on 10-unit moves). [D] The body takes that spread against the saddle: 0.7 of the
+  bob (about 15 units at a gallop), the settle lag on slopes and pace changes, about 20 units
+  from the upright eyes over a tilted horse, the look-down step back. The legs add to it:
+  riding, the feet keep the animation's height while the hips move, so the knees pump.
+- [R] No per-frame alternation found; the shake is the counter-bob [D].
+- Fix (Chasm's way, `BodySolver::ride`, their design doc; their code is not public): while
+  mounted leave the skeleton where the engine seats it on the horse's `ActorParent`, bend the
+  trunk so the head meets the camera (a capped hip lift, then a gap), no feet IK, no lean
+  anchor, no look-down shift; RidingBase stays. A pure `game/BodyRideLogic.h` with its test.
+  Medium if the first-person body plays the rider's seated pose, large if OBVR has to build
+  the seat from the horse's model - unread [the key unknown].
+- Next (needs Nadi's go): one run of `horse-ride-gallop.txt` and `reins-ride.txt` with
+  `ini Debug BodyTrace=600` and a film, at HorseBob 1 and 0.3: the legs' animated feet tell a
+  seated pose from a standing one, `Bip01` minus its seat over time separates the bob from
+  any flicker. The same runs after the fix are the evidence.
