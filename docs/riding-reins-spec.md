@@ -636,3 +636,24 @@ mal absteigen: sicht 100m höhe dann falle ich und pferd aus 5m höhe auf den bo
   crash. [M] The trace still reads a movementDelta of the whole pile on the idle's frame, and the horse does not
   move by it - what of the zero keeps it from moving is not read. Headset open.
 
+### 9.5 The rider's own eyes with a faster settle (tried 2026-12-07 evening, not kept)
+
+Nadi: "den körper vorschlag, harness go" - 28f07b40 again with kRidingSettleSeconds 0.35 (the rival's ease) instead
+of 2, so the body in the saddle would not run ahead of the view after a change of pace. Measured with
+horse-body-seat.txt and horse-ride-drift.txt (the riding base's lines; the gap is the rider's eyes against the view,
+what the body in the saddle stands ahead of it; tools in the job, numbers here) [M]:
+
+| | stand | walk | gallop | climb | down the hill |
+|---|---|---|---|---|---|
+| engine's camera, 2 s (before 2026-12-07), gap median / p95 | 2.1 / 4.4 | 4.6 / 9.2 | 7.3 / 9.4 | - | - |
+| rider's eyes, 2 s (28f07b40), gap | 1.4 / 2.8 | 5.0 / 10.5 | 6.1 / 8.7 | - | - |
+| rider's eyes, 0.35 s, gap | 0.7 / 1.6 | 4.8 / 7.8 | 6.8 / 9.0 | 19.5 / 24.4 | 16.9 / 24.4 |
+| the view's height over the horse, range, 2 s / 0.35 s | 2.3 / 3.0 | 4.9 / 7.7 | 4.2 / 6.3 | - / 22.7 | - / 24.2 |
+
+[D] The gap is the stride's bob and, on a slope, the view stood upright over a tilted seat - the very things the base
+holds steady - not the slow settle: a faster settle gave more bob in the view and no smaller gap. A body held rigid in
+the saddle under a view held steady moves against that view by whatever the view leaves out, up to 25 units on the
+priory's hill, into the near plane. Not kept (stash "rider-eyes + seat hold + settle 0.35"); main keeps the body under
+the view (as before 2026-12-07) and the dismount fix. What would take it up: the hips in the seat and the trunk and
+neck taking up the gap (the rival's spine bow), with the eyes' pivot and the look-down step back - not tried.
+
