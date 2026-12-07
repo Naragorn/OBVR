@@ -612,3 +612,21 @@ trace, game/DismountTrace.h):
 - Open: whether the shake is gone in the headset (the body now moves with the horse under a steady view, as a
   rider's does); the trunk's bend to a head moved in the room is the on-foot lean's.
 
+### 9.4 Nadi's test of 2026-12-07 16:00 (OBVR.dll ca62188d) and the step back
+
+Nadi in the headset: "jetzt clippt mir der körper in die vr sicht. war davor eig besser .... aufsteigen: der 3rd
+person char ist nun rechts von mir statt vor mir. absteigen: immernoch sicht 100m in der höhe, dann wars ok. beim 2.
+mal absteigen: sicht 100m höhe dann falle ich und pferd aus 5m höhe auf den boden." Log saved in
+`D:\Modding\OBVR-run-logs6-12-07-ride2`.
+
+- [M] Both dismounts zeroed the accumulation at their first frame ("Horse: the dismount begins") and the horse still
+  jumped: 2691 and 2829 units (the second 600 up, then it fell with the player), the player left where the horse had
+  stood until the dismount's end. So the pile comes back between the dismount's first frame and the idle's.
+- **2a7b7b89:** the rider's own eyes and the seat's hold (28f07b40) reverted - the body is stood as before
+  2026-12-07 (section 9.2's causes stand, the fix is open); the horse's accumulation is now zeroed on every frame of
+  the dismount (the per-frame zero of 15:16 had no jump). Built and unit-tested; not run in the harness (Nadi: "kein
+  harness run"). Deployed on Windows as OBVR.dll 5c213a36.
+- Open: whether the mount's view (the rider to the right instead of ahead) came with 28f07b40 - unverified; the
+  body in the saddle needs a way that keeps the view clear of the body (the rider's own eyes put the chest at the near
+  plane).
+
