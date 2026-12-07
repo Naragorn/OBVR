@@ -629,4 +629,10 @@ mal absteigen: sicht 100m höhe dann falle ich und pferd aus 5m höhe auf den bo
 - Open: whether the mount's view (the rider to the right instead of ahead) came with 28f07b40 - unverified; the
   body in the saddle needs a way that keeps the view clear of the body (the rider's own eyes put the chest at the near
   plane).
+- **2a7b7b89 in the harness** (Nadi: "harness go", 17:05-17:18, the DLL deployed as 5c213a36): horse-dismount-stuck.txt
+  - a ride's accumulation of 8707 units, the dismount's largest horse step 39.8 units (798 before the fix, same
+  place); horse-dismount-moving.txt - 2846 units piled, largest step 0.9 (about 250 before); horse-ride-drift.txt
+  rides the hill as before (the climb mark at 93138 against 93137), climbs median 1.9 units; reins-in-hand PASS; no
+  crash. [M] The trace still reads a movementDelta of the whole pile on the idle's frame, and the horse does not
+  move by it - what of the zero keeps it from moving is not read. Headset open.
 
