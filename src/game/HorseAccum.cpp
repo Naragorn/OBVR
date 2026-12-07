@@ -35,7 +35,7 @@ void ClearHorseAccumulationAtDismount(UInt32 horse) {
 	const bool dismounting = horse != 0 && (PlayerSitMountBytes() & 0xFF00u) != 0;
 	const bool begins = dismounting && !st.wasDismounting;
 	st.wasDismounting = dismounting;
-	if (!begins) {
+	if (!dismounting) {
 		return;
 	}
 	int& checked = st.checked;
@@ -45,7 +45,7 @@ void ClearHorseAccumulationAtDismount(UInt32 horse) {
 		              ? 1
 		              : -1;
 		OBVR_LOG("Horse: the ridden horse's animation accumulation %s (ZeroGlobalTransform at %08X)",
-		         checked > 0 ? "zeroed as the dismount begins - no pile of the ride handed out"
+		         checked > 0 ? "zeroed on every frame of a dismount - no pile of the ride handed out"
 		                     : "left alone - the function's bytes are not 1.2.0.416's",
 		         kZeroGlobalTransform);
 	}
@@ -61,7 +61,9 @@ void ClearHorseAccumulationAtDismount(UInt32 horse) {
 		return;
 	}
 	reinterpret_cast<ZeroFn>(kZeroGlobalTransform)(reinterpret_cast<void*>(animation), nullptr);
-	OBVR_LOG("Horse: the dismount begins - the horse's animation accumulation zeroed");
+	if (begins) {
+		OBVR_LOG("Horse: the dismount begins - the horse's animation accumulation zeroed on each of its frames");
+	}
 }
 
 }  // namespace obvr::game

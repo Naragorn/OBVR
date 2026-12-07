@@ -327,47 +327,4 @@ inline float RiddenAimArcShare(float cameraShare, bool riding, bool thirdPerson)
 	return riding && !thirdPerson ? 0.0f : cameraShare;
 }
 
-// The rider's body in the saddle (Nadi in the headset, 2026-12-07: "der körper zittert ausserdem auf dem pferd
-// ständig ... unterkörper clippt oft in das pferd hinein"; riding-reins-spec.md section 9.2). The body is stood with
-// its head under the camera (game/PlayerBody.cpp), and the base above holds that camera steady against the stride's
-// bob, the settle after a change of pace or slope, and the tilt - so the saddle moved under a body that followed the
-// steady view, by all the base held back (the camera 99.5 to 125.8 units over the engine's Bip01 in that ride, the
-// engine's own 118.5 to 120.4). The hold is what the base took off the engine's camera this frame: the engine's camera
-// minus the base. Given back to the body's camera, the body's head goes where the engine's camera is plus the
-// headset's move, so the body sits as the engine seats it while the view stays steady. None (zero) when either is not
-// a number or they are further apart than kRidingSeatHoldMaxUnits - not a hold but a reset, a load or garbage.
-// The eyes the base holds on a horse: the rider's own. The engine's first-person camera on a horse sits about 10
-// units ahead of the head of the third-person body it seats in the saddle (horse-body-seat.txt, 2026-12-07: Bip01 10
-// units further back stood under that camera than as the engine seats it), so a body stood with its head under that
-// camera sat a hand behind the seat, on the saddle's back and into the horse - "unterkörper clippt oft in das pferd"
-// (riding-reins-spec.md section 9.2). The rider's eyes instead: the seated head bone with the eyes in front of it
-// along the body's facing ([Body] EyeForward, EyeUp), noted by the body pass before it moves the body - the anchor the
-// rival's design gives the view ("the rider's eye held steady on the mount"). The camera pass of the next frame lays
-// their offset from the engine's camera of the same frame on its own: read off the moved body instead, the eyes would
-// follow last frame's placement and never come back to the seat. The offset; false (and zero) when either is no
-// number or they are further apart than kRiderEyesMaxUnits (a skeleton not seated yet, garbage).
-inline constexpr float kRiderEyesMaxUnits = 60.0f;
-
-inline bool RiderEyesOffset(const NiPoint3& seatedEyes, const NiPoint3& engineCamera, NiPoint3& offset) {
-	const NiPoint3 off = seatedEyes - engineCamera;
-	const float lengthSquared = off.x * off.x + off.y * off.y + off.z * off.z;
-	if (!(lengthSquared <= kRiderEyesMaxUnits * kRiderEyesMaxUnits)) {
-		offset = NiPoint3{0.0f, 0.0f, 0.0f};
-		return false;
-	}
-	offset = off;
-	return true;
-}
-
-inline constexpr float kRidingSeatHoldMaxUnits = 200.0f;
-
-inline NiPoint3 RidingSeatHold(const NiPoint3& engineCamera, const NiPoint3& base) {
-	const NiPoint3 hold = engineCamera - base;
-	const float lengthSquared = hold.x * hold.x + hold.y * hold.y + hold.z * hold.z;
-	if (!(lengthSquared <= kRidingSeatHoldMaxUnits * kRidingSeatHoldMaxUnits)) {
-		return NiPoint3{0.0f, 0.0f, 0.0f};
-	}
-	return hold;
-}
-
 }  // namespace obvr::camera

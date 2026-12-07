@@ -9,46 +9,9 @@
 #include "game/FirstPersonHide.h"
 #include "game/HorseAccum.h"
 #include "game/GameAddresses.h"
-#include "game/PlayerBody.h"
 #include "game/PlayerTeleport.h"
 
 namespace obvr::camera {
-
-namespace {
-NiPoint3& SeatHoldSlot() {
-	static NiPoint3 s_hold{0.0f, 0.0f, 0.0f};
-	return s_hold;
-}
-}  // namespace
-
-NiPoint3 RidingSeatHoldNow() { return SeatHoldSlot(); }
-
-namespace {
-// The rider's eyes against the engine's camera (RidingBase.h RiderEyesOffset): the engine's camera of the last call,
-// the offset the last body pass gave, kept while it rides.
-struct RiderEyesState {
-	bool haveCamera = false;
-	NiPoint3 lastCamera{0.0f, 0.0f, 0.0f};
-	bool haveOffset = false;
-	NiPoint3 offset{0.0f, 0.0f, 0.0f};
-};
-
-RiderEyesState& RiderEyesSlot() {
-	static RiderEyesState s_state;
-	return s_state;
-}
-
-NiPoint3 RiderEyes(const NiPoint3& engineCamera) {
-	RiderEyesState& s = RiderEyesSlot();
-	NiPoint3 seated{0.0f, 0.0f, 0.0f};
-	if (game::TakeSeatedEyes(seated) && s.haveCamera) {
-		s.haveOffset = RiderEyesOffset(seated, s.lastCamera, s.offset);
-	}
-	s.lastCamera = engineCamera;
-	s.haveCamera = true;
-	return s.haveOffset ? engineCamera + s.offset : engineCamera;
-}
-}  // namespace
 
 // On a horse, in first person with the headset: the base of the eyes
 // held in the horse's frame (camera/RidingBase.h) - the engine's camera
@@ -61,7 +24,6 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
                      UInt32 traceFrame) {
 	static RidingBaseState s_ridingBase;
 	static UInt32 s_ridingBaseLines = 9000;
-	SeatHoldSlot() = NiPoint3{0.0f, 0.0f, 0.0f};
 	const UInt32 horse = game::PlayerMountedHorse();
 	if (GetConfig().horseTurnProbe) {
 		game::TraceDismountFrame(horse);  // the dismount frame by frame, with or without the hands (DismountTrace.h)
@@ -71,7 +33,7 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
 	NiPoint3 horseAt{0.0f, 0.0f, 0.0f};
 	if (horse != 0 && firstPersonWithHeadset &&
 	    game::ReadActorPlacement(horse, horseYaw, horseAt)) {
-		const NiPoint3 engineCamera = RiderEyes(cameraNode->localTransform.pos);  // the rider's own eyes
+		const NiPoint3 engineCamera = cameraNode->localTransform.pos;
 		// The frame: the horse's scene node's rotation - its heading and,
 		// on a slope, the pitch the engine gives the body with the ground
 		// (horse-ride-slope.txt, 2026-10-23); the heading alone when the
@@ -117,7 +79,6 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
 		                                     saddleRead ? &saddleInNode : nullptr, deltaSeconds,
 		                                     GetConfig().look.horseBob);
 		cameraNode->localTransform.pos = base;
-		SeatHoldSlot() = RidingSeatHold(engineCamera, base);
 		// Written on the frames the riding trace wrote on (the horse moving, Debug.HorseTurnProbe), so the two join by
 		// frame: the first 900 frames of flags alone were spent before the ride (10:13).
 		if (traceWrote && s_ridingBaseLines > 0) {
@@ -154,7 +115,6 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
 		}
 	} else if (s_ridingBase.valid) {
 		ResetRidingBase(s_ridingBase);
-		RiderEyesSlot() = RiderEyesState{};
 	}
 }
 

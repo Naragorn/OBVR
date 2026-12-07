@@ -18,13 +18,16 @@ namespace obvr::game {
 // and its character controller moved it as far as the ground let it (798 and 865 units in those runs) - with or
 // without OBVR's hands and its reins: not theirs.
 //
-// On the first frame of the dismount (the player's +0x71D comes on, two frames before the idle starts), the horse's
-// accumulation is zeroed with the engine's own ZeroGlobalTransform (0x004728C0, thiscall on the Animation:
-// AccumRootTranslate, the accumulation root's transform and its interpolators' accumulated transforms), so the idle
-// has nothing piled up to hand out. Only then: zeroed every frame of the ride instead (as the engine does for the
-// rider), the ridden horse barely moved - 195 units in four seconds of gallop where it went about 1200 (horse-ride-
-// drift.txt, 2026-12-07 15:22). Refused, with one log line, when the function's first bytes are not the ones read in
-// 1.2.0.416. Call every frame with the horse ridden (0 off it).
+// On every frame of the dismount (from the frame the player's +0x71D comes on, two frames before the idle starts,
+// to its end), the horse's accumulation is zeroed with the engine's own ZeroGlobalTransform (0x004728C0, thiscall on
+// the Animation: AccumRootTranslate, the accumulation root's transform and its interpolators' accumulated
+// transforms), so the idle has nothing piled up to hand out; the horse stands through a dismount. Not on the ride's
+// frames: zeroed on every frame of the ride (as the engine does for the rider), the ridden horse barely moved - 195
+// units in four seconds of gallop where it went about 1200 (horse-ride-drift.txt, 2026-12-07 15:22) - though that
+// version had no jump at the dismount (its largest horse step there 55 units, 15:16). Zeroed on the dismount's first
+// frame alone (42e96826), Nadi's two dismounts of 2026-12-07 16:00 still threw the horse about 2700 and 2830 units:
+// the pile comes back between that frame and the idle's. Refused, with one log line, when the function's first bytes
+// are not the ones read in 1.2.0.416. Call every frame with the horse ridden (0 off it).
 void ClearHorseAccumulationAtDismount(UInt32 horse);
 
 }  // namespace obvr::game

@@ -120,7 +120,7 @@ src/game/NearbyItems.cpp	(file globals)	3
 src/game/NearbyItems.h	(file globals)	1
 src/game/Parry.cpp	(file globals)	21
 src/game/ParticlesAfterPins.cpp	(file globals)	6
-src/game/PlayerBody.cpp	ShowPlayerBody	106
+src/game/PlayerBody.cpp	ShowPlayerBody	182
 src/game/PlayerBody.cpp	(file globals)	7
 src/game/PlayerCapsule.cpp	(file globals)	3
 src/game/PlayerHeadTrack.cpp	(file globals)	2
