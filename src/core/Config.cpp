@@ -173,8 +173,7 @@ void SettleVerticalLookBlockStep(Config& config, const char*) {
 	}
 }
 
-// The one stagger and knockdown speed handed to every way of striking
-// (vr::ApplyImpact), after the keys are read.
+// The one stagger and knockdown speed handed to every way of striking (vr::ApplyImpact), after the keys are read.
 void ApplyImpactStep(Config& config, const char*) { vr::ApplyImpact(config.hands); }
 
 void NormalizePerformanceStep(Config& config, const char*) {
@@ -671,6 +670,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "Body", "TorsoFollowSeconds", body.torsoFollowSeconds),
 	OBVR_KEY(Bool, "Body", "SoftPush", body.softPush),
 	OBVR_KEY(Bool, "Body", "KeepInView", body.keepInView),
+	OBVR_KEY(Bool, "Body", "SaddleSeat", body.saddleSeat),
 	OBVR_KEY(Float, "Body", "SoftPushReach", body.softPushReachUnits),
 	OBVR_KEY(Float, "Body", "SoftPushMost", body.softPushMostUnits),
 	OBVR_KEY(Float, "Body", "ArmStretch", body.armStretch),

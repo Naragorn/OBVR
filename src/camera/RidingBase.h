@@ -327,4 +327,28 @@ inline float RiddenAimArcShare(float cameraShare, bool riding, bool thirdPerson)
 	return riding && !thirdPerson ? 0.0f : cameraShare;
 }
 
+// The eyes the base holds on a horse with [Body] SaddleSeat (riding-reins-spec.md section 9.6): the rider's own. The
+// engine's first-person camera on a horse sits about 10 units ahead of the head of the third-person body it seats in
+// the saddle (horse-body-seat.txt, 2026-12-07: Bip01 10 units further back stood under that camera than as the engine
+// seats it), so a body stood with its head under that camera sat a hand behind the seat, on the saddle's back and
+// into the horse - "unterkörper clippt oft in das pferd" (section 9.2). With the hips left in the seat, the view
+// holds the rider's eyes instead: the seated head bone with the eyes in front of it along the body's facing ([Body]
+// EyeForward, EyeUp), noted by the body pass before it bends the body - the anchor the rival's design gives the view
+// ("the rider's eye held steady on the mount"). The camera pass of the next frame lays their offset from the engine's
+// camera of the same frame on its own: read off the bent body instead, the eyes would follow last frame's bend. The
+// offset; false (and zero) when either is no number or they are further apart than kRiderEyesMaxUnits (a skeleton not
+// seated yet, garbage).
+inline constexpr float kRiderEyesMaxUnits = 60.0f;
+
+inline bool RiderEyesOffset(const NiPoint3& seatedEyes, const NiPoint3& engineCamera, NiPoint3& offset) {
+	const NiPoint3 off = seatedEyes - engineCamera;
+	const float lengthSquared = off.x * off.x + off.y * off.y + off.z * off.z;
+	if (!(lengthSquared <= kRiderEyesMaxUnits * kRiderEyesMaxUnits)) {
+		offset = NiPoint3{0.0f, 0.0f, 0.0f};
+		return false;
+	}
+	offset = off;
+	return true;
+}
+
 }  // namespace obvr::camera

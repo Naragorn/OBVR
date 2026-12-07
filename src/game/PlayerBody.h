@@ -88,6 +88,13 @@ bool HidePlayerHeadForThisDraw();
 // read. For the mirror's render, which shows the head (game/MirrorHead.h).
 NiAVObject* PlayerHeadBone();
 
+// On a horse with [Body] SaddleSeat, the seated body's eyes as the engine posed
+// it in the last body pass, noted before the trunk is bent: the head bone with
+// [Body] EyeForward and EyeUp in front of it along the body's facing
+// (camera/RidingBase.h RiderEyesOffset). Taken once: true and the eyes when a
+// pass noted them since the last take.
+bool TakeSeatedEyes(NiPoint3& out);
+
 // Puts the engine's hidden bit back on the third-person root if this code
 // took it off - only while the player is still in first person, where the
 // engine wants it hidden; in third person the engine shows the body itself

@@ -3,6 +3,7 @@
 #include "core/Types.h"
 #include "game/BodyIkLogic.h"
 #include "game/BodyLeanLogic.h"
+#include "game/BodySeatLogic.h"
 #include "game/GameTypes.h"
 #include "game/KickLogic.h"
 #include "game/NiMath.h"
@@ -105,6 +106,12 @@ void WriteBodyRootPosition(const NiPoint3& localPos);
 // the tracking space placed in the world (game/BodyRoom.h TakeBodyRoom), or
 // with the player's node on a frame without one (CarryLeanAnchorFrame).
 float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds, const LeanCarryFrame& room);
+
+// On a horse with [Body] SaddleSeat, instead of the placement, the lean and the
+// legs (game/BodySeatLogic.h): the body left where the engine seats it, the hips
+// lifted and the trunk turned at Bip01 Spine towards `wantedHead` (where the head
+// bone should be). Answers the bend; an invalid one when the IK has no body.
+SeatBend StepBodySeat(const NiPoint3& wantedHead);
 
 float StepBodyLegs(const BodyIkSettings& s, float loweredUnits);
 

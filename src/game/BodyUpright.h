@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game/BodySeatLogic.h"
 #include "game/BodyUprightLogic.h"
 #include "game/BoneWrite.h"
 #include "game/GameTypes.h"
@@ -33,5 +34,12 @@ float TakeOutChestTwist(NiAVObject* const* spines, BoneWrite* writes, const NiAV
 // the twist taken out first. For the headset's "my head over the left leg".
 void SayTrunkAsHeld(const NiAVObject* skeleton, const NiAVObject* pelvis, const NiAVObject* head, const NiPoint3* feet,
                     bool feetValid, float bodyYaw, float chestTwist);
+
+// On a horse with [Body] SaddleSeat (game/BodySeatLogic.h): the hips left where the engine seats them, raised by the
+// bend's lift through the root's booking `rootWrite`, and the trunk turned at `spine` (its booking `spineWrite`)
+// towards `wantedHead`, the world brought up to date after each. Answers the bend; an invalid one (and nothing
+// written) for a bone missing or numbers that are not numbers.
+SeatBend StandTrunkSeated(NiAVObject* root, BoneWrite& rootWrite, NiAVObject* spine, BoneWrite& spineWrite,
+                          const NiAVObject* head, const NiPoint3& wantedHead);
 
 }  // namespace obvr::game

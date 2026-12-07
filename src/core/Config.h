@@ -276,6 +276,12 @@ struct Config {
 		// cull the cuirass and torso looking down (2026-10-28). 0: only the
 		// arms, as before.
 		bool keepInView = true;
+		// On a horse: the hips left where the engine seats them and the trunk
+		// bent to the head, the view held at the rider's own eyes
+		// (game/BodySeatLogic.h, camera/RidingBase.h RiderEyesOffset). Off: the
+		// body stood under the view as on foot. To try both in the headset
+		// (Nadi, 2026-12-07); riding-reins-spec.md section 9.6.
+		bool saddleSeat = false;
 		float softPushReachUnits = 13.0f;
 		float softPushMostUnits = 6.0f;
 		// The eyes relative to Bip01 Head in game units: forward and up. 5.6

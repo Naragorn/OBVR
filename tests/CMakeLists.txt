@@ -2701,6 +2701,16 @@ endif()
 
 add_test(NAME body_lean COMMAND body_lean_test)
 
+add_executable(body_seat_test BodySeatTest.cpp)
+
+target_include_directories(body_seat_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(body_seat_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME body_seat COMMAND body_seat_test)
+
 add_executable(body_upright_test BodyUprightTest.cpp)
 
 target_include_directories(body_upright_test PRIVATE ../src)

@@ -535,6 +535,26 @@ void TestStepUpright() {
 
 }  // namespace
 
+void TestRiderEyes() {
+	std::printf("The rider's own eyes against the engine's camera\n");
+	NiPoint3 off{1.0f, 1.0f, 1.0f};
+	Check(RiderEyesOffset(NiPoint3{90.0f, 0.0f, 180.0f}, NiPoint3{100.0f, 0.0f, 182.0f}, off) &&
+	          Near(off, NiPoint3{-10.0f, 0.0f, -2.0f}),
+	      "the seated eyes 10 behind and 2 under the engine's camera: that is the offset");
+	Check(!RiderEyesOffset(NiPoint3{0.0f, 0.0f, 0.0f}, NiPoint3{0.0f, 61.0f, 0.0f}, off) &&
+	          Near(off, NiPoint3{0.0f, 0.0f, 0.0f}),
+	      "61 apart: not seated yet or garbage, no offset");
+	Check(!RiderEyesOffset(NiPoint3{std::nanf(""), 0.0f, 0.0f}, NiPoint3{0.0f, 0.0f, 0.0f}, off),
+	      "seated eyes that are no number: no offset");
+	Check(RiderEyesOffset(NiPoint3{0.0f, 59.0f, 0.0f}, NiPoint3{0.0f, 0.0f, 0.0f}, off), "59 apart: still the rider's");
+	// The flow: the offset taken at one frame's engine camera, laid on the next frame's, follows the seat.
+	const NiPoint3 cameraThen{1000.0f, 50.0f, 300.0f};
+	const NiPoint3 seatedThen{990.0f, 50.0f, 298.0f};
+	const NiPoint3 cameraNow{1004.0f, 50.0f, 301.0f};  // the horse walked 4 on and bobbed 1 up
+	Check(RiderEyesOffset(seatedThen, cameraThen, off) && Near(cameraNow + off, NiPoint3{994.0f, 50.0f, 299.0f}),
+	      "laid on the next frame's camera, the eyes move with the horse");
+}
+
 int main() {
 	TestFrame();
 	TestTilt();
@@ -545,6 +565,7 @@ int main() {
 	TestUprightFrame();
 	TestUprightOverSaddle();
 	TestStepUpright();
+	TestRiderEyes();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

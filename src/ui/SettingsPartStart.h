@@ -288,6 +288,14 @@ inline constexpr SettingDefinition kStartRows[] = {
 		+[](Config& c, float v) { c.reins.inHand = v != 0.0f; },
 	},
 	{
+		"Moving", "Body in the saddle",
+		"On a horse, your hips stay in the saddle and your back bends to your head. Off: your body follows your view",
+		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+		"Body", "SaddleSeat",
+		+[](const Config& c) { return c.body.saddleSeat ? 1.0f : 0.0f; },
+		+[](Config& c, float v) { c.body.saddleSeat = v != 0.0f; },
+	},
+	{
 		"Moving", "Walk direction", "Walk where you look, where your hand points, or both",
 		ItemKind::Number, 0.0f, static_cast<float>(vr::kWalkDirectionCount - 1), 1.0f, 0, false,
 		"Hands", "WalkDirection",

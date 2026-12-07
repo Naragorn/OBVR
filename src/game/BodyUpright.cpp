@@ -119,4 +119,31 @@ void SayTrunkAsHeld(const NiAVObject* skeleton, const NiAVObject* pelvis, const 
 	         static_cast<double>(r.headAcross), static_cast<double>(r.headAhead));
 }
 
+SeatBend StandTrunkSeated(NiAVObject* root, BoneWrite& rootWrite, NiAVObject* spine, BoneWrite& spineWrite,
+                          const NiAVObject* head, const NiPoint3& wantedHead) {
+	if (root == nullptr || spine == nullptr || head == nullptr || !LooksLikeBone(root->parent) ||
+	    !LooksLikeBone(spine->parent)) {
+		return SeatBend{};
+	}
+	const SeatBend b = SeatBendFor(spine->worldTransform.pos, head->worldTransform.pos, wantedHead);
+	if (!b.valid) {
+		return b;
+	}
+	if (b.liftUnits > 0.0f) {
+		NiTransform rootLocal = root->localTransform;
+		rootLocal.pos = rootLocal.pos + WorldOffsetToLocal(root->parent->worldTransform.rot,
+		                                                   root->parent->worldTransform.scale,
+		                                                   NiPoint3{0.0f, 0.0f, b.liftUnits});
+		WriteLocal(rootWrite, rootLocal);
+		UpdateNodeTransforms(root);
+	}
+	if (b.degrees > 0.01f) {
+		NiTransform spineLocal = spine->localTransform;
+		spineLocal.rot = InverseMatrix(spine->parent->worldTransform.rot) * (b.turn * spine->worldTransform.rot);
+		WriteLocal(spineWrite, spineLocal);
+		UpdateNodeTransforms(spine);
+	}
+	return b;
+}
+
 }  // namespace obvr::game

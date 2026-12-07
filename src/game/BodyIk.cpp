@@ -96,8 +96,7 @@ const char* const* const kFpNames = &kBodyNames[kArmRight];
 
 // The booking: game/BoneWrite.h.
 
-// The rotation and position a world pose needs under a parent whose world
-// pose is given; the bone's own scale kept.
+// The rotation and position a world pose needs under a parent whose world pose is given; the bone's own scale kept.
 NiTransform LocalFor(const NiTransform& current, const NiMatrix33& parentRot, const NiPoint3& parentPos,
                      float parentScale, const NiMatrix33& rot, const NiPoint3& pos) {
 	const BonePose local = LocalUnderParent(parentRot, parentPos, parentScale, BonePose{rot, pos});
@@ -209,8 +208,7 @@ struct TrunkReference {
 	// turns them from here.
 	bool clavicles = false;
 	NiTransform clavicle[2] = {};
-	// The arms' rests with them (game/ArmRests.h): the IK's rolls measured
-	// from here, not from the animation's frame.
+	// The arms' rests with them (game/ArmRests.h): the IK's rolls measured from here, not from the animation's frame.
 	bool armRests = false;
 	ArmRests arm[2] = {};
 };
@@ -237,8 +235,7 @@ ArmBonePartnersRead g_partners;
 const NiAVObject* g_partnersRoot = nullptr;
 bool g_partnersTried = false;
 
-// The partners for this body, read on first need. False, with the why in
-// g_partners, when the skins did not give them.
+// The partners for this body, read on first need. False, with the why in g_partners, when the skins did not give them.
 bool ArmPartnersReady() {
 	if (g_partnersRoot != g_frame.root || !g_partnersTried) {
 		g_partnersRoot = g_frame.root;
@@ -665,8 +662,7 @@ bool SolveArm(UInt32 side, const BodyArmsFrame& f, const TorsoKeepOut& torso) {
 	WriteTwist(base + kUpperTwist, upper, -upperHalf, rests != nullptr ? &rests->upperTwist : nullptr);
 	WriteLocal(g_body[base + kFore],
 	           LocalFor(fore->localTransform, s.upperRot, shoulder, upper->worldTransform.scale, foreRot, s.joint));
-	// Its turn the difference: on the rolled forearm, its own roll in the
-	// world comes out at its share.
+	// Its turn the difference: on the rolled forearm, its own roll in the world comes out at its share.
 	WriteTwist(base + kForeTwist, fore, rolls.twist - rolls.forearm, rests != nullptr ? &rests->foreTwist : nullptr);
 	WriteLocal(g_body[base + kHand],
 	           LocalFor(hand->localTransform, foreRot, s.joint, fore->worldTransform.scale, targetRot, s.end));
@@ -707,8 +703,7 @@ bool SolveArm(UInt32 side, const BodyArmsFrame& f, const TorsoKeepOut& torso) {
 		         static_cast<double>(stats.wrist.y), static_cast<double>(stats.wrist.z), static_cast<double>(target.x),
 		         static_cast<double>(target.y), static_cast<double>(target.z), s.reached ? "reached" : "short of it",
 		         static_cast<double>(s.stretch));
-		// The rig as the solver takes it: the forearm turned about z only
-		// under the upper arm, folding towards -y.
+		// The rig as the solver takes it: the forearm turned about z only under the upper arm, folding towards -y.
 		const NiMatrix33 local = fore->localTransform.rot;
 		OBVR_LOG("Body IK: the %s forearm under its upper arm now - rows [%.3f %.3f %.3f] [%.3f %.3f %.3f] "
 		         "[%.3f %.3f %.3f] (a turn about z alone, %.1f degrees)",
@@ -1100,6 +1095,11 @@ float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds,
 		         static_cast<double>(loweredUnits));
 	}
 	return total.z;
+}
+
+SeatBend StepBodySeat(const NiPoint3& at) {
+	NiAVObject* const* b = g_frame.bone;
+	return g_frame.valid ? StandTrunkSeated(b[kRoot], g_body[kRoot], b[kSpine], g_body[kSpine], b[kHead], at) : SeatBend{};
 }
 
 BodyKickPose g_kick;
