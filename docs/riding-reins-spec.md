@@ -657,3 +657,20 @@ priory's hill, into the near plane. Not kept (stash "rider-eyes + seat hold + se
 the view (as before 2026-12-07) and the dismount fix. What would take it up: the hips in the seat and the trunk and
 neck taking up the gap (the rival's spine bow), with the eyes' pivot and the look-down step back - not tried.
 
+### 9.6 Both, behind a switch (built 2026-12-07 evening, headset open)
+
+Nadi: "Bauen wir mal beide mit schalter ingame dann teste ich beide und kann umschalten". `[Body] SaddleSeat`
+(Settings: Moving, "Body in the saddle", off by default), ad1efe6a:
+- **Off (A):** the body stood under the view as on foot, as before 2026-12-07.
+- **On (B):** the hips stay where the engine seats the rider; the view holds the seated rider's own eyes
+  (RiderEyesOffset, noted by the body pass before the bend); the trunk turns at Bip01 Spine towards the head wanted
+  under the view - back by the eyes' offset the way the head faces and by the look down's step back - at most 35
+  degrees, the hips up to 12 units in the stirrups for a head above, the rest a gap (game/BodySeatLogic.h,
+  BodyUpright.cpp StandTrunkSeated, BodyIk StepBodySeat, PlayerBody SitBodyInSaddle; body_seat_test).
+- [M] horse-body-seat.txt with B: the crotch right behind the pommel at a stand, a walk and a gallop, no chest in the
+  view looking down; the trunk 0 to 12.5 degrees, the head 0.1 to 6.2 units short. horse-ride-drift.txt with B over
+  the priory's hill: the trunk 4 to 24 degrees (24 at the gallop, 15 uphill, 20 down), the hips up to 3.2, the gap
+  at most 3 units (it was up to 25 with the hips held and no bend); sideways climbs median 1.0 units. A films as
+  before. Films and table: https://claude.ai/artifact/NhYHWHG4RyrQ3mNTzpUpTP (private).
+- Open: the feel in the headset, the trunk leaning up to 24 degrees at a gallop.
+
