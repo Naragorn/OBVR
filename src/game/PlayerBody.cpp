@@ -388,6 +388,106 @@ void NoteBodyYawAtMark(float bodyYaw, const BodyFrame& frame) {
 	         frame.moving ? "moving" : "standing");
 }
 
+// The skeleton stood where the head lands under the headset (ShowPlayerBody, the placement): the root written under
+// its parent, `lowered` how far that let it down. False when the skeleton no longer reads like a body after the move.
+struct SeatedEyes {
+	bool fresh = false;
+	NiPoint3 eyes{0.0f, 0.0f, 0.0f};
+};
+
+SeatedEyes& SeatedEyesSlot() {
+	static SeatedEyes s_eyes;
+	return s_eyes;
+}
+
+bool StandBodyUnderHead(const BodyFrame& frame, NiAVObject* root, NiAVObject* skeleton, NiAVObject* parent,
+                        NiAVObject* head, bool ik, float& lowered) {
+	if (frame.riding) {  // the rider's eyes as the engine seats the body, before it is moved (TakeSeatedEyes)
+		const float s = skeleton->worldTransform.scale > 0.0f ? skeleton->worldTransform.scale : 1.0f;
+		SeatedEyesSlot() = SeatedEyes{true, head->worldTransform.pos + root->worldTransform.rot * (frame.eyeOffsetUnits * s)};
+	}
+	BodyRootInput in;
+	in.cameraWorld = frame.cameraWorld + frame.seatHold;  // in the saddle on a horse (RidingSeatHold)
+	in.headWorld = head->worldTransform.pos;
+	in.rootWorld = skeleton->worldTransform.pos;
+	in.rootWorldRot = skeleton->worldTransform.rot;
+	in.rootWorldScale = skeleton->worldTransform.scale;
+	in.eyeOffsetUnits = frame.eyeOffsetUnits;
+	in.parentRot = parent->worldTransform.rot;
+	in.parentPos = parent->worldTransform.pos;
+	in.parentScale = parent->worldTransform.scale;
+	// The eyes in front of the head bone the way the HEAD faces, pitch and
+	// all - the head bone the neck's pivot - and the body stepped back
+	// under a bowed head, always, as far as the camera's near plane asks
+	// (BodyPlacement.h, BodyLookDownShift, LookDownBackUnitsFor).
+	if (frame.headRotValid) {
+		in.eyesFollowHead = true;
+		in.headRot = frame.headRot;
+		in.lookDownBackUnits = LookDownBackUnitsFor(frame.cameraNearUnits);
+	}
+	const float zBefore = skeleton->worldTransform.pos.z;
+	const NiPoint3 local = BodyRootLocalPos(in);
+	if (ik) {
+		WriteBodyRootPosition(local);
+	} else {
+		skeleton->localTransform.pos = local;
+	}
+	UpdateNodeTransforms(skeleton);
+	lowered = zBefore - skeleton->worldTransform.pos.z;
+	// The let-down as it changes, for a body seen floating (Nadi,
+	// 2026-10-28: "schwebte über der erde und wurde immer mehr"; the one
+	// line at the start said -50): a line each time it moves by 10 units.
+	{
+		static float s_said = 1.0e9f;
+		static UInt32 s_lines = 40;
+		const float moved = lowered - s_said;
+		if (s_lines > 0 && (moved > 10.0f || moved < -10.0f)) {
+			--s_lines;
+			s_said = lowered;
+			OBVR_LOG("Body: let down %.1f units now - the camera %.1f units above the body's root as the engine "
+			         "has it, its head bone %.1f",
+			         static_cast<double>(lowered), static_cast<double>(frame.cameraWorld.z - zBefore),
+			         static_cast<double>(head->worldTransform.pos.z - skeleton->worldTransform.pos.z));
+		}
+	}
+	if (!SkeletonStillReadsLikeABody(root, skeleton, head, ik, lowered)) {
+		return false;
+	}
+	BodyPlacementTrace trace;
+	trace.cameraWorld = in.cameraWorld;
+	trace.parentWorld = in.parentPos;
+	trace.headOffsetRaw = in.headWorld - in.rootWorld;
+	trace.headOffsetUsed = trace.headOffsetRaw;
+	trace.lowered = lowered;
+	NoteBodyPlacement(trace);
+	if (!g_reported.skeletonMoved) {
+		g_reported.skeletonMoved = true;
+		OBVR_LOG("Body: \"%s\" at %08X under \"%s\" is what moves under the headset; the "
+		         "player root \"%s\" stays where the engine puts it",
+		         skeleton->name, reinterpret_cast<UInt32>(skeleton),
+		         NameLooksReal(parent->name) ? parent->name : "?", root->name);
+	}
+	// Said once, the first time a look down takes the body back past
+	// half its way: that the step back runs, and how far.
+	if (in.eyesFollowHead && !g_reported.steppedBack) {
+		const float scale = in.rootWorldScale > 0.0f ? in.rootWorldScale : 1.0f;
+		const NiPoint3 back = BodyLookDownShift(in.headRot, in.lookDownBackUnits * scale);
+		const float units = math::Sqrt(back.x * back.x + back.y * back.y);
+		if (units > in.lookDownBackUnits * scale * 0.5f) {
+			g_reported.steppedBack = true;
+			const float sine = -in.headRot.data[2][1];
+			const float s = sine > 1.0f ? 1.0f : (sine < -1.0f ? -1.0f : sine);
+			OBVR_LOG("Body: stepped back %.1f units under a head bowed %.0f degrees - the near plane's cut of "
+			         "the chest out of view (at most %.0f looking straight down, for a near plane of %.1f)",
+			         static_cast<double>(units),
+			         static_cast<double>(math::Atan2(s, math::Sqrt(1.0f - s * s)) * math::kRadiansToDegrees),
+			         static_cast<double>(in.lookDownBackUnits * scale),
+			         static_cast<double>(frame.cameraNearUnits > 0.0f ? frame.cameraNearUnits : 10.0f));
+		}
+	}
+	return true;
+}
+
 }  // namespace
 
 bool ShowPlayerBody(const BodyFrame& frame) {
@@ -446,93 +546,17 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 			         "the engine has it, not under the headset",
 			         skeleton->name);
 		}
-	} else {
-		BodyRootInput in;
-		in.cameraWorld = frame.cameraWorld;
-		in.headWorld = head->worldTransform.pos;
-		in.rootWorld = skeleton->worldTransform.pos;
-		in.rootWorldRot = skeleton->worldTransform.rot;
-		in.rootWorldScale = skeleton->worldTransform.scale;
-		in.eyeOffsetUnits = frame.eyeOffsetUnits;
-		in.parentRot = parent->worldTransform.rot;
-		in.parentPos = parent->worldTransform.pos;
-		in.parentScale = parent->worldTransform.scale;
-		// The eyes in front of the head bone the way the HEAD faces, pitch and
-		// all - the head bone the neck's pivot - and the body stepped back
-		// under a bowed head, always, as far as the camera's near plane asks
-		// (BodyPlacement.h, BodyLookDownShift, LookDownBackUnitsFor).
-		if (frame.headRotValid) {
-			in.eyesFollowHead = true;
-			in.headRot = frame.headRot;
-			in.lookDownBackUnits = LookDownBackUnitsFor(frame.cameraNearUnits);
-		}
-		const float zBefore = skeleton->worldTransform.pos.z;
-		const NiPoint3 local = BodyRootLocalPos(in);
-		if (ik) {
-			WriteBodyRootPosition(local);
-		} else {
-			skeleton->localTransform.pos = local;
-		}
-		UpdateNodeTransforms(skeleton);
-		lowered = zBefore - skeleton->worldTransform.pos.z;
-		// The let-down as it changes, for a body seen floating (Nadi,
-		// 2026-10-28: "schwebte über der erde und wurde immer mehr"; the one
-		// line at the start said -50): a line each time it moves by 10 units.
-		{
-			static float s_said = 1.0e9f;
-			static UInt32 s_lines = 40;
-			const float moved = lowered - s_said;
-			if (s_lines > 0 && (moved > 10.0f || moved < -10.0f)) {
-				--s_lines;
-				s_said = lowered;
-				OBVR_LOG("Body: let down %.1f units now - the camera %.1f units above the body's root as the engine "
-				         "has it, its head bone %.1f",
-				         static_cast<double>(lowered), static_cast<double>(frame.cameraWorld.z - zBefore),
-				         static_cast<double>(head->worldTransform.pos.z - skeleton->worldTransform.pos.z));
-			}
-		}
-		if (!SkeletonStillReadsLikeABody(root, skeleton, head, ik, lowered)) {
-			return false;
-		}
-		BodyPlacementTrace trace;
-		trace.cameraWorld = in.cameraWorld;
-		trace.parentWorld = in.parentPos;
-		trace.headOffsetRaw = in.headWorld - in.rootWorld;
-		trace.headOffsetUsed = trace.headOffsetRaw;
-		trace.lowered = lowered;
-		NoteBodyPlacement(trace);
-		if (!g_reported.skeletonMoved) {
-			g_reported.skeletonMoved = true;
-			OBVR_LOG("Body: \"%s\" at %08X under \"%s\" is what moves under the headset; the "
-			         "player root \"%s\" stays where the engine puts it",
-			         skeleton->name, reinterpret_cast<UInt32>(skeleton),
-			         NameLooksReal(parent->name) ? parent->name : "?", root->name);
-		}
-		// Said once, the first time a look down takes the body back past
-		// half its way: that the step back runs, and how far.
-		if (in.eyesFollowHead && !g_reported.steppedBack) {
-			const float scale = in.rootWorldScale > 0.0f ? in.rootWorldScale : 1.0f;
-			const NiPoint3 back = BodyLookDownShift(in.headRot, in.lookDownBackUnits * scale);
-			const float units = math::Sqrt(back.x * back.x + back.y * back.y);
-			if (units > in.lookDownBackUnits * scale * 0.5f) {
-				g_reported.steppedBack = true;
-				const float sine = -in.headRot.data[2][1];
-				const float s = sine > 1.0f ? 1.0f : (sine < -1.0f ? -1.0f : sine);
-				OBVR_LOG("Body: stepped back %.1f units under a head bowed %.0f degrees - the near plane's cut of "
-				         "the chest out of view (at most %.0f looking straight down, for a near plane of %.1f)",
-				         static_cast<double>(units),
-				         static_cast<double>(math::Atan2(s, math::Sqrt(1.0f - s * s)) * math::kRadiansToDegrees),
-				         static_cast<double>(in.lookDownBackUnits * scale),
-				         static_cast<double>(frame.cameraNearUnits > 0.0f ? frame.cameraNearUnits : 10.0f));
-			}
-		}
+	} else if (!StandBodyUnderHead(frame, root, skeleton, parent, head, ik, lowered)) {
+		return false;
 	}
 	NoteMirrorHeadRest(skeleton, head, frame.headRotValid, frame.headRot);  // the mirror's head turn, before the lean
 	// The knees, for a body let down below its legs' own height.
 	if (ik) {
-		// The hips held where they stand under a lean, the trunk bent to the
-		// head (BodyLeanLogic.h); the root raised by what the bend explains.
-		lowered -= StepBodyLean(frame.ik, lowered, frame.dtSeconds, TakeBodyRoom(frame.headRotValid, frame.headRot, frame.cameraWorld));
+		// The hips held where they stand under a lean, the trunk bent to the head (BodyLeanLogic.h); the root raised by
+		// what the bend explains. The room as the body is stood: on a horse with the seat's hold (RidingSeatHold), so a
+		// stride's bob is no lean.
+		const LeanCarryFrame room = TakeBodyRoom(frame.headRotValid, frame.headRot, frame.cameraWorld + frame.seatHold);
+		lowered -= StepBodyLean(frame.ik, lowered, frame.dtSeconds, room);
 		StepBodyLegs(frame.ik, lowered);
 	}
 
@@ -574,6 +598,16 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 }
 
 NiAVObject* PlayerBodyRoot() { return ThirdPersonRoot(); }
+
+bool TakeSeatedEyes(NiPoint3& out) {
+	SeatedEyes& slot = SeatedEyesSlot();
+	if (!slot.fresh) {
+		return false;
+	}
+	slot.fresh = false;
+	out = slot.eyes;
+	return true;
+}
 
 bool HidePlayerHeadForThisDraw() {
 	NiAVObject* const root = ThirdPersonRoot();

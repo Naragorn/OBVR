@@ -22,6 +22,11 @@ namespace obvr::game {
 struct BodyFrame {
 	// The headset between the eyes, in the world.
 	NiPoint3 cameraWorld{0.0f, 0.0f, 0.0f};
+	// On a horse, what the riding base held back off the engine's camera
+	// (camera/RidingBase.h RidingSeatHold): added to the camera the body is
+	// stood under, so the body sits in the saddle and not under the steady
+	// view. Zero off the horse.
+	NiPoint3 seatHold{0.0f, 0.0f, 0.0f};
 	// The eyes relative to Bip01 Head, in the root's axes: forward and up.
 	NiPoint3 eyeOffsetUnits{0.0f, 14.0f, 6.0f};
 	bool hideHead = true;
@@ -87,6 +92,13 @@ bool HidePlayerHeadForThisDraw();
 // Bip01 Head under that root, found the same way; null when either is not
 // read. For the mirror's render, which shows the head (game/MirrorHead.h).
 NiAVObject* PlayerHeadBone();
+
+// On a horse, the seated body's eyes as the engine posed it in the last body
+// pass, noted before the body is moved: the head bone with [Body] EyeForward
+// and EyeUp in front of it along the body's facing (camera/RidingBase.h
+// RiderEyesOffset). Taken once: true and the eyes when a pass noted them
+// since the last take.
+bool TakeSeatedEyes(NiPoint3& out);
 
 // Puts the engine's hidden bit back on the third-person root if this code
 // took it off - only while the player is still in first person, where the

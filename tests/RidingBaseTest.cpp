@@ -535,6 +535,72 @@ void TestStepUpright() {
 
 }  // namespace
 
+void TestSeatHold() {
+	std::printf("The body in the saddle: the base's hold given back\n");
+	Check(Near(RidingSeatHold(NiPoint3{5.0f, 6.0f, 180.0f}, NiPoint3{5.0f, 6.0f, 180.0f}), NiPoint3{0.0f, 0.0f, 0.0f}),
+	      "the base on the engine's camera: nothing held");
+	Check(Near(RidingSeatHold(NiPoint3{5.0f, 6.0f, 190.0f}, NiPoint3{2.0f, 6.0f, 180.0f}), NiPoint3{3.0f, 0.0f, 10.0f}),
+	      "the engine's camera 3 aside and 10 up of the base: that is the hold");
+	Check(Near(RidingSeatHold(NiPoint3{std::nanf(""), 0.0f, 0.0f}, NiPoint3{0.0f, 0.0f, 0.0f}), NiPoint3{0.0f, 0.0f, 0.0f}),
+	      "an engine camera that is no number: no hold");
+	Check(Near(RidingSeatHold(NiPoint3{0.0f, 0.0f, 0.0f}, NiPoint3{0.0f, 0.0f, std::nanf("")}), NiPoint3{0.0f, 0.0f, 0.0f}),
+	      "a base that is no number: no hold");
+	Check(Near(RidingSeatHold(NiPoint3{0.0f, 0.0f, 0.0f}, NiPoint3{0.0f, 250.0f, 0.0f}), NiPoint3{0.0f, 0.0f, 0.0f}),
+	      "250 units apart: a reset or garbage, no hold");
+	Check(Near(RidingSeatHold(NiPoint3{0.0f, 0.0f, 0.0f}, NiPoint3{0.0f, 199.0f, 0.0f}), NiPoint3{0.0f, -199.0f, 0.0f}),
+	      "199 apart: still a hold");
+	// The ride of section 9.2: the engine's camera on the spine bobs 8 units up and down with the gallop and
+	// settles 20 units higher after a change of pace; at HorseBob 0.3 the view keeps a third of the bob and lags the
+	// settle. The body's camera (the view's plus the hold) is the engine's camera on every frame, so the body rides
+	// the seat; the view does not.
+	RidingBaseState state;
+	const NiMatrix33 level = RidingFrameFromHeading(0.7f);
+	const NiPoint3 horseAt{1000.0f, -400.0f, 50.0f};
+	const NiPoint3 head{4.0f, -2.0f, 6.0f};  // the headset's move, laid on the base by the caller
+	float worstBody = 0.0f;
+	float viewSpan = 0.0f;
+	float lowView = 1e9f;
+	float highView = -1e9f;
+	for (int i = 0; i < 300; ++i) {
+		const float phase = 6.2831853f * static_cast<float>(i) / 40.0f;
+		const float settle = i < 30 ? 0.0f : 20.0f;
+		const NiPoint3 engine =
+			RidingOffsetToWorld(horseAt, level, -3.0f, 1.0f, 170.0f + settle + 4.0f * std::sin(phase));
+		const NiPoint3 base = StepRidingBase(state, 9u, engine, horseAt, level, 1.0f / 90.0f, 0.3f);
+		const NiPoint3 view = base + head;
+		const NiPoint3 body = view + RidingSeatHold(engine, base);
+		const NiPoint3 err = body - (engine + head);
+		worstBody = std::fmax(worstBody, std::sqrt(err.x * err.x + err.y * err.y + err.z * err.z));
+		if (i >= 260) {
+			lowView = std::fmin(lowView, view.z);
+			highView = std::fmax(highView, view.z);
+		}
+	}
+	viewSpan = highView - lowView;
+	Check(worstBody < 1e-2f, "the body's camera is the engine's camera plus the headset on every frame");
+	Check(viewSpan < 4.8f, "the view keeps well under the 8-unit bob");
+}
+
+void TestRiderEyes() {
+	std::printf("The rider's own eyes against the engine's camera\n");
+	NiPoint3 off{1.0f, 1.0f, 1.0f};
+	Check(RiderEyesOffset(NiPoint3{90.0f, 0.0f, 180.0f}, NiPoint3{100.0f, 0.0f, 182.0f}, off) &&
+	          Near(off, NiPoint3{-10.0f, 0.0f, -2.0f}),
+	      "the seated eyes 10 behind and 2 under the engine's camera: that is the offset");
+	Check(!RiderEyesOffset(NiPoint3{0.0f, 0.0f, 0.0f}, NiPoint3{0.0f, 61.0f, 0.0f}, off) &&
+	          Near(off, NiPoint3{0.0f, 0.0f, 0.0f}),
+	      "61 apart: not seated yet or garbage, no offset");
+	Check(!RiderEyesOffset(NiPoint3{std::nanf(""), 0.0f, 0.0f}, NiPoint3{0.0f, 0.0f, 0.0f}, off),
+	      "seated eyes that are no number: no offset");
+	Check(RiderEyesOffset(NiPoint3{0.0f, 59.0f, 0.0f}, NiPoint3{0.0f, 0.0f, 0.0f}, off), "59 apart: still the rider's");
+	// The flow: the offset taken at one frame's engine camera, laid on the next frame's, follows the seat.
+	const NiPoint3 cameraThen{1000.0f, 50.0f, 300.0f};
+	const NiPoint3 seatedThen{990.0f, 50.0f, 298.0f};
+	const NiPoint3 cameraNow{1004.0f, 50.0f, 301.0f};  // the horse walked 4 on and bobbed 1 up
+	Check(RiderEyesOffset(seatedThen, cameraThen, off) && Near(cameraNow + off, NiPoint3{994.0f, 50.0f, 299.0f}),
+	      "laid on the next frame's camera, the eyes move with the horse");
+}
+
 int main() {
 	TestFrame();
 	TestTilt();
@@ -545,6 +611,8 @@ int main() {
 	TestUprightFrame();
 	TestUprightOverSaddle();
 	TestStepUpright();
+	TestSeatHold();
+	TestRiderEyes();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

@@ -7285,14 +7285,14 @@ void BeforeFirstScenePass() {
 				frame.headWorldYaw = math::Atan2(worldHead.sine, worldHead.cosine);
 				frame.headTrackingYaw = math::Atan2(trackedHead.sine, trackedHead.cosine);
 			}
-			// The whole rotation, for the neck's pivot; and whether the player
-			// stands idle, for the trunk's pose (game/BodyIkLogic.h).
+			// The whole rotation, for the neck's pivot; whether the player stands idle, for the trunk (BodyIkLogic.h).
 			frame.headRotValid = g_cyclopeanCameraWorldValid && g_headTracker.IsHeadsetConnected();
 			if (frame.headRotValid) {
 				frame.headRot = g_cyclopeanCameraWorldTransform.rot;
 			}
 			NotePlayerStance(frame);
 			frame.riding = game::PlayerRiding();  // the body faces the horse (game/BodyTorsoLogic.h)
+			frame.seatHold = RidingSeatHoldNow();  // the body in the saddle, not under the steady view (RidingBase.h)
 			frame.moving = !frame.feetStand || RoomFollowWalking();
 			frame.dtSeconds = g_deltaSeconds;
 			// The near plane the frame is drawn with, for the step back under
