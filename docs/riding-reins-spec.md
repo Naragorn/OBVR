@@ -508,7 +508,7 @@ das so, go".
   is right after the mount, the taking up's numbers, and whether resting hands ever steer,
   in the headset.
 
-## 9. Nadi's ride of 2026-12-07: what works, two bugs (read, not fixed)
+## 9. Nadi's ride of 2026-12-07: what works, two bugs (fixed 2026-12-07, headset open)
 
 Nadi in the headset (main 9afe3480): the reins in hand "ging gut". Two bugs, read from the
 log and the capture of that ride (saved in `D:\Modding\OBVR-run-logs\2026-12-07-ride`, the
@@ -572,3 +572,43 @@ hinein."
   `ini Debug BodyTrace=600` and a film, at HorseBob 1 and 0.3: the legs' animated feet tell a
   seated pose from a standing one, `Bip01` minus its seat over time separates the bob from
   any flicker. The same runs after the fix are the evidence.
+
+### 9.3 What the harness then showed, and the fixes (2026-12-07 afternoon)
+
+Nadi released harness runs ("oder ja mach harness"), then stopped them again ("keine harness runs mehr ich
+teste selber alles"); the last fix below is built and unit-tested but its own harness check was cut off.
+
+**The dismount** (horse-dismount-moving.txt, horse-dismount-stuck.txt, `[Debug] HorseTurnProbe`'s dismount
+trace, game/DismountTrace.h):
+- [M] A at a gallop does nothing: the dismount needs a standing horse (13:44, the bytes stayed 0000).
+- [M] The jump is one frame, the dismount's third (the idle's start), the horse moved 514 to 2340 units while the
+  player stayed; the player is put at the horse's entry point at the dismount's end (the load in Nadi's ride).
+- [M] Its source: the horse's ActorAnimData accumulation (AccumRootTranslate, +0x18) grows by the whole ride's root
+  motion (8707 units in the stuck run), and on that frame movementDelta (+0x0C) came out as all of it at once
+  (15:02). The same with `[Hands] Enabled=0` (8707, a 865-unit jump, 15:07) and with `[Hands] Reins=0` (8707, 572):
+  not OBVR's hands or reins. A run with OBVR off was not possible in the harness. [R] The engine zeroes the
+  accumulation each frame for the rider (tes4decomp Animation.cpp 3271-3275), not for the horse.
+- Tried first: zeroing it every frame of the ride (15:16 build): no jump (the dismount's largest horse step 55 and 36
+  units), but the ridden horse barely moved (195 units in four seconds of gallop, horse-ride-drift.txt 15:22). Not
+  kept.
+- **Fix (42e96826):** game/HorseAccum.h - the engine's own ZeroGlobalTransform (0x004728C0) on the horse's
+  animation once, on the frame the player's dismount byte comes on, two frames before the idle hands it out.
+  [D] At the dismount it acts as the per-frame zero did there (the horse stands from that frame on); **not run in
+  the harness** (stopped by Nadi). Check: a long ride, stop, A; expect "Horse: the dismount begins - the horse's
+  animation accumulation zeroed" in the log and no jump.
+
+**The body** (horse-body-seat.txt, films of the head bowed 60 degrees at a stand, a walk and a gallop):
+- [M] The seated third-person body is the engine's own riding pose (the thighs either side of the saddle). The
+  engine's first-person camera on the horse sits about 10 units ahead of that body's eyes; the body stood with its
+  head under it sat that far behind the seat, on the saddle's back - the clipping.
+- Tried: the hips pinned on the seat and only the trunk bent to the head (a pure SeatBend, kept out): looking down
+  the chest filled the view; the eyes' pivot model and pinned hips do not go together. Not kept.
+- **Fix (28f07b40):** the riding base holds the seated body's own eyes (camera/RidingBase.h RiderEyesOffset: noted
+  by the body pass before it moves the body, laid on the next frame's engine camera), and the body is stood under
+  the view with the base's hold given back (RidingSeatHold), so it rides the seat's bob and settle while the view
+  stays steady; the lean's room carries the hold too. [M] The eyes over the seat moved from 2 to 5 units behind it
+  to 4 to 6 ahead (the rider's head), sideways from 3-4 to under 1; horse-ride-drift.txt: climbs median 1.4, level
+  1.7 units (before 1.6 / 5.9); on foot body-lean-keep1.txt the same numbers as the old DLL; reins-in-hand PASS.
+- Open: whether the shake is gone in the headset (the body now moves with the horse under a steady view, as a
+  rider's does); the trunk's bend to a head moved in the room is the on-foot lean's.
+
