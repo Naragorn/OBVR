@@ -488,8 +488,14 @@ bool StandBodyUnderHead(const BodyFrame& frame, NiAVObject* root, NiAVObject* sk
 // the view (TakeSeatedEyes), the lean's anchor let go (no lean is carried across a ride), and the trunk bent towards
 // where the head should be under the view - back by the eyes' offset the way the head faces and by the look down's
 // step back. At the marks, what the bend did.
-void SitBodyInSaddle(const BodyFrame& frame, const NiAVObject* root, const NiAVObject* skeleton,
-                     const NiAVObject* head) {
+void SitBodyInSaddle(const BodyFrame& frame, const NiAVObject* root, NiAVObject* skeleton, const NiAVObject* head) {
+	// The seat as the engine has it THIS frame: the bones' world places made again from their locals, which the body
+	// IK gave back after the last draw. Without it the worlds could still be last frame's bent ones (the give-back
+	// touches the locals only): the bend was then worked out from a bent trunk and the rider's eyes noted off it - a
+	// loop that walked the view forward and shook the body (Nadi's ride of 2026-12-09 with SaddleSeat: the view 6 to 43
+	// units ahead of the engine's eye where the seat puts it 8 ahead, "body flimmert"; not seen in the harness, where
+	// the trunk read the same every frame).
+	UpdateNodeTransforms(skeleton);
 	const float scale = skeleton->worldTransform.scale > 0.0f ? skeleton->worldTransform.scale : 1.0f;
 	const NiPoint3 eyeOffset = frame.eyeOffsetUnits * scale;
 	SeatedEyesSlot() = SeatedEyes{true, head->worldTransform.pos + root->worldTransform.rot * eyeOffset};
@@ -501,7 +507,19 @@ void SitBodyInSaddle(const BodyFrame& frame, const NiAVObject* root, const NiAVO
 	                          ? BodyLookDownShift(frame.headRot, LookDownBackUnitsFor(frame.cameraNearUnits) * scale)
 	                          : NiPoint3{0.0f, 0.0f, 0.0f};
 	const NiPoint3 wanted = SeatHeadWanted(frame.cameraWorld, facing, eyeOffset, back);
+	const NiPoint3 trunkAsRead = head->worldTransform.pos - skeleton->worldTransform.pos;
 	const SeatBend bend = StepBodySeat(wanted);
+	// [Debug] HorseTurnProbe: every frame, the trunk as it was read (the head from Bip01, before the bend) and the bend
+	// - for a body seen flickering (Nadi, 2026-12-09: "body flimmert"): a pose read a frame stale shows as two
+	// alternating trunks. Bounded.
+	if (static UInt32 s_lines = 1500; GetConfig().horseTurnProbe && s_lines > 0) {
+		--s_lines;
+		OBVR_LOG("Body: saddle trace - the head from Bip01 as read %.2f %.2f %.2f, the trunk turned %.2f degrees, the hips "
+		         "lifted %.2f, the gap %.2f",
+		         static_cast<double>(trunkAsRead.x), static_cast<double>(trunkAsRead.y),
+		         static_cast<double>(trunkAsRead.z), static_cast<double>(bend.degrees),
+		         static_cast<double>(bend.liftUnits), static_cast<double>(bend.gapUnits));
+	}
 	if (test::HandScriptMarkedThisFrame()) {
 		const NiPoint3& at = head->worldTransform.pos;
 		OBVR_LOG("Body: in the saddle at the mark - %s, the trunk turned %.1f degrees, the hips lifted %.1f, the head "

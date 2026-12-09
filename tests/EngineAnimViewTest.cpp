@@ -1,6 +1,7 @@
 // Checks the eyes held at the body's head through the engine's own third
 // person (vr/EngineAnimViewLogic.h).
 
+#include <cmath>
 #include <cstdio>
 #include <limits>
 
@@ -198,12 +199,25 @@ void TestVignette() {
 
 }  // namespace
 
+void TestFacing() {
+	std::printf("The view turned to the character through the shown third person\n");
+	AnimFacingState s;
+	Check(Near(AnimFacingShare(s, false, 0.8f, 0.25f), 0.25f) && !s.active, "no moment: the camera's share");
+	Check(Near(AnimFacingShare(s, true, 0.8f, 0.25f), 0.8f) && s.active, "the moment begins: the head's turn then");
+	Check(Near(AnimFacingShare(s, true, -0.3f, 0.6f), 0.8f), "through the moment: the same turn, the head free");
+	Check(Near(AnimFacingShare(s, false, -0.3f, 0.6f), 0.6f) && !s.active, "the moment over: the camera's share again");
+	Check(Near(AnimFacingShare(s, true, -0.3f, 0.6f), -0.3f), "the next moment: the head's turn of its own beginning");
+	AnimFacingState bad;
+	Check(Near(AnimFacingShare(bad, true, std::nanf(""), 0.6f), 0.0f) && bad.active, "a head yaw that is no number: none");
+}
+
 int main() {
 	TestWanted();
 	TestStep();
 	TestHeld();
 	TestMoment();
 	TestVignette();
+	TestFacing();
 	if (g_failures > 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

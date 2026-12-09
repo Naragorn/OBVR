@@ -2711,6 +2711,16 @@ endif()
 
 add_test(NAME body_seat COMMAND body_seat_test)
 
+add_executable(dismount_delta_test DismountDeltaTest.cpp)
+
+target_include_directories(dismount_delta_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(dismount_delta_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME dismount_delta COMMAND dismount_delta_test)
+
 add_executable(body_upright_test BodyUprightTest.cpp)
 
 target_include_directories(body_upright_test PRIVATE ../src)

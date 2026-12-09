@@ -328,10 +328,10 @@ inline float RiddenAimArcShare(float cameraShare, bool riding, bool thirdPerson)
 }
 
 // The eyes the base holds on a horse with [Body] SaddleSeat (riding-reins-spec.md section 9.6): the rider's own. The
-// engine's first-person camera on a horse sits about 10 units ahead of the head of the third-person body it seats in
-// the saddle (horse-body-seat.txt, 2026-12-07: Bip01 10 units further back stood under that camera than as the engine
-// seats it), so a body stood with its head under that camera sat a hand behind the seat, on the saddle's back and
-// into the horse - "unterkörper clippt oft in das pferd" (section 9.2). With the hips left in the seat, the view
+// engine's first-person camera on a horse sits about 8 units behind the eyes of the third-person body it seats in
+// the saddle (horse-body-seat.txt, 2026-12-07: the eyes over the seat 2 to 5 units behind it with that camera, 4 to 6
+// ahead with the seated body's own), so a body stood with its head under that camera sat a hand behind the seat, on
+// the saddle's back and into the horse - "unterkörper clippt oft in das pferd" (section 9.2). With the hips left in the seat, the view
 // holds the rider's eyes instead: the seated head bone with the eyes in front of it along the body's facing ([Body]
 // EyeForward, EyeUp), noted by the body pass before it bends the body - the anchor the rival's design gives the view
 // ("the rider's eye held steady on the mount"). The camera pass of the next frame lays their offset from the engine's

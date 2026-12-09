@@ -102,6 +102,34 @@ inline bool EngineAnimMomentHeld(EngineAnimMomentState& m, EngineAnimViewInput i
 	return m.active;
 }
 
+// The view turned to the character through the engine's own third person ([Look] FirstPersonAnimations=0), Nadi in
+// the headset, 2026-12-07 and -09: "beim aufsteigen ... mein player char und pferd RECHTS von mir statt vor mir".
+// The third person's base is the chase camera, which looks at the player, and the headset's turn from the room's
+// forward goes on top of it less the turn the body has taken (camera/CameraHook.cpp, the camera's share): right in
+// first person, where it keeps the view where the head looks - and in the chase camera it puts the character aside
+// by however far the head stands turned in the room (horse-ride-drift.txt, 2026-12-07: the head 45 degrees to the
+// left at the press, the rider at the left edge of the mount's picture). So for the moment the head's turn as it
+// stood when the moment began is what is taken out of the base, in the share's place: the character is ahead of
+// wherever the head faced then, and the head still looks around from there.
+struct AnimFacingState {
+	bool active = false;
+	float headYaw = 0.0f;
+};
+
+// The turn to take out of the view's base this frame: `cameraShare` as always, or through the moment in the shown
+// third person the head's yaw of the moment's first frame (0 for one that is no number).
+inline float AnimFacingShare(AnimFacingState& s, bool momentShownInThirdPerson, float headYaw, float cameraShare) {
+	if (!momentShownInThirdPerson) {
+		s.active = false;
+		return cameraShare;
+	}
+	if (!s.active) {
+		s.active = true;
+		s.headYaw = headYaw == headYaw && headYaw - headYaw == 0.0f ? headYaw : 0.0f;
+	}
+	return s.headYaw;
+}
+
 // The vignette over the moment (Nadi, 2026-11-10): faded in over
 // kAnimVignetteInSeconds to `strength` while the moment lasts, out over
 // kAnimVignetteOutSeconds after it. Returns the alpha, 0..1; not a number

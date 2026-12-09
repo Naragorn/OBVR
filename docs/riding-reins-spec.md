@@ -674,3 +674,35 @@ Nadi: "Bauen wir mal beide mit schalter ingame dann teste ich beide und kann ums
   before. Films and table: https://claude.ai/artifact/NhYHWHG4RyrQ3mNTzpUpTP (private).
 - Open: the feel in the headset, the trunk leaning up to 24 degrees at a gallop.
 
+### 9.7 Nadi's ride of 2026-12-09 (OBVR.dll c0bda48c): three fixes
+
+"beim aufsteigen ... mein player char und pferd RECHTS von mir statt vor mir ... beim absteigen wieder view 50m in der
+luft. und dann körper und pferd in der welt aber iwo anders. dann body auf pferd angeschaltet. geht nun besser. view
+ok. aber body flimmert. und beim absteigen 100m view in der luft, dann 150, dann 200, dann black screen." Log in
+`D:/Modding/OBVR-run-logs/2026-12-09-ride`.
+
+- **The dismount, again.** [M] All four dismounts of that ride zeroed the accumulation on every frame (2a7b7b89) and
+  the horse still went. The harness check of 2026-12-07 17:05 was wrong: it looked only at two scenarios whose horse
+  stood against a fence; horse-body-seat.txt of the same evening, in the open, has a 1585-unit step at the dismount
+  with that build, and its trace shows the delta coming on the idle's frame although the accumulation read 0 the
+  frame before. What piles the motion up and hands it out is still not read.
+  **Fix:** game/DismountDelta - the engine's three calls of Animation::GetDelta (0x0060445A, 0x0063C872, 0x00654725;
+  the function clamps a person's delta to four times the frame's way and leaves creatures out) go through OBVR; for
+  the horse last ridden, while the player's dismount byte is on and a second after, a delta over 30 units is handed on
+  as none. [M] horse-body-seat.txt: the step of 3268 units arrives at 0x0063C872 and is dropped, the horse's largest
+  step through the dismount 1.0 units (1585 before); horse-ride-drift.txt after an 18594-unit ride: 1.7. A guard at
+  the place the engine takes the step, not the cause's removal.
+- **The mount's picture beside the view.** [M] The third person's base is the chase camera, which looks at the
+  player; the headset's turn from the room's forward goes on top, less the body's share. With the head 45 degrees to
+  the left at the press (horse-ride-drift.txt) the rider stood at the left edge of the mount's picture. **Fix:**
+  vr/EngineAnimViewLogic.h AnimFacingShare - through the engine's own third-person animations shown in third person
+  ([Look] FirstPersonAnimations=0) the head's yaw of the animation's first frame is what is taken out of the base, so
+  the character is ahead of wherever the head faced then. [M] The same run: the rider in the middle of the picture,
+  at the mount and at the dismount.
+- **The body flickering with SaddleSeat.** [D] The seat's bend and the rider's eyes were read from the bones' world
+  places, which after the body IK's give-back (locals only) could still be last frame's bent ones: a loop. Nadi's
+  ride had the view 6 to 43 units ahead of the engine's eye (median 27) where the seat puts it 8 ahead; without
+  SaddleSeat -14 to 24 (median 0 to 6). Not reproduced in the harness (the trunk read the same every frame there).
+  **Fix:** the skeleton's world places are made again from its locals before the seat is read (PlayerBody.cpp
+  SitBodyInSaddle). Headset open.
+

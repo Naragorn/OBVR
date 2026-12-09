@@ -1,5 +1,7 @@
 #pragma once
 
+#include "game/NiMath.h"
+
 struct NiAVObject;
 
 namespace obvr::render {
@@ -17,6 +19,12 @@ namespace obvr::camera {
 // hidden from the draw. True on the frames it holds the camera; the headset's
 // offset goes on top as in first person.
 bool StepEngineAnimViewFrame(NiAVObject* cameraNode, bool thirdPerson, bool headset, float dtSeconds);
+
+// The turn to take out of the view's base (vr/EngineAnimViewLogic.h AnimFacingShare): the camera's share, or
+// through one of the engine's own animations shown in third person ([Look] FirstPersonAnimations=0) the head's yaw
+// as the animation began, so the character is ahead. `headRotation` the headset's rotation from the room's forward.
+float EngineAnimFacingShare(float cameraShare, bool thirdPerson, bool headset, const NiMatrix33& headRotation,
+                            float dtSeconds);
 
 // The vignette over those animations ([Look] AnimationVignette), in first
 // or third person: its alpha set by StepEngineAnimViewFrame; its layer (for

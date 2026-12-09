@@ -4,6 +4,8 @@
 
 #include "core/Config.h"
 #include "core/Log.h"
+#include "core/MathFns.h"
+#include "core/Rotation.h"
 #include "game/GameTypes.h"
 #include "game/MeleeHits.h"
 #include "game/PlayerBody.h"
@@ -43,6 +45,30 @@ void SubmitEngineAnimVignette(vr::OpenVRBackend& backend, void* gameDevice, bool
 	}
 	EngineAnimVignetteLayer().UpdateHeld(backend, gameDevice, alpha > 0.0f && worldFrame, alpha,
 	                                     GetConfig().look.snapTurnVignetteRadius, 0.0f, 0.0f, 0.0f);
+}
+
+float EngineAnimFacingShare(float cameraShare, bool thirdPerson, bool headset, const NiMatrix33& headRotation,
+                            float dtSeconds) {
+	static vr::EngineAnimMomentState s_moment;
+	static vr::AnimFacingState s_facing;
+	vr::EngineAnimViewInput in;
+	in.headset = headset;
+	in.thirdPerson = thirdPerson;
+	in.dead = game::PlayerIsDead();
+	in.sitMountBytes = game::PlayerSitMountBytes();
+	in.sitSleepState = game::PlayerSitSleepState();
+	in.knockState = game::PlayerKnockState();
+	const bool shown = vr::EngineAnimMomentHeld(s_moment, in, dtSeconds) && !GetConfig().look.firstPersonAnimations;
+	Heading head{};
+	const float headYaw = HeadingOf(headRotation, head) ? math::Atan2(head.sine, head.cosine) : 0.0f;
+	const bool was = s_facing.active;
+	const float share = vr::AnimFacingShare(s_facing, shown, headYaw, cameraShare);
+	if (s_facing.active && !was) {
+		OBVR_LOG("Camera: the engine's own animation in third person - the view turned to the character (the head "
+		         "stood %.1f degrees from the room's forward, the camera's share was %.1f)",
+		         static_cast<double>(s_facing.headYaw * 57.2957795f), static_cast<double>(cameraShare * 57.2957795f));
+	}
+	return share;
 }
 
 bool StepEngineAnimViewFrame(NiAVObject* cameraNode, bool thirdPerson, bool headset, float dtSeconds) {

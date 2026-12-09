@@ -5,9 +5,9 @@
 #include "core/Config.h"
 #include "core/Log.h"
 #include "core/MathFns.h"
+#include "game/DismountDelta.h"
 #include "game/DismountTrace.h"
 #include "game/FirstPersonHide.h"
-#include "game/HorseAccum.h"
 #include "game/GameAddresses.h"
 #include "game/PlayerBody.h"
 #include "game/PlayerTeleport.h"
@@ -60,7 +60,7 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
 	if (GetConfig().horseTurnProbe) {
 		game::TraceDismountFrame(horse);  // the dismount frame by frame, with or without the hands (DismountTrace.h)
 	}
-	game::ClearHorseAccumulationAtDismount(horse);  // no pile of the ride handed out at the dismount (HorseAccum.h)
+	game::StepDismountDelta(horse, deltaSeconds);  // the horse kept where it stands at the dismount (DismountDelta.h)
 	float horseYaw = 0.0f;
 	NiPoint3 horseAt{0.0f, 0.0f, 0.0f};
 	if (horse != 0 && firstPersonWithHeadset &&

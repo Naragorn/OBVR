@@ -10473,9 +10473,9 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		HeadingOf(baseRotation, traceBefore) ? math::Atan2(traceBefore.sine, traceBefore.cosine)
 		                                     : 0.0f;
 
-	if (cameraShare != 0.0f) {
-		baseRotation = baseRotation * RotationFromHeading(Heading{
-			math::Cos(cameraShare), -math::Sin(cameraShare)});
+	if (const float turn = EngineAnimFacingShare(cameraShare, isThirdPerson, g_headTracker.IsHeadsetConnected(),
+	                                             g_headTracker.GetCameraRotation(), deltaSeconds); turn != 0.0f) {
+		baseRotation = baseRotation * RotationFromHeading(Heading{math::Cos(turn), -math::Sin(turn)});
 	}
 
 	Heading traceAfter{};
