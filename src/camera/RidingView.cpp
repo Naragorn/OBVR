@@ -15,8 +15,8 @@
 namespace obvr::camera {
 
 namespace {
-// The rider's eyes against the engine's camera (RidingBase.h RiderEyesOffset), with [Body] SaddleSeat: the engine's
-// camera of the last call, the offset the last body pass gave, kept while it rides.
+// The rider's eyes against the engine's camera (RidingBase.h RiderEyesOffset): the engine's camera of the last call,
+// the offset the last body pass gave (none while the body is not shown), kept while it rides.
 struct RiderEyesState {
 	bool haveCamera = false;
 	NiPoint3 lastCamera{0.0f, 0.0f, 0.0f};
@@ -31,10 +31,6 @@ RiderEyesState& RiderEyesSlot() {
 
 NiPoint3 RiderEyes(const NiPoint3& engineCamera) {
 	RiderEyesState& s = RiderEyesSlot();
-	if (!GetConfig().body.saddleSeat) {  // the body under the view: the engine's camera is the eyes
-		s = RiderEyesState{};
-		return engineCamera;
-	}
 	NiPoint3 seated{0.0f, 0.0f, 0.0f};
 	if (game::TakeSeatedEyes(seated) && s.haveCamera) {
 		s.haveOffset = RiderEyesOffset(seated, s.lastCamera, s.offset);
@@ -65,7 +61,7 @@ void ApplyRidingView(NiAVObject* cameraNode, bool firstPersonWithHeadset, float 
 	NiPoint3 horseAt{0.0f, 0.0f, 0.0f};
 	if (horse != 0 && firstPersonWithHeadset &&
 	    game::ReadActorPlacement(horse, horseYaw, horseAt)) {
-		const NiPoint3 engineCamera = RiderEyes(cameraNode->localTransform.pos);  // the rider's own, with SaddleSeat
+		const NiPoint3 engineCamera = RiderEyes(cameraNode->localTransform.pos);  // the rider's own eyes
 		// The frame: the horse's scene node's rotation - its heading and,
 		// on a slope, the pitch the engine gives the body with the ground
 		// (horse-ride-slope.txt, 2026-10-23); the heading alone when the

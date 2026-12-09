@@ -273,7 +273,7 @@ inline constexpr SettingDefinition kStartRows[] = {
 	},
 	{
 		"Moving", "Ride with the reins",
-		"On a horse, move the reins to steer, flick them to speed up, pull back to slow",
+		"On a horse, hold the grips to hold the reins. Move them to steer, flick them to speed up, pull back to slow",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Hands", "Reins",
 		+[](const Config& c) { return c.reins.enabled ? 1.0f : 0.0f; },
@@ -281,19 +281,11 @@ inline constexpr SettingDefinition kStartRows[] = {
 	},
 	{
 		"Moving", "Reins in your hands",
-		"In the saddle, the reins are in your hands. Grip to let go, grip in front of you to take them again",
+		"The reins stay in your hands without holding the grips. Grip to let go, grip in front of you to take them again",
 		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
 		"Hands", "ReinsInHand",
 		+[](const Config& c) { return c.reins.inHand ? 1.0f : 0.0f; },
 		+[](Config& c, float v) { c.reins.inHand = v != 0.0f; },
-	},
-	{
-		"Moving", "Body in the saddle",
-		"On a horse, your hips stay in the saddle and your back bends to your head. Off: your body follows your view",
-		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
-		"Body", "SaddleSeat",
-		+[](const Config& c) { return c.body.saddleSeat ? 1.0f : 0.0f; },
-		+[](Config& c, float v) { c.body.saddleSeat = v != 0.0f; },
 	},
 	{
 		"Moving", "Walk direction", "Walk where you look, where your hand points, or both",

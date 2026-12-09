@@ -104,20 +104,21 @@ inline bool EngineAnimMomentHeld(EngineAnimMomentState& m, EngineAnimViewInput i
 
 // The view turned to the character through the engine's own third person ([Look] FirstPersonAnimations=0), Nadi in
 // the headset, 2026-12-07 and -09: "beim aufsteigen ... mein player char und pferd RECHTS von mir statt vor mir".
-// The third person's base is the chase camera, which looks at the player, and the headset's turn from the room's
-// forward goes on top of it less the turn the body has taken (camera/CameraHook.cpp, the camera's share): right in
-// first person, where it keeps the view where the head looks - and in the chase camera it puts the character aside
-// by however far the head stands turned in the room (horse-ride-drift.txt, 2026-12-07: the head 45 degrees to the
-// left at the press, the rider at the left edge of the mount's picture). So for the moment the head's turn as it
-// stood when the moment began is what is taken out of the base, in the share's place: the character is ahead of
-// wherever the head faced then, and the head still looks around from there.
+// The third person's camera stands behind the player and looks at them; OBVR takes the camera's share of the body's
+// turn out of both its place (the arc about the player) and its rotation (camera/CameraHook.cpp), which still looks at
+// the player - and then lays the headset's whole turn from the room's forward on top. So the character stood aside by
+// however far the head was turned in the room when the animation began: 8 to 59 degrees to the left in Nadi's ride of
+// 2026-12-09 (the character to the right each time), 45 in horse-ride-drift.txt, whatever the share was. For the
+// moment the head's turn as it stood on the moment's first frame is taken out of the rotation besides the share: the
+// character is ahead of wherever the head faced then, and the head still looks around from there. (A first try took
+// the head's turn out in the share's place: right only while the share was none.)
 struct AnimFacingState {
 	bool active = false;
 	float headYaw = 0.0f;
 };
 
-// The turn to take out of the view's base this frame: `cameraShare` as always, or through the moment in the shown
-// third person the head's yaw of the moment's first frame (0 for one that is no number).
+// The turn to take out of the view's base this frame: `cameraShare` as always, and through the moment in the shown
+// third person the head's yaw of the moment's first frame besides (none for one that is no number).
 inline float AnimFacingShare(AnimFacingState& s, bool momentShownInThirdPerson, float headYaw, float cameraShare) {
 	if (!momentShownInThirdPerson) {
 		s.active = false;
@@ -127,7 +128,7 @@ inline float AnimFacingShare(AnimFacingState& s, bool momentShownInThirdPerson, 
 		s.active = true;
 		s.headYaw = headYaw == headYaw && headYaw - headYaw == 0.0f ? headYaw : 0.0f;
 	}
-	return s.headYaw;
+	return cameraShare + s.headYaw;
 }
 
 // The vignette over the moment (Nadi, 2026-11-10): faded in over

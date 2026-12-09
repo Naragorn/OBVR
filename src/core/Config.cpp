@@ -670,7 +670,6 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "Body", "TorsoFollowSeconds", body.torsoFollowSeconds),
 	OBVR_KEY(Bool, "Body", "SoftPush", body.softPush),
 	OBVR_KEY(Bool, "Body", "KeepInView", body.keepInView),
-	OBVR_KEY(Bool, "Body", "SaddleSeat", body.saddleSeat),
 	OBVR_KEY(Float, "Body", "SoftPushReach", body.softPushReachUnits),
 	OBVR_KEY(Float, "Body", "SoftPushMost", body.softPushMostUnits),
 	OBVR_KEY(Float, "Body", "ArmStretch", body.armStretch),

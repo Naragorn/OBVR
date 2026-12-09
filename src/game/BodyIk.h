@@ -107,7 +107,7 @@ void WriteBodyRootPosition(const NiPoint3& localPos);
 // with the player's node on a frame without one (CarryLeanAnchorFrame).
 float StepBodyLean(const BodyIkSettings& s, float loweredUnits, float dtSeconds, const LeanCarryFrame& room);
 
-// On a horse with [Body] SaddleSeat, instead of the placement, the lean and the
+// On a horse, instead of the placement, the lean and the
 // legs (game/BodySeatLogic.h): the body left where the engine seats it, the hips
 // lifted and the trunk turned at Bip01 Spine towards `wantedHead` (where the head
 // bone should be). Answers the bend; an invalid one when the IK has no body.

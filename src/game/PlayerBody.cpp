@@ -484,7 +484,7 @@ bool StandBodyUnderHead(const BodyFrame& frame, NiAVObject* root, NiAVObject* sk
 	return true;
 }
 
-// On a horse with [Body] SaddleSeat (game/BodySeatLogic.h): the body where the engine seats it, its eyes noted for
+// On a horse (game/BodySeatLogic.h): the body where the engine seats it, its eyes noted for
 // the view (TakeSeatedEyes), the lean's anchor let go (no lean is carried across a ride), and the trunk bent towards
 // where the head should be under the view - back by the eyes' offset the way the head faces and by the look down's
 // step back. At the marks, what the bend did.
@@ -573,7 +573,7 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 		NoteBodyYawAtMark(StepBodyTorso(frame.ik, TorsoFrameOf(frame)), frame);
 	}
 	float lowered = 0.0f;
-	const bool saddle = ik && frame.riding && skeleton != nullptr && GetConfig().body.saddleSeat;
+	const bool saddle = ik && frame.riding && skeleton != nullptr;  // on a horse: the seat (BodySeatLogic.h)
 
 	// Stand the skeleton where the head lands under the headset. The
 	// SKELETON, not the player's root node: the camera hangs under that root
@@ -591,10 +591,10 @@ bool ShowPlayerBody(const BodyFrame& frame) {
 			         skeleton->name);
 		}
 	} else if (!saddle && !StandBodyUnderHead(frame, root, skeleton, parent, head, ik, lowered)) {
-		return false;  // with SaddleSeat on a horse the engine's seat stands instead (SitBodyInSaddle, below)
+		return false;  // on a horse the engine's seat stands instead (SitBodyInSaddle, below)
 	}
 	NoteMirrorHeadRest(skeleton, head, frame.headRotValid, frame.headRot);  // the mirror's head turn, before the lean
-	// The knees, for a body let down below its legs' own height; with SaddleSeat on a horse the saddle instead.
+	// The knees, for a body let down below its legs' own height; on a horse the saddle instead.
 	if (saddle) {
 		SitBodyInSaddle(frame, root, skeleton, head);
 	} else if (ik) {

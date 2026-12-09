@@ -327,7 +327,7 @@ inline float RiddenAimArcShare(float cameraShare, bool riding, bool thirdPerson)
 	return riding && !thirdPerson ? 0.0f : cameraShare;
 }
 
-// The eyes the base holds on a horse with [Body] SaddleSeat (riding-reins-spec.md section 9.6): the rider's own. The
+// The eyes the base holds on a horse (riding-reins-spec.md section 9.6): the rider's own. The
 // engine's first-person camera on a horse sits about 8 units behind the eyes of the third-person body it seats in
 // the saddle (horse-body-seat.txt, 2026-12-07: the eyes over the seat 2 to 5 units behind it with that camera, 4 to 6
 // ahead with the seated body's own), so a body stood with its head under that camera sat a hand behind the seat, on

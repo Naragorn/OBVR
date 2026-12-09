@@ -7,17 +7,18 @@
 
 namespace obvr::game {
 
-// The rider's body in the saddle with [Body] SaddleSeat (riding-reins-spec.md section 9.6; Nadi, 2026-12-07: "bauen
-// wir mal beide mit schalter ingame dann teste ich beide").
+// The rider's body in the saddle (riding-reins-spec.md sections 9.6 to 9.8). Built beside the old way behind a
+// switch on 2026-12-07 ("bauen wir mal beide mit schalter"), tried by Nadi in the headset on 2026-12-09 ("jo geht nun
+// perfekt ... entferne den toggle da sie on eh die beste ist") and the only way since.
 //
-// Off, the body is stood with its head under the view as on foot (BodyPlacement.h): it follows the steady view and
-// the saddle moves under it - the shake and the clip into the horse of section 9.2. On, the hips stay where the
-// engine seats them (the horse's animations carry the rider's tracks; the third-person skeleton hangs under the
-// horse's ActorParent) and only the trunk goes to the head, as Chasms VR Oblivion's design has it ("the hip joints a
-// sitting body's height over the seat, the spine bowing from them to the head wherever it is, or lifting the hips,
-// standing in the stirrups"): the trunk turned at the spine's first bone towards where the head is wanted, at most
-// kSeatBendMaxDegrees; a head wanted higher than the seated head lifts the hips by as much, at most
-// kSeatLiftMaxUnits; what neither reaches is left as a gap (the head is hidden in first person).
+// On foot the body is stood with its head under the view (BodyPlacement.h). Done on a horse too, it followed the
+// steady view while the saddle moved under it - the shake and the clip into the horse of section 9.2. So on a horse
+// the hips stay where the engine seats them (the horse's animations carry the rider's tracks; the third-person
+// skeleton hangs under the horse's ActorParent) and only the trunk goes to the head, as Chasms VR Oblivion's design
+// has it ("the hip joints a sitting body's height over the seat, the spine bowing from them to the head wherever it
+// is, or lifting the hips, standing in the stirrups"): the trunk turned at the spine's first bone towards where the
+// head is wanted, at most kSeatBendMaxDegrees; a head wanted higher than the seated head lifts the hips by as much,
+// at most kSeatLiftMaxUnits; what neither reaches is left as a gap (the head is hidden in first person).
 //
 // The view then holds the rider's own eyes (camera/RidingBase.h RiderEyesOffset): with the engine's first-person
 // camera about 10 units ahead of the seated head, the trunk bent forward to it all the time and the chest filled a

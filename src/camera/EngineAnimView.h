@@ -20,9 +20,9 @@ namespace obvr::camera {
 // offset goes on top as in first person.
 bool StepEngineAnimViewFrame(NiAVObject* cameraNode, bool thirdPerson, bool headset, float dtSeconds);
 
-// The turn to take out of the view's base (vr/EngineAnimViewLogic.h AnimFacingShare): the camera's share, or
+// The turn to take out of the view's base (vr/EngineAnimViewLogic.h AnimFacingShare): the camera's share, and
 // through one of the engine's own animations shown in third person ([Look] FirstPersonAnimations=0) the head's yaw
-// as the animation began, so the character is ahead. `headRotation` the headset's rotation from the room's forward.
+// as the animation began besides, so the character is ahead. `headRotation` the headset's rotation from the room's forward.
 float EngineAnimFacingShare(float cameraShare, bool thirdPerson, bool headset, const NiMatrix33& headRotation,
                             float dtSeconds);
 

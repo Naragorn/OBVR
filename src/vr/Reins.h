@@ -55,7 +55,7 @@ struct ReinsSettings {
 	bool enabled = true;        // [Hands] Reins
 	float coastSeconds = 2.5f;  // [Hands] ReinsCoastSeconds: the gait kept with the reins let go
 	float lengthMetres = 1.6f;  // [Hands] ReinsLength: each drawn strap, bit to hand (vr/ReinsDrawn.h)
-	bool inHand = true;         // [Hands] ReinsInHand: put into the hands on mounting, kept without the grip
+	bool inHand = false;        // [Hands] ReinsInHand: put into the hands on mounting, kept without the grip
 };
 
 // Where a rein can be taken, from the rider's head: ahead of the body, within
@@ -73,6 +73,13 @@ inline constexpr float kReinsLeastTurnShare = 0.1f;
 // The pull: it starts past the dead zone and ends inside the ease.
 inline constexpr float kReinsPullDead = 0.07f;
 inline constexpr float kReinsPullEase = 0.04f;
+// A pull takes a gait only once it has lasted this long: the hand drawn back to whip, or coming back after it,
+// crosses the pull's dead zone for a moment (Nadi's ride of 2026-12-09: "wenn ich die reins aufs pferd haue passiert
+// direkt danach oft ein slow down zu früh" - 22 of 30 spurs with a gait down a few frames before or after).
+inline constexpr float kReinsPullDwellSeconds = 0.25f;
+// After a spur the reins are given for this long: the hands' rests go back and forth with them, so nothing reads as a
+// pull (the rival's notes: a spur is "always heard, even with the reins held back (which are then given)").
+inline constexpr float kReinsSpurGiveSeconds = 0.6f;
 inline constexpr float kReinsStopHoldSeconds = 0.8f;  // a pull held this long is a stand
 inline constexpr float kReinsBackHoldSeconds = 1.0f;  // a pull begun at a stand and held this long backs
 // The flick: the hand faster down than this, slowed again within the time, at least the drop.
@@ -139,6 +146,9 @@ struct ReinsState {
 	ReinsGait gait = ReinsGait::Stand;
 	float coast = 0.0f;         // seconds with no tracked hand on a rein
 	bool pulling = false;
+	bool pullRaw = false;        // the reins are back past the dead zone, counted or not yet
+	float pullDwell = 0.0f;      // for how long
+	float spurGive = 0.0f;       // seconds left of the reins given after a spur
 	bool pullFromStand = false;  // the pull began at a stand: held, it backs
 	float pullSeconds = 0.0f;
 	bool backing = false;
@@ -250,8 +260,8 @@ inline void Forget(ReinsState& s, const ReinsInput& in, ReinsVerdict& v) {
 	}
 	s.gait = ReinsGait::Stand;
 	s.coast = 0.0f;
-	s.pulling = s.pullFromStand = s.backing = false;
-	s.pullSeconds = 0.0f;
+	s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
+	s.pullSeconds = s.pullDwell = s.spurGive = 0.0f;
 	s.riddenSeconds = 0.0f;
 }
 
@@ -305,6 +315,9 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsSettings& settings, const 
 		}
 		if (hs.holding) {
 			FollowRest(hs, h.at, dt);
+			if (s.spurGive > 0.0f) {
+				hs.rest.y = h.at.y;  // given after a spur: no pull, the steering kept
+			}
 			hands.side[i] = h.at.x - hs.rest.x;
 			hands.back[i] = hs.rest.y - h.at.y;
 			hands.counted[i] = true;
@@ -394,8 +407,8 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		// The stick rides alone: no key from the reins, their gait back to a stand.
 		s.gait = ReinsGait::Stand;
 		s.coast = 0.0f;
-		s.pulling = s.pullFromStand = s.backing = false;
-		s.pullSeconds = 0.0f;
+		s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
+		s.pullSeconds = s.pullDwell = s.spurGive = 0.0f;
 		v.gait = s.gait;
 		return v;
 	}
@@ -411,11 +424,23 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		steerWay = hands.side[i];
 		v.pull = hands.back[i];
 	}
-	reins_detail::StepPull(s, hands.held > 0 && v.pull > (s.pulling ? kReinsPullEase : kReinsPullDead), dt, v);
-	if (hands.spur && !s.pulling && s.gait != ReinsGait::Gallop) {
-		s.gait = s.gait == ReinsGait::Stand ? ReinsGait::Walk : ReinsGait::Gallop;
-		v.spurNow = true;
+	// A spur first, always heard: the reins are given (no pull counts for a moment), a gait up.
+	s.spurGive = s.spurGive > dt ? s.spurGive - dt : 0.0f;
+	if (hands.spur) {
+		s.spurGive = kReinsSpurGiveSeconds;
+		s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
+		s.pullDwell = s.pullSeconds = 0.0f;
+		v.pull = 0.0f;
+		if (s.gait != ReinsGait::Gallop) {
+			s.gait = s.gait == ReinsGait::Stand ? ReinsGait::Walk : ReinsGait::Gallop;
+			v.spurNow = true;
+		}
 	}
+	// The pull: back past the dead zone, and counted once it has lasted (kReinsPullDwellSeconds).
+	const bool raw = hands.held > 0 && s.spurGive <= 0.0f && v.pull > (s.pullRaw ? kReinsPullEase : kReinsPullDead);
+	s.pullDwell = raw ? (s.pullRaw ? s.pullDwell + dt : 0.0f) : 0.0f;
+	s.pullRaw = raw;
+	reins_detail::StepPull(s, raw && (s.pulling || s.pullDwell >= kReinsPullDwellSeconds), dt, v);
 	reins_detail::StepCoast(s, settings, hands.held, dt, v);
 	v.gait = s.gait;
 	v.back = s.backing;
