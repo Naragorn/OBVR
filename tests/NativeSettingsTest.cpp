@@ -259,6 +259,7 @@ void TestComfortView() {
    else if(!std::strcmp(d.iniKey,"SnapTurnVignetteRadius") ||
            !std::strcmp(d.iniKey,"SnapTurnVignetteStrength")) expected=snap && vignette;
    else if(!std::strcmp(d.iniSection,"Hands") && !std::strcmp(d.iniKey,"WalkDirection")) expected=full;
+   else if(!std::strcmp(d.iniSection,"Hands") && !std::strcmp(d.iniKey,"Reins")) expected=full;  // reins or stick on a horse (2026-12-09)
    else if(!std::strcmp(d.iniSection,"Tablet") && !std::strcmp(d.iniKey,"Enabled")) expected=full;  // the traditional inventory (2026-11-17)
    else if(!std::strcmp(d.iniSection,"Tablet") && !std::strcmp(d.iniKey,"Figure")) expected=full;  // the figure on it (2026-11-18), the tablet on by default
    else if(!std::strcmp(d.iniSection,"Tablet") && !std::strcmp(d.iniKey,"Unroll")) expected=full;  // how it unrolls (2026-11-18)
@@ -273,7 +274,7 @@ void TestComfortView() {
    shown+=comfort;
   }
   const unsigned want=4+(full?1:0)+(snap ? 3+(instant?0:1)+(vignette?2:0) : (full?1:0))+
-                      (full ? 5+(teleport ? 1+(blink?0:1) : 0) : 0)+(tired ? 1+(full?1:0) : 0)+
+                      (full ? 6+(teleport ? 1+(blink?0:1) : 0) : 0)+(tired ? 1+(full?1:0) : 0)+
                       (full ? 1 : 0);
   Check(shown==want,"the comfort page's row count for each combination");
  }
@@ -311,10 +312,10 @@ void TestComfortView() {
   const SettingDefinition* speed=fullMenu.Row(3);
   Check(speed && !std::strcmp(speed->iniSection,"Hands") && !std::strcmp(speed->label,"Stick turn speed"),
         "the row offered is the Full VR stick's, not VR View's eased mouse turn");
-  Check(SameKeys(fullMenu,full,{"SnapTurning","LeftHanded","SneakIndicator","TurnSpeed","WalkDirection","Enabled","Figure","Unroll",
+  Check(SameKeys(fullMenu,full,{"SnapTurning","LeftHanded","SneakIndicator","TurnSpeed","WalkDirection","Reins","Enabled","Figure","Unroll",
                                 "TakeOnlyByHand","TeleportInstant","TeleportVignette","NoPlayerKnockdown","ExhaustionSounds",
                                 "ExhaustionHeavyWeapon","Hints","StartGuide"}),
-        "Full VR, snap off: the sneak indicator, the stick turn speed, the walk direction, the traditional inventory, the figure on the tablet, A on items or only the hand, the teleport's instant and glide vignette, no knockdown, the hints, the start guide");
+        "Full VR, snap off: the sneak indicator, the stick turn speed, the walk direction, reins or stick on a horse, the traditional inventory, the figure on the tablet, A on items or only the hand, the teleport's instant and glide vignette, no knockdown, the hints, the start guide");
   const SettingDefinition* figure=FindSetting("Tablet","Figure");
   Check(figure && SettingShownIn(SettingsView::Comfort,*figure,full),"Full VR with the menus in the hand: where the figure is");
   full.hands.tablet.enabled=false;
@@ -678,7 +679,7 @@ void TestGuideRevision() {
  // anyway; tools/package-release.py).
  const char* const pinned=
   "Hands.LeftHanded Look.SnapTurning Look.SnapTurnAngle Look.SnapTurnInstant Look.SnapTurnSpeed Look.SnapTurnVignette "
-  "Look.SnapTurnVignetteRadius Look.SnapTurnVignetteStrength Hands.TurnSpeed Hands.SneakIndicator Hands.WalkDirection "
+  "Look.SnapTurnVignetteRadius Look.SnapTurnVignetteStrength Hands.TurnSpeed Hands.SneakIndicator Hands.WalkDirection Hands.Reins "
   "Tablet.Enabled Tablet.Figure Tablet.Unroll Hands.TakeOnlyByHand Locomotion.TeleportInstant Locomotion.TeleportVignette "
   "Look.NoPlayerKnockdown Look.ExhaustionSounds Look.ExhaustionHeavyWeapon Onboarding.Hints Onboarding.StartGuide "
   "Hands.GripToggle Hands.Kick Hands.CombatRing Hands.EnemyAttackSpeed Hands.Dismemberment Hands.DismemberBlood "
@@ -695,8 +696,8 @@ void TestGuideRevision() {
   p=end+1;
  }
  if(!rest.empty()) { same=false; std::printf("    offered, not pinned: %s\n",rest.c_str()); }
- Check(same && kGuideRevision==2,
-       "the guide's rows are the ones pinned at revision 2 - a change raises kGuideRevision and pins them anew");
+ Check(same && kGuideRevision==3,
+       "the guide's rows are the ones pinned at revision 3 - a change raises kGuideRevision and pins them anew");
 }
 
 void TestCombatView() {

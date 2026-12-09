@@ -46,6 +46,9 @@ On a horse, in Full VR with the hands:
 
 Off with `[Hands] Reins=0` (Settings, Moving, "Ride with the reins").
 
+Since 2026-12-09 (section 9.8) the pace is fluid, not two gaits; a rein is held by its grip again by
+default; and with the reins on the stick does not ride. The list above is step 1 as it was built.
+
 Not in step 1, and why:
 
 - The reins are not drawn. Oblivion's horses have a bridle and no reins; step 2.
@@ -706,3 +709,47 @@ ok. aber body flimmert. und beim absteigen 100m view in der luft, dann 150, dann
   **Fix:** the skeleton's world places are made again from its locals before the seat is read (PlayerBody.cpp
   SitBodyInSaddle). Headset open.
 
+### 9.8 Nadi's ride of 2026-12-09 22:29 (OBVR.dll f974df7e): the seat for good, grip-held reins, a fluid pace, reins or stick
+
+Nadi: "jo geht nun perfekt. mach body in the saddle auf pferd on und standard und entferne den toggle ... die
+reins ... soll man mit grip halten ... ab und aufsteigen der 3rd person view war immer rechts von meiner vr sicht
+... wenn ich die reins aufs pferd haue passiert direkt danach oft ein slow down zu früh", then "jo machen wir
+auch stufenlos. außerdem ins onboarding und obvr settings menu ob spieler mit reins spielen wollen oder mit stick
+reiten, und dementsprechend ausschalten dann jeweils".
+
+- **The saddle seat is the only way** ([Body] SaddleSeat and its row are gone; a key left in an OBVR.ini is ignored).
+- **The mount's and dismount's view, second fix.** [M] 9.7's fix took the head's yaw out of the camera in place of
+  the body's share; that is right only while the share is 0. Nadi's ride: the head 8.4 to 59.3 degrees from the
+  room's forward with shares of 23.6 to 55.0, the character to the right each time. Both belong out: the share
+  (the body turned in the room) and the head's yaw at the animation's first frame (vr/EngineAnimViewLogic.h
+  AnimFacingShare returns their sum). [M] horse-ride-drift.txt, 20261209-225141 and -230739: the mount with the
+  head at -45 and the share -45, the dismount with the head at 0 and the share -45 - horse and rider in the
+  picture's middle third both times (the same case had them at the left edge before). Headset open.
+- **A slow-down right after a whip.** [M] Nadi's log: 22 of 30 spurs had a gait down a few lines before or after.
+  [D] The hand's way down and back of a whip passes the pull's 7 cm for a moment, and a pull was a gait down at
+  once. Now: a pull counts only once the reins have been back for 0.25 s (kReinsPullDwellSeconds); for 0.6 s after
+  a spur the reins are given - their rest follows the hand, so where the whip ends is the new middle
+  (kReinsSpurGiveSeconds); and a spur is heard whatever the pull. reins_test TestWhip.
+- **Held by the grip again** (`ReinsInHand=0` is the default; in hand is the switch "Reins in your hands").
+- **The pace is fluid.** The reins keep an effort, 0 a stand to 1 the full gallop:
+  - a spur adds 0.25 (the trigger, the lightest flick) to all of it (a flick falling at 3.5 m/s or more), and the
+    effort then eases over 8 s to 0.7 of where the spur took it (the cruise);
+  - a pull takes off up to 1.5 a second, by how far the reins are back past 4 cm (all of it at 15 cm); where the
+    horse is slowed to it stays; at 0 it stands; drawn back again at a stand and held 1 s, it backs, as before;
+  - let go, the effort is kept for ReinsCoastSeconds and then falls 0.5 a second to a stand;
+  - up to 0.30 the horse walks, over it it gallops (back to the walk under 0.26), and the game's pace factor for
+    the gait is written to 0x00B14E58 (game/AnalogWalk.cpp SetRidingPace): the walk from 0.35 of its own pace to
+    all of it, the gallop from 0.6 to all of it. [R] 0x005FCAB0 takes that factor for an actor whose rider
+    (vtable +0x388) is the player. [M] reins-ride.txt 20261209-225709: at a pace of 0.89 to 0.85 the horse walked
+    134.4 units in 2.2 s from a stand, at 0.56 it walked 82.7 in 2.0 s; the hardest flick from that walk was a
+    gallop at pace 1.00, 282 units in 0.7 s; 15 cm back brought it to a walk and a stand.
+  - The numbers are first guesses until the headset. Not fluid: the gait itself - Oblivion's horses have a walk
+    and a gallop, so between them the horse changes its legs at one point (0.30 up, 0.26 down).
+- **Reins or stick, one of them.** With `[Hands] Reins=1` the stick's keys are not handed on while riding (the fly
+  camera aside); with 0 the stick rides as in the game and there are no reins. The row "Ride with the reins" says
+  so and is on the guide's comfort page after the walk direction (kGuideRevision 3: the guide comes back once).
+  [M] reins-ride.txt: the left stick pushed 1.5 s on the horse with the reins on, 0.0 units; horse-ride-drift.txt
+  with Reins=0 rides by the stick as before (PASS). 25 stick-ridden scenarios pin Reins=0 since.
+- Runs, Windows, no SteamVR, DLL 0f23ed04: reins-ride, reins-hill, reins-drawn, horse-ride-drift PASS;
+  reins-in-hand failed on one expected line's old wording (fixed in the scenario). 0 crashes.
+- Open: the headset for all of it; the hands' light flicker Nadi saw off the horse (not looked into yet).

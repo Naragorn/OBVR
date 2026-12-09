@@ -42,12 +42,12 @@ expect Horse turn: the rider's two turns of the horse
 expect Reins: the right hand took a rein
 expect Reins: the left hand took a rein
 expect Reins: spurred on - the gait gallop
-expect Reins: the pull held, the horse stands
+expect Reins: the reins drawn back, the horse stands
 count 3 Reins: spurred on
 reject Dialogue focus
 reject Horse turn: no call
 
-moved reins-taken up 800
+moved reins-taken up 700
 rose reins-taken up 150
 turned-left up round 120
 moved round down 600
@@ -109,20 +109,20 @@ right grip 1
 left grip 1
 wait 1
 mark reins-taken
-# Two spurs: the gallop, up the hill.
+# Two spurs, the trigger and a hard flick: the full gallop, up the hill.
 left trigger 1
 wait 0.2
 left trigger 0
 wait 0.5
-left trigger 1
+left pos -0.12 -0.52 -0.35
 wait 0.2
-left trigger 0
+left pos -0.12 -0.40 -0.35
 wait 2.5
 mark up
-# The walk for the turn, both hands 20 cm to the left: round, back down the hill.
+# Drawn back a second for a walk, then both hands 20 cm to the left: round, back down the hill.
 right pos 0.12 -0.40 -0.23
 left pos -0.12 -0.40 -0.23
-wait 0.3
+wait 1.0
 right pos -0.08 -0.40 -0.35
 left pos -0.32 -0.40 -0.35
 wait 2.6
@@ -130,10 +130,10 @@ right pos 0.12 -0.40 -0.35
 left pos -0.12 -0.40 -0.35
 wait 1
 mark round
-# The gallop down.
-left trigger 1
+# The gallop down, by a hard flick.
+left pos -0.12 -0.52 -0.35
 wait 0.2
-left trigger 0
+left pos -0.12 -0.40 -0.35
 wait 3
 mark down
 right pos 0.12 -0.40 -0.23

@@ -7,9 +7,13 @@
 #   - both hands 12 cm to the right turn the standing horse right on the spot,
 #     back in the middle it stands, the left rein drawn back 12 cm alone turns
 #     it back to the left (a ride that turns while it goes is reins-hill.txt's);
-#   - a flick of the right hand (12 cm down within a frame, and back) is the walk;
-#   - the right trigger is the gallop;
-#   - both reins drawn back 12 cm are the walk at once and the stand when held;
+#   - the left stick pushed does nothing: with the reins on they ride alone;
+#   - the right trigger is a walk; both reins drawn back 8 cm for half a second
+#     slow it, and eased it walks on at the slower pace (the pace is fluid,
+#     2026-12-09);
+#   - a flick of the right hand (12 cm down within a frame, and back - as hard
+#     as a flick gets) is the full gallop;
+#   - both reins drawn back 15 cm slow it to a walk and then a stand;
 #   - eased and drawn back again at the stand, the horse backs;
 #   - spurred to a walk and both reins let go, it walks on for the coast's time
 #     and then stands.
@@ -26,7 +30,8 @@
 # standing 16 units, the coast 56.5; Linux 102 and 103 to 186). A start 300
 # units further back (-54369 88948, tried 2026-12-05 120226) is no way out:
 # something there stopped the horse after 110 units and slid it north-east.
-# The left stick is never touched: every step of the horse is the reins'.
+# The left stick is pushed once, before the reins are taken, and must move nothing: every step of the horse
+# is the reins'.
 # The priory's two other horses are taken away first: one stands beside the
 # line's start, and the turn on the spot slid the horse 31.9 units with them
 # there (20261203-172813-slot3; the turn back, further off, 0.1).
@@ -69,9 +74,9 @@ expect Horse turn: the rider's two turns of the horse
 expect Reins: the right hand took a rein
 expect Reins: the left hand took a rein
 expect Reins: spurred on - the gait walk
-expect Reins: spurred on - the gait gallop
-expect Reins: the reins drawn back, a gait down - the gait walk
-expect Reins: the pull held, the horse stands
+expect Reins: spurred on - the gait gallop at pace 1.00
+expect Reins: the reins drawn back, the gallop down to a walk
+expect Reins: the reins drawn back, the horse stands
 expect Reins: the reins drawn back at a stand, the horse backs
 expect Reins: the backing ends
 expect Reins: the right hand let its rein go
@@ -88,8 +93,11 @@ still reins-still steered-right 10
 still steered-right straight 20
 turned-left straight steered-left 60
 still straight steered-left 10
-moved ahead walking 150
-moved walking galloping 400
+still seated stick-pushed 20
+moved ahead walking 80
+moved slowing slow-walk 20
+still slowing slow-walk 105
+moved slow-walk galloping 200
 still halted standing 80
 moved standing backing 20
 moved walk-again coasting 60
@@ -132,7 +140,12 @@ wait 4
 mark settled
 wait 3
 mark seated
-wait 3
+# The left stick ahead: nothing, the reins ride alone.
+left stick 0 1
+wait 1.5
+left stick 0 0
+mark stick-pushed
+wait 1.5
 # The reins: both hands in front of the belly, the grips closed there.
 right pos 0.12 -0.40 -0.35
 left pos -0.12 -0.40 -0.35
@@ -166,22 +179,32 @@ wait 0.5
 mark aligned
 wait 1
 mark ahead
-# A flick: the right hand down 12 cm and back. The walk.
-right pos 0.12 -0.52 -0.35
-wait 0.2
-right pos 0.12 -0.40 -0.35
-wait 4
-mark walking
-# The trigger of a rein hand: the gallop.
+# The trigger of a rein hand: a walk.
 right trigger 1
 wait 0.2
 right trigger 0
-wait 1.1
-mark galloping
-# Both reins drawn back 12 cm: the walk at once, the stand when held.
-right pos 0.12 -0.40 -0.23
-left pos -0.12 -0.40 -0.23
+wait 2
+mark walking
+# Both reins drawn back 8 cm for half a second, then eased: a slower walk, kept.
+right pos 0.12 -0.40 -0.27
+left pos -0.12 -0.40 -0.27
+wait 0.5
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
 wait 0.3
+mark slowing
+wait 2
+mark slow-walk
+# A flick, as hard as one gets: the right hand down 12 cm and back. The full gallop.
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.5
+mark galloping
+# Both reins drawn back 15 cm: slower and slower, a walk, a stand.
+right pos 0.12 -0.40 -0.20
+left pos -0.12 -0.40 -0.20
+wait 0.5
 mark slowed
 wait 1.5
 mark halted
@@ -193,7 +216,7 @@ left pos -0.12 -0.40 -0.35
 wait 1
 right pos 0.12 -0.40 -0.23
 left pos -0.12 -0.40 -0.23
-wait 4
+wait 5
 mark backing
 right pos 0.12 -0.40 -0.35
 left pos -0.12 -0.40 -0.35
@@ -203,7 +226,7 @@ mark eased
 right trigger 1
 wait 0.2
 right trigger 0
-wait 2
+wait 1
 mark walk-again
 right grip 0
 left grip 0

@@ -41,6 +41,11 @@ struct AnalogWalkRequest {
 // The factor written comes back in `paceOut` (1 when not walking analog).
 void StepAnalogWalk(const AnalogWalkRequest& request, float& paceOut);
 
+// Riding by the reins (vr/Reins.h): the pace factor for the horse's gait, which the engine reads for the player's
+// mount as for the player (Actor::PickAnimations 0x005FCAB0: the rider's pace when the rider is the player). Written
+// each frame of `riding`; back to 1 once, when the reins no longer ride and OBVR wrote it.
+void SetRidingPace(bool riding, float pace);
+
 // Always Run as the player has it (false without a player).
 bool PlayerAlwaysRuns();
 

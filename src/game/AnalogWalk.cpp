@@ -123,6 +123,17 @@ void StepAnalogWalk(const AnalogWalkRequest& request, float& paceOut) {
 	g_written = true;
 }
 
+void SetRidingPace(bool riding, float pace) {
+	static bool s_wrote = false;
+	if (riding) {
+		*Pace() = pace == pace ? (pace < 0.0f ? 0.0f : (pace > 1.0f ? 1.0f : pace)) : 1.0f;
+		s_wrote = true;
+	} else if (s_wrote) {
+		s_wrote = false;
+		*Pace() = 1.0f;
+	}
+}
+
 bool PlayerAlwaysRuns() {
 	const UInt8* const player = *reinterpret_cast<const UInt8* const*>(addr::kPlayerPointer);
 	return player != nullptr && player[kAlwaysRunOffset] != 0;

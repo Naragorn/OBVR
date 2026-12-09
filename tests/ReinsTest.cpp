@@ -163,7 +163,11 @@ void TestSpurByTrigger() {
 	v = r.Spur(kRight);
 	Check(v.spurNow && v.gait == vr::ReinsGait::Gallop && v.forward && v.run, "again: the gallop, forward with the run");
 	v = r.Spur(kRight);
-	Check(!v.spurNow && v.gait == vr::ReinsGait::Gallop, "a gallop is the fastest: no further spur");
+	Check(v.spurNow && v.gait == vr::ReinsGait::Gallop && v.effort > 0.7f, "a third: a faster gallop");
+	r.Spur(kRight);
+	r.Spur(kRight);
+	v = r.Spur(kRight);
+	Check(v.spurNow && v.effort <= 1.0f && Near(v.effort, 1.0f, 0.01f) && Near(v.pace, 1.0f, 0.01f), "spurred on and on: the full gallop, never more");
 	Rider held;
 	held.in.hand[kRight].trigger = 1.0f;
 	held.Step();
@@ -195,15 +199,16 @@ void TestSpurByFlick() {
 	Rider r;
 	r.Take(kLeft);
 	vr::ReinsVerdict v = Flick(r, kLeft, 0.15f, 0.08f);
-	Check(v.spurNow && v.gait == vr::ReinsGait::Walk, "the rein hand snapped down 15 cm and stopped: a walk");
+	Check(v.spurNow && v.forward && v.effort > vr::kReinsSpurLeast, "the rein hand snapped down 15 cm and stopped: spurred on");
+	const float first = v.effort;
 	// The hand comes back up, slowly and then fast: no spur.
 	for (int i = 0; i < 9; ++i) {
 		r.Move(kLeft, NiPoint3{0.0f, 0.0f, 0.15f / 9.0f});
 		r.Step();
 	}
-	Check(r.last.gait == vr::ReinsGait::Walk && !r.last.spurNow, "the hand raised again is no spur");
+	Check(r.last.effort <= first && !r.last.spurNow, "the hand raised again is no spur");
 	v = Flick(r, kLeft, 0.12f, 0.06f);
-	Check(v.spurNow && v.gait == vr::ReinsGait::Gallop, "a second flick: the gallop");
+	Check(v.spurNow && v.gait == vr::ReinsGait::Gallop && v.effort > first, "a second flick: faster, a gallop");
 
 	Rider slow;
 	slow.Take(kRight);
@@ -296,19 +301,27 @@ void TestPull() {
 	r.Move(kRight, NiPoint3{0.0f, -0.05f, 0.0f});
 	r.Move(kLeft, NiPoint3{0.0f, -0.05f, 0.0f});
 	vr::ReinsVerdict v = r.Run(0.5f);
-	Check(v.gait == vr::ReinsGait::Gallop, "5 cm back is inside the dead zone, however long");
+	Check(v.gait == vr::ReinsGait::Gallop && !r.state.pulling, "5 cm back is inside the dead zone, however long");
 	r.Move(kRight, NiPoint3{0.0f, -0.07f, 0.0f});
 	r.Move(kLeft, NiPoint3{0.0f, -0.07f, 0.0f});
 	v = r.Step();
-	Check(!v.slowedNow && v.gait == vr::ReinsGait::Gallop, "12 cm back, the first frame: nothing yet");
+	Check(!r.state.pulling && v.gait == vr::ReinsGait::Gallop, "12 cm back, the first frame: nothing yet");
 	v = r.Run(vr::kReinsPullDwellSeconds * 0.5f);
-	Check(v.gait == vr::ReinsGait::Gallop, "half the dwell: still the gallop");
-	v = r.Run(vr::kReinsPullDwellSeconds * 0.5f + 0.05f);
-	Check(v.gait == vr::ReinsGait::Walk && v.forward && !v.run, "held for the dwell: the gallop slows to a walk");
-	v = r.Run(vr::kReinsStopHoldSeconds * 0.4f);
-	Check(v.gait == vr::ReinsGait::Walk, "held under the stop's time: still the walk");
-	v = r.Run(vr::kReinsStopHoldSeconds * 0.7f);
-	Check(v.gait == vr::ReinsGait::Stand && !v.forward, "held on: the horse stands");
+	Check(!r.state.pulling, "half the dwell: still no pull");
+	const float before = v.effort;
+	v = r.Run(vr::kReinsPullDwellSeconds * 0.5f + 0.1f);
+	Check(r.state.pulling && v.effort < before - 0.03f && v.forward, "held for the dwell: the horse slows");
+	v = r.Run(0.3f);
+	Check(v.gait == vr::ReinsGait::Walk && v.forward && !v.run, "held on: the gallop comes down to a walk");
+	r.Put(kRight, Home(kRight));
+	r.Put(kLeft, Home(kLeft));
+	const float slowed = r.Step().effort;
+	v = r.Run(2.0f);
+	Check(v.gait == vr::ReinsGait::Walk && Near(v.effort, slowed, 0.001f), "eased: it walks on at the pace it was slowed to");
+	r.Move(kRight, NiPoint3{0.0f, -0.12f, 0.0f});
+	r.Move(kLeft, NiPoint3{0.0f, -0.12f, 0.0f});
+	v = r.Run(dwell + 0.4f);
+	Check(v.gait == vr::ReinsGait::Stand && !v.forward && v.effort == 0.0f, "drawn back again and held: the horse stands");
 	v = r.Run(3.0f);
 	Check(!v.back && v.gait == vr::ReinsGait::Stand, "the same pull held on never backs the horse");
 	// Eased and drawn back again at the stand: backing.
@@ -323,14 +336,30 @@ void TestPull() {
 	v = r.Run(vr::kReinsBackHoldSeconds * 0.6f + dwell);
 	Check(v.back && !v.forward && !v.run, "held: the horse backs");
 	v = r.Spur(kRight);
-	Check(v.spurNow && v.gait == vr::ReinsGait::Walk && !v.back, "a spur is heard with the reins drawn back: a gait up");
+	Check(v.spurNow && v.gait == vr::ReinsGait::Walk && !v.back, "a spur is heard with the reins drawn back: it walks");
 	v = r.Run(settle + 1.5f);
 	Check(v.gait == vr::ReinsGait::Walk && v.forward && !v.back,
 	      "and the reins are given: held where the spur found them, they pull nothing");
 	r.Move(kRight, NiPoint3{0.0f, -0.10f, 0.0f});
 	r.Move(kLeft, NiPoint3{0.0f, -0.10f, 0.0f});
-	v = r.Run(dwell);
+	v = r.Run(dwell + 0.6f);
 	Check(v.gait == vr::ReinsGait::Stand, "drawn back from there: the walk stops");
+
+	std::printf("the pull slows by how far it is drawn\n");
+	float left[2] = {0.0f, 0.0f};
+	const float drawn[2] = {0.08f, 0.15f};
+	for (int i = 0; i < 2; ++i) {
+		Rider p;
+		p.TakeBoth();
+		for (int k = 0; k < 4; ++k) {
+			p.Spur(kRight);
+		}
+		p.Run(settle);
+		p.Move(kRight, NiPoint3{0.0f, -drawn[i], 0.0f});
+		p.Move(kLeft, NiPoint3{0.0f, -drawn[i], 0.0f});
+		left[i] = p.Run(dwell + 0.3f).effort;
+	}
+	Check(left[0] > left[1] + 0.2f && left[1] > 0.0f, "8 cm back for a moment takes less off a full gallop than 15 cm");
 
 	std::printf("the pull's ease\n");
 	Rider ease;
@@ -339,23 +368,67 @@ void TestPull() {
 	ease.Spur(kRight);
 	ease.Run(settle);
 	ease.Move(kRight, NiPoint3{0.0f, -0.10f, 0.0f});
-	Check(ease.Run(dwell).gait == vr::ReinsGait::Walk, "one hand holds both reins: drawn back it slows");
+	ease.Run(dwell);
+	Check(ease.state.pulling, "one hand holds both reins: drawn back it pulls");
 	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.06f, 0.0f});
 	ease.Step();
 	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.10f, 0.0f});
-	Check(!ease.Step().slowedNow && ease.last.gait == vr::ReinsGait::Walk,
-	      "a pull wavering between its two thresholds is one pull");
+	ease.Step();
+	Check(ease.state.pulling, "a pull wavering between its two thresholds is one pull");
 	ease.Put(kRight, Home(kRight));
 	ease.Step();
 	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.10f, 0.0f});
-	Check(ease.Step().gait == vr::ReinsGait::Walk, "eased fully and drawn again, the first frame: nothing yet");
-	Check(ease.Run(dwell).gait == vr::ReinsGait::Stand, "held for the dwell: the walk stops");
+	ease.Step();
+	Check(!ease.state.pulling, "eased fully and drawn again, the first frame: no pull yet");
+	ease.Run(dwell);
+	Check(ease.state.pulling, "held for the dwell: it pulls again");
 
 	Rider one;
 	one.TakeBoth();
 	one.Spur(kLeft);
 	one.Move(kLeft, NiPoint3{0.0f, -0.15f, 0.0f});
 	Check(one.Run(1.5f).gait == vr::ReinsGait::Walk, "with both hands on the reins, one drawn back alone never slows");
+}
+
+// The pace is fluid (Nadi, 2026-12-09): how hard a spur is, the ease to a cruise, the gait and the game's pace for it.
+void TestPace() {
+	std::printf("the fluid pace\n");
+	Rider r;
+	r.Take(kLeft);
+	vr::ReinsVerdict v = r.Spur(kLeft);
+	Check(Near(v.effort, vr::kReinsSpurLeast, 0.001f) && v.gait == vr::ReinsGait::Walk, "the trigger from a stand: a slow walk");
+	Check(v.pace > 0.8f && v.pace < 1.0f, "the walk a little under its own pace");
+	v = r.Run(vr::kReinsSpurFadeSeconds + 1.0f);
+	Check(Near(v.effort, vr::kReinsSpurLeast * vr::kReinsCruiseShare, 0.002f) && v.gait == vr::ReinsGait::Walk,
+	      "eight seconds on: eased to the cruise, 0.7 of where the spur took it");
+	v = r.Run(5.0f);
+	Check(Near(v.effort, vr::kReinsSpurLeast * vr::kReinsCruiseShare, 0.002f), "and it stays there");
+	// A light flick and a hard one.
+	Rider light;
+	light.Take(kLeft);
+	v = Flick(light, kLeft, 0.15f, 0.12f);  // 1.25 m/s
+	const float lightEffort = v.effort;
+	Rider hard;
+	hard.Take(kLeft);
+	v = Flick(hard, kLeft, 0.30f, 0.08f);  // 3.75 m/s
+	Check(lightEffort < 0.35f && lightEffort >= vr::kReinsSpurLeast - 0.01f, "a light flick from a stand: a walk");
+	Check(v.effort > 0.95f && v.gait == vr::ReinsGait::Gallop && v.run && v.pace > 0.95f,
+	      "the hardest flick from a stand: the full gallop at once");
+	// The gallop's pace never under its least; the gait's two thresholds.
+	using vr::reins_detail::GaitFor;
+	using vr::reins_detail::PaceFor;
+	Check(GaitFor(vr::ReinsGait::Stand, 0.0f) == vr::ReinsGait::Stand && GaitFor(vr::ReinsGait::Gallop, -1.0f) == vr::ReinsGait::Stand,
+	      "no effort: a stand");
+	Check(GaitFor(vr::ReinsGait::Walk, 0.30f) == vr::ReinsGait::Walk && GaitFor(vr::ReinsGait::Walk, 0.31f) == vr::ReinsGait::Gallop,
+	      "a walk becomes a gallop over 0.30");
+	Check(GaitFor(vr::ReinsGait::Gallop, 0.28f) == vr::ReinsGait::Gallop && GaitFor(vr::ReinsGait::Gallop, 0.25f) == vr::ReinsGait::Walk,
+	      "a gallop stays one down to 0.26");
+	Check(Near(PaceFor(vr::ReinsGait::Gallop, 0.28f), vr::kReinsGallopPaceLeast, 0.001f) &&
+	          Near(PaceFor(vr::ReinsGait::Gallop, 1.0f), 1.0f, 0.001f) && Near(PaceFor(vr::ReinsGait::Gallop, 0.65f), 0.8f, 0.001f),
+	      "the gallop's pace: 0.6 at its slowest, its own at the full effort, halfway between");
+	Check(Near(PaceFor(vr::ReinsGait::Walk, 0.30f), 1.0f, 0.001f) && Near(PaceFor(vr::ReinsGait::Walk, 0.0001f), vr::kReinsWalkPaceLeast, 0.01f) &&
+	          Near(PaceFor(vr::ReinsGait::Stand, 0.0f), 1.0f, 0.001f),
+	      "the walk's pace: its own at the walk's top, 0.35 at the least; a stand's is the game's own");
 }
 
 // The whip's way back and forth is no pull (Nadi's ride of 2026-12-09).
@@ -390,14 +463,6 @@ void TestWhip() {
 	v = steer.Spur(kRight);
 	v = steer.Run(0.3f);
 	Check(v.right && v.steer > 0.2f, "the hands held to a side through a spur still steer");
-	// A stick ride forgets the give and the dwell.
-	Rider stick;
-	stick.TakeBoth();
-	stick.Spur(kRight);
-	stick.in.stickRides = true;
-	stick.Step();
-	Check(stick.state.spurGive == 0.0f && stick.state.pullDwell == 0.0f && !stick.state.pullRaw,
-	      "the stick riding: nothing of the spur's give or a pull's dwell kept");
 }
 
 void TestCoast() {
@@ -412,7 +477,9 @@ void TestCoast() {
 	v = r.Run(r.settings.coastSeconds - 0.3f);
 	Check(v.gait == vr::ReinsGait::Gallop, "and on, short of the coast's time");
 	v = r.Run(0.5f);
-	Check(v.gait == vr::ReinsGait::Stand && !v.forward && !v.run, "then it stands");
+	Check(v.forward && v.effort < 0.45f, "then it eases");
+	v = r.Run(1.0f);
+	Check(v.gait == vr::ReinsGait::Stand && !v.forward && !v.run && v.stoppedNow == false, "to a stand");
 	Rider again;
 	again.Take(kRight);
 	again.Spur(kRight);
@@ -427,13 +494,14 @@ void TestCoast() {
 	none.Take(kRight);
 	none.Spur(kRight);
 	none.in.hand[kRight].grip = false;
-	Check(none.Step().gait == vr::ReinsGait::Stand, "no coast set: let go is a stand at once");
+	Check(none.Step().effort < vr::kReinsSpurLeast, "no coast set: let go eases at once");
+	Check(none.Run(0.6f).gait == vr::ReinsGait::Stand, "to a stand");
 	Rider bad;
 	bad.settings.coastSeconds = kNaN;
 	bad.Take(kRight);
 	bad.Spur(kRight);
 	bad.in.hand[kRight].grip = false;
-	Check(bad.Step().gait == vr::ReinsGait::Stand, "a coast that is no number is none");
+	Check(bad.Run(0.6f).gait == vr::ReinsGait::Stand, "a coast that is no number is none");
 }
 
 void TestRestFollows() {
@@ -723,29 +791,6 @@ void TestInHandGuards() {
 	taken.in.hand[kRight].grip = true;
 	taken.Step();
 	Check(taken.state.hand[kRight].takeUp <= 0.0f, "a rein taken by the grip has no taking up: it is held where it was taken");
-
-	Rider stick;
-	stick.settings.inHand = true;
-	stick.Run(vr::kReinsInHandAfterSeconds + 1.0f);
-	v = stick.Spur(kRight);
-	Check(v.gait == vr::ReinsGait::Walk, "a spur: the walk");
-	stick.in.stickRides = true;
-	v = stick.Step();
-	Check(!v.forward && !v.left && !v.right && !v.back && v.gait == vr::ReinsGait::Stand && v.holding,
-	      "the stick moving the horse: the reins give no key, their gait a stand, still held");
-	stick.Move(kRight, NiPoint3{-0.15f, -0.12f, 0.0f});
-	stick.Move(kLeft, NiPoint3{-0.15f, -0.12f, 0.0f});
-	v = stick.Run(0.5f);
-	Check(!v.left && !v.right && !v.slowedNow && !v.back, "hands moved while the stick rides: nothing");
-	v = stick.Spur(kRight);
-	Check(!v.spurNow && v.gait == vr::ReinsGait::Stand, "and no spur");
-	stick.in.stickRides = false;
-	v = stick.Step();
-	Check(!v.left && !v.right && v.pull < 0.01f, "the stick let go: the rests are where the hands are, nothing asked");
-	stick.Move(kRight, NiPoint3{0.10f, 0.0f, 0.0f});
-	stick.Move(kLeft, NiPoint3{0.10f, 0.0f, 0.0f});
-	v = stick.Step();
-	Check(v.right, "and the reins steer again from there");
 }
 
 int main() {
@@ -756,6 +801,7 @@ int main() {
 	TestSteer();
 	TestPull();
 	TestWhip();
+	TestPace();
 	TestCoast();
 	TestRestFollows();
 	TestTracking();

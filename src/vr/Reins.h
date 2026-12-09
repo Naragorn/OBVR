@@ -3,30 +3,32 @@
 // Riding by the reins (docs/riding-reins-spec.md; Nadi, 2026-12-03: "bauen
 // wir das reiten am pferd mit den reins nach"). On a horse a grip closed in
 // front of the rider takes a rein, either hand or both. With a rein held:
-//   - a flick of the hand down, or its trigger, is a gait up: stand, walk,
-//     gallop (the game's horses have these two gaits, no trot);
+//   - a flick of the hand down, or its trigger, spurs the horse on: the pace
+//     is fluid (Nadi, 2026-12-09: "jo machen wir auch stufenlos"), a share of
+//     the full gallop that a spur raises by how hard it is - a trigger or a
+//     light flick a slow walk from a stand, the hardest flick a full gallop -
+//     and that eases over a few seconds to a cruise below it;
 //   - the hands moved to a side, or one rein drawn back past the other, turn
 //     the horse, by how far;
-//   - both reins drawn back (one hand's, when it holds them alone) are a gait
-//     down at once and a stand when held; drawn back again at a stand and
-//     held, the horse backs for as long;
-//   - let go, the horse keeps its gait for the coast's time and then stands.
-// The stick rides as before, beside the reins.
+//   - both reins drawn back (one hand's, when it holds them alone) slow the
+//     horse as hard as they are drawn, and where it is slowed to it stays;
+//     drawn back again at a stand and held, the horse backs for as long;
+//   - let go, the horse keeps its pace for the coast's time and then eases to
+//     a stand.
+// With the reins on the stick does not ride (Nadi, 2026-12-09: the player
+// picks reins or stick in the guide and the settings): the caller gives the
+// game the reins' keys alone.
 //
-// In hand (`ReinsInHand`, the default since 2026-12-06; Nadi: "warum nicht
-// direkt dem player in die hand geben nachdem er aufgestiegen ist" - "ja bau
-// das so"): once the mount is over the reins are put into both hands, and they
-// stay there without the grip held. A grip pressed lets a hand's rein go; a
-// grip pressed in front takes it again. Put in once a mount: a rein let go
-// stays let go. Off, a rein is held only while its grip is.
-// Two guards, as the in-hand reins hold hands that never chose to hold them
-// (reins-in-hand.txt and horse-ride-drift.txt, 2026-12-06: the hands moved
-// down after the put-in read as a flick, a stick ride turned full left):
-//   - taking up: a put-in rein follows its hand until the hand is still
-//     (kReinsTakeUp*; a rival Oblivion mod's riding notes do the same), so
-//     settling the hands is no spur, no pull, no turn;
-//   - the stick: while it moves the horse it rides alone - the reins give no
-//     key, their gait goes back to a stand, their rests follow the hands.
+// A rein is held by its grip (the default again since 2026-12-09; Nadi: "die
+// reins ... soll man mit grip halten und nicht einfach in der hand haben
+// immer"). In hand (`ReinsInHand`): once the mount is over the reins are put
+// into both hands, and they stay there without the grip held. A grip pressed
+// lets a hand's rein go; a grip pressed in front takes it again. Put in once
+// a mount: a rein let go stays let go.
+// A put-in rein is taken up: it follows its hand until the hand is still
+// (kReinsTakeUp*; a rival Oblivion mod's riding notes do the same), so
+// settling the hands is no spur, no pull, no turn (reins-in-hand.txt,
+// 2026-12-06: the hands moved down after the put-in read as a flick).
 //
 // The shape of it is what riders of other VR mods are used to (Skyrim VR's
 // "Horse Reins" and DovaVR Locomotion, a rival Oblivion mod's reins; their
@@ -80,7 +82,24 @@ inline constexpr float kReinsPullDwellSeconds = 0.25f;
 // After a spur the reins are given for this long: the hands' rests go back and forth with them, so nothing reads as a
 // pull (the rival's notes: a spur is "always heard, even with the reins held back (which are then given)").
 inline constexpr float kReinsSpurGiveSeconds = 0.6f;
-inline constexpr float kReinsStopHoldSeconds = 0.8f;  // a pull held this long is a stand
+// The pace, a share of the full gallop's effort: up to kReinsWalkTop the game's walk at a pace from
+// kReinsWalkPaceLeast to its own, over it the game's gallop from kReinsGallopPaceLeast (slower, a gallop's stride
+// reads as a slowed-down sprint - the rival's notes) to its own; back to the walk only under kReinsGallopBelow.
+inline constexpr float kReinsWalkTop = 0.30f;
+inline constexpr float kReinsGallopBelow = 0.26f;
+inline constexpr float kReinsWalkPaceLeast = 0.35f;
+inline constexpr float kReinsGallopPaceLeast = 0.6f;
+// A spur raises the effort by kReinsSpurLeast (the trigger, the lightest flick) to all of it (a flick falling at
+// kReinsFlickFullSpeed), and the effort then eases over kReinsSpurFadeSeconds to kReinsCruiseShare of where the spur
+// took it.
+inline constexpr float kReinsSpurLeast = 0.25f;
+inline constexpr float kReinsFlickFullSpeed = 3.5f;
+inline constexpr float kReinsCruiseShare = 0.7f;
+inline constexpr float kReinsSpurFadeSeconds = 8.0f;
+// The pull slows by how far the reins are drawn past the ease: all of kReinsBrakePerSecond at kReinsPullTravel.
+inline constexpr float kReinsPullTravel = 0.15f;
+inline constexpr float kReinsBrakePerSecond = 1.5f;
+inline constexpr float kReinsCoastEasePerSecond = 0.5f;  // let go, after the coast: the effort lost a second
 inline constexpr float kReinsBackHoldSeconds = 1.0f;  // a pull begun at a stand and held this long backs
 // The flick: the hand faster down than this, slowed again within the time, at least the drop.
 inline constexpr float kReinsFlickSpeed = 1.1f;
@@ -119,7 +138,6 @@ struct ReinsHand {
 struct ReinsInput {
 	bool riding = false;  // on a horse with the hands running (ReinsRiding)
 	bool live = false;    // and no menu up, no fly camera (ReinsLive)
-	bool stickRides = false;  // the stick moves the horse this frame: it rides alone
 	float dt = 0.0f;
 	ReinsHand hand[2];
 };
@@ -136,6 +154,7 @@ struct ReinsHandState {
 	ReinsFlick flick = ReinsFlick::Ready;
 	float fallSeconds = 0.0f;
 	float fallFrom = 0.0f;
+	float fallPeak = 0.0f;  // the fastest of the fall, m/s
 	bool given = false;  // in hand: this hand had its rein this mount (put in or taken), never put in again
 	float takeUp = 0.0f;  // seconds left of taking up a put-in rein
 	float still = 0.0f;   // of them, how long the hand has been still
@@ -144,6 +163,9 @@ struct ReinsHandState {
 struct ReinsState {
 	ReinsHandState hand[2];
 	ReinsGait gait = ReinsGait::Stand;
+	float effort = 0.0f;        // the pace, 0 a stand .. 1 the full gallop
+	float cruise = 0.0f;        // what the effort eases to after a spur
+	float fadePerSecond = 0.0f; // and how fast
 	float coast = 0.0f;         // seconds with no tracked hand on a rein
 	bool pulling = false;
 	bool pullRaw = false;        // the reins are back past the dead zone, counted or not yet
@@ -163,6 +185,8 @@ struct ReinsVerdict {
 	bool left = false;
 	bool right = false;
 	bool run = false;
+	float pace = 1.0f;       // the game's pace factor for the gait, 0..1
+	float effort = 0.0f;     // the pace as a share of the full gallop, for the log
 	float turnShare = 1.0f;  // of the game's turn of the horse; 1 while the reins do not steer
 	float steer = 0.0f;      // -1 full left .. 1 full right, for the log
 	float pull = 0.0f;       // metres the reins are drawn back, for the log
@@ -171,8 +195,8 @@ struct ReinsVerdict {
 	bool givenNow[2] = {false, false};  // of tookNow: put into the hand on mounting, not taken
 	bool letGoNow[2] = {false, false};
 	bool spurNow = false;
-	bool slowedNow = false;   // the pull took a gait
-	bool stoppedNow = false;  // the held pull, or the coast, stood the horse
+	bool slowedNow = false;   // the pull took the gallop down to the walk
+	bool stoppedNow = false;  // the pull, or the coast, stood the horse
 };
 
 namespace reins_detail {
@@ -190,8 +214,9 @@ inline bool InReach(const NiPoint3& fromHead) {
 	       below >= kReinsBelowLeast && below <= kReinsBelowMost;
 }
 
-// The hand's fall this frame: whether a flick ended in it.
-inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt) {
+// The hand's fall this frame: whether a flick ended in it, and how hard it was (0 the lightest .. 1 a fall at
+// kReinsFlickFullSpeed) in `strength`.
+inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& strength) {
 	bool flicked = false;
 	if (s.lastValid && dt > 0.0f) {
 		const float down = (s.last.z - at.z) / dt;
@@ -200,11 +225,15 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt) {
 				s.flick = ReinsFlick::Falling;
 				s.fallSeconds = dt;
 				s.fallFrom = s.last.z;
+				s.fallPeak = down;
 			}
 		} else if (s.flick == ReinsFlick::Falling) {
 			s.fallSeconds += dt;
+			s.fallPeak = down > s.fallPeak ? down : s.fallPeak;
 			if (down < kReinsFlickStopSpeed) {
 				flicked = s.fallFrom - at.z >= kReinsFlickDrop;
+				const float k = (s.fallPeak - kReinsFlickSpeed) / (kReinsFlickFullSpeed - kReinsFlickSpeed);
+				strength = k < 0.0f ? 0.0f : (k > 1.0f ? 1.0f : k);
 				s.flick = ReinsFlick::Ready;
 			} else if (s.fallSeconds > kReinsFlickSeconds) {
 				s.flick = ReinsFlick::Spent;
@@ -259,6 +288,7 @@ inline void Forget(ReinsState& s, const ReinsInput& in, ReinsVerdict& v) {
 		s.hand[i].triggerWas = in.hand[i].trigger >= kReinsTriggerPull;
 	}
 	s.gait = ReinsGait::Stand;
+	s.effort = s.cruise = s.fadePerSecond = 0.0f;
 	s.coast = 0.0f;
 	s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
 	s.pullSeconds = s.pullDwell = s.spurGive = 0.0f;
@@ -272,6 +302,7 @@ struct ReinsHands {
 	float side[2] = {0.0f, 0.0f};  // each one's way to the right of its rest
 	float back[2] = {0.0f, 0.0f};  // and back from it
 	bool spur = false;             // a flick or a trigger of one of them
+	float spurStrength = 0.0f;     // the hardest of this frame's, 0 (the trigger, a light flick) .. 1
 };
 
 inline ReinsHands StepHands(ReinsState& s, const ReinsSettings& settings, const ReinsInput& in, float dt,
@@ -302,15 +333,17 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsSettings& settings, const 
 			hs.still = 0.0f;
 		}
 		hs.given = hs.given || hs.holding;
-		const bool quiet = (hs.holding && TakingUp(hs, h.at, dt)) || in.stickRides;
-		const bool flicked = StepFlick(hs, h.at, dt);
-		if (hs.holding && !v.tookNow[i] && !quiet) {
-			hands.spur = hands.spur || flicked || (triggerNow && !hs.triggerWas);
+		const bool quiet = hs.holding && TakingUp(hs, h.at, dt);
+		float strength = 0.0f;
+		const bool flicked = StepFlick(hs, h.at, dt, strength);
+		if (hs.holding && !v.tookNow[i] && !quiet && (flicked || (triggerNow && !hs.triggerWas))) {
+			hands.spur = true;
+			hands.spurStrength = flicked && strength > hands.spurStrength ? strength : hands.spurStrength;
 		}
 		hs.gripWas = h.grip;
 		hs.triggerWas = triggerNow;
 		if (hs.holding && quiet) {
-			hs.rest = h.at;  // taking up, or the stick riding: the rein follows the hand
+			hs.rest = h.at;  // taking up: the rein follows the hand
 			hs.flick = ReinsFlick::Ready;
 		}
 		if (hs.holding) {
@@ -327,20 +360,22 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsSettings& settings, const 
 	return hands;
 }
 
-// The pull: a gait down as it starts, a stand when held; begun at a stand and held, backing.
-inline void StepPull(ReinsState& s, bool pullNow, float dt, ReinsVerdict& v) {
+// The pull, counted: it slows by how far the reins are drawn (`share`, 0..1), and where the horse is slowed to it
+// stays; begun at a stand and held, backing.
+inline void StepPull(ReinsState& s, bool pullNow, float share, float dt, ReinsVerdict& v) {
 	if (pullNow && !s.pulling) {
 		s.pullSeconds = 0.0f;
-		s.pullFromStand = s.gait == ReinsGait::Stand;
-		if (s.gait != ReinsGait::Stand) {
-			s.gait = s.gait == ReinsGait::Gallop ? ReinsGait::Walk : ReinsGait::Stand;
-			v.slowedNow = true;
-		}
-	} else if (pullNow) {
+		s.pullFromStand = !(s.effort > 0.0f);
+	}
+	if (pullNow) {
 		s.pullSeconds += dt;
-		if (s.gait != ReinsGait::Stand && s.pullSeconds >= kReinsStopHoldSeconds) {
-			s.gait = ReinsGait::Stand;
-			v.stoppedNow = true;
+		if (s.effort > 0.0f) {
+			s.effort -= share * kReinsBrakePerSecond * dt;
+			if (!(s.effort > 0.0f)) {
+				s.effort = 0.0f;
+				v.stoppedNow = true;
+			}
+			s.cruise = s.effort;  // no easing below where the pull left it, no climbing back
 		}
 		if (s.pullFromStand && s.pullSeconds >= kReinsBackHoldSeconds) {
 			s.backing = true;
@@ -352,18 +387,55 @@ inline void StepPull(ReinsState& s, bool pullNow, float dt, ReinsVerdict& v) {
 	s.pulling = pullNow;
 }
 
-// Let go: the gait is kept for the coast's time, then the horse stands.
-inline void StepCoast(ReinsState& s, const ReinsSettings& settings, int held, float dt, ReinsVerdict& v) {
+// A spur: the effort up by how hard it was, then easing to its cruise.
+inline void Spur(ReinsState& s, float strength) {
+	const float k = Number(strength) ? (strength < 0.0f ? 0.0f : (strength > 1.0f ? 1.0f : strength)) : 0.0f;
+	const float effort = s.effort + kReinsSpurLeast + (1.0f - kReinsSpurLeast) * k;
+	s.effort = effort > 1.0f ? 1.0f : effort;
+	s.cruise = s.effort * kReinsCruiseShare;
+	s.fadePerSecond = (s.effort - s.cruise) / kReinsSpurFadeSeconds;
+}
+
+// The effort eased to its cruise; let go, kept for the coast's time and then eased to a stand.
+inline void StepEffort(ReinsState& s, const ReinsSettings& settings, int held, float dt, ReinsVerdict& v) {
 	if (held != 0) {
 		s.coast = 0.0f;
+		if (s.effort > s.cruise) {
+			s.effort -= s.fadePerSecond * dt;
+			s.effort = s.effort < s.cruise ? s.cruise : s.effort;
+		}
 		return;
 	}
 	s.coast += dt;
 	const float most = Number(settings.coastSeconds) && settings.coastSeconds > 0.0f ? settings.coastSeconds : 0.0f;
-	if (s.gait != ReinsGait::Stand && s.coast >= most) {
-		s.gait = ReinsGait::Stand;
-		v.stoppedNow = true;
+	if (s.effort > 0.0f && s.coast >= most) {
+		s.effort -= kReinsCoastEasePerSecond * dt;
+		s.cruise = s.effort;
+		if (!(s.effort > 0.0f)) {
+			s.effort = s.cruise = 0.0f;
+			v.stoppedNow = true;
+		}
 	}
+}
+
+// The gait and the game's pace factor for the effort.
+inline ReinsGait GaitFor(ReinsGait was, float effort) {
+	if (!(effort > 0.0f)) {
+		return ReinsGait::Stand;
+	}
+	return effort > (was == ReinsGait::Gallop ? kReinsGallopBelow : kReinsWalkTop) ? ReinsGait::Gallop : ReinsGait::Walk;
+}
+
+inline float PaceFor(ReinsGait gait, float effort) {
+	if (gait == ReinsGait::Gallop) {
+		const float k = (effort - kReinsWalkTop) / (1.0f - kReinsWalkTop);
+		return kReinsGallopPaceLeast + (1.0f - kReinsGallopPaceLeast) * (k < 0.0f ? 0.0f : (k > 1.0f ? 1.0f : k));
+	}
+	if (gait == ReinsGait::Walk) {
+		const float k = effort / kReinsWalkTop;
+		return kReinsWalkPaceLeast + (1.0f - kReinsWalkPaceLeast) * (k > 1.0f ? 1.0f : k);
+	}
+	return 1.0f;
 }
 
 // The turn for the reins' way to a side, metres: right positive.
@@ -403,15 +475,6 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 	s.riddenSeconds += dt;
 	const reins_detail::ReinsHands hands = reins_detail::StepHands(s, settings, in, dt, v);
 	v.holding = s.hand[0].holding || s.hand[1].holding;
-	if (in.stickRides) {
-		// The stick rides alone: no key from the reins, their gait back to a stand.
-		s.gait = ReinsGait::Stand;
-		s.coast = 0.0f;
-		s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
-		s.pullSeconds = s.pullDwell = s.spurGive = 0.0f;
-		v.gait = s.gait;
-		return v;
-	}
 	// The pull and the steering, of the hands on the reins and seen.
 	float steerWay = 0.0f;
 	if (hands.held == 2) {
@@ -424,25 +487,30 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		steerWay = hands.side[i];
 		v.pull = hands.back[i];
 	}
-	// A spur first, always heard: the reins are given (no pull counts for a moment), a gait up.
+	// A spur first, always heard: the reins are given (no pull counts for a moment), the effort up.
 	s.spurGive = s.spurGive > dt ? s.spurGive - dt : 0.0f;
+	const ReinsGait gaitWas = s.gait;
 	if (hands.spur) {
 		s.spurGive = kReinsSpurGiveSeconds;
 		s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
 		s.pullDwell = s.pullSeconds = 0.0f;
 		v.pull = 0.0f;
-		if (s.gait != ReinsGait::Gallop) {
-			s.gait = s.gait == ReinsGait::Stand ? ReinsGait::Walk : ReinsGait::Gallop;
-			v.spurNow = true;
-		}
+		v.spurNow = true;
+		reins_detail::Spur(s, hands.spurStrength);
 	}
 	// The pull: back past the dead zone, and counted once it has lasted (kReinsPullDwellSeconds).
 	const bool raw = hands.held > 0 && s.spurGive <= 0.0f && v.pull > (s.pullRaw ? kReinsPullEase : kReinsPullDead);
 	s.pullDwell = raw ? (s.pullRaw ? s.pullDwell + dt : 0.0f) : 0.0f;
 	s.pullRaw = raw;
-	reins_detail::StepPull(s, raw && (s.pulling || s.pullDwell >= kReinsPullDwellSeconds), dt, v);
-	reins_detail::StepCoast(s, settings, hands.held, dt, v);
+	const float drawn = (v.pull - kReinsPullEase) / (kReinsPullTravel - kReinsPullEase);
+	reins_detail::StepPull(s, raw && (s.pulling || s.pullDwell >= kReinsPullDwellSeconds),
+	                       drawn < 0.0f ? 0.0f : (drawn > 1.0f ? 1.0f : drawn), dt, v);
+	reins_detail::StepEffort(s, settings, hands.held, dt, v);
+	s.gait = reins_detail::GaitFor(s.gait, s.effort);
+	v.slowedNow = s.pulling && gaitWas == ReinsGait::Gallop && s.gait == ReinsGait::Walk;
 	v.gait = s.gait;
+	v.effort = s.effort;
+	v.pace = reins_detail::PaceFor(s.gait, s.effort);
 	v.back = s.backing;
 	v.forward = s.gait != ReinsGait::Stand && !s.backing;
 	v.run = s.gait == ReinsGait::Gallop && v.forward;

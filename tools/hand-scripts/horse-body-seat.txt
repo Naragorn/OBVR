@@ -11,7 +11,8 @@
 ini Hands Enabled=1
 # The scripted hands move with the head, so its turns would steer reins put
 # in hand (riding-reins-spec.md section 8); this ride is about the body.
-ini Hands ReinsInHand=0
+# The stick rides: with the reins on it does not (2026-12-09).
+ini Hands Reins=0
 ini Debug HorseTurnProbe=1
 ini Hands ReachOpens=0
 console-at ready player.moveto 0002008C

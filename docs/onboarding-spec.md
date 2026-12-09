@@ -1498,3 +1498,12 @@ Not verified (needs a per-frame log in the harness, or the headset):
   spec, 2026-11-15) and how the six-second give-back sounds.
 - The dome, the window on it and both eyes: headset only.
 - The guide's return at a new revision (`GuideRevision`) never ran in a harness.
+
+## Reins or stick on the comfort page (2026-12-09)
+
+Nadi: "ins onboarding und obvr settings menu ob spieler mit reins spielen wollen oder mit stick reiten, und
+dementsprechend ausschalten dann jeweils". The comfort page offers "Ride with the reins" (`[Hands] Reins`, on)
+after the walk direction, in Full VR: "On a horse, grip the reins: move them to steer, flick to speed up, pull back
+to slow. Off, the left stick rides". On, the stick does not ride; off, there are no reins (docs/riding-reins-spec.md
+9.8). kGuideRevision is 3, so a player who kept their OBVR.ini meets the guide once more. native_settings_test
+covers the row's place and the page's count.

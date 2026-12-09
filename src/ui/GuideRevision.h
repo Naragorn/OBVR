@@ -20,7 +20,8 @@
 // as on a first start: come through to its comfort page it switches itself
 // off, ended by Esc it comes again at the next start (2026-11-06).
 //
-// Revision 1 is the guide of beta 9 and before (no GuideRevision written).
+// Revision 1 is the guide of beta 9 and before (no GuideRevision written); 3 adds reins or stick on a horse
+// to the comfort page (2026-12-09).
 //
 // Pure, covered by native_settings_test.
 
@@ -28,7 +29,7 @@
 
 namespace obvr::ui {
 
-inline constexpr UInt32 kGuideRevision = 2;
+inline constexpr UInt32 kGuideRevision = 3;
 
 // Whether the guide comes back for a player whose OBVR.ini names `seen`
 // (0: none written yet) - and so whether `current` is to be written there.

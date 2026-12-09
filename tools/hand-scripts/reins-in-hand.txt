@@ -40,7 +40,7 @@ expect the player has mounted
 expect Reins: the rein put into the right hand (in hand, the mount over)
 expect Reins: the rein put into the left hand (in hand, the mount over)
 expect Reins drawn: at the mark in-hand - the reins in both hands
-expect Reins: at the mark - riding, both hands on the reins, the gait stand, steer +0.00
+expect Reins: at the mark - riding, both hands on the reins, the gait stand at pace 1.00 (effort 0.00), steer +0.00
 expect Reins: spurred on
 expect Reins drawn: at the mark walking - the reins in both hands
 expect Reins drawn: at the mark pulled - the reins in both hands

@@ -40,7 +40,8 @@ void Buzz(const HandStep& step, bool rightRole, bool rolesSwapped, float seconds
 void Say(ReinsRideState& state, const char* what, const vr::ReinsVerdict& v) {
 	if (state.lines > 0) {
 		--state.lines;
-		OBVR_LOG("Reins: %s - the gait %s, steer %+.2f, the pull %.2f m", what, vr::ReinsGaitName(v.gait),
+		OBVR_LOG("Reins: %s - the gait %s at pace %.2f (effort %.2f), steer %+.2f, the pull %.2f m", what,
+		         vr::ReinsGaitName(v.gait), static_cast<double>(v.pace), static_cast<double>(v.effort),
 		         static_cast<double>(v.steer), static_cast<double>(v.pull));
 	}
 }
@@ -67,10 +68,10 @@ void LogEvents(ReinsRideState& state, const vr::ReinsVerdict& v, bool riding) {
 		Say(state, "spurred on", v);
 	}
 	if (v.slowedNow) {
-		Say(state, "the reins drawn back, a gait down", v);
+		Say(state, "the reins drawn back, the gallop down to a walk", v);
 	}
 	if (v.stoppedNow) {
-		Say(state, v.holding ? "the pull held, the horse stands" : "the reins let go, the horse stands", v);
+		Say(state, v.holding ? "the reins drawn back, the horse stands" : "the reins let go, the horse stands", v);
 	}
 	if (v.back != state.wasBacking) {
 		Say(state, v.back ? "the reins drawn back at a stand, the horse backs" : "the backing ends", v);
@@ -84,14 +85,16 @@ void LogAtMark(ReinsRideState& state, const vr::ReinsVerdict& v, const vr::Reins
 	}
 	const bool right = state.reins.hand[0].holding;
 	const bool left = state.reins.hand[1].holding;
-	OBVR_LOG("Reins: at the mark - %s, %s, the gait %s, steer %+.2f (the turn's share %.2f), the pull %.2f m, the keys "
+	OBVR_LOG("Reins: at the mark - %s, %s, the gait %s at pace %.2f (effort %.2f), steer %+.2f (the turn's share %.2f), "
+	         "the pull %.2f m, the keys "
 	         "%s%s%s%s%s, the horse at %.1f %.1f %.1f heading %.1f degrees, %u turns of %+.1f degrees handed on since "
 	         "the last mark, the hands from the head %.2f %.2f %.2f and %.2f %.2f %.2f",
 	         riding ? "riding" : "not riding",
 	         right && left ? "both hands on the reins" : right ? "the right hand on the reins"
 	                                                   : left  ? "the left hand on the reins"
 	                                                           : "no hand on the reins",
-	         vr::ReinsGaitName(v.gait), static_cast<double>(v.steer), static_cast<double>(v.turnShare),
+	         vr::ReinsGaitName(v.gait), static_cast<double>(v.pace), static_cast<double>(v.effort),
+	         static_cast<double>(v.steer), static_cast<double>(v.turnShare),
 	         static_cast<double>(v.pull), controls.move.forward ? "forward " : "", controls.move.back ? "back " : "",
 	         controls.move.left ? "left " : "", controls.move.right ? "right " : "", controls.run ? "run" : "",
 	         static_cast<double>(horseAt.x), static_cast<double>(horseAt.y), static_cast<double>(horseAt.z),
@@ -151,19 +154,18 @@ void StepReins(ReinsRideState& state, const HandStep& step, const HandShared& sh
 		in.hand[1].grip = shared.hand.leftHold;
 		in.hand[1].trigger = frame.left.trigger;
 	}
-	// The stick moving the horse rides alone (vr/Reins.h): the reins then give no key.
-	const bool stickTurns = controls.move.left || controls.move.right;
-	const bool stickMoves = stickTurns || controls.move.forward || controls.move.back;
-	in.stickRides = stickMoves;
 	const vr::ReinsVerdict v = vr::StepReins(state.reins, settings, in);
-	controls.move.forward = controls.move.forward || v.forward;
-	controls.move.back = controls.move.back || v.back;
-	controls.move.left = controls.move.left || v.left;
-	controls.move.right = controls.move.right || v.right;
-	if (v.forward && !stickMoves) {
+	// With the reins on they ride alone (Nadi, 2026-12-09: reins or stick, the other off): on a horse the stick's
+	// keys are not handed on, the reins' are; the pace goes to the game's pace factor (game/AnalogWalk.h).
+	if (settings.enabled && in.riding && !flying) {
+		controls.move.forward = v.forward;
+		controls.move.back = v.back;
+		controls.move.left = v.left;
+		controls.move.right = v.right;
 		controls.run = vr::AnalogRunKey(v.run, game::PlayerAlwaysRuns());
 	}
-	game::SetHorseTurnShare((v.left || v.right) && !stickTurns ? v.turnShare : 1.0f);
+	game::SetRidingPace(settings.enabled && in.live, v.pace);
+	game::SetHorseTurnShare(v.left || v.right ? v.turnShare : 1.0f);
 	float turned = 0.0f;
 	state.turnsSinceMark += game::TakeHorseTurns(turned);
 	state.turnedSinceMark += turned;

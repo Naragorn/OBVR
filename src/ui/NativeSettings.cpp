@@ -11,7 +11,7 @@ struct GuideRow { const char* section; const char* key; };
 const GuideRow kComfortOrder[]={
  {"Look","SnapTurning"},{"Look","SnapTurnAngle"},{"Look","SnapTurnInstant"},{"Look","SnapTurnSpeed"},
  {"Look","SnapTurnVignette"},{"Look","SnapTurnVignetteRadius"},{"Look","SnapTurnVignetteStrength"},
- {"Hands","LeftHanded"},{"Hands","SneakIndicator"},{"Hands","TurnSpeed"},{"Hands","WalkDirection"},
+ {"Hands","LeftHanded"},{"Hands","SneakIndicator"},{"Hands","TurnSpeed"},{"Hands","WalkDirection"},{"Hands","Reins"},
  {"Tablet","Enabled"},{"Tablet","Figure"},{"Tablet","Unroll"},{"Hands","TakeOnlyByHand"},
  {"Locomotion","TeleportInstant"},{"Locomotion","TeleportVignette"},{"Look","NoPlayerKnockdown"},
  {"Look","ExhaustionSounds"},{"Look","ExhaustionHeavyWeapon"},{"Onboarding","Hints"},{"Onboarding","StartGuide"},
@@ -102,6 +102,9 @@ bool SettingShownIn(SettingsView view,const SettingDefinition& d,const Config& c
  // teleport's fade or glide and the glide's vignette, and no throw through
  // the air - the game's own, so in both modes.
  if (Key(d,"Hands","WalkDirection")) return c.fullVrMode;
+ // How a horse is ridden, by the reins or by the stick - one of them, the other off (vr/Reins.h; Nadi,
+ // 2026-12-09: "ins onboarding und obvr settings menu ob spieler mit reins spielen wollen oder mit stick reiten").
+ if (Key(d,"Hands","Reins")) return c.fullVrMode;
  // Where the inventory is, in the hand or in front (vr/TabletLogic.h; Nadi,
  // 2026-11-17: the guide offers the traditional inventory, off).
  if (Key(d,"Tablet","Enabled")) return c.fullVrMode;
