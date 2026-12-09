@@ -11,8 +11,6 @@
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/horse-ride-slopes.txt --run-timeout 400 --headless
 
 ini Hands Enabled=1
-# The scripted hands move with the head, so its turns would steer reins put
-# in hand (riding-reins-spec.md section 8); this ride is not about them.
 # The stick rides: with the reins on it does not (2026-12-09).
 ini Hands Reins=0
 ini Debug HorseTurnProbe=1

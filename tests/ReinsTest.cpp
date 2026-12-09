@@ -44,10 +44,7 @@ struct Rider {
 	vr::ReinsInput in;
 	vr::ReinsVerdict last;
 
-	// The step-1 tests below hold a rein by its grip; TestInHand turns the
-	// in-hand mode on itself.
 	Rider() {
-		settings.inHand = false;
 		in.riding = true;
 		in.live = true;
 		in.dt = kDt;
@@ -644,155 +641,6 @@ void TestTurnShare() {
 
 }  // namespace
 
-// In hand (ReinsInHand): the reins put into both hands once the mount is over,
-// kept without the grip, a grip pressed lets one go, pressed in front takes it
-// again, put in once a mount.
-void TestInHand() {
-	std::printf("the reins in hand\n");
-	Rider r;
-	r.settings.inHand = true;
-	vr::ReinsVerdict v = r.Run(vr::kReinsInHandAfterSeconds - 0.1f);
-	Check(!v.holding, "not before the mount is over");
-	bool given = false;
-	bool both = false;
-	for (int f = 0; f < 30 && !v.holding; ++f) {
-		v = r.Step();
-		given = v.givenNow[kRight] && v.givenNow[kLeft] && v.tookNow[kRight] && v.tookNow[kLeft];
-		both = v.holding;
-	}
-	Check(both && given, "then both reins are put into the hands, said as put in, not taken");
-	Check(!r.in.hand[kRight].grip && !r.in.hand[kLeft].grip, "with both grips open");
-	v = r.Run(3.0f);
-	Check(v.holding && r.state.hand[kRight].holding && r.state.hand[kLeft].holding, "and they stay there with the grips open");
-	Check(v.gait == vr::ReinsGait::Stand && !v.forward && !v.left && !v.right, "being put in moves nothing");
-	v = r.Spur(kRight);
-	Check(v.spurNow && v.gait == vr::ReinsGait::Walk, "the trigger spurs with the grip open");
-	r.in.hand[kRight].grip = true;
-	v = r.Step();
-	Check(v.letGoNow[kRight] && !r.state.hand[kRight].holding && r.state.hand[kLeft].holding,
-	      "a grip pressed lets that rein go, the other stays");
-	v = r.Step();
-	Check(!v.tookNow[kRight] && !r.state.hand[kRight].holding, "the grip still held takes it not back");
-	r.in.hand[kRight].grip = false;
-	v = r.Run(3.0f);
-	Check(!r.state.hand[kRight].holding, "a rein let go is not put in again this mount");
-	r.in.hand[kRight].grip = true;
-	v = r.Step();
-	Check(v.tookNow[kRight] && !v.givenNow[kRight] && r.state.hand[kRight].holding, "a grip pressed in front takes it again");
-	r.in.hand[kRight].grip = false;
-	v = r.Run(1.0f);
-	Check(r.state.hand[kRight].holding, "and keeps it with the grip open");
-	r.in.hand[kRight].grip = true;
-	r.Step();
-	r.in.hand[kRight].grip = false;
-	r.Put(kRight, NiPoint3{0.6f, 0.0f, 0.0f});
-	r.Step();
-	r.in.hand[kRight].grip = true;
-	v = r.Step();
-	Check(!v.tookNow[kRight] && !r.state.hand[kRight].holding, "a grip pressed out of reach takes nothing");
-
-	Rider early;
-	early.settings.inHand = true;
-	early.in.hand[kRight].grip = true;
-	v = early.Step();
-	Check(v.tookNow[kRight] && !v.givenNow[kRight], "a rein taken before the mount is over is taken");
-	early.in.hand[kRight].grip = false;
-	int putIn = 0;
-	for (float t = 0.0f; t < vr::kReinsInHandAfterSeconds + 0.5f; t += kDt) {
-		v = early.Step();
-		putIn += v.givenNow[kRight] ? 1 : 0;
-		putIn += v.givenNow[kLeft] ? 10 : 0;
-	}
-	Check(putIn == 10 && early.state.hand[kRight].holding && early.state.hand[kLeft].holding,
-	      "then only the other hand is put in; the taken one keeps its rein");
-
-	Rider menu;
-	menu.settings.inHand = true;
-	menu.in.live = false;
-	v = menu.Run(5.0f);
-	Check(!menu.state.hand[kRight].holding && !menu.state.hand[kLeft].holding, "a menu holds the clock: nothing put in");
-	menu.in.live = true;
-	v = menu.Run(vr::kReinsInHandAfterSeconds - 0.1f);
-	Check(!v.holding, "the clock counts live riding only");
-	v = menu.Run(0.3f);
-	Check(v.holding, "and then puts them in");
-
-	Rider lost;
-	lost.settings.inHand = true;
-	lost.in.hand[kRight].tracked = false;
-	v = lost.Run(vr::kReinsInHandAfterSeconds + 0.5f);
-	Check(lost.state.hand[kLeft].holding && !lost.state.hand[kRight].holding, "an untracked hand gets nothing yet");
-	lost.in.hand[kRight].tracked = true;
-	v = lost.Step();
-	Check(v.givenNow[kRight] && lost.state.hand[kRight].holding, "it gets its rein once it is seen again");
-
-	Rider again;
-	again.settings.inHand = true;
-	again.Run(vr::kReinsInHandAfterSeconds + 0.5f);
-	again.in.riding = false;
-	v = again.Step();
-	Check(v.letGoNow[kRight] && v.letGoNow[kLeft] && !v.holding, "off the horse: let go");
-	again.in.riding = true;
-	v = again.Run(vr::kReinsInHandAfterSeconds - 0.1f);
-	Check(!v.holding, "on the next mount the clock starts anew");
-	v = again.Run(0.3f);
-	Check(v.holding && again.state.hand[kRight].holding && again.state.hand[kLeft].holding, "and the reins are put in again");
-
-	Rider off;
-	v = off.Run(vr::kReinsInHandAfterSeconds + 3.0f);
-	Check(!v.holding, "in-hand off: nothing is put in");
-	off.TakeBoth();
-	off.in.hand[kRight].grip = false;
-	v = off.Step();
-	Check(v.letGoNow[kRight], "and a rein is held only while its grip is");
-}
-
-// The guards of the in-hand reins: settling the hands after the put-in is no
-// input, and the stick moving the horse rides alone.
-void TestInHandGuards() {
-	std::printf("the in-hand reins' guards\n");
-	Rider r;
-	r.settings.inHand = true;
-	vr::ReinsVerdict v = r.Run(vr::kReinsInHandAfterSeconds + 0.05f);
-	Check(v.holding, "put in");
-	// The hands brought down 15 cm and 10 cm to the right within 0.15 s, then still.
-	bool spur = false;
-	bool steer = false;
-	bool pull = false;
-	for (int f = 0; f < 14; ++f) {
-		r.Move(kRight, NiPoint3{0.007f, 0.0f, -0.011f});
-		r.Move(kLeft, NiPoint3{0.007f, 0.0f, -0.011f});
-		v = r.Step();
-		spur = spur || v.spurNow;
-		steer = steer || v.left || v.right;
-		pull = pull || v.slowedNow || v.back;
-	}
-	v = r.Run(1.0f);
-	spur = spur || v.spurNow;
-	steer = steer || v.left || v.right;
-	Check(!spur && !steer && !pull && v.gait == vr::ReinsGait::Stand, "settling the hands after the put-in: no spur, no turn, no pull");
-	Check(r.state.hand[kRight].takeUp <= 0.0f && r.state.hand[kLeft].takeUp <= 0.0f, "taken up once the hands are still");
-	r.Move(kRight, NiPoint3{0.10f, 0.0f, 0.0f});
-	r.Move(kLeft, NiPoint3{0.10f, 0.0f, 0.0f});
-	v = r.Step();
-	Check(v.right && !v.left, "then both moved 10 cm to the right turn the horse right, from where they settled");
-
-	Rider wobble;
-	wobble.settings.inHand = true;
-	wobble.Run(vr::kReinsInHandAfterSeconds + 0.05f);
-	for (float t = 0.0f; t < vr::kReinsTakeUpSeconds + 0.2f; t += kDt) {
-		wobble.Move(kRight, NiPoint3{(static_cast<int>(t / kDt) % 2 == 0) ? 0.004f : -0.004f, 0.0f, 0.0f});
-		wobble.Step();
-	}
-	Check(wobble.state.hand[kRight].takeUp <= 0.0f, "a hand never still is taken up after the whole time");
-
-	Rider taken;
-	taken.settings.inHand = true;
-	taken.in.hand[kRight].grip = true;
-	taken.Step();
-	Check(taken.state.hand[kRight].takeUp <= 0.0f, "a rein taken by the grip has no taking up: it is held where it was taken");
-}
-
 int main() {
 	TestTake();
 	TestZone();
@@ -809,8 +657,6 @@ int main() {
 	TestGate();
 	TestAxes();
 	TestTurnShare();
-	TestInHand();
-	TestInHandGuards();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);
 		return 1;

@@ -53,12 +53,10 @@ void LogEvents(ReinsRideState& state, const vr::ReinsVerdict& v, bool riding) {
 		                             : "off the horse - the reins are forgotten");
 	}
 	const char* const took[2] = {"the right hand took a rein", "the left hand took a rein"};
-	const char* const given[2] = {"the rein put into the right hand (in hand, the mount over)",
-	                              "the rein put into the left hand (in hand, the mount over)"};
 	const char* const letGo[2] = {"the right hand let its rein go", "the left hand let its rein go"};
 	for (int i = 0; i < 2; ++i) {
 		if (v.tookNow[i]) {
-			Say(state, v.givenNow[i] ? given[i] : took[i], v);
+			Say(state, took[i], v);
 		}
 		if (v.letGoNow[i] && riding) {
 			Say(state, letGo[i], v);

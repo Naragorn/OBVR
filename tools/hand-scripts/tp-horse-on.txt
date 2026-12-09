@@ -12,8 +12,6 @@ console-at ready set timescale to 0
 console-at ready set gamehour to 12
 console-at ready fw 00038EEE
 ini Hands Enabled=1
-# The scripted hands move with the head, so its turns would steer reins put
-# in hand (riding-reins-spec.md section 8); this ride is not about them.
 # The stick rides: with the reins on it does not (2026-12-09).
 ini Hands Reins=0
 ini Debug HorseTurnProbe=1

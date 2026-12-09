@@ -20,8 +20,6 @@
 
 ini Hands Enabled=1
 ini Hands Reins=1
-# Step 1's grip-held reins (since 2026-12-06 the default puts them in hand: reins-in-hand.txt).
-ini Hands ReinsInHand=0
 ini Hands ReinsLength=1.6
 ini Hands ReachOpens=0
 ini-at reins-off Hands Reins=0

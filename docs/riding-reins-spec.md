@@ -459,7 +459,11 @@ place against the horse's head in the film.
 - The cost per frame is derived, not measured (the profiler's spans while riding would show it).
 - Not built: a second place to take the lying reins (7.5), and 7.3's items.
 
-## 8. The reins in hand (built 2026-12-06)
+## 8. The reins in hand (built 2026-12-06, removed 2026-12-09)
+
+Removed on 2026-12-09 (Nadi: "Reins in your hands setting entfernen", after asking for grip-held reins): the
+switch `[Hands] ReinsInHand`, its row, the put-in and the taking up are out of the code, and reins-in-hand.txt with
+them. What follows is the record of what was built.
 
 Nadi, reading the test hints for step 2 ("Greif vor dir in die Luft, um die Zügel zu
 nehmen"): "warum nicht direkt dem player in die hand geben nachdem er aufgestiegen ist";
@@ -730,7 +734,8 @@ reiten, und dementsprechend ausschalten dann jeweils".
   once. Now: a pull counts only once the reins have been back for 0.25 s (kReinsPullDwellSeconds); for 0.6 s after
   a spur the reins are given - their rest follows the hand, so where the whip ends is the new middle
   (kReinsSpurGiveSeconds); and a spur is heard whatever the pull. reins_test TestWhip.
-- **Held by the grip again** (`ReinsInHand=0` is the default; in hand is the switch "Reins in your hands").
+- **Held by the grip again**, and only so: the in-hand reins of section 8 and their switch are removed (a
+  `ReinsInHand` key left in an OBVR.ini is ignored).
 - **The pace is fluid.** The reins keep an effort, 0 a stand to 1 the full gallop:
   - a spur adds 0.25 (the trigger, the lightest flick) to all of it (a flick falling at 3.5 m/s or more), and the
     effort then eases over 8 s to 0.7 of where the spur took it (the cruise);
@@ -751,5 +756,6 @@ reiten, und dementsprechend ausschalten dann jeweils".
   [M] reins-ride.txt: the left stick pushed 1.5 s on the horse with the reins on, 0.0 units; horse-ride-drift.txt
   with Reins=0 rides by the stick as before (PASS). 25 stick-ridden scenarios pin Reins=0 since.
 - Runs, Windows, no SteamVR, DLL 0f23ed04: reins-ride, reins-hill, reins-drawn, horse-ride-drift PASS;
-  reins-in-hand failed on one expected line's old wording (fixed in the scenario). 0 crashes.
+  reins-in-hand failed on one expected line's old wording and passed with it fixed (the scenario went with the
+  setting afterwards). 0 crashes.
 - Open: the headset for all of it; the hands' light flicker Nadi saw off the horse (not looked into yet).

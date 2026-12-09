@@ -19,16 +19,9 @@
 // picks reins or stick in the guide and the settings): the caller gives the
 // game the reins' keys alone.
 //
-// A rein is held by its grip (the default again since 2026-12-09; Nadi: "die
-// reins ... soll man mit grip halten und nicht einfach in der hand haben
-// immer"). In hand (`ReinsInHand`): once the mount is over the reins are put
-// into both hands, and they stay there without the grip held. A grip pressed
-// lets a hand's rein go; a grip pressed in front takes it again. Put in once
-// a mount: a rein let go stays let go.
-// A put-in rein is taken up: it follows its hand until the hand is still
-// (kReinsTakeUp*; a rival Oblivion mod's riding notes do the same), so
-// settling the hands is no spur, no pull, no turn (reins-in-hand.txt,
-// 2026-12-06: the hands moved down after the put-in read as a flick).
+// A rein is held only while its grip is (Nadi, 2026-12-09: "die reins ... soll
+// man mit grip halten und nicht einfach in der hand haben immer"; the reins
+// put into the hands on mounting, 2026-12-06, and their switch are gone).
 //
 // The shape of it is what riders of other VR mods are used to (Skyrim VR's
 // "Horse Reins" and DovaVR Locomotion, a rival Oblivion mod's reins; their
@@ -57,7 +50,6 @@ struct ReinsSettings {
 	bool enabled = true;        // [Hands] Reins
 	float coastSeconds = 2.5f;  // [Hands] ReinsCoastSeconds: the gait kept with the reins let go
 	float lengthMetres = 1.6f;  // [Hands] ReinsLength: each drawn strap, bit to hand (vr/ReinsDrawn.h)
-	bool inHand = false;        // [Hands] ReinsInHand: put into the hands on mounting, kept without the grip
 };
 
 // Where a rein can be taken, from the rider's head: ahead of the body, within
@@ -110,15 +102,6 @@ inline constexpr float kReinsTriggerPull = 0.5f;
 // A hand this near its rest carries the rest along, over this time: its drift never adds up.
 inline constexpr float kReinsRestFollowWithin = 0.02f;
 inline constexpr float kReinsRestFollowSeconds = 1.0f;
-// In hand: the reins are put into the hands after this much live riding - the
-// mount's animation is over by then (the view went back to first person 1.4 s
-// after the mount began in Nadi's ride of 2026-12-05) [G].
-inline constexpr float kReinsInHandAfterSeconds = 2.0f;
-// Taking up a put-in rein: it follows its hand until the hand has been slower
-// than the speed for the still time, at most the whole time [G].
-inline constexpr float kReinsTakeUpSeconds = 2.5f;
-inline constexpr float kReinsTakeUpStillSpeed = 0.15f;
-inline constexpr float kReinsTakeUpStillSeconds = 0.3f;
 
 enum class ReinsGait : UInt8 { Stand, Walk, Gallop };
 
@@ -155,9 +138,6 @@ struct ReinsHandState {
 	float fallSeconds = 0.0f;
 	float fallFrom = 0.0f;
 	float fallPeak = 0.0f;  // the fastest of the fall, m/s
-	bool given = false;  // in hand: this hand had its rein this mount (put in or taken), never put in again
-	float takeUp = 0.0f;  // seconds left of taking up a put-in rein
-	float still = 0.0f;   // of them, how long the hand has been still
 };
 
 struct ReinsState {
@@ -174,7 +154,6 @@ struct ReinsState {
 	bool pullFromStand = false;  // the pull began at a stand: held, it backs
 	float pullSeconds = 0.0f;
 	bool backing = false;
-	float riddenSeconds = 0.0f;  // live riding this mount, for putting the reins in hand
 };
 
 struct ReinsVerdict {
@@ -192,7 +171,6 @@ struct ReinsVerdict {
 	float pull = 0.0f;       // metres the reins are drawn back, for the log
 	ReinsGait gait = ReinsGait::Stand;
 	bool tookNow[2] = {false, false};
-	bool givenNow[2] = {false, false};  // of tookNow: put into the hand on mounting, not taken
 	bool letGoNow[2] = {false, false};
 	bool spurNow = false;
 	bool slowedNow = false;   // the pull took the gallop down to the walk
@@ -247,26 +225,6 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& st
 	return flicked;
 }
 
-// Taking up a put-in rein: whether this frame is still part of it.
-inline bool TakingUp(ReinsHandState& s, const NiPoint3& at, float dt) {
-	if (s.takeUp <= 0.0f) {
-		return false;
-	}
-	bool slow = !s.lastValid;
-	if (s.lastValid && dt > 0.0f) {
-		const float dx = at.x - s.last.x;
-		const float dy = at.y - s.last.y;
-		const float dz = at.z - s.last.z;
-		slow = dx * dx + dy * dy + dz * dz < kReinsTakeUpStillSpeed * kReinsTakeUpStillSpeed * dt * dt;
-	}
-	s.still = slow ? s.still + dt : 0.0f;
-	s.takeUp -= dt;
-	if (s.still >= kReinsTakeUpStillSeconds) {
-		s.takeUp = 0.0f;
-	}
-	return true;
-}
-
 inline void FollowRest(ReinsHandState& s, const NiPoint3& at, float dt) {
 	const float dx = at.x - s.rest.x;
 	const float dy = at.y - s.rest.y;
@@ -292,7 +250,6 @@ inline void Forget(ReinsState& s, const ReinsInput& in, ReinsVerdict& v) {
 	s.coast = 0.0f;
 	s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
 	s.pullSeconds = s.pullDwell = s.spurGive = 0.0f;
-	s.riddenSeconds = 0.0f;
 }
 
 // What the hands on the reins did this frame.
@@ -305,8 +262,7 @@ struct ReinsHands {
 	float spurStrength = 0.0f;     // the hardest of this frame's, 0 (the trigger, a light flick) .. 1
 };
 
-inline ReinsHands StepHands(ReinsState& s, const ReinsSettings& settings, const ReinsInput& in, float dt,
-                            ReinsVerdict& v) {
+inline ReinsHands StepHands(ReinsState& s, const ReinsInput& in, float dt, ReinsVerdict& v) {
 	ReinsHands hands;
 	for (int i = 0; i < 2; ++i) {
 		const ReinsHand& h = in.hand[i];
@@ -317,35 +273,23 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsSettings& settings, const 
 			continue;
 		}
 		const bool triggerNow = h.trigger >= kReinsTriggerPull;
-		const bool press = h.grip && !hs.gripWas;
-		const bool taken = press && InReach(h.fromHead);
-		const bool give = settings.inHand && !hs.given && s.riddenSeconds >= kReinsInHandAfterSeconds;
-		if (hs.holding && (settings.inHand ? press : !h.grip)) {
+		if (hs.holding && !h.grip) {
 			hs.holding = false;
 			v.letGoNow[i] = true;
-		} else if (!hs.holding && (taken || give)) {
+		} else if (!hs.holding && h.grip && !hs.gripWas && InReach(h.fromHead)) {
 			hs.holding = true;
 			hs.rest = h.at;
 			hs.flick = ReinsFlick::Ready;
 			v.tookNow[i] = true;
-			v.givenNow[i] = !taken;
-			hs.takeUp = taken ? 0.0f : kReinsTakeUpSeconds;
-			hs.still = 0.0f;
 		}
-		hs.given = hs.given || hs.holding;
-		const bool quiet = hs.holding && TakingUp(hs, h.at, dt);
 		float strength = 0.0f;
 		const bool flicked = StepFlick(hs, h.at, dt, strength);
-		if (hs.holding && !v.tookNow[i] && !quiet && (flicked || (triggerNow && !hs.triggerWas))) {
+		if (hs.holding && !v.tookNow[i] && (flicked || (triggerNow && !hs.triggerWas))) {
 			hands.spur = true;
 			hands.spurStrength = flicked && strength > hands.spurStrength ? strength : hands.spurStrength;
 		}
 		hs.gripWas = h.grip;
 		hs.triggerWas = triggerNow;
-		if (hs.holding && quiet) {
-			hs.rest = h.at;  // taking up: the rein follows the hand
-			hs.flick = ReinsFlick::Ready;
-		}
 		if (hs.holding) {
 			FollowRest(hs, h.at, dt);
 			if (s.spurGive > 0.0f) {
@@ -472,8 +416,7 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		return v;
 	}
 	const float dt = in.dt > 0.0f && in.dt < 1.0f ? in.dt : 0.0f;
-	s.riddenSeconds += dt;
-	const reins_detail::ReinsHands hands = reins_detail::StepHands(s, settings, in, dt, v);
+	const reins_detail::ReinsHands hands = reins_detail::StepHands(s, in, dt, v);
 	v.holding = s.hand[0].holding || s.hand[1].holding;
 	// The pull and the steering, of the hands on the reins and seen.
 	float steerWay = 0.0f;

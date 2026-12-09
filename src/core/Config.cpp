@@ -1079,7 +1079,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "Hands", "GripOpenAt", hands.gripHold.openAt),
 	OBVR_KEY(Bool, "Hands", "GripToggle", hands.gripHold.toggle),
 	OBVR_KEY(Bool, "Hands", "SwimStrokes", swim.enabled), OBVR_KEY(Float, "Hands", "SwimStrength", swim.strength),
-	OBVR_KEY(Bool, "Hands", "Reins", reins.enabled), OBVR_KEY(Float, "Hands", "ReinsCoastSeconds", reins.coastSeconds), OBVR_KEY(Float, "Hands", "ReinsLength", reins.lengthMetres), OBVR_KEY(Bool, "Hands", "ReinsInHand", reins.inHand),
+	OBVR_KEY(Bool, "Hands", "Reins", reins.enabled), OBVR_KEY(Float, "Hands", "ReinsCoastSeconds", reins.coastSeconds), OBVR_KEY(Float, "Hands", "ReinsLength", reins.lengthMetres),
 	OBVR_KEY(Bool, "Hands", "GrabEquipsWeapons", hands.weaponGrab.enabled),
 	OBVR_KEY(Bool, "Hands", "GrabEquipsTorches", hands.weaponGrab.torches),
 	OBVR_KEY(Float, "Hands", "WeaponGripReachMetres", hands.weaponGrab.gripReachMetres),
