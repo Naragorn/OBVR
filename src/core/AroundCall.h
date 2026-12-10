@@ -42,6 +42,11 @@ namespace obvr::mem {
 // The register save around `after` is what protects the engine's return
 // value: eax comes back out of popad as the function left it.
 //
+// THE SLOTS ARE DATA, NOT PART OF THE STUB. They must lie outside the page the
+// stub runs from: a stub that writes its own page is self-modifying code to an
+// x86 emulator, which may run the writing instruction a second time - and a
+// pop run twice takes the first argument for the return address.
+//
 // ONE SLOT, ONE CALL AT A TIME. The return address lives in a static slot, so
 // the stub is not reentrant. Every function it is put around is one the
 // engine calls from a single thread and never from inside itself, and the

@@ -56,6 +56,22 @@ void ReportSoundMap(const ThreadContext& context) {
 	         words[1], words[2]);
 }
 
+// The first words at the crash's esp, as they stand: the scan below names only
+// those inside a module, which hides how far a return address sits from esp
+// and what lies between - a float taken for a return address, say.
+void ReportStackTop(const UInt32* stack, UInt32 count) {
+	char line[200] = "";
+	UInt32 used = 0;
+	for (UInt32 i = 0; i < count && i < 16; ++i) {
+		const int wrote = std::snprintf(line + used, sizeof(line) - used, "%s%08X", i == 0 ? "" : " ", stack[i]);
+		if (wrote < 0 || used + static_cast<UInt32>(wrote) >= sizeof(line) - 1) {
+			break;
+		}
+		used += static_cast<UInt32>(wrote);
+	}
+	OBVR_LOG("CRASH: the stack from esp: %s", count == 0 ? "not readable" : line);
+}
+
 // The crash's saver (SetCrashSaver), owned by its accessor.
 CrashSaver& Saver() {
 	static CrashSaver saver = nullptr;
@@ -95,6 +111,7 @@ void Report(const ExceptionPointersMin* pointers) {
 		                                      region.regionSize, kStackWordsWanted);
 	}
 	const UInt32* const stack = reinterpret_cast<const UInt32*>(context->esp);
+	ReportStackTop(stack, count);
 	UInt32 code[kCodeAddressesNamed];
 	const UInt32 kept =
 		count == 0 ? 0 : watchdog::CollectCodeWords(stack, count, &watchdog::IsModuleAddress, code, kCodeAddressesNamed);

@@ -31,11 +31,19 @@ namespace obvr::game {
 namespace {
 
 // One stub per site, each with its own slots: the return address the stub
-// keeps aside and the address of the arguments it records. Static, because
-// the stub's bytes carry these addresses; they live in the stub's own
-// allocation, after the code.
+// keeps aside and the address of the arguments it records. The stub's bytes
+// carry the slots' addresses, and the slots are plain data here, never in the
+// stub's own page: `pop [slot]` into the page the stub runs from is code
+// writing its own page, and an x86 emulator (FEX, on an ARM headset) that
+// catches such a write runs the instruction again. A pop run twice puts the
+// call's first argument into the return slot - which is what a tester's
+// crash on a Steam Frame reads like: executing 3F800000, the pace 1.0, on
+// the first call through the attack update's stub (log of 2026-12-09;
+// derived from the log and FEX's handling, not reproduced here).
 struct Site {
 	mem::AroundCallSlots slots;
+	UInt32 returnSlot = 0;
+	UInt32 argumentsSlot = 0;
 	bool installed = false;
 };
 
@@ -155,7 +163,7 @@ void RestoreSpellOrigin() {
 	g_originNode = 0;
 }
 
-// Big enough for the 46-byte stub and the two slots.
+// Big enough for the 46-byte stub.
 constexpr UInt32 kStubCapacity = 64;
 
 // The player, on the same terms PlayerAim follows a pointer.
@@ -227,14 +235,14 @@ bool BuildStub(Site& site, UInt32 target, UInt32 before, UInt32 after, const cha
 		OBVR_LOG("Aim: no executable memory for the %s stub", name);
 		return false;
 	}
-	site.slots.returnAddress = reinterpret_cast<UInt32>(stub + kStubCapacity - 8);
-	site.slots.arguments = reinterpret_cast<UInt32>(stub + kStubCapacity - 4);
+	site.slots.returnAddress = reinterpret_cast<UInt32>(&site.returnSlot);
+	site.slots.arguments = reinterpret_cast<UInt32>(&site.argumentsSlot);
 
 	stubAddress = reinterpret_cast<UInt32>(stub);
 	const UInt32 size = mem::BuildAroundCallStub(
-		stub, kStubCapacity - 8, stubAddress, target, before, after, site.slots);
+		stub, kStubCapacity, stubAddress, target, before, after, site.slots);
 	if (size == 0) {
-		OBVR_LOG("Aim: the %s stub does not fit into %u bytes", name, kStubCapacity - 8);
+		OBVR_LOG("Aim: the %s stub does not fit into %u bytes", name, kStubCapacity);
 		return false;
 	}
 	return true;
