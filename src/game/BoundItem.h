@@ -44,11 +44,77 @@ inline bool ExtraListMarksBound(const UInt8* extraList) {
 	return (bits & (1u << (kExtraTypeCannotWear & 7))) != 0;
 }
 
+// A place of the hand's (vr/Holster.h) keeps a bound weapon only while it is
+// worn. A place remembers the base form it keeps, and a weapon that leaves the
+// pack stays remembered so that it finds its place again when it is picked up.
+// A bound weapon never comes back: once its spell ends the place would name a
+// weapon that no longer exists until the hand reached for it (harness
+// 2026-12-10, bound-weapon-recast.txt: the left hip's sign read "Bound Dagger"
+// after the dagger was gone). So the place forgets it as it leaves the slot.
+//
+// The mark may come a frame or more after the weapon (the effect's update sets
+// it when the summon found no worn stack yet, 0x006918D0), so a weapon new to
+// the slot is asked about for a while; the asking is the engine's worn-stack
+// search, not a thing for every frame.
+inline constexpr UInt32 kBoundAskFrames = 60;
+
+struct BoundPlaceState {
+	UInt32 seen = 0;     // the weapon slot's form id at the last known frame
+	UInt32 bound = 0;    // that id while it is a bound weapon's, else 0
+	UInt32 askLeft = 0;  // frames the weapon in the slot is still asked about
+};
+
+// Whether the slot's weapon is to be asked about this frame (EquippedWeaponIsBound).
+// `known` is false while the slot cannot be read (a load, no player).
+inline bool BoundPlaceAsks(const BoundPlaceState& s, bool known, UInt32 equipped) {
+	return known && equipped != 0 && equipped != s.bound && (equipped != s.seen || s.askLeft > 0);
+}
+
+// One frame. `isBound` is the answer when BoundPlaceAsks said to ask, false
+// otherwise. Returns the form id the places are to forget, 0 for none.
+inline UInt32 StepBoundPlace(BoundPlaceState& s, bool known, UInt32 equipped, bool isBound) {
+	if (!known) {
+		return 0;
+	}
+	UInt32 forget = 0;
+	if (equipped != s.seen) {
+		if (s.bound != 0) {
+			forget = s.bound;
+			s.bound = 0;
+		}
+		s.seen = equipped;
+		s.askLeft = equipped != 0 ? kBoundAskFrames : 0;
+	} else if (s.askLeft > 0) {
+		--s.askLeft;
+	}
+	if (isBound && equipped != 0) {
+		s.bound = equipped;
+		s.askLeft = 0;
+	}
+	return forget;
+}
+
+// Empties every place that keeps `id`. Returns how many it emptied.
+inline UInt32 ForgetAtPlaces(UInt32* places, UInt32 count, UInt32 id) {
+	UInt32 emptied = 0;
+	for (UInt32 i = 0; id != 0 && i < count; ++i) {
+		if (places[i] == id) {
+			places[i] = 0;
+			++emptied;
+		}
+	}
+	return emptied;
+}
+
 // Whether the player wears `item` (a base form) as a bound item. False for an
 // item not worn.
 bool PlayerWearsBound(UInt8* item);
 
 // Whether the equipped weapon is a bound one. False with no weapon.
 bool EquippedWeaponIsBound();
+
+// The glue of StepBoundPlace over the places' memory (game/HolsterSlots.h),
+// once a frame with the weapon slot's form id; `known` as above.
+void StepBoundWeaponPlace(bool known, UInt32 equippedId);
 
 }  // namespace obvr::game

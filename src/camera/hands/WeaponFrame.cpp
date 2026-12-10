@@ -4,6 +4,7 @@
 
 #include "core/Log.h"
 #include "core/MathFns.h"
+#include "game/BoundItem.h"
 #include "game/HolsterSlotRecord.h"
 #include "game/HolsterSlots.h"
 #include "game/MeleeHits.h"
@@ -141,6 +142,10 @@ void RefreshEquippedForBody(WeaponFrameState& state) {
 	}
 	state.equippedWeaponForm = used.form;
 	state.equippedForBody = used.kind;
+	// A bound weapon's place forgets it as its spell ends (game/BoundItem.h).
+	if (config.fullVrMode) {
+		game::StepBoundWeaponPlace(inWorld, game::FormIdOf(used.form));
+	}
 }
 
 void StepWeaponFrame(WeaponFrameState& state, const HandStep& step, vr::HandModeFrame& frame,

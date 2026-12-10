@@ -1,0 +1,182 @@
+# A bound weapon cast again and put away (Discord, Tukann, 2026-12-10, on 0.3.0: "I don't seem to be able to
+# unequip bound weapons, and if I try to use the same spell again the game crashes"). The game's own rules
+# (read in tes4decomp, game/BoundItem.h): a bound item is never taken off or dropped; its spell cannot be
+# cast again while it runs (Actor::CheckCast, the "multiple bound effects" refusal - the cast does not
+# start); the spell ends when the weapon is sheathed or another weapon is equipped.
+# Here: the Iron Longsword worn, so the spell has a weapon to put aside and give back. The runestone's Bound
+# Dagger (LpBoundDagger, 100 s, the active spell) cast with the other hand's trigger; the hold closed on it
+# and opened away from the body - refused, it stays; the same spell cast again while it runs - no cast; two
+# slashes across a frozen beggar; let go at the left hip - sheathed, the spell ends, the longsword is worn
+# again and the hip forgets the dagger; then the spell cast once more, and the dagger is there again.
+# The Unofficial Oblivion Patch makes the bound weapons quest items, which refuses a drop before OBVR's own
+# rule is asked; SetQuestObject takes that off the dagger for the run, as on a game without the patch.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/bound-weapon-recast.txt --headless --no-steamvr --parallel --plugin <dir>/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands WeaponHold=1
+ini Hands MotionHits=1
+ini Hands PowerStrikeSpeed=4.5
+ini Hands PushPeople=0
+console-at ready SetQuestObject 0002627C 0
+console-at ready player.additem 00000C0C 1
+console-at ready player.equipitem 00000C0C
+console-at ready player.placeatme 0001C45B 1 70 0
+console-at ready tai
+console-at ready player.addspell 00046670
+console-at ready SetActiveSpell 00046670
+
+expect HandScript: finished
+expect Weapon hold: let go, but a bound weapon cannot be dropped or put into the pack - it stays in the hand
+expect Spell release: the cast ended without its release after the let go - no spell
+expect Hands: struck
+expect Weapon hold: let go at the holster - sheathed
+expect Holster: the bound weapon 0002627C left the weapon slot - its spell is over, its place keeps nothing
+# The dagger for the longsword twice (the first cast and the one after the sheathe; the cast while it ran
+# made none), the longsword back once.
+count 2 - 00000C0C to 0002627C
+count 1 - 0002627C to 00000C0C
+reject dropped where the hand is
+reject NOTHING dropped
+reject CRASH
+reject HandScript: WARNING
+
+wait 12
+right rot 0 0 0
+left rot 0 0 0
+right pos 0.20 -0.40 -0.30
+wait 1
+mark ready
+wait 4
+mark cast1
+left trigger 1
+wait 0.6
+left trigger 0
+wait 9.4
+mark bound
+right grip 1
+wait 1.5
+mark held
+right grip 0
+wait 2
+mark refused
+right grip 1
+wait 1.5
+mark cast_while_bound
+left trigger 1
+wait 0.6
+left trigger 0
+wait 5.4
+mark still_bound
+right rot -27 0 0
+right pos 0.50 -0.30 -0.75
+wait 2
+mark slash1
+right pos 0.455 -0.30 -0.750
+wait 0.01
+right pos 0.409 -0.30 -0.750
+wait 0.01
+right pos 0.364 -0.30 -0.750
+wait 0.01
+right pos 0.318 -0.30 -0.750
+wait 0.01
+right pos 0.273 -0.30 -0.750
+wait 0.01
+right pos 0.227 -0.30 -0.750
+wait 0.01
+right pos 0.182 -0.30 -0.750
+wait 0.01
+right pos 0.136 -0.30 -0.750
+wait 0.01
+right pos 0.091 -0.30 -0.750
+wait 0.01
+right pos 0.045 -0.30 -0.750
+wait 0.01
+right pos 0.000 -0.30 -0.750
+wait 0.01
+right pos -0.045 -0.30 -0.750
+wait 0.01
+right pos -0.091 -0.30 -0.750
+wait 0.01
+right pos -0.136 -0.30 -0.750
+wait 0.01
+right pos -0.182 -0.30 -0.750
+wait 0.01
+right pos -0.227 -0.30 -0.750
+wait 0.01
+right pos -0.273 -0.30 -0.750
+wait 0.01
+right pos -0.318 -0.30 -0.750
+wait 0.01
+right pos -0.364 -0.30 -0.750
+wait 0.01
+right pos -0.409 -0.30 -0.750
+wait 0.01
+right pos -0.455 -0.30 -0.750
+wait 0.01
+right pos -0.500 -0.30 -0.750
+wait 0.01
+wait 1.5
+mark slash2
+right pos -0.455 -0.30 -0.750
+wait 0.01
+right pos -0.409 -0.30 -0.750
+wait 0.01
+right pos -0.364 -0.30 -0.750
+wait 0.01
+right pos -0.318 -0.30 -0.750
+wait 0.01
+right pos -0.273 -0.30 -0.750
+wait 0.01
+right pos -0.227 -0.30 -0.750
+wait 0.01
+right pos -0.182 -0.30 -0.750
+wait 0.01
+right pos -0.136 -0.30 -0.750
+wait 0.01
+right pos -0.091 -0.30 -0.750
+wait 0.01
+right pos -0.045 -0.30 -0.750
+wait 0.01
+right pos 0.000 -0.30 -0.750
+wait 0.01
+right pos 0.045 -0.30 -0.750
+wait 0.01
+right pos 0.091 -0.30 -0.750
+wait 0.01
+right pos 0.136 -0.30 -0.750
+wait 0.01
+right pos 0.182 -0.30 -0.750
+wait 0.01
+right pos 0.227 -0.30 -0.750
+wait 0.01
+right pos 0.273 -0.30 -0.750
+wait 0.01
+right pos 0.318 -0.30 -0.750
+wait 0.01
+right pos 0.364 -0.30 -0.750
+wait 0.01
+right pos 0.409 -0.30 -0.750
+wait 0.01
+right pos 0.455 -0.30 -0.750
+wait 0.01
+right pos 0.500 -0.30 -0.750
+wait 0.01
+wait 1.5
+mark struck
+right rot 0 0 0
+right pos -0.18 -0.62 -0.02
+wait 1.5
+mark at_hip
+right grip 0
+wait 5
+mark sheathed
+right pos 0.20 -0.40 -0.30
+wait 1
+mark cast_after
+left trigger 1
+wait 0.6
+left trigger 0
+wait 9.4
+mark bound_once_more
+wait 1
