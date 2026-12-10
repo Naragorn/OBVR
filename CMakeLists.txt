@@ -174,6 +174,10 @@ add_library(OBVR SHARED
 	src/render/StreamReuse.cpp
 	src/game/GameCamera.cpp
 	src/game/BodyGive.cpp
+	src/game/LimbPhysicsProbe.cpp
+	src/game/LivingBodies.cpp
+	src/camera/hands/LivingHold.cpp
+	src/camera/hands/GrappleRagdoll.cpp
 	src/game/WalkerGrip.cpp
 	src/game/HeadCull.cpp
 	src/game/MirrorHead.cpp

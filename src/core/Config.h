@@ -514,6 +514,9 @@ struct Config {
 	// the hands and the drawn weapon lie in the controllers' axes, one line a
 	// frame (camera/hands/HandFitProbe.h). 0 off.
 	UInt32 handFitProbeFrames = 0;
+	// [Debug] LimbProbe: a standing person's arm given to Havok at a hand
+	// script's marks (game/LimbPhysicsProbe.h).
+	bool limbProbe = false;
 	// [Hands] PhysicsEvenSteps (game/PhysicsPlan.h): every frame's physics in
 	// equal steps no longer than the step, so a thrown thing does not stutter
 	// below the step's rate. Off: the engine's own plan.

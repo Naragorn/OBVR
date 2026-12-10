@@ -1,0 +1,143 @@
+# The living as bodies, the throat ([Hands] LivingPhysics; game/LivingHoldLogic.h).
+# living-hold-arm.txt's beggar, restrained, not fighting. The left hand comes
+# from the side to their neck and closes: the chest leans after the hand,
+# their fatigue drains (the player's Strength set to 100: their 160 in
+# 3 s, against their own regain; at the harness's 25 it took longer than
+# the 16 s GrabHoldSeconds 8 allows), the game is told of
+# an attack after half a second, and once the fatigue is gone the game knocks
+# them out - the ragdoll hold takes them by the head. Then the grip opens.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/living-hold-choke.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands LivingPhysics=1
+ini Hands OffHandGrabs=1
+ini Hands GrabRagdoll=1
+ini Hands GrabHoldSeconds=8
+ini Hands BodiesGive=0
+ini Hands PushPeople=0
+ini Hands Shove=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+console-at ready set timescale to 0
+console-at ready set gamehour to 12
+console-at ready fw 00038EEE
+console-at ready StopQuest MQ01
+console-at ready CloseAllMenus
+console-at ready tgm
+console-at ready player.setav strength 100
+console-at ready player.placeatme 0001C45B 1 60 0
+console-at placed {actor}.setrestrained 1
+
+expect HandScript: finished
+expect Living hold: the off hand takes
+expect by the neck
+expect choked out - the ragdoll hold has them
+reject HandScript: WARNING
+reject top menu Generic
+
+wait 12
+right pos 0.30 -0.75 -0.25
+left pos -0.30 -0.04 -0.80
+wait 1
+mark ready
+wait 4
+mark placed
+wait 3
+left pos -0.290 -0.040 -0.800
+wait 0.03
+left pos -0.280 -0.040 -0.800
+wait 0.03
+left pos -0.270 -0.040 -0.800
+wait 0.03
+left pos -0.260 -0.040 -0.800
+wait 0.03
+left pos -0.250 -0.040 -0.800
+wait 0.03
+left pos -0.240 -0.040 -0.800
+wait 0.03
+left pos -0.230 -0.040 -0.800
+wait 0.03
+left pos -0.220 -0.040 -0.800
+wait 0.03
+left pos -0.210 -0.040 -0.800
+wait 0.03
+left pos -0.200 -0.040 -0.800
+wait 0.03
+left pos -0.190 -0.040 -0.800
+wait 0.03
+left pos -0.180 -0.040 -0.800
+wait 0.03
+left pos -0.170 -0.040 -0.800
+wait 0.03
+left pos -0.160 -0.040 -0.800
+wait 0.03
+left pos -0.150 -0.040 -0.800
+wait 0.03
+left pos -0.140 -0.040 -0.800
+wait 0.03
+left pos -0.130 -0.040 -0.800
+wait 0.03
+left pos -0.120 -0.040 -0.800
+wait 0.03
+left pos -0.110 -0.040 -0.800
+wait 0.03
+left pos -0.100 -0.040 -0.800
+wait 0.03
+left pos -0.090 -0.040 -0.800
+wait 0.03
+left pos -0.080 -0.040 -0.800
+wait 0.03
+left pos -0.070 -0.040 -0.800
+wait 0.03
+left pos -0.060 -0.040 -0.800
+wait 0.03
+left pos -0.050 -0.040 -0.800
+wait 0.03
+left pos -0.040 -0.040 -0.800
+wait 0.03
+left pos -0.030 -0.040 -0.800
+wait 0.03
+left pos -0.020 -0.040 -0.800
+wait 0.03
+left pos -0.010 -0.040 -0.800
+wait 0.03
+left pos 0.000 -0.040 -0.800
+wait 0.03
+left pos 0.010 -0.040 -0.800
+wait 0.03
+left pos 0.020 -0.040 -0.800
+wait 0.03
+left pos 0.030 -0.040 -0.800
+wait 0.03
+left pos 0.040 -0.040 -0.800
+wait 0.03
+left pos 0.050 -0.040 -0.800
+wait 0.03
+left pos 0.060 -0.040 -0.800
+wait 0.03
+left pos 0.070 -0.040 -0.800
+wait 0.03
+left pos 0.080 -0.040 -0.800
+wait 0.03
+left pos 0.090 -0.040 -0.800
+wait 0.03
+left pos 0.100 -0.040 -0.800
+wait 0.03
+left pos 0.110 -0.040 -0.800
+wait 0.03
+wait 0.3
+left grip 1
+wait 0.3
+mark taken
+wait 3
+mark choking
+wait 4
+mark choking2
+wait 6
+mark late
+wait 3
+left grip 0
+wait 0.1
+mark let-go
+wait 3
+mark end

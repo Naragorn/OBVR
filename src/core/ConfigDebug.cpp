@@ -45,6 +45,7 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 	config.tabletTrace = config_read::ReadBool("Debug", "TabletTrace", config.tabletTrace, path);
 	config.handLagTraceFrames = config_read::ReadUInt("Debug", "HandLagTrace", config.handLagTraceFrames, path);
 	config.handFitProbeFrames = config_read::ReadUInt("Debug", "HandFitProbe", config.handFitProbeFrames, path);
+	config.limbProbe = config_read::ReadBool("Debug", "LimbProbe", config.limbProbe, path);
 	config.physicsStepTimes = config_read::ReadBool("Debug", "PhysicsStepTimes", config.physicsStepTimes, path);
 	config.hands.weaponSide = config_read::ReadUInt("Debug", "WeaponSide", config.hands.weaponSide, path);
 	config.body.wearCheckAsPlayer =

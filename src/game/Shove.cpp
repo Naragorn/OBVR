@@ -88,6 +88,13 @@ bool VerifyShoveAddresses() {
 	return g_verified;
 }
 
+void TellAttackedByPlayer(void* actor) {
+	const UInt32 player = Read(addr::kPlayerPointer);
+	if (LooksLikeObject(reinterpret_cast<UInt32>(actor)) && player != 0) {
+		ReactAsToAHit(reinterpret_cast<UInt32>(actor), player);
+	}
+}
+
 bool StaggerActor(void* actor) {
 	if (!g_verified || !LooksLikeObject(reinterpret_cast<UInt32>(actor))) {
 		return false;

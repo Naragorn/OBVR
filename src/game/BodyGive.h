@@ -15,6 +15,9 @@ struct GiveFrame {
 	GivePusher pusher[kGivePushers];
 	float dtSeconds = 0.0f;
 	bool mark = false;  // a hand script's mark: the joints and the step's cost are logged
+	// [Hands] LivingPhysics: the arms are Havok's (camera/hands/LivingHold.h);
+	// only the head gives by the spring here.
+	bool headOnly = false;
 };
 
 // Each world frame, after the actors' animation and before the render: the

@@ -53,6 +53,7 @@ struct GrappleSettings {
 	bool ragdoll = true;         // [Hands] GrabRagdoll: the torso, an arm or a leg grabbed takes them down into the ragdoll
 	float throwStrength = 1.5f;  // [Hands] GrabThrowStrength: the hand's speed times this on the held part, let go
 	float weight = 1.0f;         // [Hands] GrabWeight: the held ragdoll's mass against the hand's pull; 0 weightless
+	bool livingPhysics = true;   // [Hands] LivingPhysics: the living as bodies (game/LivingHoldLogic.h)
 };
 
 // GrabThrowStrength as used: 0 (no throw, they drop) to 5; anything else
@@ -175,6 +176,11 @@ inline bool VelocityStillTheSet(bool haveLast, const NiPoint3& now, const NiPoin
 inline constexpr float kGrappleReachUnits = 14.0f;
 // The hand this far across the ground from where it wants them: lost.
 inline constexpr float kGrappleLoseUnits = 40.0f;
+// A ragdoll hold just begun is not lost for this long: one a living hold
+// yanked down (LivingHoldLogic.h, kYankUnits 38.5) starts with the hand about
+// that far from the body, which is being pulled after it
+// (living-hold-arm.txt, 2026-12-10: lost 0.1 s after the yank).
+inline constexpr float kGrappleLoseGraceSeconds = 0.5f;
 // The drag: each frame they are placed where the hand wants them (SetPos's
 // way, their controller placed too - game::PlaceActorAt), at most 2 m a
 // second of the way. The hit's knockback through their character proxy
@@ -287,9 +293,12 @@ inline const char* GrappleEndName(GrappleEnd e) {
 enum class GrappleHold : UInt8 {
 	Standing,  // staggered, the legs held, placed where the hand wants them
 	Ragdoll,   // knocked down into the ragdoll, the held part's body driven to the hand
+	Limb,      // standing, the held limb Havok's ([Hands] LivingPhysics; camera/hands/LivingHold.h steps it)
 };
 
-inline const char* GrappleHoldName(GrappleHold h) { return h == GrappleHold::Ragdoll ? "ragdoll" : "standing"; }
+inline const char* GrappleHoldName(GrappleHold h) {
+	return h == GrappleHold::Ragdoll ? "ragdoll" : h == GrappleHold::Limb ? "limb" : "standing";
+}
 
 // The parts a ragdoll hold takes: the torso, the arms, the legs. The head
 // and the neck stay the standing hold - B&S's choke, the one held upright
@@ -464,7 +473,7 @@ inline GrappleVerdict StepGrapple(GrappleState& s, const GrappleSettings& g, con
 			} else {
 				const float gap = math::Sqrt((in.hand - in.heldBodyAt).LengthSquared());
 				v.gap = gap;
-				if (gap > kGrappleLoseUnits) {
+				if (gap > kGrappleLoseUnits && s.seconds >= kGrappleLoseGraceSeconds) {
 					// Outrun by the hand: a fast hand throws them as the grip
 					// opening would, a slow one loses them (the loss read no
 					// speed until 2026-10-15, so a pull-away dropped them

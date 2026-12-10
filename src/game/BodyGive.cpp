@@ -311,7 +311,7 @@ void StepOne(GiveMemory& m, const LivingRef& who, const GiveFrame& f) {
 		g->sizeAfter[j] = 0.0f;
 	}
 	WriteJoint(*g, kGiveNeck, nodes.joint[kGiveNeck]);
-	for (UInt32 arm = 0; arm < 2; ++arm) {
+	for (UInt32 arm = 0; arm < 2 && !f.headOnly; ++arm) {
 		WriteJoint(*g, GiveUpperJoint(arm), nodes.joint[GiveUpperJoint(arm)]);
 		WriteJoint(*g, GiveForeJoint(arm), nodes.joint[GiveForeJoint(arm)]);
 	}

@@ -1,0 +1,62 @@
+# Whether a standing person's arm can be Havok's while the rest of them stays
+# the animation's, through the engine's own blend (bhkBlendCollisionObject's
+# two gains; game/LimbPhysicsProbe.h, docs/physical-combat-spec.md "The
+# engine's own blend"). A beggar (0001C45B) 90 units ahead: their bone bodies
+# put into the world, the right arm given to Havok, pulled 40 units up, let
+# hang, the left arm softened and pushed once, and everything eased back.
+# The log's "Limb probe:" lines are the finding.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/limb-probe.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands BodiesGive=0
+ini Hands PushPeople=0
+ini Hands Shove=0
+ini Debug LimbProbe=1
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+console-at ready set timescale to 0
+console-at ready set gamehour to 12
+console-at ready fw 00038EEE
+console-at ready StopQuest MQ01
+console-at ready CloseAllMenus
+console-at ready tgm
+console-at ready player.placeatme 0001C45B 1 90 0
+console-at ready tai
+
+expect HandScript: finished
+expect Limb probe: the bone bodies counted into the world (done)
+expect Limb probe: the pull on bone
+expect Limb probe: the bone bodies counted out of the world (done)
+count 0 Limb probe: THE PULL REFUSED
+count 0 NO BLEND OBJECT
+reject HandScript: WARNING
+reject top menu Generic
+
+wait 12
+right pos 0.30 -0.75 -0.25
+left pos -0.30 -0.75 -0.25
+wait 1
+mark ready
+wait 6
+mark limb-in
+wait 1
+mark limb-arm
+wait 2
+mark hanging
+wait 0.2
+mark limb-pull
+wait 2
+mark pulled
+wait 0.2
+mark limb-drop
+wait 2
+mark limb-soft
+wait 0.5
+mark limb-push
+wait 0.15
+mark pushed
+wait 2
+mark limb-back
+wait 2
+mark end
+wait 0.5

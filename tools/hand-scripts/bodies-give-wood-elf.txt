@@ -15,6 +15,8 @@
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/bodies-give-wood-elf.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --record 3
 
 ini Hands Enabled=1
+# The old hold and the spring as written for: the living as bodies off ([Hands] LivingPhysics).
+ini Hands LivingPhysics=0
 ini Hands BodiesGive=1
 ini Hands HandsStopAtBodies=1
 ini Hands PushPeople=0

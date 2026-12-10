@@ -3,9 +3,9 @@
 # function_sizes_test allows it.
 # Smaller passes; larger fails. Rewrite with: function_sizes_test --print > tests/function-sizes.txt
 # file<TAB>function or (file globals) or (file lines)<TAB>lines or count
-src/camera/CameraHook.cpp	(file lines)	12258
+src/camera/CameraHook.cpp	(file lines)	12248
 src/camera/CameraHook.cpp	StepShoves	112
-src/camera/CameraHook.cpp	StepGrapple	296
+src/camera/CameraHook.cpp	StepGrapple	274
 src/camera/CameraHook.cpp	StepEnemyHealthBars	166
 src/camera/CameraHook.cpp	StepWeaponContact	532
 src/camera/CameraHook.cpp	StepHandContacts	386
@@ -17,7 +17,7 @@ src/camera/CameraHook.cpp	BeforeFirstScenePass	504
 src/camera/CameraHook.cpp	MaybeSubmitOverlays	851
 src/camera/CameraHook.cpp	UpdateCrosshairDepth	127
 src/camera/CameraHook.cpp	Install	239
-src/camera/CameraHook.cpp	(file globals)	369
+src/camera/CameraHook.cpp	(file globals)	354
 src/camera/FrameLogic.h	(file lines)	2238
 src/camera/hands/Archery.cpp	StepArchery	137
 src/camera/hands/ControlsOut.cpp	StepControlsOut	243

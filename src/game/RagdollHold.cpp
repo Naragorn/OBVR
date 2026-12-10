@@ -28,6 +28,8 @@ struct PartBones {
 PartBones BonesOf(BodyPart part) {
 	switch (part) {
 	case BodyPart::Torso: return {{kBoneSpine2, kBoneSpine1, kBoneSpine, kBonePelvis}, 4};
+	case BodyPart::Head:
+	case BodyPart::Neck: return {{kBoneHead, kBoneSpine2, 0, 0}, 2};
 	case BodyPart::LeftArm: return {{kBoneLForearm, kBoneLUpperArm, kBoneLHand, 0}, 3};
 	case BodyPart::RightArm: return {{kBoneRForearm, kBoneRUpperArm, kBoneRHand, 0}, 3};
 	case BodyPart::LeftLeg: return {{kBoneLCalf, kBoneLThigh, kBoneLFoot, 0}, 3};

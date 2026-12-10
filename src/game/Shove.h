@@ -48,6 +48,10 @@ bool StrikeAndShove(void* actor, ShoveKind kind, const NiPoint3& fromWorld, cons
 // in the face (SlapInTheFace) a slap.
 BlowKind HandStrikeAt(bool torch, bool punch, const NiPoint3& fromWorld, const NiPoint3& centre);
 
+// The game told the player attacked them, as at the end of a landed blow
+// (their vtable +0x3A8: disposition, the alarm, a fight).
+void TellAttackedByPlayer(void* actor);
+
 // The stagger alone (the one a heavy hit starts; it guards itself). False
 // when the shove's functions are not the ones read.
 bool StaggerActor(void* actor);

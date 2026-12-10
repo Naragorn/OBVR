@@ -3,6 +3,8 @@
 #include "core/Config.h"
 #include "game/BladeContactLogic.h"
 #include "game/BodyGive.h"
+#include "camera/hands/LivingHold.h"
+#include "game/LimbPhysicsProbe.h"
 #include "game/MeleeHits.h"
 #include "game/PlayerAim.h"
 #include "game/WalkerGrip.h"
@@ -57,7 +59,9 @@ void StepGiving(const LivingLinks& links) {
 	static game::GivePusherMemory s_memory[game::kGivePushers];
 	const Config& config = GetConfig();
 	game::GiveFrame f;
-	f.enabled = config.bodiesGive && config.fullVrMode && links.cameraValid && links.inWorld;
+	const bool living = config.hands.grapple.livingPhysics && config.fullVrMode && links.cameraValid && links.inWorld;
+	f.enabled = (config.bodiesGive || living) && config.fullVrMode && links.cameraValid && links.inWorld;
+	f.headOnly = living;
 	f.dtSeconds = links.dtSeconds;
 	f.mark = test::HandScriptMarkedThisFrame();
 	if (!f.enabled) {
@@ -65,6 +69,7 @@ void StepGiving(const LivingLinks& links) {
 			m = game::GivePusherMemory{};
 		}
 		game::StepBodyGive(f);
+		StepLivingTouch(living, f.pusher, 0, nullptr, f.dtSeconds, f.mark);
 		return;
 	}
 	const NiMatrix33& camRot = links.camera.rot;
@@ -89,6 +94,7 @@ void StepGiving(const LivingLinks& links) {
 	f.pusher[game::kGivePusherBlade] =
 		game::PusherFrom(s_memory[game::kGivePusherBlade], now.blade, a, b, game::kGiveBladeRadius, f.dtSeconds);
 	game::StepBodyGive(f);
+	StepLivingTouch(living, f.pusher, game::kGivePushers, links.bodies, f.dtSeconds, f.mark);
 }
 
 }  // namespace
@@ -96,6 +102,8 @@ void StepGiving(const LivingLinks& links) {
 void StepLivingBones(const LivingLinks& links) {
 	game::StepWalkerGrips(game::ReadWalkersNow(), links.dtSeconds, GetConfig().hands.walkerGrip, HandsForWalkers(links));
 	StepGiving(links);
+	game::StepLimbProbe({GetConfig().limbProbe && links.cameraValid && links.inWorld, links.camera.pos, links.dtSeconds,
+	                     test::HandScriptMarkedThisFrame() ? test::HandScriptMarkName() : nullptr});
 }
 
 }  // namespace obvr::camera::hands

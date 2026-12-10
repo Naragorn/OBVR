@@ -1,0 +1,137 @@
+# The living as bodies in a fight ([Hands] LivingPhysics; game/LivingHoldLogic.h):
+# living-hold-arm.txt's beggar made to fight the player (StartCombat; the
+# player untouchable), restrained so they stay put. The left hand takes their
+# left arm - a fighter, so the hold says "fighting" and nobody is told of an
+# attack - holds it a second, and opens with the hand flung back: thrown down
+# into the ragdoll hold, whose own throw sends the part off.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/living-hold-fight.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands LivingPhysics=1
+ini Hands OffHandGrabs=1
+ini Hands GrabRagdoll=1
+ini Hands GrabHoldSeconds=6
+ini Hands BodiesGive=0
+ini Hands PushPeople=0
+ini Hands Shove=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+console-at ready set timescale to 0
+console-at ready set gamehour to 12
+console-at ready fw 00038EEE
+console-at ready StopQuest MQ01
+console-at ready CloseAllMenus
+console-at ready tgm
+console-at ready player.placeatme 0001C45B 1 60 0
+console-at placed {actor}.setrestrained 1
+console-at placed {actor}.startcombat player
+
+expect HandScript: finished
+expect Living hold: the off hand takes
+expect fighting) - the limb
+expect thrown down - the ragdoll hold has them
+expect Grapple: the pull on
+reject HandScript: WARNING
+reject top menu Generic
+
+wait 12
+right pos 0.30 -0.75 -0.25
+left pos -0.08 -0.25 -0.45
+wait 1
+mark ready
+wait 4
+mark placed
+wait 3
+left pos -0.080 -0.250 -0.460
+wait 0.03
+left pos -0.080 -0.250 -0.470
+wait 0.03
+left pos -0.080 -0.250 -0.480
+wait 0.03
+left pos -0.080 -0.250 -0.490
+wait 0.03
+left pos -0.080 -0.250 -0.500
+wait 0.03
+left pos -0.080 -0.250 -0.510
+wait 0.03
+left pos -0.080 -0.250 -0.520
+wait 0.03
+left pos -0.080 -0.250 -0.530
+wait 0.03
+left pos -0.080 -0.250 -0.540
+wait 0.03
+left pos -0.080 -0.250 -0.550
+wait 0.03
+left pos -0.080 -0.250 -0.560
+wait 0.03
+left pos -0.080 -0.250 -0.570
+wait 0.03
+left pos -0.080 -0.250 -0.580
+wait 0.03
+left pos -0.080 -0.250 -0.590
+wait 0.03
+left pos -0.080 -0.250 -0.600
+wait 0.03
+left pos -0.080 -0.250 -0.610
+wait 0.03
+left pos -0.080 -0.250 -0.620
+wait 0.03
+left pos -0.080 -0.250 -0.630
+wait 0.03
+left pos -0.080 -0.250 -0.640
+wait 0.03
+left pos -0.080 -0.250 -0.650
+wait 0.03
+left pos -0.080 -0.250 -0.660
+wait 0.03
+left pos -0.080 -0.250 -0.670
+wait 0.03
+left pos -0.080 -0.250 -0.680
+wait 0.03
+left pos -0.080 -0.250 -0.690
+wait 0.03
+left pos -0.080 -0.250 -0.700
+wait 0.03
+left pos -0.080 -0.250 -0.710
+wait 0.03
+left pos -0.080 -0.250 -0.720
+wait 0.03
+left pos -0.080 -0.250 -0.730
+wait 0.03
+left pos -0.080 -0.250 -0.740
+wait 0.03
+left pos -0.080 -0.250 -0.750
+wait 0.03
+left pos -0.080 -0.250 -0.760
+wait 0.03
+left pos -0.080 -0.250 -0.770
+wait 0.03
+left pos -0.080 -0.250 -0.780
+wait 0.03
+left pos -0.080 -0.250 -0.790
+wait 0.03
+left pos -0.080 -0.250 -0.800
+wait 0.03
+left pos -0.080 -0.250 -0.810
+wait 0.03
+left pos -0.080 -0.250 -0.820
+wait 0.03
+left pos -0.080 -0.250 -0.830
+wait 0.03
+left pos -0.080 -0.250 -0.840
+wait 0.03
+left pos -0.080 -0.250 -0.850
+wait 0.03
+left pos -0.080 -0.250 -0.860
+wait 0.03
+wait 0.5
+left grip 1
+wait 0.3
+mark taken
+wait 1
+left pos -0.08 -0.10 -0.40
+left grip 0
+wait 0.05
+mark thrown
+wait 3
+mark end

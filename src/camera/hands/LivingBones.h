@@ -12,6 +12,10 @@
 #include "game/NiMath.h"
 #include "vr/HandMode.h"
 
+namespace obvr::game {
+struct BladeBodies;
+}
+
 namespace obvr::camera::hands {
 
 // What the step reads of the rest of the frame. Index 0 is the weapon hand,
@@ -26,6 +30,7 @@ struct LivingLinks {
 	game::HandShape handShape[2];  // what each hand meets the world as
 	game::BodySpan handSpan[2];    // each hand's span in its own frame
 	game::BodySpan bladeSpan;      // the drawn weapon's
+	const game::BladeBodies* bodies;  // the capsules collected this frame, null when not
 };
 
 void StepLivingBones(const LivingLinks& links);

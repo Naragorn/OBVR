@@ -1787,3 +1787,84 @@ Not verified:
   with the weight above 1 %, which would settle finding 1.
 - Not stressed: a sheathe interrupted by a new draw, or a grip spammed on a two-hander's handle.
 - Kick, shove, grab and ragdoll transitions (sections 8 and 11) were not audited.
+
+## The living as bodies (Nadi, 2026-12-10: "body physics? wie in chasms oblivion", "go mit dem kompletten rest"; built 2026-12-10, harness PASS, headset open)
+
+`[Hands] LivingPhysics` (1). game/LivingHoldLogic.h (pure, living_hold_test), game/LivingBodies.h (the
+engine's side), camera/hands/LivingHold.h (the hold and the touch), camera/hands/GrappleRagdoll.h (the
+ragdoll hold's memory, moved out of CameraHook.cpp so the living hold can hand over to it).
+
+### How, read and measured
+
+- **Read** (tes4decomp-public, BSHavok/bhkBlendCollisionObject.cpp and bhkBlendController.cpp): every bone
+  of skeleton.nif carries a `bhkBlendCollisionObject` with `fHeirGain` (+0x14) and `fVelGain` (+0x18).
+  `hktoNiTransform` (0x0088F3D0): heir 1 - keyframed, the body follows the animated bone; heir 0 - dynamic,
+  the bone drawn where the body is (velocity 0) ; between - the bone keeps its animated place, its turn
+  slerped towards the body's, and the body is driven to the animation by `ApplyKeyframe` with the
+  velocity gain. The engine itself uses partial gains for its hit reaction (`DoHit` 0x008AB040,
+  `pHitBlendA`: 0.2/0.9 the spine, 0.4/0.9 the arms, blended back over 0.5 s) - on bodies that are not in
+  the world unless something put them there. `bhkWorld::AdjustForceAddCount` (0x0088CE30) counts a
+  tree's bodies into the world and out again.
+- **Measured** (`[Debug] LimbProbe`, game/LimbPhysicsProbe.h; limb-probe.txt with the AI frozen,
+  limb-probe-alive.txt with it running, 2026-12-10, Linux, stand-in runtime): counted in, the bodies
+  stand in the world keyframed (motion type 6); the right arm's gains to 0 make its three bodies dynamic
+  (type 4) the next frame and it hangs from the shoulder while the head, the chest and the other arm keep
+  animating (the chest swaying 8 units with the idle); driven 40 units up it rises to the shoulder's
+  height; let go it swings and settles in about a second; the left arm at 0.2/0.1 gave about 7 units
+  under the player's own hand body (layer 22, HandBodies.h) pressed 50 cm through it and came back;
+  eased back to 1/1 over 0.4 s and counted out, everything is keyframed and out of the world again. No
+  crash in either run.
+- Chasm's VR Oblivion (github.com/chasmlol/chasms-vr-oblivion, MIT, docs/design/npcs.md and
+  crates/oblivion/src/grabs.rs, read 2026-12-10) does the same with the engine's grab spring
+  (`bhkMouseSpringAction`) and three hooks so the head tracking does not undo a pushed head. Its gains
+  (loose 0.2/0.1, firm 0.5/0.3, stiff 0.7/0.5) and its thresholds (lift 12 cm for 0.12 s, yank 55 cm,
+  trip 35 cm, throw 2.5 m/s, drag from 12 cm at 6 m/s a metre to 2.5 m/s, choke 6 s) are taken over as
+  starting values; none is tuned in a headset.
+
+### What it does
+
+- **The hold.** The off hand's grip closing on someone standing - a fighter within the old grab's reach
+  (14 units), anyone else within 6 (a grip beside someone peaceful is more often for a thing) - takes the
+  part it closed on: an arm or a leg Havok's (heir 0), the chest leaning after it (0.5), the rest
+  animated and fighting on. The part's body is pulled after the hand with the old hold's budget
+  (GrapplePullBudget: Strength against Havok's masses). Pulled more than 12 cm across the ground they are
+  placed after the hand (PlaceActorAt, at most 2.5 m/s). A fighter's legs and, by the right arm or the
+  neck, their blows are held as by the old hold (HoldClaims). The controller rumbles with the strain.
+- **Down.** Lifted 12 cm by the head, the neck or the torso for 0.12 s, yanked 55 cm (a leg 35), or let go
+  at 2.5 m/s: the engine's knockdown with no push, and the old ragdoll hold takes them by the body under
+  the hand (`BeginRagdollHoldFromLiving`); let go fast, its own throw sends the part off. A new ragdoll
+  hold is not lost for its first half second (kGrappleLoseGraceSeconds): a yank starts it 38+ units from
+  the hand (living-hold-arm.txt, lost after 0.1 s before).
+- **The throat.** A grip on the head, the neck, or the torso within 7 units of the neck's bone: their
+  fatigue drained through the game's own damage (GameModActorValue, vtable +0x2A4) - all of it in 6 s at
+  Strength 50, scaled by Strength - until the game knocks them out; the ragdoll hold then has them by the
+  head. They pull free after twice GrabHoldSeconds.
+- **The law.** Choking someone peaceful (after half a second), or taking them down, tells the game the
+  player attacked them (vtable +0x3A8, as a landed blow does). Holding someone peaceful by an arm is not
+  an attack; they pull free after GrabHoldSeconds.
+- **The touch.** A hand (where its controller is) or the blade lying in someone's arm, torso or leg
+  capsule softens the bones about it (arms 0.2/0.1, the spine 0.5/0.3, legs 0.7/0.5); the hands' and the
+  weapon's own Havok bodies push them and they spring back; 1.5 s after the last touch the gains ease
+  back over 0.4 s and the bodies leave the world. The head is not softened (the head tracking would turn
+  it back): with LivingPhysics on, the BodiesGive spring runs for the head only.
+- **Who owns the bodies.** Someone knocked down while counted in stays counted until they stand again
+  (the knockdown's ragdoll needs the bodies); someone dead or gone is forgotten without a write.
+
+### Evidence (Linux, headless, stand-in runtime, 2026-12-10)
+
+| Scenario | Shows | Result |
+|---|---|---|
+| limb-probe.txt, limb-probe-alive.txt | the engine's blend as above | PASS 20261210-204717-slot1, -205105-slot1 |
+| living-hold-arm.txt | a beggar's left arm taken from behind, lifted (the arm rises, 13 units short of the hand at the shoulder's reach), pulled aside (moved 0.3-0.4 units a frame), let go (eased back, counted out); taken again by the torso and yanked 70 cm: down into the ragdoll hold (film: they fall) | PASS 20261210-210241-slot1 and after the grace |
+| living-touch.txt | the open hand through their arm: touched, counted in, back and out | PASS |
+| living-hold-fight.txt | a beggar made to fight: "fighting", the flung hand throws them down into the ragdoll hold | PASS (twice) |
+| living-hold-choke.txt | the throat (the player's Strength set to 100): taken "by the neck" (a torso grip at the neck's height), fatigue 160 to nothing in about 3 s, the game's collapse, the ragdoll hold by the head; kept a whole fatigue below nothing, they stayed down (knock state 3) to the end - before that their regain stood them up 0.3 s after the collapse | PASS 20261210-214157-slot1 and the rerun after the fix |
+| grapple-ragdoll.txt (pinned LivingPhysics=0) | the old hold unchanged | PASS on the rerun; two runs before failed with the bandit out of the grid's reach (its AI, not the hold: the same scenario on main's DLL passed once, failed never in that pair) |
+| bodies-give.txt (pinned LivingPhysics=0) | the spring unchanged | PASS |
+
+### Not checked
+
+The headset (feel, the gains, the thresholds, the strain's rumble), SteamVR and the dual pass, Windows,
+creatures (their column has no limbs: the old hold), more than one person softened, a blade's touch in a
+swing, the drawn hand on the held limb (it stays at the controller; the limb follows within a few units
+or lags at the arm's reach), the cost with six people counted in.

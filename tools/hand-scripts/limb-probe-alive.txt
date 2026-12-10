@@ -1,0 +1,170 @@
+# Whether a standing person's arm can be Havok's while the rest of them stays
+# the animation's, through the engine's own blend (bhkBlendCollisionObject's
+# two gains; game/LimbPhysicsProbe.h, docs/physical-combat-spec.md "The
+# engine's own blend"). A beggar (0001C45B) 90 units ahead: their bone bodies
+# put into the world, the right arm given to Havok, pulled 40 units up, let
+# hang, the left arm softened and pushed once, and everything eased back.
+# The log's "Limb probe:" lines are the finding.
+# This one: their AI and animation running (restrained, not frozen), and the
+# softened left arm pushed by the player's own hand body instead of a speed.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/limb-probe-alive.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands BodiesGive=0
+ini Hands PushPeople=0
+ini Hands Shove=0
+ini Debug LimbProbe=1
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+console-at ready set timescale to 0
+console-at ready set gamehour to 12
+console-at ready fw 00038EEE
+console-at ready StopQuest MQ01
+console-at ready CloseAllMenus
+console-at ready tgm
+console-at ready player.placeatme 0001C45B 1 60 0
+console-at placed {actor}.setrestrained 1
+
+expect HandScript: finished
+expect Limb probe: the bone bodies counted into the world (done)
+expect Limb probe: the pull on bone
+expect Limb probe: the bone bodies counted out of the world (done)
+count 0 Limb probe: THE PULL REFUSED
+count 0 NO BLEND OBJECT
+reject HandScript: WARNING
+reject top menu Generic
+
+wait 12
+right pos 0.30 -0.75 -0.25
+left pos -0.30 -0.75 -0.25
+wait 1
+mark ready
+wait 4
+mark placed
+wait 3
+mark limb-in
+wait 1
+mark limb-arm
+wait 2
+mark hanging
+wait 0.2
+mark limb-pull
+wait 2
+mark pulled
+wait 0.2
+mark limb-drop
+wait 2
+left pos -0.08 -0.25 -0.45
+wait 0.5
+mark limb-soft
+wait 0.6
+left pos -0.080 -0.25 -0.460
+wait 0.05
+left pos -0.080 -0.25 -0.470
+wait 0.05
+left pos -0.080 -0.25 -0.480
+wait 0.05
+left pos -0.080 -0.25 -0.490
+wait 0.05
+left pos -0.080 -0.25 -0.500
+wait 0.05
+left pos -0.080 -0.25 -0.510
+wait 0.05
+left pos -0.080 -0.25 -0.520
+wait 0.05
+left pos -0.080 -0.25 -0.530
+wait 0.05
+left pos -0.080 -0.25 -0.540
+wait 0.05
+left pos -0.080 -0.25 -0.550
+wait 0.05
+left pos -0.080 -0.25 -0.560
+wait 0.05
+left pos -0.080 -0.25 -0.570
+wait 0.05
+left pos -0.080 -0.25 -0.580
+wait 0.05
+left pos -0.080 -0.25 -0.590
+wait 0.05
+left pos -0.080 -0.25 -0.600
+wait 0.05
+left pos -0.080 -0.25 -0.610
+wait 0.05
+left pos -0.080 -0.25 -0.620
+wait 0.05
+left pos -0.080 -0.25 -0.630
+wait 0.05
+left pos -0.080 -0.25 -0.640
+wait 0.05
+left pos -0.080 -0.25 -0.650
+wait 0.05
+left pos -0.080 -0.25 -0.660
+wait 0.05
+left pos -0.080 -0.25 -0.670
+wait 0.05
+left pos -0.080 -0.25 -0.680
+wait 0.05
+left pos -0.080 -0.25 -0.690
+wait 0.05
+left pos -0.080 -0.25 -0.700
+wait 0.05
+left pos -0.080 -0.25 -0.710
+wait 0.05
+left pos -0.080 -0.25 -0.720
+wait 0.05
+left pos -0.080 -0.25 -0.730
+wait 0.05
+left pos -0.080 -0.25 -0.740
+wait 0.05
+left pos -0.080 -0.25 -0.750
+wait 0.05
+left pos -0.080 -0.25 -0.760
+wait 0.05
+left pos -0.080 -0.25 -0.770
+wait 0.05
+left pos -0.080 -0.25 -0.780
+wait 0.05
+left pos -0.080 -0.25 -0.790
+wait 0.05
+left pos -0.080 -0.25 -0.800
+wait 0.05
+left pos -0.080 -0.25 -0.810
+wait 0.05
+left pos -0.080 -0.25 -0.820
+wait 0.05
+left pos -0.080 -0.25 -0.830
+wait 0.05
+left pos -0.080 -0.25 -0.840
+wait 0.05
+left pos -0.080 -0.25 -0.850
+wait 0.05
+left pos -0.080 -0.25 -0.860
+wait 0.05
+left pos -0.080 -0.25 -0.870
+wait 0.05
+left pos -0.080 -0.25 -0.880
+wait 0.05
+left pos -0.080 -0.25 -0.890
+wait 0.05
+left pos -0.080 -0.25 -0.900
+wait 0.05
+left pos -0.080 -0.25 -0.910
+wait 0.05
+left pos -0.080 -0.25 -0.920
+wait 0.05
+left pos -0.080 -0.25 -0.930
+wait 0.05
+left pos -0.080 -0.25 -0.940
+wait 0.05
+left pos -0.080 -0.25 -0.950
+wait 0.05
+mark pressed
+wait 1
+left pos -0.08 -0.25 -0.45
+wait 0.15
+mark swinging
+wait 2
+mark limb-back
+wait 2
+mark end
+wait 0.5

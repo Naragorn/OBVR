@@ -28,6 +28,8 @@
 #include "camera/hands/KeptOnBodyStep.h"
 #include "camera/hands/LaserTargets.h"
 #include "camera/hands/LivingBones.h"
+#include "camera/hands/GrappleRagdoll.h"
+#include "camera/hands/LivingHold.h"
 #include "camera/hands/Locomotion.h"
 #include "camera/hands/OverlayPose.h"
 #include "camera/hands/ReachRing.h"
@@ -1007,49 +1009,22 @@ void StepShoves(const Config& config, float dt) {
 // the held part is sent off with the hand's speed.
 game::GrappleState g_grapple;
 game::BladeBodies g_grappleBodies;
-game::RagdollPart g_grappleRagdoll;           // the ragdoll hold's body
-SInt32 g_grappleKnockState = -1;              // the held one's knock state last seen, for the changes' log
-float g_grappleKnockSeconds = 0.0f;           // seconds since the ragdoll hold began (the state's changes timed on it)
-float g_grappleStampSeconds = 0.0f;           // since the engine's time stamp was last set anew
-UInt32 g_grappleStamps = 0;                   // how often, this hold
-UInt32 g_grappleDriveRefused = 0;             // frames the drive refused, this hold
-UInt32 g_grappleMotionType = 0;               // the held body's motion type last read
-game::RagdollDrive g_grappleDrive;            // the drive's memory: the velocity set last, the changes given and cut
-float g_grapplePull = 0.0f;                   // the pull's budget this hold (GrapplePullBudget; 0 no limit)
-float g_grapplePartMass = 0.0f;               // the held body's mass, Havok's (0 unread)
-float g_grappleMass = 0.0f;                   // the ragdoll's mass over its kept bones
-UInt32 g_grappleMassBodies = 0;
-float g_grappleGravity = 0.0f;                // the world's gravity at the take, Havok units a second squared
-SInt32 g_grappleStrength = -1;                // the player's Strength at the take
-NiPoint3 g_grappleBodyLast{0.0f, 0.0f, 0.0f};  // the held body's centre the frame before
-bool g_grappleBodyHaveLast = false;
+hands::RagdollHoldRun g_ragdollHold;  // the ragdoll hold's own memory (camera/hands/GrappleRagdoll.h)
 NiPoint3 g_grappleStartAt{0.0f, 0.0f, 0.0f};  // where they stood at the grab, for the log
 float g_grappleDragged = 0.0f;                // units the hand has moved them, for the log
 float g_grappleLogSeconds = 0.0f;
 UInt32 g_grappleLines = 60;
 
 void EndGrapple() {
+	hands::EndLivingHold(g_grapple);
 	if (g_grapple.actor != 0 && g_grapple.hold == game::GrappleHold::Standing) {
 		game::ReleaseHold(game::HoldOwner::Grab);
 	}
 	g_grapple = game::GrappleState{};
-	g_grappleRagdoll = game::RagdollPart{};
+	g_ragdollHold.body = game::RagdollPart{};
 }
 
-// The ragdoll hold's log of the knock state: each change, timed from the
-// hold's start (GrappleLogic.h, KnockStateDown, has the values).
-void NoteGrappleKnockState(UInt32 actor, SInt32 state) {
-	if (state == g_grappleKnockState) {
-		return;
-	}
-	if (g_grappleLines > 0) {
-		--g_grappleLines;
-		OBVR_LOG("Grapple: %08X's knock state %d -> %d after %.2f s (0 standing, 2 the lead-in, 1 down, 5-6 the "
-		         "get-up)",
-		         actor, g_grappleKnockState, state, static_cast<double>(g_grappleKnockSeconds));
-	}
-	g_grappleKnockState = state;
-}
+void NoteGrappleKnockState(UInt32 actor, SInt32 state) { hands::NoteRagdollKnockState(g_ragdollHold, actor, state, g_grappleLines); }
 
 // A ragdoll thrown is a proper hit too (game/StrikeSkillLogic.h): already
 // down, the knockdown's speed makes it a power one. Passes `thrown` on.
@@ -1058,6 +1033,38 @@ bool StrikeRagdollThrow(const Config& config, void* actor, float handSpeed, bool
 		game::KickStrike(actor, handSpeed >= config.hands.shove.hardSpeed, game::BlowKind::GrappleThrow);
 	}
 	return thrown;
+}
+
+// Whether the off hand leads someone or holds a thing (defined with the
+// lead below): the living hold leaves such a grip alone.
+bool OffHandBusyForLivingHold(const Config& config);
+
+void StartRagdollHoldOf(const game::GrappleSettings& g, UInt32 actor, const game::RagdollPart& body, const NiPoint3& at) {
+	hands::StartRagdollHold(g_ragdollHold, g, actor, body);
+	g_grappleStartAt = at;
+	g_grappleDragged = 0.0f;
+	g_grappleLogSeconds = 0.0f;
+}
+
+void SayRagdollPull(const game::GrappleSettings& g, UInt32 actor, const game::RagdollPart& body) {
+	hands::SayRagdollPull(g_ragdollHold, g, actor, body, g_grappleLines);
+}
+
+// A living hold (camera/hands/LivingHold.h) that took them down hands them
+// to the ragdoll hold here.
+bool BeginRagdollHoldFromLiving(UInt32 actor, game::BodyPart part, const game::RagdollPart& body, const NiPoint3& hand) {
+	const game::GrappleSettings& g = GetConfig().hands.grapple;
+	NiPoint3 at = hand;
+	game::ActorPosition(reinterpret_cast<void*>(actor), &at);
+	g_grapple = game::GrappleState{};
+	g_grapple.actor = actor;
+	g_grapple.part = part;
+	g_grapple.hold = game::GrappleHold::Ragdoll;
+	g_grapple.gripWas = true;
+	StartRagdollHoldOf(g, actor, body, at);
+	SayRagdollPull(g, actor, body);
+	NoteGrappleKnockState(actor, game::ActorKnockState(reinterpret_cast<void*>(actor)));
+	return true;
 }
 
 void StepGrapple(const Config& config, bool inPlace, float dt) {
@@ -1072,6 +1079,12 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 	in.hand = camPos + camRot * g_hand.leftHandOffsetUnits;
 	in.handVelocity = camRot * g_hand.leftVelocity;
 	in.dtSeconds = dt;
+	if (hands::StepLivingHold(hands::LivingHoldLinks{
+			config.hands.grapple.livingPhysics && g.grabs, g.ragdoll, inPlace, in.allowed && !OffHandBusyForLivingHold(config),
+			in.handValid, in.grip, in.hand, in.handVelocity, g.holdSeconds, g.fatigue, g.weight, dt, g_grapple,
+			&BeginRagdollHoldFromLiving, &HitPulse, vr::HandDeviceForRole(false, g_handRolesSwapped)})) {
+		return;
+	}
 	const bool closing = in.grip && !g_grapple.gripWas;
 	game::RagdollPart takePart;
 	const char* takeWhy = "";
@@ -1092,10 +1105,10 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 		void* const a = reinterpret_cast<void*>(g_grapple.actor);
 		const NiPoint3 player = camPos;
 		if (g_grapple.hold == game::GrappleHold::Ragdoll) {
-			g_grappleKnockSeconds += dt;
-			g_grappleStampSeconds += dt;
+			g_ragdollHold.knockSeconds += dt;
+			g_ragdollHold.stampSeconds += dt;
 			in.heldKnockState = game::ActorKnockState(a);
-			in.heldBodyValid = game::ReadRagdollPart(g_grappleRagdoll, in.heldBodyAt, g_grappleMotionType);
+			in.heldBodyValid = game::ReadRagdollPart(g_ragdollHold.body, in.heldBodyAt, g_ragdollHold.motionType);
 			in.heldReadable = in.heldKnockState >= 0 && game::ActorPosition(a, &in.heldAt) &&
 			                  (in.heldAt - player).LengthSquared() < 400.0f * 400.0f;
 			NoteGrappleKnockState(g_grapple.actor, in.heldKnockState);
@@ -1166,25 +1179,7 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 					         v.actor);
 				}
 			} else {
-				g_grappleRagdoll = takePart;
-				g_grappleKnockState = -1;
-				g_grappleKnockSeconds = 0.0f;
-				g_grappleStampSeconds = 0.0f;
-				g_grappleStamps = 0;
-				g_grappleDriveRefused = 0;
-				g_grappleMotionType = 0;
-				g_grappleBodyHaveLast = false;
-				g_grappleDrive = game::RagdollDrive{};
-				g_grappleStartAt = in.takeAt;
-				g_grappleDragged = 0.0f;
-				g_grappleLogSeconds = 0.0f;
-				// The weight: the pull's budget from the player's Strength
-				// against the ragdoll's Havok masses (GrappleLogic.h).
-				game::ReadRagdollMass(takePart, &g_grapplePartMass, &g_grappleGravity);
-				g_grappleMass = game::RagdollMassOf(v.actor, &g_grappleMassBodies);
-				g_grappleStrength = game::PlayerStrength();
-				g_grapplePull =
-					game::GrapplePullBudget(static_cast<float>(g_grappleStrength), g.weight, g_grappleGravity);
+				StartRagdollHoldOf(g, v.actor, takePart, in.takeAt);
 				if (fatigue > 0.0f) {
 					game::SpendPlayerFatigue(fatigue, vr::FatigueCostKind::Grab);
 				}
@@ -1200,17 +1195,7 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 					                 : "already down - taken as it lies",
 					         knock, game::BladeBoneName(takePart.bone), takePart.body, static_cast<double>(fatigue));
 				}
-				if (g_grappleLines > 0) {
-					--g_grappleLines;
-					OBVR_LOG("Grapple: the pull on %08X - the %s body's mass %.1f, the ragdoll %.0f in %u bodies (Havok's "
-					         "masses), gravity %.1f; Strength %d, GrabWeight x%.2f: a budget of %.0f, which lifts %.0f "
-					         "(0: no limit)",
-					         v.actor, game::BladeBoneName(takePart.bone), static_cast<double>(g_grapplePartMass),
-					         static_cast<double>(g_grappleMass), g_grappleMassBodies, static_cast<double>(g_grappleGravity),
-					         g_grappleStrength, static_cast<double>(game::GrappleWeight(g.weight)),
-					         static_cast<double>(g_grapplePull),
-					         static_cast<double>(game::GrappleLiftMass(g_grapplePull, g_grappleGravity)));
-				}
+				SayRagdollPull(g, v.actor, takePart);
 				NoteGrappleKnockState(v.actor, knock);
 				return;
 			}
@@ -1254,24 +1239,24 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 			// engine's get-up clock stamped anew while they lie.
 			game::RagdollDriveReport drive;
 			const char* why = "";
-			if (game::DriveRagdollPart(g_grappleRagdoll, v.driveTo, dt, g_grapplePull, g_grappleDrive, drive, &why)) {
-				if (g_grappleBodyHaveLast) {
-					g_grappleDragged += math::Sqrt((in.heldBodyAt - g_grappleBodyLast).LengthSquared());
+			if (game::DriveRagdollPart(g_ragdollHold.body, v.driveTo, dt, g_ragdollHold.pull, g_ragdollHold.drive, drive, &why)) {
+				if (g_ragdollHold.bodyHaveLast) {
+					g_grappleDragged += math::Sqrt((in.heldBodyAt - g_ragdollHold.bodyLast).LengthSquared());
 				}
 			} else {
-				if (g_grappleDriveRefused == 0 && g_grappleLines > 0) {
+				if (g_ragdollHold.driveRefused == 0 && g_grappleLines > 0) {
 					--g_grappleLines;
 					OBVR_LOG("Grapple: %08X's %s body is not driven - %s (motion type %u, knock state %d)", v.actor,
-					         game::BladeBoneName(g_grappleRagdoll.bone), why, g_grappleMotionType, in.heldKnockState);
+					         game::BladeBoneName(g_ragdollHold.body.bone), why, g_ragdollHold.motionType, in.heldKnockState);
 				}
-				++g_grappleDriveRefused;
+				++g_ragdollHold.driveRefused;
 			}
-			g_grappleBodyLast = in.heldBodyAt;
-			g_grappleBodyHaveLast = true;
-			if (game::KnockRestampDue(in.heldKnockState, g_grappleStampSeconds)) {
-				g_grappleStampSeconds = 0.0f;
+			g_ragdollHold.bodyLast = in.heldBodyAt;
+			g_ragdollHold.bodyHaveLast = true;
+			if (game::KnockRestampDue(in.heldKnockState, g_ragdollHold.stampSeconds)) {
+				g_ragdollHold.stampSeconds = 0.0f;
 				if (game::StampProcessTime(actor)) {
-					++g_grappleStamps;
+					++g_ragdollHold.stamps;
 				}
 			}
 			if (say && g_grappleLines > 0) {
@@ -1283,10 +1268,10 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 				         "%.0f units so far, knock state %d, the engine's clock stamped anew %u times, the drive refused "
 				         "%u frames",
 				         v.actor, game::BodyPartName(v.part), static_cast<double>(v.seconds), static_cast<double>(v.gap),
-				         static_cast<double>(drive.speedUnits / config.tracker.unitsPerMetre), g_grappleMotionType,
+				         static_cast<double>(drive.speedUnits / config.tracker.unitsPerMetre), g_ragdollHold.motionType,
 				         static_cast<double>(havokPerMetre > 0.0f ? drive.accel / havokPerMetre : 0.0f),
-				         g_grappleDrive.capped, g_grappleDrive.injected, static_cast<double>(g_grappleDragged),
-				         in.heldKnockState, g_grappleStamps, g_grappleDriveRefused);
+				         g_ragdollHold.drive.capped, g_ragdollHold.drive.injected, static_cast<double>(g_grappleDragged),
+				         in.heldKnockState, g_ragdollHold.stamps, g_ragdollHold.driveRefused);
 			}
 			return;
 		}
@@ -1314,7 +1299,7 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 		if (v.end == game::GrappleEnd::Thrown) {
 			const NiPoint3 velocity = v.throwVelocity * config.tracker.unitsPerMetre;
 			unitsPerSecond = math::Sqrt(velocity.LengthSquared());
-			thrown = StrikeRagdollThrow(config, actor, v.speed, game::ThrowRagdollPart(g_grappleRagdoll, velocity));
+			thrown = StrikeRagdollThrow(config, actor, v.speed, game::ThrowRagdollPart(g_ragdollHold.body, velocity));
 		}
 		if (g_grappleLines > 0) {
 			--g_grappleLines;
@@ -1333,7 +1318,7 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 				         static_cast<double>(game::GrappleThrowStrength(g.throwStrength)));
 			}
 		}
-		g_grappleRagdoll = game::RagdollPart{};
+		g_ragdollHold.body = game::RagdollPart{};
 		return;
 	}
 	game::ReleaseHold(game::HoldOwner::Grab);
@@ -1376,6 +1361,11 @@ struct LeadRun {
 };
 LeadRun g_lead;
 bool g_leadGripWas[2] = {false, false};
+
+bool OffHandBusyForLivingHold(const Config& config) {
+	return g_lead.actor != nullptr || (g_inventoryHold.ref != 0 && g_inventoryHold.left) ||
+	       game::HandHoldsItem(false, config.hands.leftHandBone);
+}
 
 void EndLead(game::LeadEnd why) {
 	if (g_lead.actor == nullptr) {
@@ -7339,7 +7329,7 @@ void BeforeFirstScenePass() {
 	hands::StepLivingBones(hands::LivingLinks{g_hand, g_cyclopeanCameraWorldTransform, g_cyclopeanCameraWorldValid, !menuNow,
 	                                          g_deltaSeconds, {g_handContact[0].wantedPos, g_handContact[1].wantedPos},
 	                                          {g_handContact[0].shape, g_handContact[1].shape},
-	                                          {g_handContact[0].span.span, g_handContact[1].span.span}, g_bladeSpan.span});
+	                                          {g_handContact[0].span.span, g_handContact[1].span.span}, g_bladeSpan.span, g_handBodiesFresh ? &g_handBodies : nullptr});
 	const bool bodyArmsMayFollow = g_bodyShownThisFrame && GetConfig().body.ik && GetConfig().body.ikArms;
 	bool bodyArmsStepped = false;
 	UInt32 bodyArmsFollowing = 0;

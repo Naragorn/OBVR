@@ -1,0 +1,287 @@
+# The living as bodies, the hold ([Hands] LivingPhysics; game/LivingHoldLogic.h,
+# camera/hands/LivingHold.h). A beggar (0001C45B) 60 units ahead, back to
+# the player, restrained so they stand, their AI and animation running, not
+# fighting. The left hand closes on their left arm from behind: that arm is
+# Havok's, the rest of them animated. The hand lifts the arm, pulls it to the
+# side (they are moved after it), lets go slowly (the arm eases back and the
+# bodies leave the world); then takes it again and yanks it 70 cm away in a
+# frame - off their feet into the ragdoll hold, which drops them as the grip
+# opens. Eye pictures and a film at every mark.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/living-hold-arm.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands LivingPhysics=1
+ini Hands OffHandGrabs=1
+ini Hands GrabRagdoll=1
+ini Hands GrabHoldSeconds=6
+ini Hands BodiesGive=0
+ini Hands PushPeople=0
+ini Hands Shove=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+console-at ready set timescale to 0
+console-at ready set gamehour to 12
+console-at ready fw 00038EEE
+console-at ready StopQuest MQ01
+console-at ready CloseAllMenus
+console-at ready tgm
+console-at ready player.placeatme 0001C45B 1 60 0
+console-at placed {actor}.setrestrained 1
+
+expect HandScript: finished
+expect Living hold: the off hand takes
+expect Living hold: holding
+expect let go - the limb eases back
+expect back to the animation, the bodies out of the world
+expect yanked off their feet - the ragdoll hold has them
+expect Grapple: the pull on
+reject HandScript: WARNING
+reject top menu Generic
+
+wait 12
+right pos 0.30 -0.75 -0.25
+left pos -0.08 -0.25 -0.45
+wait 1
+mark ready
+wait 4
+mark placed
+wait 3
+left pos -0.080 -0.250 -0.460
+wait 0.03
+left pos -0.080 -0.250 -0.470
+wait 0.03
+left pos -0.080 -0.250 -0.480
+wait 0.03
+left pos -0.080 -0.250 -0.490
+wait 0.03
+left pos -0.080 -0.250 -0.500
+wait 0.03
+left pos -0.080 -0.250 -0.510
+wait 0.03
+left pos -0.080 -0.250 -0.520
+wait 0.03
+left pos -0.080 -0.250 -0.530
+wait 0.03
+left pos -0.080 -0.250 -0.540
+wait 0.03
+left pos -0.080 -0.250 -0.550
+wait 0.03
+left pos -0.080 -0.250 -0.560
+wait 0.03
+left pos -0.080 -0.250 -0.570
+wait 0.03
+left pos -0.080 -0.250 -0.580
+wait 0.03
+left pos -0.080 -0.250 -0.590
+wait 0.03
+left pos -0.080 -0.250 -0.600
+wait 0.03
+left pos -0.080 -0.250 -0.610
+wait 0.03
+left pos -0.080 -0.250 -0.620
+wait 0.03
+left pos -0.080 -0.250 -0.630
+wait 0.03
+left pos -0.080 -0.250 -0.640
+wait 0.03
+left pos -0.080 -0.250 -0.650
+wait 0.03
+left pos -0.080 -0.250 -0.660
+wait 0.03
+left pos -0.080 -0.250 -0.670
+wait 0.03
+left pos -0.080 -0.250 -0.680
+wait 0.03
+left pos -0.080 -0.250 -0.690
+wait 0.03
+left pos -0.080 -0.250 -0.700
+wait 0.03
+left pos -0.080 -0.250 -0.710
+wait 0.03
+left pos -0.080 -0.250 -0.720
+wait 0.03
+left pos -0.080 -0.250 -0.730
+wait 0.03
+left pos -0.080 -0.250 -0.740
+wait 0.03
+left pos -0.080 -0.250 -0.750
+wait 0.03
+left pos -0.080 -0.250 -0.760
+wait 0.03
+left pos -0.080 -0.250 -0.770
+wait 0.03
+left pos -0.080 -0.250 -0.780
+wait 0.03
+left pos -0.080 -0.250 -0.790
+wait 0.03
+left pos -0.080 -0.250 -0.800
+wait 0.03
+left pos -0.080 -0.250 -0.810
+wait 0.03
+left pos -0.080 -0.250 -0.820
+wait 0.03
+left pos -0.080 -0.250 -0.830
+wait 0.03
+left pos -0.080 -0.250 -0.840
+wait 0.03
+left pos -0.080 -0.250 -0.850
+wait 0.03
+left pos -0.080 -0.250 -0.860
+wait 0.03
+wait 0.5
+left grip 1
+wait 0.3
+mark taken
+wait 0.5
+left pos -0.080 -0.240 -0.860
+wait 0.03
+left pos -0.080 -0.230 -0.860
+wait 0.03
+left pos -0.080 -0.220 -0.860
+wait 0.03
+left pos -0.080 -0.210 -0.860
+wait 0.03
+left pos -0.080 -0.200 -0.860
+wait 0.03
+left pos -0.080 -0.190 -0.860
+wait 0.03
+left pos -0.080 -0.180 -0.860
+wait 0.03
+left pos -0.080 -0.170 -0.860
+wait 0.03
+left pos -0.080 -0.160 -0.860
+wait 0.03
+left pos -0.080 -0.150 -0.860
+wait 0.03
+left pos -0.080 -0.140 -0.860
+wait 0.03
+left pos -0.080 -0.130 -0.860
+wait 0.03
+left pos -0.080 -0.120 -0.860
+wait 0.03
+left pos -0.080 -0.110 -0.860
+wait 0.03
+left pos -0.080 -0.100 -0.860
+wait 0.03
+left pos -0.080 -0.090 -0.860
+wait 0.03
+left pos -0.080 -0.080 -0.860
+wait 0.03
+left pos -0.080 -0.070 -0.860
+wait 0.03
+left pos -0.080 -0.060 -0.860
+wait 0.03
+left pos -0.080 -0.050 -0.860
+wait 0.03
+mark lifted-arm
+wait 1
+left pos -0.090 -0.052 -0.860
+wait 0.03
+left pos -0.099 -0.054 -0.860
+wait 0.03
+left pos -0.109 -0.056 -0.860
+wait 0.03
+left pos -0.118 -0.058 -0.860
+wait 0.03
+left pos -0.128 -0.060 -0.860
+wait 0.03
+left pos -0.138 -0.062 -0.860
+wait 0.03
+left pos -0.147 -0.064 -0.860
+wait 0.03
+left pos -0.157 -0.066 -0.860
+wait 0.03
+left pos -0.166 -0.068 -0.860
+wait 0.03
+left pos -0.176 -0.070 -0.860
+wait 0.03
+left pos -0.186 -0.072 -0.860
+wait 0.03
+left pos -0.195 -0.074 -0.860
+wait 0.03
+left pos -0.205 -0.076 -0.860
+wait 0.03
+left pos -0.214 -0.078 -0.860
+wait 0.03
+left pos -0.224 -0.080 -0.860
+wait 0.03
+left pos -0.234 -0.082 -0.860
+wait 0.03
+left pos -0.243 -0.084 -0.860
+wait 0.03
+left pos -0.253 -0.086 -0.860
+wait 0.03
+left pos -0.262 -0.088 -0.860
+wait 0.03
+left pos -0.272 -0.090 -0.860
+wait 0.03
+left pos -0.282 -0.092 -0.860
+wait 0.03
+left pos -0.291 -0.094 -0.860
+wait 0.03
+left pos -0.301 -0.096 -0.860
+wait 0.03
+left pos -0.310 -0.098 -0.860
+wait 0.03
+left pos -0.320 -0.100 -0.860
+wait 0.03
+mark pulled
+wait 1
+left grip 0
+wait 0.05
+mark let-go
+wait 2
+mark settled
+left pos -0.308 -0.108 -0.860
+wait 0.03
+left pos -0.296 -0.115 -0.860
+wait 0.03
+left pos -0.284 -0.122 -0.860
+wait 0.03
+left pos -0.272 -0.130 -0.860
+wait 0.03
+left pos -0.260 -0.138 -0.860
+wait 0.03
+left pos -0.248 -0.145 -0.860
+wait 0.03
+left pos -0.236 -0.153 -0.860
+wait 0.03
+left pos -0.224 -0.160 -0.860
+wait 0.03
+left pos -0.212 -0.167 -0.860
+wait 0.03
+left pos -0.200 -0.175 -0.860
+wait 0.03
+left pos -0.188 -0.182 -0.860
+wait 0.03
+left pos -0.176 -0.190 -0.860
+wait 0.03
+left pos -0.164 -0.198 -0.860
+wait 0.03
+left pos -0.152 -0.205 -0.860
+wait 0.03
+left pos -0.140 -0.213 -0.860
+wait 0.03
+left pos -0.128 -0.220 -0.860
+wait 0.03
+left pos -0.116 -0.228 -0.860
+wait 0.03
+left pos -0.104 -0.235 -0.860
+wait 0.03
+left pos -0.092 -0.243 -0.860
+wait 0.03
+left pos -0.080 -0.250 -0.860
+wait 0.03
+wait 1
+left grip 1
+wait 0.4
+mark taken-again
+left pos -0.78 -0.25 -0.86
+wait 0.05
+mark yanked
+wait 1.5
+left grip 0
+wait 0.1
+mark dropped
+wait 3
+mark end

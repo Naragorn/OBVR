@@ -4047,3 +4047,12 @@ if(NOT MSVC)
 	target_compile_options(fore_roll_continue_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME fore_roll_continue COMMAND fore_roll_continue_test)
+
+# The living as bodies: the bones a hold and a touch soften, the way back,
+# every end of a hold (game/LivingHoldLogic.h).
+add_executable(living_hold_test LivingHoldTest.cpp)
+target_include_directories(living_hold_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(living_hold_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME living_hold COMMAND living_hold_test)

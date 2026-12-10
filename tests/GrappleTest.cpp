@@ -571,11 +571,15 @@ void TestRagdollHoldFlows() {
 	Check(v.end == GrappleEnd::None, "state 3 is down: held");
 
 	v = StepGrapple(st, g, s, HoldingRagdoll(hand, NiPoint3{60.0f, 0.0f, 141.0f}));
+	Check(v.end == GrappleEnd::None, "the body 41 units off within the first half second: held (a yank's start)");
+	st.seconds = kGrappleLoseGraceSeconds;
+	v = StepGrapple(st, g, s, HoldingRagdoll(hand, NiPoint3{60.0f, 0.0f, 141.0f}));
 	Check(v.end == GrappleEnd::Lost && st.actor == 0 && st.hold == GrappleHold::Standing,
 	      "the body 41 units from the hand (up): lost, the state cleared");
 	// Outrun by a fast hand (2026-10-15): thrown as the grip opening would.
 	st = GrappleState{};
 	StepGrapple(st, g, s, TakingRagdoll());
+	st.seconds = kGrappleLoseGraceSeconds;
 	GrappleInput away = HoldingRagdoll(hand, NiPoint3{60.0f, 0.0f, 141.0f});
 	away.handVelocity = NiPoint3{0.0f, 0.0f, -3.0f};
 	v = StepGrapple(st, g, s, away);
@@ -584,6 +588,7 @@ void TestRagdollHoldFlows() {
 	      "the body 41 units off with the hand at 3 m/s: thrown with the hand's speed, not lost");
 	st = GrappleState{};
 	StepGrapple(st, g, s, TakingRagdoll());
+	st.seconds = kGrappleLoseGraceSeconds;
 	away.handVelocity = NiPoint3{0.0f, 0.0f, -1.0f};
 	v = StepGrapple(st, g, s, away);
 	Check(v.end == GrappleEnd::Lost, "at 1 m/s: lost as before");
