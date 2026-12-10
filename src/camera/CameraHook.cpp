@@ -4713,7 +4713,7 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 
 	if (active) {
 		// Once: whether the inventory drop can work with the game's bindings.
-		game::CheckDropBinding(config.handKeys.run);
+		game::CheckDropBinding(game::HandKeysInGame(config.handKeys, config.handKeysFromGame).run);
 		// Full VR no longer forces first person (the force of c271455 went on
 		// 2026-10-20): every switch the engine makes to third person on its
 		// own - the mount, the dismount, the vampire's feed, the sit-down and
@@ -5074,7 +5074,7 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 			         g_hand.grabWithLeftHand ? "left" : "right", reachRef,
 			         static_cast<double>(config.hands.pullReachMetres > config.hands.grabReachMetres
 			                                 ? config.hands.pullReachMetres
-			                                 : config.hands.grabReachMetres), config.handKeys.grab);
+			                                 : config.hands.grabReachMetres), game::HandKeysInGame(config.handKeys, config.handKeysFromGame).grab);
 		} else if (grabPhase == 1) {
 			OBVR_LOG("Hands: grab - %s grip closed, reaching for something within %.2f m",
 			         g_hand.grabWithLeftHand ? "left" : "right",

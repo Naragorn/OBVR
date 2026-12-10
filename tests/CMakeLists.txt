@@ -805,6 +805,16 @@ endif()
 
 add_test(NAME input_route COMMAND input_route_test)
 
+add_executable(game_keys_test GameKeysTest.cpp)
+
+target_include_directories(game_keys_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(game_keys_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME game_keys COMMAND game_keys_test)
+
 add_executable(hand_input_test HandInputTest.cpp)
 
 target_include_directories(hand_input_test PRIVATE ../src)

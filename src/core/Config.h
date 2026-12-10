@@ -217,6 +217,8 @@ struct Config {
 	// (vr/Reins.h, vr/ReinsDrawn.h, docs/riding-reins-spec.md).
 	vr::ReinsSettings reins;
 	game::HandKeyMap handKeys;
+	// [Hands] KeysFromGame: the keys above follow the game's own control map (game/GameKeys.h).
+	bool handKeysFromGame = true;
 	// [Hands] ArmorWearMult, WeaponWearMult, PlayerGearBreaksOff (game/GearWearLogic.h).
 	game::GearWearSettings gearWear;
 

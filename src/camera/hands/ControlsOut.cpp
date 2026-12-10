@@ -861,7 +861,7 @@ void StepControlsOut(ControlsOutState& state, const HandStep& step, const HandSh
 		// the legs show the gait the push chose.
 		StepAnalogWalk(links.locomotion, handStep, handShared, flying, links.deltaSeconds, links.rolesSwapped, controls);
 		StepReins(links.locomotion.reins, handStep, handShared, frame, flying, links.rolesSwapped, controls);
-		game::ApplyHandControls(controls, config.handKeys, config.hands.turnSpeed, links.deltaSeconds, state.stickTurn);
+		game::ApplyHandControls(controls, game::HandKeysInGame(config.handKeys, config.handKeysFromGame), config.hands.turnSpeed, links.deltaSeconds, state.stickTurn);
 		state.controlsHeld = true;
 		// Not while the sticks walk the player under a reached container's
 		// menu: the player's input would take the steps as a turn of the

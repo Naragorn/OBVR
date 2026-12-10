@@ -1,0 +1,52 @@
+# The hand keys follow the game's own controls (game/GameKeys.h; a tester's report, Discord
+# 2026-12-09: the view flipped between first and third person each time he sheathed the first
+# sword at a holster - his game has the view on the key OBVR pressed to ready the weapon).
+# holster-sheathe-still.txt's draw and sheathe with the game's controls rebound by xOBSE's
+# SetControl: Toggle POV (14) on F (scan 33), Ready Weapon (8) on R (scan 19). The sheathe's
+# tap must reach the weapon and the view must stay.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/keys-from-game.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands GripByPull=1
+ini Hands WeaponHold=1
+ini Hands WeaponReleaseSeconds=0
+ini Hands ShowKeptWeapons=1
+ini Body Visible=1
+console player.additem 00066C44 1
+console-at settle CloseAllMenus
+console-at settle set timescale to 0
+console-at settle set gamehour to 12
+console-at settle player.sexchange
+console-at settle player.equipitem 00066C44
+console-at settle SetControl 14 33
+console-at settle SetControl 8 19
+expect HandScript: finished
+expect Hands: the keys follow the game's controls
+expect ready weapon 52
+reject Camera: switched to third person
+expect Holster: reach for the one-handed weapon - drawing (the weapon hand at the right hip
+expect Weapon hold: let go at the holster - sheathed
+expect Holster: the weapon hung back on its sheath - first person off the hand
+reject the weapon NOT hung back
+reject HandScript: WARNING
+wait 20
+mark settle
+wait 4
+head pitch -70
+head yaw 30
+right pos 0.20 -0.45 -0.25
+wait 1.5
+mark view
+right pos 0.18 -0.62 -0.02
+wait 0.5
+right grip 0.9
+wait 0.4
+right pos 0.22 -0.48 -0.22
+wait 1.5
+right pos 0.18 -0.62 -0.02
+wait 0.6
+mark letgo
+right grip 0
+wait 2.5
+mark after
+wait 1

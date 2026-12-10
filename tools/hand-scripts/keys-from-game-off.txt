@@ -1,0 +1,45 @@
+# The control for keys-from-game.txt: the same with [Hands] KeysFromGame=0, OBVR.ini's keys
+# alone as before 2026-12-10. The sheathe's tap presses F, which the game now has the view on:
+# the view switches to third person and the weapon stays drawn.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/keys-from-game-off.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+ini Hands KeysFromGame=0
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands GripByPull=1
+ini Hands WeaponHold=1
+ini Hands WeaponReleaseSeconds=0
+ini Hands ShowKeptWeapons=1
+ini Body Visible=1
+console player.additem 00066C44 1
+console-at settle CloseAllMenus
+console-at settle set timescale to 0
+console-at settle set gamehour to 12
+console-at settle player.sexchange
+console-at settle player.equipitem 00066C44
+console-at settle SetControl 14 33
+console-at settle SetControl 8 19
+expect HandScript: finished
+expect Camera: switched to third person
+reject the weapon NOT hung back
+reject HandScript: WARNING
+wait 20
+mark settle
+wait 4
+head pitch -70
+head yaw 30
+right pos 0.20 -0.45 -0.25
+wait 1.5
+mark view
+right pos 0.18 -0.62 -0.02
+wait 0.5
+right grip 0.9
+wait 0.4
+right pos 0.22 -0.48 -0.22
+wait 1.5
+right pos 0.18 -0.62 -0.02
+wait 0.6
+mark letgo
+right grip 0
+wait 2.5
+mark after
+wait 1

@@ -1142,7 +1142,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "Locomotion", "TeleportStickRelease", hands.teleport.releaseThreshold),
 	OBVR_KEY(Float, "Locomotion", "TeleportStickConeDegrees", hands.teleport.coneDegrees),
 	OBVR_KEY(Float, "Locomotion", "TeleportHoldSeconds", hands.teleport.holdSeconds),
-	OBVR_KEY(KeyCode, "Hands", "AttackKey", handKeys.attack),
+	OBVR_KEY(Bool, "Hands", "KeysFromGame", handKeysFromGame), OBVR_KEY(KeyCode, "Hands", "AttackKey", handKeys.attack),
 	OBVR_KEY(KeyCode, "Hands", "BlockKey", handKeys.block),
 	OBVR_KEY(KeyCode, "Hands", "CastKey", handKeys.cast),
 	OBVR_KEY(KeyCode, "Hands", "ActivateKey", handKeys.activate),

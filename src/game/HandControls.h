@@ -12,8 +12,8 @@ namespace obvr::game {
 // Bethesda's own control list): attack and block on the mouse buttons, C to
 // cast, Space to activate, Z to grab, E to jump, Ctrl to sneak, F to ready
 // the weapon, Tab for the menus, Esc, F1 for the quick menu, WASD to move.
-// A player who rebound a control sets the same code here; OBVR does not read
-// the engine's control map.
+// With [Hands] KeysFromGame (the default) a control the player rebound in the
+// game is pressed by the game's own key instead (game/GameKeys.h).
 struct HandKeyMap {
 	UInt32 attack = 0x01;      // VK_LBUTTON
 	UInt32 block = 0x02;       // VK_RBUTTON
@@ -34,7 +34,14 @@ struct HandKeyMap {
 	UInt32 back = 0x53;        // S
 	UInt32 left = 0x41;        // A
 	UInt32 right = 0x44;       // D
+	// The hotkeys, Oblivion.ini [Controls] Quick1..Quick8 ("Quick1=0002FFFF").
+	UInt32 quick[8] = {'1', '2', '3', '4', '5', '6', '7', '8'};
 };
+
+// The keys to press this frame: the configured ones, or with `fromGame` the
+// ones the game's control map binds (game/GameKeys.h), read again whenever
+// the map changes - the player rebinding in the Controls menu.
+const HandKeyMap& HandKeysInGame(const HandKeyMap& configured, bool fromGame);
 
 // Where everything below goes this frame (game/InputRoute.h), stepped once
 // a frame before any of it: with the game's window in front through

@@ -1,6 +1,11 @@
 #include "game/HandControls.h"
 
+#include <cstring>
+
+#include "core/Log.h"
 #include "game/EngineInput.h"
+#include "game/GameAddresses.h"
+#include "game/GameKeys.h"
 #include "game/KeyScanCodes.h"
 #include "game/NativeMenuPrototype.h"
 #include "platform/Win32Min.h"
@@ -158,7 +163,7 @@ void ApplyHandControls(const vr::HandControlsWanted& wanted, const HandKeyMap& k
 	// The hotkeys' number keys, 1-8 (Oblivion.ini [Controls] Quick1..Quick8,
 	// "Quick1=0002FFFF" - the scan codes UsScanCode gives '1'..'8').
 	for (UInt8 n = 1; n <= 8; ++n) {
-		SetKey('0' + n, wanted.quickKey == n);
+		SetKey(keys.quick[n - 1], wanted.quickKey == n);
 	}
 	SetKey(keys.togglePov, wanted.togglePov);
 	SetKey(keys.wait, wanted.wait);
@@ -172,6 +177,34 @@ void ApplyHandControls(const vr::HandControlsWanted& wanted, const HandKeyMap& k
 	if (dx != 0) {
 		MoveMouseBy(dx, 0);
 	}
+}
+
+const HandKeyMap& HandKeysInGame(const HandKeyMap& configured, bool fromGame) {
+	static HandKeyMap s_keys;
+	static HandKeyMap s_from;
+	static UInt8 s_map[2 * kGameControlCount];
+	static bool s_read = false;
+	const UInt32 globals = fromGame ? *reinterpret_cast<const UInt32*>(addr::kOsGlobalsPointer) : 0;
+	const UInt32 input = globals != 0 ? *reinterpret_cast<const UInt32*>(globals + kOsGlobalsInputOffset) : 0;
+	if (input == 0) {
+		return configured;
+	}
+	const UInt8* const map = reinterpret_cast<const UInt8*>(input + kGameControlMapOffset);
+	if (s_read && memcmp(s_map, map, sizeof(s_map)) == 0 && memcmp(&s_from, &configured, sizeof(s_from)) == 0) {
+		return s_keys;
+	}
+	memcpy(s_map, map, sizeof(s_map));
+	s_from = configured;
+	s_read = true;
+	UInt32 unknown = 0;
+	s_keys = HandKeysFromGame(configured, s_map, s_map + kGameControlCount, &unknown);
+	OBVR_LOG("Hands: the keys follow the game's controls - attack %02X, block %02X, cast %02X, activate %02X, "
+	         "grab %02X, jump %02X, sneak %02X, run %02X, ready weapon %02X, menu %02X, quick menu %02X, view %02X, "
+	         "wait %02X, walk %02X %02X %02X %02X; %u control(s) bound to nothing OBVR can press keep OBVR.ini's key",
+	         s_keys.attack, s_keys.block, s_keys.cast, s_keys.activate, s_keys.grab, s_keys.jump, s_keys.sneak,
+	         s_keys.run, s_keys.readyWeapon, s_keys.menu, s_keys.quickMenu, s_keys.togglePov, s_keys.wait,
+	         s_keys.forward, s_keys.back, s_keys.left, s_keys.right, unknown);
+	return s_keys;
 }
 
 void ReleaseHandControls(const HandKeyMap&) {

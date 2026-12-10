@@ -84,8 +84,9 @@ void StepSlapTap(SlapTapState& state, const HandStep& step, TurnBodyFn turnBody)
 		// whom it took (rGrabbedItem).
 		--state.lines;
 		const game::CrosshairTarget target = game::ReadCrosshairTarget();
-		const UInt32 scan = game::UsScanCode(config.handKeys.grab);
-		const UInt32 layoutKey = scan != 0 ? MapVirtualKeyA(scan, kMapScanToKey) : config.handKeys.grab;
+		const UInt32 grabKey = game::HandKeysInGame(config.handKeys, config.handKeysFromGame).grab;
+		const UInt32 scan = game::UsScanCode(grabKey);
+		const UInt32 layoutKey = scan != 0 ? MapVirtualKeyA(scan, kMapScanToKey) : grabKey;
 		const UInt8 modIndex = game::PutItInItsPlaceIndex();
 		double npcGrab = -1.0;
 		double grabbing = -1.0;
