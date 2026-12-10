@@ -84,6 +84,7 @@ inline constexpr float kWholeFade = 254.5f / 255.0f;
 struct ScreenFadeInput {
 	bool enabled = false;         // [Hud] FadesInView
 	bool worldFrame = false;      // the world shown, no menu over it (ViewFadeWorldFrame)
+	bool worldUnderMenu = false;  // the world drawn under a menu, no load running (WorldUnderMenuFrame)
 	bool teleportFading = false;  // the teleport's fade runs (it owns the compositor)
 	float opacity = 0.0f;         // the faders' opacity, FaderOpacity
 	bool loadingBlack = false;    // the eyes are black behind a loading screen (HeldPairBlackAfter)
@@ -109,6 +110,22 @@ struct ScreenFadeState {
 // frame after "OpenVR overlays shown ... obvr.hud").
 inline bool ViewFadeWorldFrame(bool worldShown, bool loading, bool menuMode, UInt32 topMenu) {
 	return worldShown && !loading && (!menuMode || topMenu == 0);
+}
+
+// Whether the world is drawn under a menu this frame: a fresh pair (not a held
+// one), no load running, a menu on the stack. The game's faders are not the
+// view's there (the menu would go dark with them), but the load's black lifts
+// on such a frame as on the world's own: a pop-up that opens on the frame a
+// door's load ends (a quest's message, GitHub issue 5: Thieves Guild, "May the
+// Best Thief Win") leaves no frame without a menu, and the black, held "until
+// the world is shown again", stayed for good - over the pop-up too, since the
+// overlays fade with the view. The loading screen itself is `loading`. A held
+// pair does not count: between the load's last frame and the first pair drawn
+// under the pop-up the eyes are held for a while (27 frames in the harness
+// run of 2026-12-09, load-popup-black.txt), and what they hold then is not
+// the new world.
+inline bool WorldUnderMenuFrame(bool worldDrawn, bool loading, bool menuMode, UInt32 topMenu) {
+	return worldDrawn && !loading && menuMode && topMenu != 0;
 }
 
 // Whether the held pair is black for a load after this frame: blacked out
@@ -196,10 +213,11 @@ inline ScreenFadeStep StepScreenFade(ScreenFadeState& s, const ScreenFadeInput& 
 		return step;
 	}
 	// The load's black: whole while the eyes are black for a load, held until
-	// the world is shown again, lifted from there at the lift's rate.
+	// the world is shown again - or drawn under a menu - and lifted from there
+	// at the lift's rate.
 	if (in.loadingBlack) {
 		s.carried = 1.0f;
-	} else if (s.carried > 0.0f && in.worldFrame) {
+	} else if (s.carried > 0.0f && (in.worldFrame || in.worldUnderMenu)) {
 		const float seconds = in.frameSeconds < 0.0f
 		                          ? 0.0f
 		                          : (in.frameSeconds > kLoadBlackFrameSecondsMax ? kLoadBlackFrameSecondsMax

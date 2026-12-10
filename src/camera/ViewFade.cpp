@@ -93,6 +93,7 @@ float StepViewFade(const Config& config, const vr::OpenVRBackend& backend, const
 	vr::ScreenFadeInput in;
 	in.enabled = config.look.fadesInView;
 	in.worldFrame = vr::ViewFadeWorldFrame(frame.worldShown, loading, menuMode, top);
+	in.worldUnderMenu = vr::WorldUnderMenuFrame(frame.worldShown && !frame.held, loading, menuMode, top);
 	in.teleportFading = frame.teleportFading;
 	in.opacity = vr::ViewFadeOpacity(opacities, addr::kScreenFaderCount);  // not the letterbox
 	in.loadingBlack = frame.held && live.heldBlack;

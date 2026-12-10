@@ -1,0 +1,31 @@
+# A pop-up that opens as a load ends (GitHub issue 5, 2026-12-08: Thieves Guild, "May the Best Thief Win" -
+# a quest's message on the frame a door's load ends; the view stayed black for good, the pop-up with it).
+# The load's black lifted only on a frame of the world without a menu (vr/ScreenFade.h), and with the
+# pop-up up from the load's last frame on there was none. Now it lifts on the world drawn under a menu too
+# (WorldUnderMenuFrame). Here: a coc and, the frame after it, a message box, which opens over the loading
+# screen; the box is never answered. The eyes are held under it for some frames after the load (black
+# stays), then the world is drawn under it and the black lets go.
+# The stand-in runtime does not draw the compositor's fade (--no-steamvr): the run shows the per-frame
+# decisions ([Debug] LoadTrace, "View fade trace") and the change lines.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/load-popup-black.txt --headless --no-steamvr --parallel --plugin <dir>/OBVR.dll
+
+ini Hands Enabled=1
+ini Debug LoadTrace=1
+ini Render LoadingBlack=1
+ini Look FadesInView=1
+console-at go coc WeynonPrioryHouse
+console-at go MessageBox "A pop-up as the load ends"
+
+expect HandScript: finished
+expect the held eyes blacked out behind a loading screen
+expect the whole view black with the compositor's fade
+expect Message box: "A pop-up as the load ends"
+expect Screen fade: the load's black let go
+reject HandScript: WARNING
+
+wait 12
+mark world
+mark go
+wait 12
+mark arrived
+wait 2

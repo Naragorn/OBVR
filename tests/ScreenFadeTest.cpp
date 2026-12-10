@@ -146,6 +146,7 @@ Run Play(const LoadFrame* frames, UInt32 count) {
 		ScreenFadeInput in;
 		in.enabled = true;
 		in.worldFrame = ViewFadeWorldFrame(f.worldShown, f.loading, f.menuMode, f.top);
+		in.worldUnderMenu = WorldUnderMenuFrame(f.worldShown && !f.held, f.loading, f.menuMode, f.top);
 		in.opacity = f.fader;
 		in.loadingBlack = f.held && heldBlack;
 		in.frameSeconds = kFrame90;
@@ -159,6 +160,7 @@ Run Play(const LoadFrame* frames, UInt32 count) {
 
 constexpr UInt32 kLoading = 0x3EF;
 constexpr UInt32 kPause = 0x3F5;
+constexpr UInt32 kGeneric = 0x3F3;
 
 void TestHeldPairBlack() {
 	std::printf("The held pair black for a load\n");
@@ -178,6 +180,15 @@ void TestWorldFrame() {
 	Check(!ViewFadeWorldFrame(true, true, false, 0), "a load running: not the world's");
 	Check(!ViewFadeWorldFrame(true, false, true, kLoading), "the loading screen on top: not the world's");
 	Check(!ViewFadeWorldFrame(false, false, false, 0), "no world shown (the flat picture): not the world's");
+
+	std::printf("The world under a menu, for the load's black\n");
+	Check(WorldUnderMenuFrame(true, false, true, kGeneric), "the world drawn, a pop-up over it: the world under a menu");
+	Check(WorldUnderMenuFrame(true, false, true, kPause), "the pause menu over it: the same");
+	Check(!WorldUnderMenuFrame(true, false, true, 0), "menu mode with nothing on the stack: the world's own frame");
+	Check(!WorldUnderMenuFrame(true, false, false, 0), "no menu: the world's own frame");
+	Check(!WorldUnderMenuFrame(true, true, true, kLoading), "the loading screen: a load, not a menu over the world");
+	Check(!WorldUnderMenuFrame(true, true, true, kGeneric), "a message over a running load: still the load");
+	Check(!WorldUnderMenuFrame(false, false, true, kGeneric), "the flat picture or a held pair under a menu: no world drawn");
 }
 
 void TestLoadingBlack() {
@@ -203,7 +214,16 @@ void TestLoadingBlack() {
 	after.enabled = true;
 	after.frameSeconds = kFrame90;
 	step = StepScreenFade(s, after);
-	Check(!step.send && Near(s.sent, 1.0f), "the black let go, no world shown yet (a menu over it): still black");
+	Check(!step.send && Near(s.sent, 1.0f), "the black let go, no world shown yet (the flat picture): still black");
+
+	ScreenFadeState popUp = s;
+	ScreenFadeInput under = after;
+	under.worldUnderMenu = true;
+	under.opacity = 1.0f;
+	step = StepScreenFade(popUp, under);
+	Check(step.send && Near(step.alpha, 1.0f - kLiftPerSecond * kFrame90, 1e-3f),
+	      "the world shown under a menu: the black lifts there too, the game's fader not taken (the menu stays lit)");
+
 	after.worldFrame = true;
 	step = StepScreenFade(s, after);
 	Check(step.send && Near(step.alpha, 1.0f - kLiftPerSecond * kFrame90, 1e-3f),
@@ -286,6 +306,40 @@ void TestMenuLoadFirstFrame() {
 	Check(run.sent[2] && Near(run.alpha[2], 1.0f),
 	      "the first world frame, menu mode still on: black with the fader (not the world at full light)");
 	Check(Near(run.alpha[4], 0.8f), "then the game's fade");
+}
+
+void TestPopUpAsTheLoadEnds() {
+	std::printf("A pop-up opening as a load ends (GitHub issue 5; harness load-popup-black.txt, 2026-12-09)\n");
+	// The loading screen, the pop-up opening over it, then the eyes held under the pop-up until the first pair
+	// is drawn, and from there the world under the pop-up: no frame without a menu. The black stayed for good;
+	// now it lifts from the first drawn pair at the lift's rate. The game's fader, still up behind the pop-up,
+	// is not the view's while a menu is over the world.
+	constexpr UInt32 kMessage = 0x3E9;
+	LoadFrame frames[kRunMax] = {
+		{true, false, false, 0, false, false, 0.0f},     // the last world frame
+		{true, true, true, kLoading, true, true, 0.0f},  // the loading screen: the held eyes blacked
+		{true, true, true, kLoading, true, true, 0.0f},
+		{true, true, true, kLoading, false, false, 0.2f},  // its last frame, not held: the pop-up opens over it
+	};
+	const UInt32 firstDrawn = 12;
+	const UInt32 n = 50;
+	for (UInt32 i = 4; i < n; ++i) {
+		const bool held = i < firstDrawn || i == 20;  // held until the first pair; one stray held frame in the lift
+		frames[i] = {true, false, true, i % 8 == 7 ? kPause : kMessage, held, false, i < 16 ? 1.0f : 0.0f};
+	}
+	const Run run = Play(frames, n);
+	bool blackUntilDrawn = true;
+	for (UInt32 i = 1; i < firstDrawn; ++i) {
+		blackUntilDrawn = blackUntilDrawn && Near(run.alpha[i], 1.0f);
+	}
+	Check(blackUntilDrawn, "black through the load and the held frames under the pop-up (not lifted onto a held picture)");
+	bool noSnap = true;
+	for (UInt32 i = firstDrawn; i < run.count; ++i) {
+		noSnap = noSnap && run.alpha[i - 1] - run.alpha[i] <= kLiftPerSecond * kFrame90 + 1e-3f;
+	}
+	Check(run.alpha[firstDrawn] < 1.0f && noSnap, "the first pair drawn under the pop-up: the black lifts from there, no snap");
+	Check(Near(run.alpha[20], run.alpha[19]), "a held frame in the lift: the lift waits a frame");
+	Check(Near(run.alpha[n - 1], 0.0f), "clear in the end with the menu never closed - not black for good");
 }
 
 void TestPauseMenuUnchanged() {
@@ -430,6 +484,7 @@ int main() {
 	TestLoadingBlack();
 	TestDoorLoad();
 	TestMenuLoadFirstFrame();
+	TestPopUpAsTheLoadEnds();
 	TestPauseMenuUnchanged();
 	TestPictureFade();
 	TestPictureFadeDoorLoad();
