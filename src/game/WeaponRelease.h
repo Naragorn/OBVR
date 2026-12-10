@@ -91,6 +91,10 @@ struct WeaponReleaseInput {
 	bool inHolsterZone = false;  // that hand in one of its holster zones
 	bool atChest = false;        // that hand at the stow spot
 	bool questItem = false;      // the weapon's base form is a quest item
+	// A bound weapon (game::EquippedWeaponIsBound): the game lets it be neither
+	// dropped nor taken off, so it stays in the hand anywhere but at a
+	// holster. Sheathed there, the game's own rule ends its spell.
+	bool bound = false;
 	// The other hand holds the weapon (half-swording, vr/HalfSwordLogic.h): this
 	// hand opening lets nothing go until that hand lets go too.
 	bool heldByOther = false;
@@ -108,7 +112,8 @@ struct WeaponReleaseVerdict {
 	bool hangOnSheath = false;  // sheathe, and the weapon to be hung back on its sheath as the Unequip begins (SheatheAtOnce, StepSheathHang)
 	bool stow = false;       // let go at the chest: unequip, it stays in the inventory
 	bool drop = false;       // let go elsewhere: unequip and drop at the hand
-	bool refused = false;    // a quest item let go elsewhere: it stays in the hand
+	bool refused = false;    // a quest item let go elsewhere, a bound weapon anywhere but a holster: it stays in the hand
+	bool refusedBound = false;  // refused, and for being bound
 	bool cancelled = false;  // the weapon went, or a menu came, while armed
 	NiPoint3 velocity{0.0f, 0.0f, 0.0f};  // drop: the throw's, world units a second (ThrowVelocity)
 	NiPoint3 spin{0.0f, 0.0f, 0.0f};      // drop: the throw's spin, radians a second (ThrowSpin)
@@ -301,11 +306,12 @@ inline WeaponReleaseVerdict StepWeaponRelease(WeaponReleaseState& s, const Weapo
 	if (in.inHolsterZone) {
 		v.sheathe = true;
 		v.hangOnSheath = settings.sheatheAtOnce;
-	} else if (in.atChest) {
+	} else if (in.atChest && !in.bound) {
 		v.stow = true;
-	} else if (in.questItem) {
+	} else if (in.questItem || in.bound) {
 		if (!s.refusedThisOpening) {
 			v.refused = true;
+			v.refusedBound = in.bound;
 			s.refusedThisOpening = true;
 		}
 		// Idle with the hand open: the next closing arms again. The flag
@@ -366,7 +372,8 @@ inline const char* WeaponReleaseWord(const WeaponReleaseVerdict& v) {
 		return "let go - dropped where the hand is";
 	}
 	if (v.refused) {
-		return "let go, but a quest item cannot be dropped - it stays in the hand";
+		return v.refusedBound ? "let go, but a bound weapon cannot be dropped or put into the pack - it stays in the hand"
+		                      : "let go, but a quest item cannot be dropped - it stays in the hand";
 	}
 	return nullptr;
 }

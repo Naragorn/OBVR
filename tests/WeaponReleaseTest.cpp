@@ -6,6 +6,7 @@
 // speed.
 
 #include <cstdio>
+#include <cstring>
 #include <limits>
 
 #include "game/WeaponRelease.h"
@@ -342,6 +343,39 @@ void TestWhereItGoes() {
 		in.inHolsterZone = true;
 		v = Open(s, in, 0.3f, settings);
 		Check(v.sheathe && !v.refused, "a quest item at the holster: sheathed as any weapon");
+	}
+	{
+		// A bound weapon (GitHub issue 4): the game lets it be neither dropped nor taken off.
+		game::WeaponReleaseState s;
+		game::StepWeaponRelease(s, Drawn(true), settings);
+		game::WeaponReleaseInput in = Drawn(false);
+		in.bound = true;
+		game::WeaponReleaseVerdict v = Open(s, in, 0.3f, settings);
+		Check(v.refused && v.refusedBound && !v.drop && s.phase == game::WeaponReleasePhase::Idle,
+		      "a bound weapon let go anywhere: refused, stays in the hand");
+		Check(std::strstr(game::WeaponReleaseWord(v), "bound") != nullptr, "and the log says bound, not quest item");
+		v = Open(s, in, 0.3f, settings);
+		Check(!v.refused, "refused once per opening");
+		in.holdClosed = true;
+		v = game::StepWeaponRelease(s, in, settings);
+		Check(v.armed, "closing on it again arms again");
+		in.atChest = true;
+		v = Open(s, in, 0.3f, settings);
+		Check(v.refused && v.refusedBound && !v.stow, "a bound weapon at the chest: not into the pack either, refused");
+		in.holdClosed = true;
+		game::StepWeaponRelease(s, in, settings);
+		in.inHolsterZone = true;
+		v = Open(s, in, 0.3f, settings);
+		Check(v.sheathe && !v.refused, "a bound weapon at the holster: sheathed (the game ends its spell there)");
+	}
+	{
+		game::WeaponReleaseState s;
+		game::StepWeaponRelease(s, Drawn(true), settings);
+		game::WeaponReleaseInput in = Drawn(false);
+		in.questItem = true;
+		const game::WeaponReleaseVerdict v = Open(s, in, 0.3f, settings);
+		Check(v.refused && !v.refusedBound && std::strstr(game::WeaponReleaseWord(v), "quest item") != nullptr,
+		      "a quest item's refusal keeps its own words");
 	}
 }
 

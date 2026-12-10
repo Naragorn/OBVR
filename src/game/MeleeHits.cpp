@@ -8,6 +8,7 @@
 #include "core/Log.h"
 #include "core/Memory.h"
 #include "game/BladeContactLogic.h"
+#include "game/BoundItem.h"
 #include "game/ActorLink.h"
 #include "game/GameAddresses.h"
 #include "game/GearWear.h"
@@ -561,11 +562,15 @@ void* WornExtraOf(UInt8* player, UInt8* item) {
 	return LooksLikeObject(worn) ? worn : nullptr;
 }
 
+using RemoveItemFn = UInt32(__thiscall*)(void* self, void* item, void* extraList, UInt32 quantity,
+                                         UInt32 useContainerOwnership, UInt32 drop, void* destRef,
+                                         float* dropPos, float* dropRot, UInt32 unk8, UInt32 useExisting);
+
 }  // namespace
 
-bool PlayerWearsItem(UInt8* item) {
+void* PlayerWornStack(UInt8* item) {
 	UInt8* const player = PlayerOrNull();
-	return player != nullptr && LooksLikeObject(item) && WornExtraOf(player, item) != nullptr;
+	return player != nullptr && LooksLikeObject(item) ? WornExtraOf(player, item) : nullptr;
 }
 
 bool UnequipItemForm(UInt8* item, bool silent) {
@@ -606,7 +611,9 @@ bool EquippedWeaponIsQuestItem() {
 UInt32 DropEquippedWeapon(const NiPoint3& at, const NiPoint3* angles) {
 	UInt8* const player = PlayerOrNull();
 	UInt8* weapon = nullptr;
-	if (player == nullptr || !EquippedWeapon(player, &weapon) || weapon == nullptr) {
+	// A bound weapon is never dropped: the engine refuses its unequip, and the
+	// RemoveItem below on the still-equipped stack crashed the next hit (game/BoundItem.h).
+	if (player == nullptr || !EquippedWeapon(player, &weapon) || weapon == nullptr || PlayerWearsBound(weapon)) {
 		return 0;
 	}
 	const UInt32 removeItem = VirtualAt(player, addr::kRefVtableRemoveItemOffset);
@@ -619,9 +626,6 @@ UInt32 DropEquippedWeapon(const NiPoint3& at, const NiPoint3* angles) {
 	// As the console's Drop calls it, with the position given: no stack
 	// named (the engine picks one of the form; with two of the same form it
 	// may drop the other - open), one item, the drop flag, no rotation given.
-	using RemoveItemFn = UInt32(__thiscall*)(void* self, void* item, void* extraList, UInt32 quantity,
-	                                         UInt32 useContainerOwnership, UInt32 drop, void* destRef,
-	                                         float* dropPos, float* dropRot, UInt32 unk8, UInt32 useExisting);
 	float pos[3] = {at.x, at.y, at.z};
 	float rot[3] = {angles != nullptr ? angles->x : 0.0f, angles != nullptr ? angles->y : 0.0f,
 	                angles != nullptr ? angles->z : 0.0f};
@@ -635,7 +639,9 @@ UInt32 DropItemForm(UInt8* item, const NiPoint3& at) {
 	if (player == nullptr || item == nullptr) {
 		return 0;
 	}
-	if ((*reinterpret_cast<const UInt32*>(item + addr::kFormFlagsOffset) & addr::kFormFlagQuestItem) != 0) {
+	// Nor a quest item, nor one worn as a bound item (game/BoundItem.h).
+	if ((*reinterpret_cast<const UInt32*>(item + addr::kFormFlagsOffset) & addr::kFormFlagQuestItem) != 0 ||
+	    PlayerWearsBound(item)) {
 		return 0;
 	}
 	const UInt32 removeItem = VirtualAt(player, addr::kRefVtableRemoveItemOffset);
@@ -649,9 +655,6 @@ UInt32 DropItemForm(UInt8* item, const NiPoint3& at) {
 		UnequipItemForm(item, true);
 	}
 	// As DropEquippedWeapon: the console's Drop with the position given.
-	using RemoveItemFn = UInt32(__thiscall*)(void* self, void* item, void* extraList, UInt32 quantity,
-	                                         UInt32 useContainerOwnership, UInt32 drop, void* destRef,
-	                                         float* dropPos, float* dropRot, UInt32 unk8, UInt32 useExisting);
 	float pos[3] = {at.x, at.y, at.z};
 	const UInt32 ref =
 		reinterpret_cast<RemoveItemFn>(removeItem)(player, item, nullptr, 1, 0, 1, nullptr, pos, nullptr, 1, 0);
@@ -669,9 +672,6 @@ UInt32 DropEquippedTorch(const NiPoint3& at, const NiPoint3* angles) {
 		return 0;
 	}
 	// As DropEquippedWeapon: the console's Drop with the position given.
-	using RemoveItemFn = UInt32(__thiscall*)(void* self, void* item, void* extraList, UInt32 quantity,
-	                                         UInt32 useContainerOwnership, UInt32 drop, void* destRef,
-	                                         float* dropPos, float* dropRot, UInt32 unk8, UInt32 useExisting);
 	float pos[3] = {at.x, at.y, at.z};
 	float rot[3] = {angles != nullptr ? angles->x : 0.0f, angles != nullptr ? angles->y : 0.0f,
 	                angles != nullptr ? angles->z : 0.0f};

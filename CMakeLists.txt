@@ -319,6 +319,7 @@ add_library(OBVR SHARED
 	src/game/ShieldHold.cpp
 	src/game/HandBones.cpp
 	src/game/HandAdjust.cpp
+	src/game/BoundItem.cpp
 	src/game/MeleeHits.cpp
 	src/game/MeleeSweep.cpp
 	src/game/TorchFire.cpp

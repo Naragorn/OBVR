@@ -1,0 +1,141 @@
+# A bound weapon let go (GitHub issue 4, 2026-12-08: a runestone's Bound Dagger). The game never lets a
+# bound item be unequipped or dropped; OBVR's drop went round that - the engine refused the unequip, the
+# RemoveItem after it took the still-equipped stack away, and the first hit afterwards crashed in the
+# engine's extra lookup (Oblivion.exe+1E298). Now the drop and the stow are refused by the engine's own
+# mark on the worn stack (game/BoundItem.h): the dagger stays in the hand, and the hits after it land.
+# Here: the Bound Dagger from the lesser power (LpBoundDagger, 100 s) cast on the player, the hold closed
+# on it out in front, opened (refused), closed again, and two slashes across a frozen beggar.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/bound-weapon-let-go.txt --headless --no-steamvr --parallel --plugin <dir>/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands WeaponHold=1
+ini Hands MotionHits=1
+ini Hands PowerStrikeSpeed=4.5
+ini Hands PushPeople=0
+console-at ready player.placeatme 0001C45B 1 70 0
+console-at ready tai
+console-at ready player.cast 00046670 player
+
+expect HandScript: finished
+expect Weapon hold: the hold closed on the drawn weapon
+expect Weapon hold: let go, but a bound weapon cannot be dropped or put into the pack - it stays in the hand
+expect Hands: the blade met
+expect Hands: struck
+reject dropped where the hand is
+reject NOTHING dropped
+reject CRASH
+reject HandScript: WARNING
+
+wait 12
+right rot 0 0 0
+right pos 0.20 -0.40 -0.30
+wait 1
+mark ready
+wait 10
+mark bound
+right grip 1
+wait 1.5
+mark held
+right grip 0
+wait 2
+mark opened
+right grip 1
+wait 1.5
+right rot -27 0 0
+right pos 0.50 -0.30 -0.75
+wait 2
+mark slash1
+right pos 0.455 -0.30 -0.750
+wait 0.01
+right pos 0.409 -0.30 -0.750
+wait 0.01
+right pos 0.364 -0.30 -0.750
+wait 0.01
+right pos 0.318 -0.30 -0.750
+wait 0.01
+right pos 0.273 -0.30 -0.750
+wait 0.01
+right pos 0.227 -0.30 -0.750
+wait 0.01
+right pos 0.182 -0.30 -0.750
+wait 0.01
+right pos 0.136 -0.30 -0.750
+wait 0.01
+right pos 0.091 -0.30 -0.750
+wait 0.01
+right pos 0.045 -0.30 -0.750
+wait 0.01
+right pos 0.000 -0.30 -0.750
+wait 0.01
+right pos -0.045 -0.30 -0.750
+wait 0.01
+right pos -0.091 -0.30 -0.750
+wait 0.01
+right pos -0.136 -0.30 -0.750
+wait 0.01
+right pos -0.182 -0.30 -0.750
+wait 0.01
+right pos -0.227 -0.30 -0.750
+wait 0.01
+right pos -0.273 -0.30 -0.750
+wait 0.01
+right pos -0.318 -0.30 -0.750
+wait 0.01
+right pos -0.364 -0.30 -0.750
+wait 0.01
+right pos -0.409 -0.30 -0.750
+wait 0.01
+right pos -0.455 -0.30 -0.750
+wait 0.01
+right pos -0.500 -0.30 -0.750
+wait 0.01
+wait 1.5
+mark slash2
+right pos -0.455 -0.30 -0.750
+wait 0.01
+right pos -0.409 -0.30 -0.750
+wait 0.01
+right pos -0.364 -0.30 -0.750
+wait 0.01
+right pos -0.318 -0.30 -0.750
+wait 0.01
+right pos -0.273 -0.30 -0.750
+wait 0.01
+right pos -0.227 -0.30 -0.750
+wait 0.01
+right pos -0.182 -0.30 -0.750
+wait 0.01
+right pos -0.136 -0.30 -0.750
+wait 0.01
+right pos -0.091 -0.30 -0.750
+wait 0.01
+right pos -0.045 -0.30 -0.750
+wait 0.01
+right pos 0.000 -0.30 -0.750
+wait 0.01
+right pos 0.045 -0.30 -0.750
+wait 0.01
+right pos 0.091 -0.30 -0.750
+wait 0.01
+right pos 0.136 -0.30 -0.750
+wait 0.01
+right pos 0.182 -0.30 -0.750
+wait 0.01
+right pos 0.227 -0.30 -0.750
+wait 0.01
+right pos 0.273 -0.30 -0.750
+wait 0.01
+right pos 0.318 -0.30 -0.750
+wait 0.01
+right pos 0.364 -0.30 -0.750
+wait 0.01
+right pos 0.409 -0.30 -0.750
+wait 0.01
+right pos 0.455 -0.30 -0.750
+wait 0.01
+right pos 0.500 -0.30 -0.750
+wait 0.01
+wait 1.5
+mark done
+wait 1

@@ -145,8 +145,11 @@ bool UnequipItemForm(UInt8* item, bool silent);
 
 // Whether the item's stack is worn in the player's inventory (equipped),
 // whether or not the game shows it in the hand - a shield with the fists out
-// is worn and off the hand.
-bool PlayerWearsItem(UInt8* item);
+// is worn and off the hand. PlayerWornStack is that stack's extra-data list
+// (what the game's UnequipItem command finds, addr::kFindWornExtraData),
+// nullptr when the item is not worn.
+void* PlayerWornStack(UInt8* item);
+inline bool PlayerWearsItem(UInt8* item) { return PlayerWornStack(item) != nullptr; }
 
 // Whether the equipped weapon's base form is a quest item (TESForm flag
 // 0x400): the game never lets one drop. False with no weapon.

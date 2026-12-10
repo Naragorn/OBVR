@@ -888,6 +888,13 @@ if(NOT MSVC)
 endif()
 add_test(NAME weapon_release COMMAND weapon_release_test)
 
+add_executable(bound_item_test BoundItemTest.cpp)
+target_include_directories(bound_item_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(bound_item_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME bound_item COMMAND bound_item_test)
+
 add_executable(bounce_back_test BounceBackTest.cpp)
 target_include_directories(bounce_back_test PRIVATE ../src)
 if(NOT MSVC)

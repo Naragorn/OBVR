@@ -11,6 +11,7 @@
 #include "vr/HandSides.h"
 #include "game/FlameTrace.h"
 #include "game/WeaponHang.h"
+#include "game/BoundItem.h"
 #include "game/MeleeHits.h"
 #include "game/PlayerAim.h"
 #include "vr/HandInput.h"
@@ -330,6 +331,12 @@ void SayGripToggle(ReleaseState& state, const vr::GripToggleSeen& seen) {
 	}
 }
 
+// What the game never lets out of the pack: a quest item, a bound weapon.
+void ReadNeverLetGo(game::WeaponReleaseInput& rin) {
+	rin.questItem = game::EquippedWeaponIsQuestItem();
+	rin.bound = game::EquippedWeaponIsBound();
+}
+
 }  // namespace
 
 void StepRelease(ReleaseState& state, const HandStep& step, const HandShared& shared,
@@ -367,7 +374,7 @@ void StepRelease(ReleaseState& state, const HandStep& step, const HandShared& sh
 	}
 	rin.atChest = vr::InStowZone(vr::BodyRelative(frame.head, frame.headPosition, holdingHand.position),
 	                             config.hands.stow);
-	rin.questItem = game::EquippedWeaponIsQuestItem();
+	ReadNeverLetGo(rin);
 	// The left hand holding the sword's blade keeps it when the right lets go
 	// (vr/HalfSwordLogic.h).
 	rin.heldByOther = !bow && vr::WeaponHeldByOther(links.rightHold, links.rightHoldIn, config.hands.halfSword);
