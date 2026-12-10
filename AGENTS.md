@@ -45,6 +45,10 @@
 - Start several runs at once from a bash script with `&` and `wait`; never wait with `pgrep -f` on the runner's name (it finds the waiting shell itself).
 - On Windows: `tools/hand-script-run.ps1 -NoSteamVR` (with `-Headset`, `-Hz`, `-Eye`, `-Ipd`) is written and has not run yet; there are no slots there.
 
+## GitHub issues
+
+- Always check the GitHub issues as well (Nadi, 2026-12-09): at the start of work and before reporting a status, look for new issues and for changes on the ones being worked on - new comments, edits, a patch attached, closed or reopened (`gh issue list --state all`, `gh issue view <n> --comments`). Say what is new, and take a changed issue into the work before going on.
+
 ## Findings for OBNG
 
 - OBNG (Oblivion Next Generation) is the planned community modernisation of Oblivion.exe 1.2.416: reverse engineering the engine and rebuilding it in modern form. Its knowledge lives outside this repo, in `../OBNG/knowledge/` (`/run/media/nadi/Games/Modding/OBNG/knowledge/`).
