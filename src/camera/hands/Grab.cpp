@@ -91,7 +91,9 @@ void SayArrowsAtMark(const game::NearItem& item) {
 		         "%s%s", arrows[i].ref, arrows[i].formId, static_cast<double>(arrows[i].position.x),
 		         static_cast<double>(arrows[i].position.y), static_cast<double>(arrows[i].position.z), arrow.state,
 		         arrow.haveImpact ? "there" : "none", arrow.kind,
-		         game::IsStuckArrow(arrow) ? "stuck, the grip takes it" : "not stuck, the grab holds it",
+		         game::IsStuckArrow(arrow)     ? "stuck, the grip takes it"
+		         : game::IsArrowInActor(arrow) ? "in a body, left alone"
+		                                       : "not stuck, the grab holds it",
 		         item.valid && item.ref == arrows[i].ref ? " - the item at the hand" : "");
 	}
 }

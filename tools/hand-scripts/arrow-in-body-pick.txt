@@ -1,0 +1,82 @@
+# An arrow lodged in a body must not take the hands' pick (Tukann, Discord
+# 2026-12-10, on 0.3.0: "whenever I have arrow embedded in my body I am unable
+# to interact with anything, prompts don't appear. I have to wait for the
+# arrow to disappear"). A shot arrow stays an ArrowProjectile reference with
+# the ammo as its base form (game/StuckArrow.h), so the hands' item search
+# found the one in a body too. Nothing takes or holds that one; in the
+# player's own body it is within a hand's reach wherever the player goes, so
+# it held the pick, the engine's pick was aimed at it and nothing else got a
+# prompt. The search leaves it out now (game::IsArrowInActor).
+# Here the body is another's: no archer of the harness could be made to shoot
+# the scripted player (2026-12-10: the one from LL1BanditMissile100 came with
+# a blade each time). In the Chorrol Fighters Guild's basement (arrow-take.txt)
+# everyone is frozen on arrival (tai), the player is stood 80 units before a
+# guild member (0002350E), an arrow is shot into it the vanilla way and the
+# weapon hand brought to it. At each mark the log lists the cell's arrows and
+# what the hands' search found: the arrow reads "kind 0: in a body, left
+# alone" and the search finds nothing (no other item lies within reach
+# there). Before the fix (main 1f8e9b1e, 20261210-133550-slot2) it read "the
+# hands' search found <the arrow> (valid 1, right hand, class 2, 14.2 units)".
+# That run's pick still went to the guild member, an NPC under the laser
+# taking it from the items; in the player's own body nothing does.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/arrow-in-body-pick.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands BowByHand=0
+console-at settle CloseAllMenus
+console-at settle coc ChorrolFightersGuildBasement
+# Frozen on arrival, before the guild's members turn on the scripted player: one frozen in its block bounced the arrow off.
+console-at settle tai
+console-at cell tgm
+console-at cell player.additem 00025231 1
+console-at cell player.equipitem 00025231
+console-at npc player.moveto 0002350E 0 -80 0
+console-at npc player.setangle z 0
+console-at arrows player.additem 00017829 20
+console-at arrows_on player.equipitem 00017829
+
+expect HandScript: finished
+expect kind 0: in a body, left alone
+reject left alone - the item at the hand
+reject (valid 1,
+reject HandScript: WARNING
+
+wait 14
+mark settle
+wait 22
+mark cell
+wait 3
+mark npc
+wait 3
+mark arrows
+wait 3
+mark arrows_on
+wait 8
+# The bow from behind the left shoulder, its hold kept closed (WeaponHold).
+left pos -0.18 -0.15 0.12
+wait 0.3
+left grip 1
+wait 0.2
+left pos -0.25 -0.30 -0.50
+wait 3
+mark bow_drawn
+right pos 0.20 -0.30 -0.40
+wait 0.5
+right trigger 1
+wait 2.0
+mark drawn
+right trigger 0
+wait 3
+mark shot
+wait 4
+mark moved
+right pos 0.00 -0.35 -0.55
+wait 1.0
+mark near
+right pos 0.00 -0.35 -0.75
+wait 1.0
+mark mid
+right pos 0.00 -0.35 -0.95
+wait 1.0
+mark far

@@ -30,7 +30,8 @@
 //
 // An arrow in a body (kind 0) is left alone: the hit puts every second one
 // into that body's inventory already (iArrowInventoryChance), and a take of
-// the reference would double it.
+// the reference would double it. The hands' pick does not go to it at
+// all (IsArrowInActor).
 //
 // Pure, covered by stuck_arrow_test; the read is game/StuckArrow.cpp's.
 
@@ -71,6 +72,16 @@ inline bool IsStuckArrow(const ArrowRead& a) {
 	}
 	const bool resting = a.state == kArrowStateAtRest || a.state == kArrowStateFading;
 	return resting && (a.kind == kArrowHitBody || a.kind == kArrowHitLand);
+}
+
+// Whether the arrow is lodged in an actor (the hit record's kind 0), in any
+// state after the hit. Such an arrow is no item for a hand: nothing takes it
+// (above), and the one in the player's own body is within a hand's reach
+// wherever the player goes - it held the hands' pick, the engine's pick was
+// aimed at it, and nothing else got a prompt until it faded (a tester,
+// 2026-12-10). The hands' item search leaves it out (game::FindNearestItem).
+inline bool IsArrowInActor(const ArrowRead& a) {
+	return a.isArrow && a.haveImpact && a.kind == kArrowHitActor;
 }
 
 // The reference as an arrow projectile; isArrow false for anything else,

@@ -1144,6 +1144,19 @@ becomes a real big expense."
 - **Left alone:** an arrow in a body (kind 0) - the hit already puts every second one into
   that body's inventory (`iArrowInventoryChance`), a take of the reference would double it; a
   flying one; a magic projectile (another class).
+- **An arrow in a body is no item for a hand (2026-12-10).** A tester on 0.3.0: "whenever I have
+  arrow embedded in my body I am unable to interact with anything, prompts don't appear. I have
+  to wait for the arrow to disappear." The hands' item search found the kind-0 arrow like any
+  ammo; the one in the player's own body is within reach of a hand wherever the player goes, so
+  it kept the pick, the engine's pick was aimed at it from the hand, and nothing else got its
+  prompt (derived from the code; the arrow in the player itself was not reproduced - no archer
+  of the harness shot the scripted player). `game::FindNearestItem` now leaves out an arrow
+  whose hit record is of kind 0 (`game::IsArrowInActor`, stuck_arrow_test). Measured
+  (`arrow-in-body-pick.txt`, an arrow shot into a frozen guild member, the hand brought to it):
+  before (main 1f8e9b1e, 20261210-133550-slot2) "the hands' search found <the arrow> (valid 1,
+  right hand, class 2, 14.2 units)"; after (20261210-133750-slot1, PASS) the arrow reads "kind
+  0: in a body, left alone" and the search finds nothing. An arrow hitting an actor frozen in
+  its block bounces off (kind 3) - the scenario freezes the cell on arrival for that reason.
 - **Decided here, Nadi's to overrule:** the arrow goes straight into the inventory, as vanilla's
   activate does, and is not first held in the hand. Freeing it into the hand (its body set
   dynamic, as the engine's own bounce does) would be the Blade & Sorcery way: medium, an

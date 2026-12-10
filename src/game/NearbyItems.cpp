@@ -684,8 +684,10 @@ NearItem FindNearestItem(const SearchHand& right, const SearchHand& left, float 
 			continue;
 		}
 		const UInt32 base = Read(ref + addr::kRefBaseFormOffset);
+		// An arrow lodged in an actor is no item for a hand (game/StuckArrow.h).
 		if (!LooksLikeObject(base) ||
-		    !IsHandItemType(*reinterpret_cast<const UInt8*>(base + addr::kFormTypeOffset))) {
+		    !IsHandItemType(*reinterpret_cast<const UInt8*>(base + addr::kFormTypeOffset)) ||
+		    IsArrowInActor(ReadArrow(ref))) {
 			continue;
 		}
 		const UInt32 nodeAddress = Read(ref + addr::kRefNiNodeOffset);

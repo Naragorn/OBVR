@@ -71,6 +71,32 @@ void TestWhichArrowIsStuck() {
 	Check(!IsStuckArrow(Arrow(4, true, obvr::game::kArrowHitBody)), "a state the engine does not have: no");
 }
 
+void TestWhichArrowIsInAnActor() {
+	std::printf("Which arrow is lodged in an actor\n");
+	using obvr::game::IsArrowInActor;
+	Check(!IsArrowInActor(ArrowRead{}), "not an arrow projectile at all: no");
+	ArrowRead other = Arrow(obvr::game::kArrowStateAtRest, true, obvr::game::kArrowHitActor);
+	other.isArrow = false;
+	Check(!IsArrowInActor(other), "another reference with the same numbers: no");
+	Check(IsArrowInActor(Arrow(obvr::game::kArrowStateAtRest, true, obvr::game::kArrowHitActor)),
+	      "at rest in a body: no item for a hand");
+	Check(IsArrowInActor(Arrow(obvr::game::kArrowStateHit, true, obvr::game::kArrowHitActor)),
+	      "the frame it hits a body: the same");
+	Check(IsArrowInActor(Arrow(obvr::game::kArrowStateFading, true, obvr::game::kArrowHitActor)),
+	      "fading in a body: the same until it is gone");
+	Check(!IsArrowInActor(Arrow(obvr::game::kArrowStateFlying, false, 0)),
+	      "flying, no hit record (its kind reads 0 then): no");
+	Check(!IsArrowInActor(Arrow(obvr::game::kArrowStateAtRest, false, 0)), "at rest without a hit record: no");
+	Check(!IsArrowInActor(Arrow(obvr::game::kArrowStateAtRest, true, obvr::game::kArrowHitBody)),
+	      "in a wall, a post, a target: an item, the grip takes it");
+	Check(!IsArrowInActor(Arrow(obvr::game::kArrowStateAtRest, true, obvr::game::kArrowHitLand)),
+	      "in the ground: the same");
+	Check(!IsArrowInActor(Arrow(obvr::game::kArrowStateAtRest, true, obvr::game::kArrowBounced)),
+	      "bounced off and lying loose: an item, the grab holds it");
+	Check(!IsArrowInActor(Arrow(obvr::game::kArrowStateAtRest, true, obvr::game::kArrowFlightOver)),
+	      "the flight ran out: the same");
+}
+
 ArrowTakeInput Input(bool gripHeld, bool stuckInReach, bool free) {
 	ArrowTakeInput in;
 	in.gripHeld = gripHeld;
@@ -131,6 +157,7 @@ void TestNothingStuck() {
 
 int main() {
 	TestWhichArrowIsStuck();
+	TestWhichArrowIsInAnActor();
 	TestGripTakesOnce();
 	TestGripClosedBeforeTheArrow();
 	TestNotFree();
