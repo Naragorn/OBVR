@@ -163,7 +163,8 @@ struct Config {
 	// the main menu runs in OBVR's dark dome, the main menu hidden, the
 	// title music silent; after GuideMusicDelay seconds a soft track fades
 	// in over GuideMusicFade seconds to GuideMusicVolume (0..1, 0 silent).
-	// GuideMusicFile is the player's own file (OBVR ships none), played from
+	// GuideMusicFile is Samuel Sheppard's King and Country remix (shipped,
+	// assets/music/README.txt) or the player's own file, played from
 	// GuideMusicStart to GuideMusicEnd seconds and round again; missing, the
 	// game's quietest exploration track plays whole (ui/GuideStage.h).
 	bool guideDome = true;

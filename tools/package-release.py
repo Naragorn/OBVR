@@ -27,6 +27,7 @@ Mod Organizer 2 mod alike:
   Textures/Menus/OBVR/controls_*.dds              (assets/textures: the controls card's drawings)
   Meshes/characters/_male/specialanims/*_OBVRMirror.kf  (assets/meshes: the mirrored staggers, tools/kf-mirror.py)
   Meshes/obvr/rein.nif                            (assets/meshes: the drawn reins' strap, tools/make-rein-nif.py)
+  Music/OBVR/onboarding.mp3, README.txt           (assets/music: the start guide's track, shipped with its author's leave)
 
 The linker map is copied beside the archive as OBVR-<version><tag>.map, for
 reading an OBVR.dll+offset from a report back to a function, and OBNG.dll's
@@ -347,6 +348,8 @@ def main() -> int:
     if stale:
         names = ", ".join(str(p.relative_to(root)) for p in stale[:5])
         raise SystemExit(f"The DLL is older than {len(stale)} source file(s), e.g. {names} - rebuild before packaging")
+    if not (root / "assets/music/onboarding.mp3").is_file():
+        raise SystemExit("assets/music/onboarding.mp3 is missing - the start guide's track ([Onboarding] GuideMusicFile)")
     missing = missing_stage_files(root)
     if missing:
         raise SystemExit(f"assets/stage lacks {', '.join(missing)} - the loading stage the DLL names "
@@ -373,6 +376,7 @@ def main() -> int:
         add_tree(archive, root / "assets/menus", "Menus")
         add_tree(archive, root / "assets/textures", "Textures")
         add_tree(archive, root / "assets/meshes", "Meshes")
+        add_tree(archive, root / "assets/music", "Music/OBVR")
         for source, name in obng_files:
             archive.write(source, name)
         for name, data in companion_entries:

@@ -33,6 +33,7 @@
 #       while any is missing or other than pinned, unless -WithoutCompanions - as
 #       package-release.py's companion_bundle, which package-release-test.py covers)
 #   Meshes/characters/_male/specialanims/*_OBVRMirror.kf   (the mirrored staggers)
+#   Music/OBVR/onboarding.mp3, README.txt   (the start guide's track, with its author's leave)
 #
 # OBNG comes from ..\OBNG (or -ObngDir): build-plugin\OBNG.dll,
 # plugin\OBNG-player.ini (shipped as OBNG.ini, with StereoDraw=1 and
@@ -321,6 +322,9 @@ Copy-Item -LiteralPath (Join-Path $root "assets\menus") -Destination (Join-Path 
 Copy-Item -LiteralPath (Join-Path $root "assets\textures") -Destination (Join-Path $stage "Textures") -Recurse
 # The mirrored staggers (Meshes/characters/_male/specialanims), as package-release.py ships them.
 Copy-Item -LiteralPath (Join-Path $root "assets\meshes") -Destination (Join-Path $stage "Meshes") -Recurse
+# The start guide's track (Music/OBVR), shipped with its author's leave (assets/music/README.txt).
+New-Item -ItemType Directory -Force (Join-Path $stage "Music") | Out-Null
+Copy-Item -LiteralPath (Join-Path $root "assets\music") -Destination (Join-Path $stage "Music\OBVR") -Recurse
 
 $zip = Join-Path $root (Join-Path $OutDir "OBVR-$version.zip")
 if (Test-Path $zip) {

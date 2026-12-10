@@ -857,6 +857,12 @@ allow downloading and whose author frees the track for live streams only. Ways: 
 written leave to ship the stretch (then it goes into the package); a freely licensed track
 shipped; or a script the player runs himself. Nadi's decision.
 
+**Shipped 2026-12-10:** Samuel Sheppard gave his leave on the video's page ("Absolutely, go for it!" to
+the question whether the King and Country remix may be an Oblivion mod's menu music). The track -
+"King and Country", 18:40 to 21:44 of the video by its track list, our cut 18:44 to 21:45 - is in
+Git (assets/music, no longer ignored), in both packages (Music/OBVR), in the self-check and both
+doctors; the INI and the README say so and credit him (assets/music/README.txt has the leave).
+
 **Decided 2026-11-15 (Nadi: "M1 done go M4"):** the author has been asked for his leave to ship the
 stretch (Nadi's message, the answer open). Until it comes nothing changes: the track plays on
 Nadi's own install from his file, other players hear the game's quiet track and find the link

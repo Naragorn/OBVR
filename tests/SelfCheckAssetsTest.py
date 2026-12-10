@@ -52,9 +52,9 @@ for folder, prefix in (("input", "obvr_input"), ("sounds", "obvr_sounds"), ("sta
     for f in (ROOT / "assets" / folder).rglob("*"):
         if f.is_file() and f.suffix.lower() != ".txt":
             shipped.add(("plugin", f"{prefix}/{norm(str(f.relative_to(ROOT / 'assets' / folder)))}"))
-for folder, prefix in (("menus", "menus"), ("textures", "textures"), ("meshes", "meshes")):
+for folder, prefix in (("menus", "menus"), ("textures", "textures"), ("meshes", "meshes"), ("music", "music/obvr")):
     for f in (ROOT / "assets" / folder).rglob("*"):
-        if f.is_file():
+        if f.is_file() and not (folder == "music" and f.suffix.lower() == ".txt"):
             shipped.add(("data", f"{prefix}/{norm(str(f.relative_to(ROOT / 'assets' / folder)))}"))
 
 assert cpp == shipped, f"self-check vs zip: only in the check {sorted(cpp - shipped)}, only in the zip {sorted(shipped - cpp)}"
