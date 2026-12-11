@@ -228,7 +228,10 @@ UInt32 JoinFaceMenus(TabletMenuState& state, const UInt32* stack, UInt32 count, 
 		vr::UiRect popup = vr::PopupRect(tiles, read, screenWidth, vr::kHudUiHeightUnits);
 		if (onPage && popup.valid && vr::TabletBoxMoves(faces[i])) {
 			kept[keptCount++] = faces[i];
-			const vr::BoxShift shift = vr::ShiftOntoPage(popup, rects.paper, screenWidth, vr::kHudUiHeightUnits);
+			// Onto the middle of what is shown - the map's extension too (Nadi, 2026-12-11: a box over the map
+			// stood off its middle, centred on the page under it).
+			const vr::UiRect& shown = rects.outline.valid ? rects.outline : rects.paper;
+			const vr::BoxShift shift = vr::ShiftOntoPage(popup, shown, screenWidth, vr::kHudUiHeightUnits);
 			if (shift.move && MoveBox(state, faces[i], shift, popup)) {
 				popup.left += shift.dx;
 				popup.right += shift.dx;
@@ -519,7 +522,8 @@ void MoveBoxesBeforePass(TabletMenuState& state, float layerPixelsWidth, float l
 			const UInt32 read = bookAlone ? ReadMenuPaper(kMenuIdBook, tiles, kPaperTilesMost) : 0;
 			const vr::TabletRects now = bookAlone ? vr::BookPaperOf(tiles, read, screenWidth, vr::kHudUiHeightUnits)
 			                                      : ReadShownPage(screenWidth, pageId);
-			paper = now.valid ? now.paper : (state.pageHold.have ? state.lastPaperUnits : vr::UiRect{});
+			paper = now.valid ? (now.outline.valid ? now.outline : now.paper)
+			                  : (state.pageHold.have ? state.lastPaperUnits : vr::UiRect{});
 		}
 		if (!paper.valid) {
 			return;
