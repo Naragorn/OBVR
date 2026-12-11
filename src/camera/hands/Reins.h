@@ -21,7 +21,10 @@ struct ReinsRideState {
 	bool wasRiding = false;
 	bool wasBacking = false;
 	UInt32 lines = 400;
-	UInt32 taken = 0;                // reins taken so far, for the hint's deed (vr/HintLogic.h)
+	UInt32 taken = 0;                // reins taken so far, for the hints' deeds (vr/HintLogic.h)
+	UInt32 flicks = 0;               // spurs by a flick
+	UInt32 pulls = 0;                // pulls that slowed the horse
+	bool moving = false;             // the reins' gait not a stand
 	UInt32 turnsSinceMark = 0;       // the game's turns of the horse handed on since the last mark
 	float turnedSinceMark = 0.0f;    // their sum, radians
 };

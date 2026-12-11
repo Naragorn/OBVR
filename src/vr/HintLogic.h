@@ -27,6 +27,8 @@ enum class HintId : UInt32 {
 	DoorByGrip,
 	BounceBack,
 	Reins,
+	ReinsFlick,
+	ReinsPull,
 	Count
 };
 inline constexpr UInt32 kHintCount = static_cast<UInt32>(HintId::Count);
@@ -36,6 +38,7 @@ struct HintSettings {
 	UInt32 maxShows = 3;          // a hint ignored this often is not shown again
 	float showSeconds = 6.0f;     // how long one showing stays up
 	float gapSeconds = 90.0f;     // from one showing's start to the next one's, any hint
+	float chainGapSeconds = 8.0f; // before a riding hint: they come one after another (HintInChain)
 	float wantSeconds = 1.5f;     // how long the moment must hold before its hint shows
 };
 
@@ -70,6 +73,13 @@ struct HintStep {
 
 inline bool HintOpen(const HintSettings& s, const HintMemory& m, UInt32 i) {
 	return !m.learned[i] && m.shown[i] < s.maxShows;
+}
+
+// The riding hints come one after another, a few seconds apart (Nadi, 2026-12-11: grab the reins, then flick,
+// then pull back), not a minute and a half apart as the others.
+inline bool HintInChain(UInt32 i) {
+	const HintId id = static_cast<HintId>(i);
+	return id == HintId::Reins || id == HintId::ReinsFlick || id == HintId::ReinsPull;
 }
 
 inline HintStep StepHints(HintState& state, const HintSettings& s, const HintFrame& f) {
@@ -109,7 +119,7 @@ inline HintStep StepHints(HintState& state, const HintSettings& s, const HintFra
 			pick = static_cast<SInt32>(i);
 		}
 	}
-	if (pick >= 0 && state.sinceLast >= s.gapSeconds) {
+	if (pick >= 0 && state.sinceLast >= (HintInChain(static_cast<UInt32>(pick)) ? s.chainGapSeconds : s.gapSeconds)) {
 		state.active = pick;
 		state.activeLeft = s.showSeconds;
 		state.sinceLast = 0.0f;
@@ -148,6 +158,10 @@ inline const char* HintName(UInt32 i) {
 		return "BounceBack";
 	case HintId::Reins:
 		return "Reins";
+	case HintId::ReinsFlick:
+		return "ReinsFlick";
+	case HintId::ReinsPull:
+		return "ReinsPull";
 	default:
 		return "?";
 	}
@@ -184,7 +198,11 @@ inline HintWords HintWordsFor(UInt32 i) {
 	case HintId::BounceBack:
 		return {"Throw your weapon", "Thrown weapons return to your hand"};
 	case HintId::Reins:
-		return {"Ride with the reins", "Grip in front of you, flick to ride"};
+		return {"Grab the reins", "Grip in front of you"};
+	case HintId::ReinsFlick:
+		return {"Flick to move faster", "Snap the reins down"};
+	case HintId::ReinsPull:
+		return {"Pull back to slow down", "Draw the reins toward you"};
 	default:
 		return {"", ""};
 	}
@@ -213,6 +231,8 @@ struct HintMoment {
 	bool lowHealth = false;       // HintLowHealth
 	bool bounceBack = false;      // [Hands] BounceBack (and ThrowHits)
 	bool reinsUnheld = false;     // on a horse with [Hands] Reins on, no rein held
+	bool reinsHeld = false;       // on a horse with a rein held
+	bool reinsMoving = false;     // and the horse going by the reins
 };
 
 // Whom the yield's hint is for (Nadi, 2026-11-14: only against the "good
@@ -258,6 +278,10 @@ inline void HintWantsFor(const HintMoment& m, bool wants[kHintCount]) {
 	// With the reins on the stick does not ride (vr/Reins.h): a rider who never took them sits on a horse that
 	// will not move (Nadi, 2026-12-11: "ja bau den hinweis"). Learned by the first rein taken.
 	set(HintId::Reins, m.reinsUnheld);
+	// Then, a rein held: flick to go while the horse stands; pull back once it goes. Learned by a flick's spur
+	// and by a pull that slowed the horse.
+	set(HintId::ReinsFlick, m.reinsHeld && !m.reinsMoving);
+	set(HintId::ReinsPull, m.reinsHeld && m.reinsMoving);
 }
 
 // A thing let go counts as the throw's deed from this speed on: a thing set
@@ -273,7 +297,7 @@ inline bool HintThrowCounts(float metresPerSecond) { return metresPerSecond >= k
 inline bool HintOnWeaponHand(UInt32 i) {
 	const HintId id = static_cast<HintId>(i);
 	return id == HintId::Kick || id == HintId::DrawAtBody || id == HintId::Parry || id == HintId::Yield ||
-	       id == HintId::BounceBack || id == HintId::Reins;
+	       id == HintId::BounceBack || id == HintId::Reins || id == HintId::ReinsFlick || id == HintId::ReinsPull;
 }
 
 }  // namespace obvr::vr

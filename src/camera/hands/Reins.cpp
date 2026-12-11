@@ -63,6 +63,9 @@ void LogEvents(ReinsRideState& state, const vr::ReinsVerdict& v, bool riding) {
 			Say(state, letGo[i], v);
 		}
 	}
+	state.moving = v.gait != vr::ReinsGait::Stand;
+	state.flicks += v.spurNow && v.spurSpeed > 0.0f ? 1 : 0;
+	state.pulls += (v.slowedNow || (v.stoppedNow && v.holding)) ? 1 : 0;
 	if (v.spurNow) {
 		Say(state, v.spurSpeed > 0.0f ? "spurred on by a flick" : "spurred on by the trigger", v);
 		if (v.spurSpeed > 0.0f && state.lines > 0) {

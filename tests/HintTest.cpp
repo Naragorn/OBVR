@@ -364,7 +364,27 @@ void TestReinsMoment() {
 	Check(Wants(m, HintId::Reins), "riding, the reins on, none held: the reins hint");
 	Check(HintOnWeaponHand(static_cast<UInt32>(HintId::Reins)), "over the weapon hand");
 	Check(std::strcmp(HintName(static_cast<UInt32>(HintId::Reins)), "Reins") == 0, "its INI name");
-	Check(static_cast<UInt32>(HintId::Reins) + 1 == kHintCount, "last: the older hints keep their places");
+	Check(static_cast<UInt32>(HintId::ReinsPull) + 1 == kHintCount, "last: the older hints keep their places");
+	m.reinsUnheld = false;
+	m.reinsHeld = true;
+	Check(Wants(m, HintId::ReinsFlick) && !Wants(m, HintId::ReinsPull) && !Wants(m, HintId::Reins),
+	      "a rein held, the horse standing: flick to go");
+	m.reinsMoving = true;
+	Check(Wants(m, HintId::ReinsPull) && !Wants(m, HintId::ReinsFlick), "the horse going: pull back to slow");
+	// One after another, eight seconds apart, not ninety.
+	HintState st;
+	HintSettings set;
+	st.sinceLast = 9.0f;
+	HintFrame f;
+	f.dt = 2.0f;
+	f.wants[static_cast<UInt32>(HintId::ReinsFlick)] = true;
+	Check(StepHints(st, set, f).show == static_cast<SInt32>(HintId::ReinsFlick), "a riding hint 9 s after the last: shown");
+	HintState other;
+	other.sinceLast = 9.0f;
+	HintFrame g;
+	g.dt = 2.0f;
+	g.wants[static_cast<UInt32>(HintId::Kick)] = true;
+	Check(StepHints(other, set, g).show < 0, "another hint 9 s after the last: not yet");
 }
 
 void TestLawfulFoe() {

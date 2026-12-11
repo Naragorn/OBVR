@@ -4572,10 +4572,9 @@ void StepHintsInPlay(const Config& config, const hands::HandStep& step, const vr
 	auto at = [](HintId id) { return static_cast<UInt32>(id); };
 	const UInt32 counts[] = {g_gestures.yields, g_holster.draws, g_shieldBashes, g_hints.parries,
 	                         g_kickHold.kick.serial, g_held.stows, g_held.meals,
-	                         g_holster.potionBelt.draws, g_hints.throws, g_openByHand.opens, g_hints.bounces, g_locomotion.reins.taken};
+	                         g_holster.potionBelt.draws, g_hints.throws, g_openByHand.opens, g_hints.bounces, g_locomotion.reins.taken, g_locomotion.reins.flicks, g_locomotion.reins.pulls};
 	const HintId deeds[] = {HintId::Yield, HintId::DrawAtBody, HintId::ShieldBash, HintId::Parry, HintId::Kick,
-	                        HintId::Stow, HintId::EatAtMouth, HintId::PotionBelt, HintId::Throw, HintId::DoorByGrip,
-	                        HintId::BounceBack, HintId::Reins};
+	                        HintId::Stow, HintId::EatAtMouth, HintId::PotionBelt, HintId::Throw, HintId::DoorByGrip, HintId::BounceBack, HintId::Reins, HintId::ReinsFlick, HintId::ReinsPull};
 	static_assert(sizeof(deeds) / sizeof(deeds[0]) == vr::kHintCount, "a deed for every hint");
 	static UInt32 s_seen[vr::kHintCount] = {};
 	hands::HintLinks links{};
@@ -4602,7 +4601,8 @@ void StepHintsInPlay(const Config& config, const hands::HandStep& step, const vr
 		m.lawfulFoe = m.fighting && game::CombatRingLawful() > 0;
 		m.potionBelt = config.hands.potionBelt;
 		m.bounceBack = config.hands.throwHit.bounceBack.enabled && config.hands.throwHit.enabled;
-		m.reinsUnheld = config.reins.enabled && g_locomotion.reins.wasRiding && !g_locomotion.reins.reins.hand[0].holding && !g_locomotion.reins.reins.hand[1].holding;
+		const hands::ReinsRideState& rr = g_locomotion.reins; const bool reinHeld = rr.reins.hand[0].holding || rr.reins.hand[1].holding;
+		m.reinsUnheld = config.reins.enabled && rr.wasRiding && !reinHeld; m.reinsHeld = rr.wasRiding && reinHeld; m.reinsMoving = rr.moving;
 		m.holdingPotion = g_held.holdingPotion;
 		for (UInt32 id : game::PotionPlaceIds()) {
 			m.potionKept = m.potionKept || id != 0;

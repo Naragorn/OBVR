@@ -1521,3 +1521,9 @@ never took them sits on a horse that does not move. The hints in play (3.3) gain
 front of you, flick to ride" over the weapon hand: on a horse in Full VR with `[Hands] Reins` on and no rein held,
 for 1.5 s; learned by the first rein taken (`ReinsRideState::taken`), at most three showings, off with the other
 hints (`[Onboarding] Hints`). hint_test covers the moment; the headset is open.
+
+Split the same day (Nadi: "erst: Grab the reins. dann: Flick to Move Faster dann Pull back to slow down, das
+paarmal"): three riding hints, one after another, 8 s apart instead of the others' 90 (`HintInChain`): "Grab the
+reins" (no rein held; learned by a rein taken), "Flick to move faster" (a rein held, the horse standing; learned by a
+spur from a flick), "Pull back to slow down" (a rein held, the horse going; learned by a pull that slowed it). Each
+shows up to three times until it is done once.
