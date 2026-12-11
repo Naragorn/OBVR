@@ -328,6 +328,8 @@ Tell us on [Discord](https://discord.gg/8uZC5sxmSZ) or open an issue here on Git
   `Data\OBSE\Plugins\Trifle.ini`. Otherwise you only see your hands in Full VR.
 - [NorthernUI](https://www.nexusmods.com/oblivion/mods/48577) works (tested with 2.0.3).
 - [Nehrim](https://www.nexusmods.com/nehrim): not tested yet.
+- [Morroblivion](https://www.morroblivion.com/): a player runs it with OBVR. It starts and character creation
+  works (reported 2026-12-11); we haven't tested more ourselves yet.
 - [ENB](http://www.enbdev.com/mod_tesoblivion_v0500.htm): not tested.
 - Most other mods should be fine. Tell us either way!
 
