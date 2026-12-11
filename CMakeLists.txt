@@ -178,6 +178,7 @@ add_library(OBVR SHARED
 	src/game/LivingBodies.cpp
 	src/camera/hands/LivingHold.cpp
 	src/camera/hands/GrappleRagdoll.cpp
+	src/render/EmptyWorldWatch.cpp
 	src/game/WalkerGrip.cpp
 	src/game/HeadCull.cpp
 	src/game/MirrorHead.cpp

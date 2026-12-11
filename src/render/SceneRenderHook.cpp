@@ -1,5 +1,6 @@
 #include "render/SceneRenderHook.h"
 
+#include "render/EmptyWorldWatch.h"
 #include "render/SceneGraphProbe.h"
 
 #include "core/EntryDetour.h"
@@ -230,6 +231,7 @@ void TraceFrame(const char* how, UInt32 passesLastFrame, UInt32 drawsLastFrame) 
 // device state the second render then inherits, so a fault that only ever
 // appears in the second eye has to be read next to it.
 void TracePassDraws(UInt32 entry, UInt32 afterFirst, UInt32 afterBetween, UInt32 afterSecond) {
+	WatchWorldDraws(afterFirst - entry, g_sceneCall, "dual, the first eye");
 	if (g_sceneCall % 120 != 0) {
 		return;
 	}
@@ -406,7 +408,9 @@ void RenderSinglePassFrame(void* self, void* unusedEdx, void* renderedTexture, U
 		PrepareWorldViewport("the single pass's render");
 		SetCallClock(perf::Profiler::Instance().IsCapturing() && GetConfig().performance.callClock);
 		NoteRenderThread();
+		const UInt32 drawsBefore = TotalDrawCount();
 		RenderThroughPort(self, unusedEdx, renderedTexture);
+		WatchWorldDraws(TotalDrawCount() - drawsBefore, g_sceneCall, "single pass through OBNG");
 		perf::Profiler::Instance().GpuEnd();
 	}
 	if (keepBones) {

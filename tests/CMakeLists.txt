@@ -4056,3 +4056,12 @@ if(NOT MSVC)
 	target_compile_options(living_hold_test PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME living_hold COMMAND living_hold_test)
+
+# The empty-world watch's rule: a world that stops drawing with no menu up,
+# said once a stretch (render/EmptyWorldLogic.h).
+add_executable(empty_world_test EmptyWorldTest.cpp)
+target_include_directories(empty_world_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(empty_world_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME empty_world COMMAND empty_world_test)
