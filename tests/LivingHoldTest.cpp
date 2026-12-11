@@ -223,6 +223,19 @@ void TestChoke() {
 	Check(StepLimbHold(arm, Input(at)).fatigueDrain == 0.0f, "an arm held: no choke");
 }
 
+void TestDrawn() {
+	std::printf("the hand drawn on the part\n");
+	LimbHoldState s;
+	StartLimbHold(s, 0x100u, BodyPart::RightArm, true, NiPoint3{0.0f, 0.0f, 100.0f}, NiPoint3{3.0f, 0.0f, 100.0f});
+	const NiPoint3 hand{10.0f, 0.0f, 100.0f};
+	NiPoint3 at = DrawnHandAt(s, hand, NiPoint3{5.0f, 0.0f, 100.0f}, true);
+	Check(at.x == 2.0f && at.y == 0.0f && at.z == 100.0f, "the part lagging: the hand drawn where it took hold of it");
+	at = DrawnHandAt(s, hand, NiPoint3{60.0f, 0.0f, 100.0f}, true);
+	Check(at.x == 10.0f, "the part far from the controller: the controller's place");
+	at = DrawnHandAt(s, hand, NiPoint3{5.0f, 0.0f, 100.0f}, false);
+	Check(at.x == 10.0f, "the body unread: the controller's place");
+}
+
 void TestTakes() {
 	std::printf("the take\n");
 	Check(LimbHoldTakes(true, true, true, false, 12.0f, 14.0f, BodyPart::LeftArm), "a fighter 12 units off: taken");
@@ -249,6 +262,7 @@ int main() {
 	TestLiftAndRelease();
 	TestEnds();
 	TestChoke();
+	TestDrawn();
 	TestTakes();
 	std::printf(g_failures == 0 ? "all passed\n" : "%d FAILED\n", g_failures);
 	return g_failures == 0 ? 0 : 1;

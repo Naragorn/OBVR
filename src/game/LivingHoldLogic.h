@@ -260,6 +260,21 @@ struct LimbHoldVerdict {
 	float speed = 0.0f;                  // the hand at an end, m/s
 };
 
+// Where the hand is drawn while it holds: on the part, at the point it took
+// hold of (the part's body less the offset kept at the take), while that is
+// within kDrawnOnPartUnits of the controller; further, the controller's own
+// place - a hold that far apart is about to end anyway (yanked, lost).
+inline constexpr float kDrawnOnPartUnits = 30.0f;
+
+inline NiPoint3 DrawnHandAt(const LimbHoldState& s, const NiPoint3& controller, const NiPoint3& bodyAt, bool bodyValid) {
+	if (!bodyValid) {
+		return controller;
+	}
+	const NiPoint3 onPart = bodyAt - s.offset;
+	const NiPoint3 d = onPart - controller;
+	return d.LengthSquared() <= kDrawnOnPartUnits * kDrawnOnPartUnits ? onPart : controller;
+}
+
 inline float ChokeDrainPerSecond(float fatigueBase, float playerStrength) {
 	if (!(fatigueBase > 0.0f)) {
 		return 0.0f;

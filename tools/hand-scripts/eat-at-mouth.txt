@@ -17,6 +17,11 @@
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/eat-at-mouth.txt --run-timeout 170 --headless
 
 ini Hands Enabled=1
+# The eye pictures at every mark: the world must still be drawn after the apple
+# (Nadi's session of 2026-12-10 went black, hands only, after an apple eaten
+# at the mouth - the session's only entry of the magic caster's key handler).
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
 ini Hands GripByPull=1
 ini Hands PullToHand=1
 # The stow spot this scenario's chest step goes to, said here: the player's
@@ -77,6 +82,8 @@ wait 2
 mark apple_eaten
 wait 2
 mark apple_check
+wait 3
+mark apple_later
 wait 2
 head pitch -50
 right pos 0.00 -1.22 -0.73

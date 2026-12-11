@@ -1082,7 +1082,7 @@ void StepGrapple(const Config& config, bool inPlace, float dt) {
 	if (hands::StepLivingHold(hands::LivingHoldLinks{
 			config.hands.grapple.livingPhysics && g.grabs, g.ragdoll, inPlace, in.allowed && !OffHandBusyForLivingHold(config),
 			in.handValid, in.grip, in.hand, in.handVelocity, g.holdSeconds, g.fatigue, g.weight, dt, g_grapple,
-			&BeginRagdollHoldFromLiving, &HitPulse, vr::HandDeviceForRole(false, g_handRolesSwapped)})) {
+			&BeginRagdollHoldFromLiving, &HitPulse, vr::HandDeviceForRole(false, g_handRolesSwapped), &g_hand.leftHandOffsetUnits, g_cyclopeanCameraWorldTransform})) {
 		return;
 	}
 	const bool closing = in.grip && !g_grapple.gripWas;

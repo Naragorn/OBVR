@@ -37,6 +37,12 @@ struct LivingHoldLinks {
 	bool (*beginRagdoll)(UInt32 actor, game::BodyPart part, const game::RagdollPart& body, const NiPoint3& hand);
 	bool (*pulse)(bool device, float seconds, float hertz, float amplitude);
 	bool offHandDevice;  // the off hand's controller for the pulse
+	// The off hand's drawn place, relative to the camera (HandModeResult's
+	// leftHandOffsetUnits): while a limb is held the hand is drawn on it,
+	// where it took hold, not at the controller - the part's weight holds the
+	// hand back, as HIGGS draws it.
+	NiPoint3* drawnHandOffset;
+	const NiTransform& camera;  // the cyclopean camera in the world
 };
 
 // Before the old hold's step, each frame: true when the frame was this hold's

@@ -11,6 +11,7 @@
 #include "game/LivingBodies.h"
 #include "game/PlayerTeleport.h"
 #include "game/Shove.h"
+#include "vr/TwoHandLogic.h"
 
 namespace obvr::camera::hands {
 namespace {
@@ -195,6 +196,10 @@ void Hold(const LivingHoldLinks& l) {
 		return;
 	}
 	l.grapple.seconds = Mem().held.state.seconds;
+	if (l.drawnHandOffset != nullptr) {
+		const NiPoint3 drawn = game::DrawnHandAt(Mem().held.state, l.hand, in.bodyAt, in.bodyValid);
+		*l.drawnHandOffset = vr::Transposed(l.camera.rot) * (drawn - l.camera.pos);
+	}
 	game::RagdollDriveReport report;
 	const char* why = "";
 	if (!game::DriveRagdollPart(Mem().held.body, v.driveTo, l.dtSeconds, Mem().held.pull, Mem().held.drive, report, &why)) {
