@@ -921,7 +921,7 @@ void HandMode::SteerSettingsMenu(const HandModeFrame& f, const HandSettings& s,
 		const NiPoint3 origin =
 			pointHand->position +
 			TrackingRotate(pointHand->orientation,
-			               LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, !pointRight)) +
+			               LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, PhysicalLeftOf(!pointRight, f.rolesSwapped))) +
 			pointing * s.laserOriginMetres;
 		const LaserHit hit = LaserOnQuad(origin, pointing, f.settingsQuad.centre,
 		                                 f.settingsQuad.right, f.settingsQuad.up,
@@ -1100,7 +1100,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 		const NiPoint3 origin =
 			pointHand->position +
 			TrackingRotate(pointHand->orientation,
-			               LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, !pointRight)) +
+			               LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, PhysicalLeftOf(!pointRight, f.rolesSwapped))) +
 			pointing * s.laserOriginMetres;
 		const FingerVerdict finger = StepFingerOnTarget(m_poke, m_touch, f, s, target, pointing,
 		                                                f.cursorOnScrollKnob || f.menuIsDragSurface);
@@ -1146,7 +1146,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 		const NiPoint3 origin =
 			pointHand->position +
 			TrackingRotate(pointHand->orientation,
-			               LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, !pointRight)) +
+			               LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, PhysicalLeftOf(!pointRight, f.rolesSwapped))) +
 			pointing * s.laserOriginMetres;
 		// The picture is shown at [Render] FlatDepthMetres (0: at infinity,
 		// and the plane the old two metres out).

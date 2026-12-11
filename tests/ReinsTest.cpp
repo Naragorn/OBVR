@@ -175,12 +175,13 @@ void TestSpurByTrigger() {
 	Check(!other.Spur(kLeft).spurNow, "the trigger of the hand without a rein is no spur");
 }
 
-// A flick: the hand snapped down by `drop` metres within `seconds`, then still.
-vr::ReinsVerdict Flick(Rider& r, int hand, float drop, float seconds) {
+// A flick: the hand snapped down by `drop` metres within `seconds`, then still; `back` metres toward the rider
+// on the way.
+vr::ReinsVerdict Flick(Rider& r, int hand, float drop, float seconds, float back = 0.0f) {
 	bool spurred = false;
 	const int frames = static_cast<int>(seconds / r.in.dt + 0.5f);
 	for (int i = 0; i < frames; ++i) {
-		r.Move(hand, NiPoint3{0.0f, 0.0f, -drop / static_cast<float>(frames)});
+		r.Move(hand, NiPoint3{0.0f, -back / static_cast<float>(frames), -drop / static_cast<float>(frames)});
 		spurred = r.Step().spurNow || spurred;
 	}
 	for (int i = 0; i < 6; ++i) {
@@ -225,6 +226,13 @@ void TestSpurByFlick() {
 		sideways.Step();
 	}
 	Check(sideways.Run(0.1f).gait == vr::ReinsGait::Stand, "a hand snapped sideways is no flick");
+	// Nadi's ride of 2026-12-11: the reins drawn back came down fast with the hands and spurred instead of slowing.
+	Rider pull;
+	pull.Take(kRight);
+	Check(!Flick(pull, kRight, 0.12f, 0.08f, 0.20f).spurNow, "the hand drawn back 20 cm and down 12 cm, fast: no flick");
+	Rider forward;
+	forward.Take(kRight);
+	Check(Flick(forward, kRight, 0.12f, 0.08f, 0.05f).spurNow, "down 12 cm with 5 cm back on the way: still a flick");
 }
 
 void TestSteer() {
@@ -308,7 +316,7 @@ void TestPull() {
 	const float before = v.effort;
 	v = r.Run(vr::kReinsPullDwellSeconds * 0.5f + 0.1f);
 	Check(r.state.pulling && v.effort < before - 0.03f && v.forward, "held for the dwell: the horse slows");
-	v = r.Run(0.3f);
+	v = r.Run(0.6f);
 	Check(v.gait == vr::ReinsGait::Walk && v.forward && !v.run, "held on: the gallop comes down to a walk");
 	r.Put(kRight, Home(kRight));
 	r.Put(kLeft, Home(kLeft));
@@ -317,7 +325,7 @@ void TestPull() {
 	Check(v.gait == vr::ReinsGait::Walk && Near(v.effort, slowed, 0.001f), "eased: it walks on at the pace it was slowed to");
 	r.Move(kRight, NiPoint3{0.0f, -0.12f, 0.0f});
 	r.Move(kLeft, NiPoint3{0.0f, -0.12f, 0.0f});
-	v = r.Run(dwell + 0.4f);
+	v = r.Run(dwell + 0.8f);
 	Check(v.gait == vr::ReinsGait::Stand && !v.forward && v.effort == 0.0f, "drawn back again and held: the horse stands");
 	v = r.Run(3.0f);
 	Check(!v.back && v.gait == vr::ReinsGait::Stand, "the same pull held on never backs the horse");
@@ -339,7 +347,7 @@ void TestPull() {
 	      "and the reins are given: held where the spur found them, they pull nothing");
 	r.Move(kRight, NiPoint3{0.0f, -0.10f, 0.0f});
 	r.Move(kLeft, NiPoint3{0.0f, -0.10f, 0.0f});
-	v = r.Run(dwell + 0.6f);
+	v = r.Run(dwell + 1.0f);
 	Check(v.gait == vr::ReinsGait::Stand, "drawn back from there: the walk stops");
 
 	std::printf("the pull slows by how far it is drawn\n");
@@ -354,7 +362,7 @@ void TestPull() {
 		p.Run(settle);
 		p.Move(kRight, NiPoint3{0.0f, -drawn[i], 0.0f});
 		p.Move(kLeft, NiPoint3{0.0f, -drawn[i], 0.0f});
-		left[i] = p.Run(dwell + 0.3f).effort;
+		left[i] = p.Run(dwell + 1.0f).effort;
 	}
 	Check(left[0] > left[1] + 0.2f && left[1] > 0.0f, "8 cm back for a moment takes less off a full gallop than 15 cm");
 
@@ -407,10 +415,13 @@ void TestPace() {
 	const float lightEffort = v.effort;
 	Rider hard;
 	hard.Take(kLeft);
-	v = Flick(hard, kLeft, 0.30f, 0.08f);  // 3.75 m/s
+	v = Flick(hard, kLeft, 0.45f, 0.08f);  // 5.6 m/s
 	Check(lightEffort < 0.35f && lightEffort >= vr::kReinsSpurLeast - 0.01f, "a light flick from a stand: a walk");
-	Check(v.effort > 0.95f && v.gait == vr::ReinsGait::Gallop && v.run && v.pace > 0.95f,
-	      "the hardest flick from a stand: the full gallop at once");
+	Check(Near(v.effort, vr::kReinsSpurMost, 0.01f) && v.gait == vr::ReinsGait::Gallop && v.run && v.pace < 0.85f,
+	      "the hardest flick from a stand: a gallop, not the full one");
+	v = Flick(hard, kLeft, 0.45f, 0.08f);
+	v = Flick(hard, kLeft, 0.45f, 0.08f);
+	Check(v.effort > 0.95f && v.pace > 0.95f, "three hard flicks: the full gallop");
 	// The gallop's pace never under its least; the gait's two thresholds.
 	using vr::reins_detail::GaitFor;
 	using vr::reins_detail::PaceFor;

@@ -8803,7 +8803,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		g_headTracker.GetBackendForFrame().HandDeviceIndex(
 			vr::HandDeviceForRole(!crosshairLeft, g_handRolesSwapped)),
 		crosshairPitch, crosshairYaw, config.hands.laserOriginMetres,
-		vr::LaserOffsetLocal(config.hands.laserOffsetRightMetres, config.hands.laserOffsetUpMetres, crosshairLeft));
+		vr::LaserOffsetLocal(config.hands.laserOffsetRightMetres, config.hands.laserOffsetUpMetres, vr::PhysicalLeftOf(crosshairLeft, g_handRolesSwapped)));
 	// Within reach the icon goes into the reach ring at the thing, as it
 	// always did: kept over the thing instead it "schwebt in der luft" (the
 	// tester, 2026-10-07, on the build that tried that).
@@ -10702,7 +10702,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 				pickLeft ? g_hand.leftHandRotation : g_hand.rightHandRotation,
 				pickLeft ? g_hand.leftHandOffsetUnits : g_hand.rightHandOffsetUnits, pitch, yaw,
 				hands.laserOriginMetres, config.tracker.unitsPerMetre,
-				vr::LaserOffsetLocal(hands.laserOffsetRightMetres, hands.laserOffsetUpMetres, pickLeft));
+				vr::LaserOffsetLocal(hands.laserOffsetRightMetres, hands.laserOffsetUpMetres, vr::PhysicalLeftOf(pickLeft, g_handRolesSwapped)));
 			game::SetWorldPickHandRay(ray.origin, ray.direction, true);
 		} else {
 			game::SetWorldPickHandRay(NiPoint3{0.0f, 0.0f, 0.0f}, NiPoint3{0.0f, 1.0f, 0.0f}, false);

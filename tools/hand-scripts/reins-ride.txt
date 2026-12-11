@@ -8,7 +8,7 @@
 #     back in the middle it stands, the left rein drawn back 12 cm alone turns
 #     it back to the left (a ride that turns while it goes is reins-hill.txt's);
 #   - the left stick pushed does nothing: with the reins on they ride alone;
-#   - the right trigger is a walk; both reins drawn back 8 cm for half a second
+#   - the right trigger is a walk; both reins drawn back 8 cm for a second
 #     slow it, and eased it walks on at the slower pace (the pace is fluid,
 #     2026-12-09);
 #   - a flick of the right hand (12 cm down within a frame, and back - as hard
@@ -71,8 +71,9 @@ expect Reins: on a horse
 expect Horse turn: the rider's two turns of the horse
 expect Reins: the right hand took a rein
 expect Reins: the left hand took a rein
-expect Reins: spurred on - the gait walk
-expect Reins: spurred on - the gait gallop at pace 1.00
+expect Reins: spurred on by the trigger - the gait walk
+expect Reins: spurred on by a flick - the gait gallop
+expect Reins: the flick fell at
 expect Reins: the reins drawn back, the gallop down to a walk
 expect Reins: the reins drawn back, the horse stands
 expect Reins: the reins drawn back at a stand, the horse backs
@@ -184,17 +185,18 @@ wait 0.2
 right trigger 0
 wait 2
 mark walking
-# Both reins drawn back 8 cm for half a second, then eased: a slower walk, kept.
+# Both reins drawn back 8 cm for a second, then eased: a slower walk, kept (half a second until the gentler
+# brake of 2026-12-11).
 right pos 0.12 -0.40 -0.27
 left pos -0.12 -0.40 -0.27
-wait 0.5
+wait 1.0
 right pos 0.12 -0.40 -0.35
 left pos -0.12 -0.40 -0.35
 wait 0.3
 mark slowing
 wait 2
 mark slow-walk
-# A flick, as hard as one gets: the right hand down 12 cm and back. The full gallop.
+# A flick, as hard as one gets: the right hand down 12 cm and back. A gallop.
 right pos 0.12 -0.52 -0.35
 wait 0.2
 right pos 0.12 -0.40 -0.35

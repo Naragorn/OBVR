@@ -116,8 +116,11 @@ inline TabletPlace PlaceBetweenHandsUpright(const TabletPlace& held, const HandM
 // eyes - or, unrolled up and down, from the lower hand to the upper; as the
 // left controller's place.
 inline TabletPlace PlaceBetweenHands(const TabletPlace& held, const HandModeFrame& f, const HandSettings& s) {
-	const NiPoint3 l = HoldingHandAt(f, s, true);
-	const NiPoint3 rr = HoldingHandAt(f, s, false);
+	// The physical left and right hands, whatever their roles: with the sides switched (a weapon drawn by the off
+	// hand, HandSides.h) the roles' left is the right controller, and the page faced away from the eyes, seen from
+	// above (Nadi's headset, 2026-12-11).
+	const NiPoint3 l = HoldingHandAt(f, s, !f.rolesSwapped);
+	const NiPoint3 rr = HoldingHandAt(f, s, f.rolesSwapped);
 	if (s.tablet.unroll == TabletUnroll::Vertical) {
 		return PlaceBetweenHandsUpright(held, f, l, rr);
 	}
@@ -197,7 +200,11 @@ inline TabletScrollFrame ScrollFrameOf(const HandModeFrame& f, const HandSetting
 		const NiPoint3 up{m.m[0][1], m.m[1][1], m.m[2][1]};
 		NiPoint3 local = centre;
 		if (s.tablet.unroll == TabletUnroll::Sideways) {
-			local = centre + across * ((keptRight ? -0.5f : 0.5f) * held.width);
+			// Opposite the holder as it is on the controllers: the page's across runs from the physical left hand
+			// to the right one (PlaceTablet), so with the sides switched the roles' side put the free end on the
+			// holder's own edge, out of the other hand's reach - no handover (2026-12-11).
+			const bool holderPhysicalLeft = PhysicalLeftOf(!keptRight, f.rolesSwapped);
+			local = centre + across * ((holderPhysicalLeft ? 0.5f : -0.5f) * held.width);
 		} else {
 			local = centre + up * ((keptOnTop ? -0.5f : 0.5f) * held.height);
 		}
@@ -350,7 +357,7 @@ inline TabletTab StepTabletTabs(TabletTabState& state, const HandModeFrame& f, c
 			LaserDirectionLocal(s.laserPitchDegrees, LaserYawFor(!t.pointRight, f.rolesSwapped, s.laserYawDegrees)));
 		const NiPoint3 origin =
 			hand.position +
-			Rotate(hand.orientation, LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, !t.pointRight)) +
+			Rotate(hand.orientation, LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, PhysicalLeftOf(!t.pointRight, f.rolesSwapped))) +
 			pointing * s.laserOriginMetres;
 		const PokeSample tip = PokeOnQuad(TapTip(hand, pointing, s.pokeTipForward, TapFinger(f, s, t)), t.quad.centre,
 		                                  t.quad.right, t.quad.up, t.quad.width, t.quad.height, t.pixelWidth,

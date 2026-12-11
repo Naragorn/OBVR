@@ -39,14 +39,14 @@ expect the player has mounted
 expect Horse turn: the rider's two turns of the horse
 expect Reins: the right hand took a rein
 expect Reins: the left hand took a rein
-expect Reins: spurred on - the gait gallop
+expect Reins: spurred on by a flick - the gait gallop
 expect Reins: the reins drawn back, the horse stands
 count 3 Reins: spurred on
 reject Dialogue focus
 reject Horse turn: no call
 
-moved reins-taken up 700
-rose reins-taken up 150
+moved reins-taken up 500
+rose reins-taken up 100
 turned-left up round 120
 moved round down 600
 fell round down 100
@@ -134,9 +134,9 @@ wait 0.2
 left pos -0.12 -0.40 -0.35
 wait 3
 mark down
-right pos 0.12 -0.40 -0.23
-left pos -0.12 -0.40 -0.23
-wait 2
+right pos 0.12 -0.40 -0.20
+left pos -0.12 -0.40 -0.20
+wait 2.5
 mark halted
 wait 2
 mark standing

@@ -325,7 +325,8 @@ void UpdateInsult(GesturesState& state, const HandStep& step, const HandShared& 
 				camRot, camPos, left ? hand.leftHandRotation : hand.rightHandRotation,
 				left ? hand.leftHandOffsetUnits : hand.rightHandOffsetUnits, pitch, yaw, hands.laserOriginMetres,
 				config.tracker.unitsPerMetre,
-				vr::LaserOffsetLocal(hands.laserOffsetRightMetres, hands.laserOffsetUpMetres, left));
+				vr::LaserOffsetLocal(hands.laserOffsetRightMetres, hands.laserOffsetUpMetres,
+			                     vr::PhysicalLeftOf(left, frame.rolesSwapped)));
 			actor = game::ActorUnderRay(ray.origin, ray.direction, game::kInsultReachUnits, game::kInsultConeCos,
 			                            nullptr);
 			// No need to aim the laser at them (the tester, 2026-10-07:

@@ -63,7 +63,11 @@ void LogEvents(ReinsRideState& state, const vr::ReinsVerdict& v, bool riding) {
 		}
 	}
 	if (v.spurNow) {
-		Say(state, "spurred on", v);
+		Say(state, v.spurSpeed > 0.0f ? "spurred on by a flick" : "spurred on by the trigger", v);
+		if (v.spurSpeed > 0.0f && state.lines > 0) {
+			--state.lines;
+			OBVR_LOG("Reins: the flick fell at %.2f m/s at its fastest", static_cast<double>(v.spurSpeed));
+		}
 	}
 	if (v.slowedNow) {
 		Say(state, "the reins drawn back, the gallop down to a walk", v);

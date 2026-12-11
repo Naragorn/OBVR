@@ -1020,6 +1020,41 @@ void TestScrollLeftHanded() {
 	Check(r.menuOnTablet && !r.tabletHolderRight && r.laserRight, "the weapon hand let go: held by the off hand, the weapon hand points");
 }
 
+// The sides switched by a weapon drawn with the off hand (Nadi's headset, 2026-12-11): the scroll between the hands
+// faced away from the eyes, and its free end lay on the holder's own edge - no handover.
+void TestScrollSidesSwitched() {
+	std::printf("The scroll with the sides switched\n");
+	HandSettings s = PlainSettings();
+	s.tablet.unroll = TabletUnroll::Sideways;
+	for (int swapped = 0; swapped < 2; ++swapped) {
+		HandModeFrame f;
+		f.rolesSwapped = swapped != 0;
+		f.inWorld = true;
+		f.left.valid = f.right.valid = true;
+		// The physical left controller at x -0.25, the right at +0.25, half a metre ahead of the eyes (-z).
+		HandPose& physLeft = f.rolesSwapped ? f.right : f.left;
+		HandPose& physRight = f.rolesSwapped ? f.left : f.right;
+		physLeft.position = NiPoint3{-0.25f, -0.3f, -0.5f};
+		physRight.position = NiPoint3{0.25f, -0.3f, -0.5f};
+		TabletPlace held;
+		held.valid = true;
+		held.width = 0.4f;
+		held.height = 0.3f;
+		const TabletPlace page = PlaceBetweenHands(held, f, s);
+		const openvr::HmdMatrix34& m = page.transform;
+		// As the left role's controller's place, which is not turned here: its axes are the room's.
+		Check(page.valid && m.m[0][0] > 0.9f && m.m[2][2] > 0.5f,
+		      swapped ? "sides switched: the page between the hands runs left to right and faces the eyes"
+		              : "the page between the hands runs left to right and faces the eyes");
+		// Held by the physical left hand: the free end at the right, where the other hand reaches.
+		const bool keptRight = f.rolesSwapped;  // the physical left hand is the right role when switched
+		const TabletScrollFrame g = ScrollFrameOf(f, s, page, keptRight);
+		const NiPoint3 centre = f.left.position + NiPoint3{m.m[0][3], m.m[1][3], m.m[2][3]};
+		Check(g.freeEndValid && g.freeEnd.x > centre.x + 0.15f,
+		      swapped ? "sides switched: held at the left, the free end at the right" : "held at the left, the free end at the right");
+	}
+}
+
 void TestScroll() {
 	std::printf("The scroll in the hand mode\n");
 	HandSettings s = PlainSettings();
@@ -1177,6 +1212,7 @@ int main() {
 	TestFaceOffEyes();
 	TestScrollUpright();
 	TestScrollLeftHanded();
+	TestScrollSidesSwitched();
 	std::printf("%d failure(s)\n", g_failures);
 	return g_failures == 0 ? 0 : 1;
 }

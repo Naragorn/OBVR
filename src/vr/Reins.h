@@ -81,22 +81,29 @@ inline constexpr float kReinsWalkTop = 0.30f;
 inline constexpr float kReinsGallopBelow = 0.26f;
 inline constexpr float kReinsWalkPaceLeast = 0.35f;
 inline constexpr float kReinsGallopPaceLeast = 0.6f;
-// A spur raises the effort by kReinsSpurLeast (the trigger, the lightest flick) to all of it (a flick falling at
+// A spur raises the effort by kReinsSpurLeast (the trigger, the lightest flick) to kReinsSpurMost (a flick falling at
 // kReinsFlickFullSpeed), and the effort then eases over kReinsSpurFadeSeconds to kReinsCruiseShare of where the spur
 // took it.
+// Nadi's ride of 2026-12-11: with all of it from the hardest flick (3.5 m/s) every one of 86 spurs but four took the
+// horse to the full gallop at once - no slow walk; two or three spurs are the full gallop now.
 inline constexpr float kReinsSpurLeast = 0.25f;
-inline constexpr float kReinsFlickFullSpeed = 3.5f;
+inline constexpr float kReinsSpurMost = 0.45f;
+inline constexpr float kReinsFlickFullSpeed = 5.0f;
 inline constexpr float kReinsCruiseShare = 0.7f;
 inline constexpr float kReinsSpurFadeSeconds = 8.0f;
 // The pull slows by how far the reins are drawn past the ease: all of kReinsBrakePerSecond at kReinsPullTravel.
 inline constexpr float kReinsPullTravel = 0.15f;
-inline constexpr float kReinsBrakePerSecond = 1.5f;
+// 1.5 until 2026-12-11: drawn back 20 to 50 cm, the gallop stood in half a second, the walk between never felt.
+inline constexpr float kReinsBrakePerSecond = 0.6f;
 inline constexpr float kReinsCoastEasePerSecond = 0.5f;  // let go, after the coast: the effort lost a second
 inline constexpr float kReinsBackHoldSeconds = 1.0f;  // a pull begun at a stand and held this long backs
 // The flick: the hand faster down than this, slowed again within the time, at least the drop.
 inline constexpr float kReinsFlickSpeed = 1.1f;
 inline constexpr float kReinsFlickStopSpeed = 0.3f;
 inline constexpr float kReinsFlickSeconds = 0.3f;
+// A fall that came this much back toward the rider for each unit down is a pull, not a flick (Nadi's ride of
+// 2026-12-11: the reins drawn back came down with the hands, read as spurs - 40 in the last ride, none drawn back).
+inline constexpr float kReinsFlickMostBack = 0.6f;
 inline constexpr float kReinsFlickDrop = 0.04f;
 inline constexpr float kReinsTriggerPull = 0.5f;
 // A hand this near its rest carries the rest along, over this time: its drift never adds up.
@@ -137,6 +144,7 @@ struct ReinsHandState {
 	ReinsFlick flick = ReinsFlick::Ready;
 	float fallSeconds = 0.0f;
 	float fallFrom = 0.0f;
+	float fallFromY = 0.0f;  // where ahead the fall began
 	float fallPeak = 0.0f;  // the fastest of the fall, m/s
 };
 
@@ -173,6 +181,7 @@ struct ReinsVerdict {
 	bool tookNow[2] = {false, false};
 	bool letGoNow[2] = {false, false};
 	bool spurNow = false;
+	float spurSpeed = 0.0f;   // the spur's flick, m/s (0: the trigger), for the log
 	bool slowedNow = false;   // the pull took the gallop down to the walk
 	bool stoppedNow = false;  // the pull, or the coast, stood the horse
 };
@@ -203,13 +212,15 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& st
 				s.flick = ReinsFlick::Falling;
 				s.fallSeconds = dt;
 				s.fallFrom = s.last.z;
+				s.fallFromY = s.last.y;
 				s.fallPeak = down;
 			}
 		} else if (s.flick == ReinsFlick::Falling) {
 			s.fallSeconds += dt;
 			s.fallPeak = down > s.fallPeak ? down : s.fallPeak;
 			if (down < kReinsFlickStopSpeed) {
-				flicked = s.fallFrom - at.z >= kReinsFlickDrop;
+				const float drop = s.fallFrom - at.z;
+				flicked = drop >= kReinsFlickDrop && s.fallFromY - at.y < drop * kReinsFlickMostBack;
 				const float k = (s.fallPeak - kReinsFlickSpeed) / (kReinsFlickFullSpeed - kReinsFlickSpeed);
 				strength = k < 0.0f ? 0.0f : (k > 1.0f ? 1.0f : k);
 				s.flick = ReinsFlick::Ready;
@@ -260,6 +271,7 @@ struct ReinsHands {
 	float back[2] = {0.0f, 0.0f};  // and back from it
 	bool spur = false;             // a flick or a trigger of one of them
 	float spurStrength = 0.0f;     // the hardest of this frame's, 0 (the trigger, a light flick) .. 1
+	float spurSpeed = 0.0f;        // its fall's fastest, m/s (0: the trigger)
 };
 
 inline ReinsHands StepHands(ReinsState& s, const ReinsInput& in, float dt, ReinsVerdict& v) {
@@ -286,7 +298,10 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsInput& in, float dt, Reins
 		const bool flicked = StepFlick(hs, h.at, dt, strength);
 		if (hs.holding && !v.tookNow[i] && (flicked || (triggerNow && !hs.triggerWas))) {
 			hands.spur = true;
-			hands.spurStrength = flicked && strength > hands.spurStrength ? strength : hands.spurStrength;
+			if (flicked && hs.fallPeak > hands.spurSpeed) {
+				hands.spurSpeed = hs.fallPeak;
+				hands.spurStrength = strength;
+			}
 		}
 		hs.gripWas = h.grip;
 		hs.triggerWas = triggerNow;
@@ -334,7 +349,7 @@ inline void StepPull(ReinsState& s, bool pullNow, float share, float dt, ReinsVe
 // A spur: the effort up by how hard it was, then easing to its cruise.
 inline void Spur(ReinsState& s, float strength) {
 	const float k = Number(strength) ? (strength < 0.0f ? 0.0f : (strength > 1.0f ? 1.0f : strength)) : 0.0f;
-	const float effort = s.effort + kReinsSpurLeast + (1.0f - kReinsSpurLeast) * k;
+	const float effort = s.effort + kReinsSpurLeast + (kReinsSpurMost - kReinsSpurLeast) * k;
 	s.effort = effort > 1.0f ? 1.0f : effort;
 	s.cruise = s.effort * kReinsCruiseShare;
 	s.fadePerSecond = (s.effort - s.cruise) / kReinsSpurFadeSeconds;
@@ -439,6 +454,7 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		s.pullDwell = s.pullSeconds = 0.0f;
 		v.pull = 0.0f;
 		v.spurNow = true;
+		v.spurSpeed = hands.spurSpeed;
 		reins_detail::Spur(s, hands.spurStrength);
 	}
 	// The pull: back past the dead zone, and counted once it has lasted (kReinsPullDwellSeconds).
