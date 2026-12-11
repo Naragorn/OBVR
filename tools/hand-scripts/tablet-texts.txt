@@ -7,7 +7,9 @@
 # the eye dump at "notice" shows it above the page, at the page's scale. The
 # log names what was read: the elements found with their menu and rectangle,
 # and once every sized HUD tile beside the page.
-# Written 2026-11-28, not run (Linux only). Run with:
+# Figure=tab since 2026-12-11: the tabs' strip grows the face above the page, and a notice there was cut to the
+# band above the strip (Nadi's headset: "You are hungry" cut off at the bottom); the log's "band kept" is the whole.
+# Written 2026-11-28. Run with:
 # python3 tools/hand-script-run.py tools/hand-scripts/tablet-texts.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
 
 ini Hands Enabled=1
@@ -18,7 +20,7 @@ ini Tablet HeldLeanDegrees=0
 ini Tablet HeldRollDegrees=0
 ini Tablet HeldAcrossCm=0
 ini Tablet HeldOutCm=0
-ini Tablet Figure=off
+ini Tablet Figure=tab
 ini Hands LeftHandGripX=0
 ini Hands LeftHandGripY=0
 ini Hands LeftHandGripZ=0

@@ -47,7 +47,9 @@ void SayFound(TabletTextsState& s, const vr::UiRect* rects, const vr::UiRect& fa
 		                            onFace ? "on the page" : "above the page");
 		at = n > 0 ? at + static_cast<size_t>(n) : at;
 	}
-	OBVR_LOG("Tablet: the HUD's texts while it is up - %s", found == 0 ? "none" : line);
+	OBVR_LOG("Tablet: the HUD's texts while it is up - %s; the band kept %.0f,%.0f..%.0f,%.0f", found == 0 ? "none" : line,
+	         static_cast<double>(s.texts.left), static_cast<double>(s.texts.top), static_cast<double>(s.texts.right),
+	         static_cast<double>(s.texts.bottom));
 }
 
 // Every sized tile of the two menus beside the face, once: what a mod draws
@@ -92,8 +94,12 @@ void ReadTabletTexts(TabletTextsState& s, vr::TabletFrame& frame, float layerPix
 			                                                subtitle ? subtitleCount : mainCount, kTexts[i]),
 			                             layerPixelsHeight);
 		}
-		s.texts = vr::TextsBesidePage(rects, vr::kTabletTextsMost, frame.crop);
-		SayFound(s, rects, frame.crop);
+		// Cut against the game's own page, not the face OBVR grew round it: the tabs' strip above the page holds
+		// no menu pixels, and cut against it a notice there lost its lower half (Nadi, 2026-12-11: "You are
+		// hungry" cut off at the bottom with the figure behind a tab).
+		const vr::UiRect& game = frame.pageCrop.valid ? frame.pageCrop : frame.paper;
+		s.texts = vr::TextsBesidePage(rects, vr::kTabletTextsMost, game);
+		SayFound(s, rects, game);
 		if (!s.wasUp && s.tileLines > 0) {
 			--s.tileLines;
 			SayTilesBeside(s.subtitleTiles, subtitleCount, "HUDSubtitleMenu", frame.crop, layerPixelsHeight);

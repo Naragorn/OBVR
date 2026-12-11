@@ -106,6 +106,31 @@ void TestBook() {
 	      "over a corner: the larger of its parts beside the face (below: 400 x 153 against left: 156 x 300)");
 }
 
+// Nadi's headset, 2026-12-11: "You are hungry" at 104,85..2717,210 over a page at 64,309; the tabs' strip grew the
+// face up to 150. Cut against the face, the notice lost rows 150..210; the host cuts against the game's page.
+void TestNoticeOverTabs() {
+	std::printf("a notice above the tabs' strip\n");
+	UiRect notice;
+	notice.valid = true;
+	notice.left = 104.0f;
+	notice.top = 85.0f;
+	notice.right = 2717.0f;
+	notice.bottom = 210.0f;
+	UiRect page;
+	page.valid = true;
+	page.left = 64.0f;
+	page.top = 309.0f;
+	page.right = 1822.0f;
+	page.bottom = 2179.0f;
+	UiRect withTabs = page;
+	withTabs.top = 150.0f;
+	Check(TextsBesidePage(&notice, 1, withTabs).bottom <= 150.0f, "cut against the face with the tabs: its lower half lost");
+	const UiRect whole = TextsBesidePage(&notice, 1, page);
+	Check(whole.valid && whole.top == 85.0f && whole.bottom == 210.0f, "cut against the game's page: whole");
+	const UiRect at = TextsAbovePage(whole, withTabs);
+	Check(at.valid && at.bottom <= 150.0f, "and placed above the tabs");
+}
+
 void TestAbove() {
 	std::printf("Where they stand:\n");
 	UiRect at = TextsAbovePage(kNotices, kFace);
@@ -127,6 +152,7 @@ void TestAbove() {
 int main() {
 	TestBeside();
 	TestBook();
+	TestNoticeOverTabs();
 	TestAbove();
 	std::printf("%d failure(s)\n", g_failures);
 	return g_failures == 0 ? 0 : 1;
