@@ -25,6 +25,7 @@ expect Native menus: first start - You're ready
 expect Native menus: first start - the guide is over, the main menu next
 expect Native menus: the first start's guide ends with the comfort page
 expect Native onboarding: combat page open - rows: Toggle grip, Kick, Enemies take turns, Enemy attack speed, Dismemberment, Blood, Gory wounds
+expect Native onboarding: riding page open - rows: Ride with the reins, Horse bob
 expect Native settings: closed
 # The guide's dome gone, the main menu back (2026-11-10, Windows: shown again
 # with a 1, &false;, it stayed hidden and every click met no tile).
@@ -83,7 +84,13 @@ key 0x1B 1
 wait 0.2
 key 0x1B 0
 wait 2
-# The combat page closed: the page where the tutorial will be offered, its one button to the main menu.
+# The combat page closed: the riding page after it (Full VR, since 2026-12-11), closed the same way.
+mark riding
+key 0x1B 1
+wait 0.2
+key 0x1B 0
+wait 2
+# The riding page closed: the page where the tutorial will be offered, its one button to the main menu.
 mark tutorial_page
 action menu-primary
 wait 2

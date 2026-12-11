@@ -1531,3 +1531,13 @@ shows up to three times until it is done once.
 Then (Nadi: "zeig sie auch nach dem ersten mal noch paarmal"): a riding hint is learned only after its deed was done
 three times in a session (`kHintChainDeedsToLearn`), so it keeps coming after the first success, still at most three
 showings in all.
+
+## The riding page (2026-12-11)
+
+Nadi: "mach im onboarding für das reiten mit reins oder stick eine eigene seite". The reins row left the comfort
+page for a page of its own, "Riding (OBVR)", after the combat page in Full VR (`SettingsView::Riding`,
+`GuidePageAfter`): "Ride with the reins" (`[Hands] Reins`) and "Horse bob" (`[Look] HorseBob`), the saddle's bounce,
+the other question a rider meets at once. Vanilla VR has no such page, as it has no combat page. kGuideRevision is 4,
+so a player who kept their OBVR.ini meets the guide once more. native_settings_test covers the rows, the order of the
+pages and the revision; the four guide scenarios (newgame-after-guide, guide-end-main-menu, guide-end-laser-clicks,
+guide-end-laser-hover) close the riding page as they close the combat page.

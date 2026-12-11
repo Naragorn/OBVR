@@ -391,9 +391,10 @@ void OpenSettingsWhereLeft() {
 void FinishSettings() {
  g_settingsOpen.Set(false); g_ourRoot=nullptr; g_settingsClosing=false;
  g_settings.Leave();  // Insert opens here again (ui::NativeSettings::OpenSections)
- // The comfort page closed in Full VR: the combat page next, opened as the comfort page was (ui::CombatPageFollows).
+ // A guide page closed in Full VR: the next (comfort, combat, riding), opened as the comfort page was (ui::GuidePageAfter).
  // The guide's last settings page closed: its last page, where the tutorial will be offered (ui::FirstStartAfterComfort).
- if (ui::CombatPageFollows(g_settings.View(),GetConfig().fullVrMode)) { g_comfortPending=true; g_chain.nextView=ui::SettingsView::Combat; }
+ const ui::SettingsView after=ui::GuidePageAfter(g_settings.View(),GetConfig().fullVrMode);
+ if (after!=ui::SettingsView::All) { g_comfortPending=true; g_chain.nextView=after; }
  else if (g_chain.comfortUp && !g_chain.active && !ui::FirstStartEnds(ui::FirstStartAfterComfort(g_comfortInWorld))) {
   g_chain.active=true; g_chain.windowUp=false; g_chain.page=ui::FirstStartAfterComfort(g_comfortInWorld);
  }

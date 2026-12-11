@@ -259,7 +259,6 @@ void TestComfortView() {
    else if(!std::strcmp(d.iniKey,"SnapTurnVignetteRadius") ||
            !std::strcmp(d.iniKey,"SnapTurnVignetteStrength")) expected=snap && vignette;
    else if(!std::strcmp(d.iniSection,"Hands") && !std::strcmp(d.iniKey,"WalkDirection")) expected=full;
-   else if(!std::strcmp(d.iniSection,"Hands") && !std::strcmp(d.iniKey,"Reins")) expected=full;  // reins or stick on a horse (2026-12-09)
    else if(!std::strcmp(d.iniSection,"Tablet") && !std::strcmp(d.iniKey,"Enabled")) expected=full;  // the traditional inventory (2026-11-17)
    else if(!std::strcmp(d.iniSection,"Tablet") && !std::strcmp(d.iniKey,"Figure")) expected=full;  // the figure on it (2026-11-18), the tablet on by default
    else if(!std::strcmp(d.iniSection,"Tablet") && !std::strcmp(d.iniKey,"Unroll")) expected=full;  // how it unrolls (2026-11-18)
@@ -274,7 +273,7 @@ void TestComfortView() {
    shown+=comfort;
   }
   const unsigned want=4+(full?1:0)+(snap ? 3+(instant?0:1)+(vignette?2:0) : (full?1:0))+
-                      (full ? 6+(teleport ? 1+(blink?0:1) : 0) : 0)+(tired ? 1+(full?1:0) : 0)+
+                      (full ? 5+(teleport ? 1+(blink?0:1) : 0) : 0)+(tired ? 1+(full?1:0) : 0)+
                       (full ? 1 : 0);
   Check(shown==want,"the comfort page's row count for each combination");
  }
@@ -312,10 +311,10 @@ void TestComfortView() {
   const SettingDefinition* speed=fullMenu.Row(3);
   Check(speed && !std::strcmp(speed->iniSection,"Hands") && !std::strcmp(speed->label,"Stick turn speed"),
         "the row offered is the Full VR stick's, not VR View's eased mouse turn");
-  Check(SameKeys(fullMenu,full,{"SnapTurning","LeftHanded","SneakIndicator","TurnSpeed","WalkDirection","Reins","Enabled","Figure","Unroll",
+  Check(SameKeys(fullMenu,full,{"SnapTurning","LeftHanded","SneakIndicator","TurnSpeed","WalkDirection","Enabled","Figure","Unroll",
                                 "TakeOnlyByHand","TeleportInstant","TeleportVignette","NoPlayerKnockdown","ExhaustionSounds",
                                 "ExhaustionHeavyWeapon","Hints","StartGuide"}),
-        "Full VR, snap off: the sneak indicator, the stick turn speed, the walk direction, reins or stick on a horse, the traditional inventory, the figure on the tablet, A on items or only the hand, the teleport's instant and glide vignette, no knockdown, the hints, the start guide");
+        "Full VR, snap off: the sneak indicator, the stick turn speed, the walk direction, the traditional inventory, the figure on the tablet, A on items or only the hand, the teleport's instant and glide vignette, no knockdown, the hints, the start guide");
   const SettingDefinition* figure=FindSetting("Tablet","Figure");
   Check(figure && SettingShownIn(SettingsView::Comfort,*figure,full),"Full VR with the menus in the hand: where the figure is");
   full.hands.tablet.enabled=false;
@@ -670,7 +669,8 @@ void TestGuideRevision() {
    c.fullVrMode=(mask&8)!=0; c.hands.teleport.enabled=(mask&16)!=0; c.hands.teleport.instant=(mask&32)!=0;
    c.look.exhaustion.enabled=(mask&64)!=0; c.hands.dismember.enabled=(mask&128)!=0;
    c.hands.tablet.enabled=(mask&256)!=0; c.hands.stow.enabled=(mask&512)!=0;
-   shown=SettingShownIn(SettingsView::Comfort,d,c) || SettingShownIn(SettingsView::Combat,d,c);
+   shown=SettingShownIn(SettingsView::Comfort,d,c) || SettingShownIn(SettingsView::Combat,d,c) ||
+        SettingShownIn(SettingsView::Riding,d,c);
   }
   if(shown) offered+=std::string(d.iniSection)+"."+d.iniKey+" ";
  }
@@ -683,7 +683,7 @@ void TestGuideRevision() {
   "Tablet.Enabled Tablet.Figure Tablet.Unroll Hands.TakeOnlyByHand Locomotion.TeleportInstant Locomotion.TeleportVignette "
   "Look.NoPlayerKnockdown Look.ExhaustionSounds Look.ExhaustionHeavyWeapon Onboarding.Hints Onboarding.StartGuide "
   "Hands.GripToggle Hands.Kick Hands.CombatRing Hands.EnemyAttackSpeed Hands.Dismemberment Hands.DismemberBlood "
-  "Hands.DismemberCaps ";
+  "Hands.DismemberCaps Look.HorseBob ";
  // The same set in any order: each pinned row offered, nothing offered beyond them.
  bool same=true; std::string rest=offered;
  const char* p=pinned;
@@ -696,8 +696,34 @@ void TestGuideRevision() {
   p=end+1;
  }
  if(!rest.empty()) { same=false; std::printf("    offered, not pinned: %s\n",rest.c_str()); }
- Check(same && kGuideRevision==3,
-       "the guide's rows are the ones pinned at revision 3 - a change raises kGuideRevision and pins them anew");
+ Check(same && kGuideRevision==4,
+       "the guide's rows are the ones pinned at revision 4 - a change raises kGuideRevision and pins them anew");
+}
+
+void TestRidingView() {
+ std::printf("Riding page view\n");
+ for(unsigned full=0;full<2;++full) {
+  Config c; c.fullVrMode=full!=0;
+  unsigned shown=0;
+  for(UInt32 i=0;i<SettingDefinitionCount();++i) {
+   const auto& d=SettingDefinitions()[i];
+   const bool expected=full && ((!std::strcmp(d.iniSection,"Hands") && !std::strcmp(d.iniKey,"Reins")) ||
+                                (!std::strcmp(d.iniSection,"Look") && !std::strcmp(d.iniKey,"HorseBob")));
+   const bool riding=SettingShownIn(SettingsView::Riding,d,c);
+   Check(riding==expected,"a riding row shows exactly in Full VR: the reins and the saddle's bob");
+   Check(!(riding && (SettingShownIn(SettingsView::Comfort,d,c) || SettingShownIn(SettingsView::Combat,d,c))),
+         "no riding row is on another of the guide's pages");
+   shown+=riding;
+  }
+  Check(shown==(full ? 2u : 0u),"the riding page's row count");
+ }
+ Config full; full.fullVrMode=true;
+ NativeSettings menu; menu.SetView(SettingsView::Riding,full);
+ Check(menu.View()==SettingsView::Riding && menu.Pages()==1,"the riding page is one page");
+ Check(SameKeys(menu,full,{"Reins","HorseBob"}),"the reins or the stick first, then the saddle's bob");
+ Config vanilla;
+ NativeSettings none; none.SetView(SettingsView::Riding,vanilla);
+ Check(!none.Row(0),"Vanilla VR: the riding page has no rows");
 }
 
 void TestCombatView() {
@@ -739,13 +765,19 @@ void TestCombatView() {
  noCuts.Sync(full);
  Check(noCuts.Row(5) && !std::strcmp(noCuts.Row(5)->iniKey,"DismemberBlood"),"and their blood and wounds come back");
  // Which page follows which, and the titles and the Continue button's pages.
- Check(CombatPageFollows(SettingsView::Comfort,true) && !CombatPageFollows(SettingsView::Comfort,false) &&
-       !CombatPageFollows(SettingsView::Combat,true) && !CombatPageFollows(SettingsView::Sections,true) &&
-       !CombatPageFollows(SettingsView::All,true),"only the comfort page in Full VR brings the combat page");
- Check(GuideView(SettingsView::Comfort) && GuideView(SettingsView::Combat) && !GuideView(SettingsView::Sections) &&
-       !GuideView(SettingsView::All),"the guide's pages are comfort and combat");
+ Check(GuidePageAfter(SettingsView::Comfort,true)==SettingsView::Combat &&
+       GuidePageAfter(SettingsView::Combat,true)==SettingsView::Riding &&
+       GuidePageAfter(SettingsView::Riding,true)==SettingsView::All &&
+       GuidePageAfter(SettingsView::Comfort,false)==SettingsView::All &&
+       GuidePageAfter(SettingsView::Combat,false)==SettingsView::All &&
+       GuidePageAfter(SettingsView::Sections,true)==SettingsView::All &&
+       GuidePageAfter(SettingsView::All,true)==SettingsView::All,
+       "Full VR: comfort, then combat, then riding, then none; Vanilla VR and the menu's own views: none");
+ Check(GuideView(SettingsView::Comfort) && GuideView(SettingsView::Combat) && GuideView(SettingsView::Riding) &&
+       !GuideView(SettingsView::Sections) && !GuideView(SettingsView::All),"the guide's pages are comfort, combat and riding");
  Check(!std::strcmp(GuideViewTitle(SettingsView::Combat),"Combat (OBVR)") &&
-       !std::strcmp(GuideViewTitle(SettingsView::Comfort),"Comfort (OBVR)") && !GuideViewTitle(SettingsView::Sections) &&
+       !std::strcmp(GuideViewTitle(SettingsView::Comfort),"Comfort (OBVR)") &&
+       !std::strcmp(GuideViewTitle(SettingsView::Riding),"Riding (OBVR)") && !GuideViewTitle(SettingsView::Sections) &&
        !GuideViewTitle(SettingsView::All),"their titles, and none for the menu's own views");
  // Vanilla VR has no combat page: empty, one page, nothing selected to edit.
  Config vanilla;
@@ -756,7 +788,7 @@ void TestCombatView() {
  SettingsView next=SettingsView::Combat;
  Check(TakeGuideView(next)==SettingsView::Combat && next==SettingsView::Comfort,"the combat page taken, the comfort page next");
  Check(TakeGuideView(next)==SettingsView::Comfort && next==SettingsView::Comfort,"and the comfort page after it");
- Check(!std::strcmp(GuideViewName(SettingsView::Combat),"combat") && !std::strcmp(GuideViewName(SettingsView::Comfort),"comfort") &&
+ Check(!std::strcmp(GuideViewName(SettingsView::Combat),"combat") && !std::strcmp(GuideViewName(SettingsView::Riding),"riding") && !std::strcmp(GuideViewName(SettingsView::Comfort),"comfort") &&
        !std::strcmp(GuideViewName(SettingsView::Sections),"settings") && !std::strcmp(GuideViewName(SettingsView::All),"settings"),
        "the pages' names in the log");
 }
@@ -1546,6 +1578,7 @@ int main() {
  TestModes();
  TestComfortView();
  TestCombatView();
+ TestRidingView();
  TestGuideRevision();
  TestComfortPageStep();
  TestUpdateWindow();

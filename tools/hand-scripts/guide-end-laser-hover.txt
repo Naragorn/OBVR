@@ -121,6 +121,15 @@ right trigger 1
 wait 0.2
 right trigger 0
 wait 2.5
+# The riding page (since 2026-12-11), closed by the same button.
+mark riding
+right rot 40.7 -16.5 0
+wait 0.8
+mark on_riding_close
+right trigger 1
+wait 0.2
+right trigger 0
+wait 2.5
 mark ready
 right rot 48 18 0
 wait 0.8

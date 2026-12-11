@@ -11,7 +11,7 @@ struct GuideRow { const char* section; const char* key; };
 const GuideRow kComfortOrder[]={
  {"Look","SnapTurning"},{"Look","SnapTurnAngle"},{"Look","SnapTurnInstant"},{"Look","SnapTurnSpeed"},
  {"Look","SnapTurnVignette"},{"Look","SnapTurnVignetteRadius"},{"Look","SnapTurnVignetteStrength"},
- {"Hands","LeftHanded"},{"Hands","SneakIndicator"},{"Hands","TurnSpeed"},{"Hands","WalkDirection"},{"Hands","Reins"},
+ {"Hands","LeftHanded"},{"Hands","SneakIndicator"},{"Hands","TurnSpeed"},{"Hands","WalkDirection"},
  {"Tablet","Enabled"},{"Tablet","Figure"},{"Tablet","Unroll"},{"Hands","TakeOnlyByHand"},
  {"Locomotion","TeleportInstant"},{"Locomotion","TeleportVignette"},{"Look","NoPlayerKnockdown"},
  {"Look","ExhaustionSounds"},{"Look","ExhaustionHeavyWeapon"},{"Onboarding","Hints"},{"Onboarding","StartGuide"},
@@ -21,6 +21,8 @@ const GuideRow kCombatOrder[]={
  {"Hands","GripToggle"},{"Hands","Kick"},{"Hands","CombatRing"},{"Hands","EnemyAttackSpeed"},
  {"Hands","Dismemberment"},{"Hands","DismemberBlood"},{"Hands","DismemberCaps"},
 };
+// The riding page's rows: the reins or the stick, then how much the saddle bobs.
+const GuideRow kRidingOrder[]={{"Hands","Reins"},{"Look","HorseBob"}};
 bool Key(const SettingDefinition& d,const char* section,const char* key) {
  const char* a=d.iniSection; const char* b=section;
  while (*a && *a==*b) { ++a; ++b; }
@@ -77,9 +79,15 @@ static bool ShownOnCombatPage(const SettingDefinition& d,const Config& c) {
  if (Key(d,"Hands","DismemberBlood") || Key(d,"Hands","DismemberCaps")) return c.hands.dismember.enabled;
  return false;
 }
+// The riding page: how a horse is ridden, by the reins or by the stick - one of them, the other off (vr/Reins.h;
+// Nadi, 2026-12-09), and the saddle's bob, the comfort question of a ride. Full VR's, as its page.
+static bool ShownOnRidingPage(const SettingDefinition& d,const Config& c) {
+ return c.fullVrMode && (Key(d,"Hands","Reins") || Key(d,"Look","HorseBob"));
+}
 bool SettingShownIn(SettingsView view,const SettingDefinition& d,const Config& c) {
  if (view==SettingsView::All || view==SettingsView::Sections) return true;
  if (view==SettingsView::Combat) return ShownOnCombatPage(d,c);
+ if (view==SettingsView::Riding) return ShownOnRidingPage(d,c);
  const bool snap=c.look.snapTurning;
  if (Key(d,"Hands","LeftHanded") || Key(d,"Look","SnapTurning")) return true;
  // The comfort page ends the start guide: the switch for the guide is here
@@ -102,9 +110,6 @@ bool SettingShownIn(SettingsView view,const SettingDefinition& d,const Config& c
  // teleport's fade or glide and the glide's vignette, and no throw through
  // the air - the game's own, so in both modes.
  if (Key(d,"Hands","WalkDirection")) return c.fullVrMode;
- // How a horse is ridden, by the reins or by the stick - one of them, the other off (vr/Reins.h; Nadi,
- // 2026-12-09: "ins onboarding und obvr settings menu ob spieler mit reins spielen wollen oder mit stick reiten").
- if (Key(d,"Hands","Reins")) return c.fullVrMode;
  // Where the inventory is, in the hand or in front (vr/TabletLogic.h; Nadi,
  // 2026-11-17: the guide offers the traditional inventory, off).
  if (Key(d,"Tablet","Enabled")) return c.fullVrMode;
@@ -184,9 +189,10 @@ void NativeSettings::Sync(const Config& config) {
  // how sneaking shows, and the guide's own switch last - the table is ordered
  // for the sections (2026-11-07) and no longer gives it.
  if (GuideView(m_view)) {
-  const bool combat=m_view==SettingsView::Combat;
-  const GuideRow* const order=combat ? kCombatOrder : kComfortOrder;
-  const UInt32 n=combat ? sizeof(kCombatOrder)/sizeof(kCombatOrder[0]) : sizeof(kComfortOrder)/sizeof(kComfortOrder[0]);
+  const bool combat=m_view==SettingsView::Combat, riding=m_view==SettingsView::Riding;
+  const GuideRow* const order=combat ? kCombatOrder : riding ? kRidingOrder : kComfortOrder;
+  const UInt32 n=combat ? sizeof(kCombatOrder)/sizeof(kCombatOrder[0]) : riding ? sizeof(kRidingOrder)/sizeof(kRidingOrder[0])
+                        : sizeof(kComfortOrder)/sizeof(kComfortOrder[0]);
   for (UInt32 k=0;k<n;++k) {
    const GuideRow& row=order[k];
    const SettingDefinition* d=FindSetting(row.section,row.key);

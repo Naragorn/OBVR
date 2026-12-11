@@ -116,15 +116,24 @@ struct NativeUndoQueue {
 // Combat is the guide's page after Comfort, Full VR only (Nadi, 2026-11-20:
 // "mach eine eigene Kampf-Seite im Startguide"): the kick, how the foes fight
 // and the cuts - every row on it is Full VR's, so Vanilla VR has no such page.
-enum class SettingsView { All, Comfort, Sections, Combat };
+// Riding follows Combat, Full VR only (Nadi, 2026-12-11: "mach im onboarding
+// für das reiten mit reins oder stick eine eigene seite"): the reins or the
+// stick, and the saddle's bob.
+enum class SettingsView { All, Comfort, Sections, Combat, Riding };
 // The start guide's own pages of settings, which close with Continue.
-inline bool GuideView(SettingsView view) { return view==SettingsView::Comfort || view==SettingsView::Combat; }
+inline bool GuideView(SettingsView view) {
+ return view==SettingsView::Comfort || view==SettingsView::Combat || view==SettingsView::Riding;
+}
 // Their titles in the window; none for the menu's own views.
 inline const char* GuideViewTitle(SettingsView view) {
- return view==SettingsView::Comfort ? "Comfort (OBVR)" : view==SettingsView::Combat ? "Combat (OBVR)" : nullptr;
+ return view==SettingsView::Comfort ? "Comfort (OBVR)" : view==SettingsView::Combat ? "Combat (OBVR)" :
+        view==SettingsView::Riding ? "Riding (OBVR)" : nullptr;
 }
-// The page closed is the comfort page in Full VR: the combat page comes next.
-inline bool CombatPageFollows(SettingsView closed, bool fullVr) { return closed==SettingsView::Comfort && fullVr; }
+// The guide's page after the one closed: in Full VR comfort, combat, riding; All when none follows.
+inline SettingsView GuidePageAfter(SettingsView closed, bool fullVr) {
+ if (!fullVr) return SettingsView::All;
+ return closed==SettingsView::Comfort ? SettingsView::Combat : closed==SettingsView::Combat ? SettingsView::Riding : SettingsView::All;
+}
 // The guide's page asked for, taken by the step that opens or skips it: what
 // asks for a guide page after that gets the comfort page again.
 inline SettingsView TakeGuideView(SettingsView& next) {
@@ -134,7 +143,8 @@ inline SettingsView TakeGuideView(SettingsView& next) {
 }
 // The page's name in the log.
 inline const char* GuideViewName(SettingsView view) {
- return view==SettingsView::Comfort ? "comfort" : view==SettingsView::Combat ? "combat" : "settings";
+ return view==SettingsView::Comfort ? "comfort" : view==SettingsView::Combat ? "combat" :
+        view==SettingsView::Riding ? "riding" : "settings";
 }
 
 // The two menus the Sections view shows, by the mode that is on (the tester,
