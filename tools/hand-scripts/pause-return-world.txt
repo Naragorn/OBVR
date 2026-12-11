@@ -1,0 +1,46 @@
+# The world after the pause menu (Nadi's Linux session of 2026-12-10, OBNG's
+# single pass on: after the pause menu, held open with the left B and left
+# with its Return button, the world stayed black and only the hands drew;
+# the session's GPU capture had the scene pass at 0.35 ms after it against
+# 2.99 before). The pause menu opened by holding the left B, as he did, and
+# closed with Esc; the eyes' pictures before and after, compared by their
+# brightness (tools/eye-brightness.py, or by eye).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/pause-return-world.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+console-at ready set gamehour to 12
+
+expect HandScript: finished
+expect Hands: menu Pause (0x3F5) - the hands go
+reject HandScript: WARNING
+
+wait 12
+right pos 0.20 -0.40 -0.30
+left pos -0.20 -0.40 -0.30
+wait 1.5
+mark world
+left b 1
+wait 1.6
+left b 0
+wait 2
+mark pause
+key 0x1B 1
+wait 0.2
+key 0x1B 0
+wait 2
+mark back
+wait 3
+mark back-later
+left b 1
+wait 1.6
+left b 0
+wait 2
+mark pause2
+key 0x1B 1
+wait 0.2
+key 0x1B 0
+wait 3
+mark back2
+wait 1
