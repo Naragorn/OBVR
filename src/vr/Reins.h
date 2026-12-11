@@ -101,6 +101,9 @@ inline constexpr float kReinsBackHoldSeconds = 1.0f;  // a pull begun at a stand
 inline constexpr float kReinsFlickSpeed = 1.1f;
 inline constexpr float kReinsFlickStopSpeed = 0.3f;
 inline constexpr float kReinsFlickSeconds = 0.3f;
+// A flick's fall must reach this speed somewhere (Nadi's ride of 2026-12-11, 15:30: every pull read as a flick, the
+// falls peaking at 1.1 to 2.0 m/s, the reins drawn down toward the lap more than back; the harness's flick 4.2 m/s).
+inline constexpr float kReinsFlickPeakSpeed = 2.5f;
 // A fall that came this much back toward the rider for each unit down is a pull, not a flick (Nadi's ride of
 // 2026-12-11: the reins drawn back came down with the hands, read as spurs - 40 in the last ride, none drawn back).
 inline constexpr float kReinsFlickMostBack = 0.6f;
@@ -220,8 +223,9 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& st
 			s.fallPeak = down > s.fallPeak ? down : s.fallPeak;
 			if (down < kReinsFlickStopSpeed) {
 				const float drop = s.fallFrom - at.z;
-				flicked = drop >= kReinsFlickDrop && s.fallFromY - at.y < drop * kReinsFlickMostBack;
-				const float k = (s.fallPeak - kReinsFlickSpeed) / (kReinsFlickFullSpeed - kReinsFlickSpeed);
+				flicked = drop >= kReinsFlickDrop && s.fallFromY - at.y < drop * kReinsFlickMostBack &&
+				          s.fallPeak >= kReinsFlickPeakSpeed;
+				const float k = (s.fallPeak - kReinsFlickPeakSpeed) / (kReinsFlickFullSpeed - kReinsFlickPeakSpeed);
 				strength = k < 0.0f ? 0.0f : (k > 1.0f ? 1.0f : k);
 				s.flick = ReinsFlick::Ready;
 			} else if (s.fallSeconds > kReinsFlickSeconds) {
@@ -236,15 +240,29 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& st
 	return flicked;
 }
 
+// The rest's height: a hand raised carries it up at once; lowered, it is a pull (ReinsPullOf) and the rest
+// follows only a still hand, as across and ahead (2026-12-11: the reins drawn down toward the lap never read as a
+// pull while the rest followed the height at once).
 inline void FollowRest(ReinsHandState& s, const NiPoint3& at, float dt) {
 	const float dx = at.x - s.rest.x;
 	const float dy = at.y - s.rest.y;
-	s.rest.z = at.z;
-	if (dx * dx + dy * dy < kReinsRestFollowWithin * kReinsRestFollowWithin) {
+	const float dz = at.z - s.rest.z;
+	if (dz > 0.0f) {
+		s.rest.z = at.z;
+	}
+	const float dzDown = dz < 0.0f ? dz : 0.0f;
+	if (dx * dx + dy * dy + dzDown * dzDown < kReinsRestFollowWithin * kReinsRestFollowWithin) {
 		const float share = dt < kReinsRestFollowSeconds ? dt / kReinsRestFollowSeconds : 1.0f;
 		s.rest.x += dx * share;
 		s.rest.y += dy * share;
+		s.rest.z += dzDown * share;
 	}
+}
+
+// How far a hand has drawn its rein: back toward the rider and down toward the lap, from its rest.
+inline float ReinsPullOf(const NiPoint3& rest, const NiPoint3& at) {
+	const float down = rest.z - at.z;
+	return (rest.y - at.y) + (down > 0.0f ? down : 0.0f);
 }
 
 // Off the horse, or the setting off: everything forgotten, the grips and
@@ -268,7 +286,8 @@ struct ReinsHands {
 	int held = 0;  // hands on a rein and seen
 	bool counted[2] = {false, false};
 	float side[2] = {0.0f, 0.0f};  // each one's way to the right of its rest
-	float back[2] = {0.0f, 0.0f};  // and back from it
+	float back[2] = {0.0f, 0.0f};  // and back from it (the steering's)
+	float pull[2] = {0.0f, 0.0f};  // and drawn, back and down (ReinsPullOf)
 	bool spur = false;             // a flick or a trigger of one of them
 	float spurStrength = 0.0f;     // the hardest of this frame's, 0 (the trigger, a light flick) .. 1
 	float spurSpeed = 0.0f;        // its fall's fastest, m/s (0: the trigger)
@@ -309,9 +328,11 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsInput& in, float dt, Reins
 			FollowRest(hs, h.at, dt);
 			if (s.spurGive > 0.0f) {
 				hs.rest.y = h.at.y;  // given after a spur: no pull, the steering kept
+				hs.rest.z = h.at.z;
 			}
 			hands.side[i] = h.at.x - hs.rest.x;
 			hands.back[i] = hs.rest.y - h.at.y;
+			hands.pull[i] = ReinsPullOf(hs.rest, h.at);
 			hands.counted[i] = true;
 			++hands.held;
 		}
@@ -439,11 +460,11 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		// Both to a side (their mean), or the right rein further back than the
 		// left (the whole difference): to the right.
 		steerWay = (hands.side[0] + hands.side[1]) * 0.5f + (hands.back[0] - hands.back[1]);
-		v.pull = hands.back[0] < hands.back[1] ? hands.back[0] : hands.back[1];
+		v.pull = hands.pull[0] < hands.pull[1] ? hands.pull[0] : hands.pull[1];
 	} else if (hands.held == 1) {
 		const int i = hands.counted[0] ? 0 : 1;
 		steerWay = hands.side[i];
-		v.pull = hands.back[i];
+		v.pull = hands.pull[i];
 	}
 	// A spur first, always heard: the reins are given (no pull counts for a moment), the effort up.
 	s.spurGive = s.spurGive > dt ? s.spurGive - dt : 0.0f;

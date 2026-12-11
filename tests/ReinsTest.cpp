@@ -196,7 +196,7 @@ void TestSpurByFlick() {
 	std::printf("a flick spurs\n");
 	Rider r;
 	r.Take(kLeft);
-	vr::ReinsVerdict v = Flick(r, kLeft, 0.15f, 0.08f);
+	vr::ReinsVerdict v = Flick(r, kLeft, 0.15f, 0.04f);
 	Check(v.spurNow && v.forward && v.effort > vr::kReinsSpurLeast, "the rein hand snapped down 15 cm and stopped: spurred on");
 	const float first = v.effort;
 	// The hand comes back up, slowly and then fast: no spur.
@@ -205,7 +205,7 @@ void TestSpurByFlick() {
 		r.Step();
 	}
 	Check(r.last.effort <= first && !r.last.spurNow, "the hand raised again is no spur");
-	v = Flick(r, kLeft, 0.12f, 0.06f);
+	v = Flick(r, kLeft, 0.12f, 0.03f);
 	Check(v.spurNow && v.gait == vr::ReinsGait::Gallop && v.effort > first, "a second flick: faster, a gallop");
 
 	Rider slow;
@@ -232,7 +232,19 @@ void TestSpurByFlick() {
 	Check(!Flick(pull, kRight, 0.12f, 0.08f, 0.20f).spurNow, "the hand drawn back 20 cm and down 12 cm, fast: no flick");
 	Rider forward;
 	forward.Take(kRight);
-	Check(Flick(forward, kRight, 0.12f, 0.08f, 0.05f).spurNow, "down 12 cm with 5 cm back on the way: still a flick");
+	Check(Flick(forward, kRight, 0.12f, 0.04f, 0.05f).spurNow, "down 12 cm with 5 cm back on the way: still a flick");
+	// Nadi's ride of 2026-12-11, 15:30: the reins drawn down toward the lap at 1.1 to 2 m/s read as flicks.
+	Rider lap;
+	lap.TakeBoth();
+	lap.Spur(kRight);
+	lap.Spur(kRight);
+	lap.Run(vr::kReinsSpurGiveSeconds + 0.1f);
+	const float before = lap.last.effort;
+	Check(!Flick(lap, kRight, 0.12f, 0.08f).spurNow, "a hand lowered 12 cm at 1.5 m/s: no flick");
+	Check(!Flick(lap, kLeft, 0.12f, 0.08f).spurNow, "the other hand lowered the same: no flick");
+	const vr::ReinsVerdict slowed = lap.Run(1.0f);
+	Check(slowed.effort < before - 0.2f, "both reins drawn down 12 cm toward the lap and held: the horse slows");
+	Check(!slowed.left && !slowed.right, "drawn down evenly: no turn");
 }
 
 void TestSteer() {
@@ -411,7 +423,7 @@ void TestPace() {
 	// A light flick and a hard one.
 	Rider light;
 	light.Take(kLeft);
-	v = Flick(light, kLeft, 0.15f, 0.12f);  // 1.25 m/s
+	v = Flick(light, kLeft, 0.16f, 0.06f);  // 2.9 m/s
 	const float lightEffort = v.effort;
 	Rider hard;
 	hard.Take(kLeft);
