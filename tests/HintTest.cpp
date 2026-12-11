@@ -355,6 +355,18 @@ void TestMoments() {
 	Check(!Wants(hurt, HintId::PotionBelt), "a fight, health high: no belt hint");
 }
 
+// Reins on, on a horse, no rein held: the reins' hint (2026-12-11), over the weapon hand.
+void TestReinsMoment() {
+	std::printf("the reins' hint: on a horse with no rein held\n");
+	HintMoment m;
+	Check(!Wants(m, HintId::Reins), "not riding: no reins hint");
+	m.reinsUnheld = true;
+	Check(Wants(m, HintId::Reins), "riding, the reins on, none held: the reins hint");
+	Check(HintOnWeaponHand(static_cast<UInt32>(HintId::Reins)), "over the weapon hand");
+	Check(std::strcmp(HintName(static_cast<UInt32>(HintId::Reins)), "Reins") == 0, "its INI name");
+	Check(static_cast<UInt32>(HintId::Reins) + 1 == kHintCount, "last: the older hints keep their places");
+}
+
 void TestLawfulFoe() {
 	std::printf("a lawful foe: a guard by class, or an NPC of responsibility 50 or more; never a creature\n");
 	Check(!HintLawfulFoe(false, true, 100.0f), "a creature: never (creatures never accept a yield)");
@@ -396,6 +408,7 @@ int main() {
 	TestWords();
 	TestThrowCounts();
 	TestMoments();
+	TestReinsMoment();
 	TestLawfulFoe();
 	TestLowHealth();
 	if (g_failures > 0) {

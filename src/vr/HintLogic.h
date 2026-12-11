@@ -26,6 +26,7 @@ enum class HintId : UInt32 {
 	Throw,
 	DoorByGrip,
 	BounceBack,
+	Reins,
 	Count
 };
 inline constexpr UInt32 kHintCount = static_cast<UInt32>(HintId::Count);
@@ -145,6 +146,8 @@ inline const char* HintName(UInt32 i) {
 		return "DoorByGrip";
 	case HintId::BounceBack:
 		return "BounceBack";
+	case HintId::Reins:
+		return "Reins";
 	default:
 		return "?";
 	}
@@ -180,6 +183,8 @@ inline HintWords HintWordsFor(UInt32 i) {
 		return {"Open the door", "Grab the handle, pull or push"};
 	case HintId::BounceBack:
 		return {"Throw your weapon", "Thrown weapons return to your hand"};
+	case HintId::Reins:
+		return {"Ride with the reins", "Grip in front of you, flick to ride"};
 	default:
 		return {"", ""};
 	}
@@ -207,6 +212,7 @@ struct HintMoment {
 	bool potionKept = false;      // a potion kept at a place
 	bool lowHealth = false;       // HintLowHealth
 	bool bounceBack = false;      // [Hands] BounceBack (and ThrowHits)
+	bool reinsUnheld = false;     // on a horse with [Hands] Reins on, no rein held
 };
 
 // Whom the yield's hint is for (Nadi, 2026-11-14: only against the "good
@@ -249,6 +255,9 @@ inline void HintWantsFor(const HintMoment& m, bool wants[kHintCount]) {
 	// Thrown gear comes back (game/BounceBackLogic.h): in a fight with a
 	// weapon drawn; learned the first time a thrown thing comes back.
 	set(HintId::BounceBack, m.fighting && m.bounceBack && m.weaponDrawn);
+	// With the reins on the stick does not ride (vr/Reins.h): a rider who never took them sits on a horse that
+	// will not move (Nadi, 2026-12-11: "ja bau den hinweis"). Learned by the first rein taken.
+	set(HintId::Reins, m.reinsUnheld);
 }
 
 // A thing let go counts as the throw's deed from this speed on: a thing set
@@ -264,7 +273,7 @@ inline bool HintThrowCounts(float metresPerSecond) { return metresPerSecond >= k
 inline bool HintOnWeaponHand(UInt32 i) {
 	const HintId id = static_cast<HintId>(i);
 	return id == HintId::Kick || id == HintId::DrawAtBody || id == HintId::Parry || id == HintId::Yield ||
-	       id == HintId::BounceBack;
+	       id == HintId::BounceBack || id == HintId::Reins;
 }
 
 }  // namespace obvr::vr

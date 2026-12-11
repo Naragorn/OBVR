@@ -1513,3 +1513,11 @@ after the walk direction, in Full VR: "On a horse, grip the reins: move them to 
 to slow. Off, the left stick rides". On, the stick does not ride; off, there are no reins (docs/riding-reins-spec.md
 9.8). kGuideRevision is 3, so a player who kept their OBVR.ini meets the guide once more. native_settings_test
 covers the row's place and the page's count.
+
+## The reins' hint (2026-12-11)
+
+Nadi: "ja bau den hinweis". With the reins on the stick does not ride (riding-reins-spec.md 9.8), so a rider who
+never took them sits on a horse that does not move. The hints in play (3.3) gained "Ride with the reins - Grip in
+front of you, flick to ride" over the weapon hand: on a horse in Full VR with `[Hands] Reins` on and no rein held,
+for 1.5 s; learned by the first rein taken (`ReinsRideState::taken`), at most three showings, off with the other
+hints (`[Onboarding] Hints`). hint_test covers the moment; the headset is open.

@@ -56,6 +56,7 @@ void LogEvents(ReinsRideState& state, const vr::ReinsVerdict& v, bool riding) {
 	const char* const letGo[2] = {"the right hand let its rein go", "the left hand let its rein go"};
 	for (int i = 0; i < 2; ++i) {
 		if (v.tookNow[i]) {
+			++state.taken;
 			Say(state, took[i], v);
 		}
 		if (v.letGoNow[i] && riding) {
