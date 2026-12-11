@@ -1527,3 +1527,7 @@ paarmal"): three riding hints, one after another, 8 s apart instead of the other
 reins" (no rein held; learned by a rein taken), "Flick to move faster" (a rein held, the horse standing; learned by a
 spur from a flick), "Pull back to slow down" (a rein held, the horse going; learned by a pull that slowed it). Each
 shows up to three times until it is done once.
+
+Then (Nadi: "zeig sie auch nach dem ersten mal noch paarmal"): a riding hint is learned only after its deed was done
+three times in a session (`kHintChainDeedsToLearn`), so it keeps coming after the first success, still at most three
+showings in all.

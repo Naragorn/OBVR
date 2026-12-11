@@ -4572,7 +4572,7 @@ void StepHintsInPlay(const Config& config, const hands::HandStep& step, const vr
 	auto at = [](HintId id) { return static_cast<UInt32>(id); };
 	const UInt32 counts[] = {g_gestures.yields, g_holster.draws, g_shieldBashes, g_hints.parries,
 	                         g_kickHold.kick.serial, g_held.stows, g_held.meals,
-	                         g_holster.potionBelt.draws, g_hints.throws, g_openByHand.opens, g_hints.bounces, g_locomotion.reins.taken, g_locomotion.reins.flicks, g_locomotion.reins.pulls};
+	                         g_holster.potionBelt.draws, g_hints.throws, g_openByHand.opens, g_hints.bounces, vr::HintChainDeeds(g_locomotion.reins.taken), vr::HintChainDeeds(g_locomotion.reins.flicks), vr::HintChainDeeds(g_locomotion.reins.pulls)};
 	const HintId deeds[] = {HintId::Yield, HintId::DrawAtBody, HintId::ShieldBash, HintId::Parry, HintId::Kick,
 	                        HintId::Stow, HintId::EatAtMouth, HintId::PotionBelt, HintId::Throw, HintId::DoorByGrip, HintId::BounceBack, HintId::Reins, HintId::ReinsFlick, HintId::ReinsPull};
 	static_assert(sizeof(deeds) / sizeof(deeds[0]) == vr::kHintCount, "a deed for every hint");

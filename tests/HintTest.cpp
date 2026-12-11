@@ -385,6 +385,8 @@ void TestReinsMoment() {
 	g.dt = 2.0f;
 	g.wants[static_cast<UInt32>(HintId::Kick)] = true;
 	Check(StepHints(other, set, g).show < 0, "another hint 9 s after the last: not yet");
+	Check(HintChainDeeds(1) == 0 && HintChainDeeds(2) == 0 && HintChainDeeds(3) == 1 && HintChainDeeds(5) == 1,
+	      "a riding hint's deed counts from the third time: shown again after the first");
 }
 
 void TestLawfulFoe() {

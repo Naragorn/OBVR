@@ -82,6 +82,13 @@ inline bool HintInChain(UInt32 i) {
 	return id == HintId::Reins || id == HintId::ReinsFlick || id == HintId::ReinsPull;
 }
 
+// A riding hint is learned only once its deed was done this many times in a session, not the first time
+// (Nadi, 2026-12-11: "zeig sie auch nach dem ersten mal noch paarmal"); still at most maxShows showings. The host
+// hands its deed counters through here.
+inline constexpr UInt32 kHintChainDeedsToLearn = 3;
+
+inline UInt32 HintChainDeeds(UInt32 count) { return count / kHintChainDeedsToLearn; }
+
 inline HintStep StepHints(HintState& state, const HintSettings& s, const HintFrame& f) {
 	HintStep out;
 	const float dt = f.dt == f.dt && f.dt > 0.0f ? f.dt : 0.0f;
