@@ -108,6 +108,13 @@ inline constexpr float kReinsFlickPeakSpeed = 2.5f;
 // 2026-12-11: the reins drawn back came down with the hands, read as spurs - 40 in the last ride, none drawn back).
 inline constexpr float kReinsFlickMostBack = 0.6f;
 inline constexpr float kReinsFlickDrop = 0.04f;
+// A fall that ends this far ahead of where the hand was drawn back to within kReinsGiveBackSeconds is the reins given
+// back after a pull, not a flick (Nadi's ride of 2026-12-11, 2026-12-12: "nach oben und hinten gezogen am ende sehr sehr
+// oft" - each hand coming back from a pull fell at 1.1 to 3.8 m/s and spurred the horse on, 37 times, 12 of them past
+// the flick's 2.5 m/s peak; the gallop never ended).
+inline constexpr float kReinsGiveBackAhead = 0.07f;
+inline constexpr float kReinsGiveBackSeconds = 0.6f;
+inline constexpr float kReinsGiveBackJitter = 0.01f;
 inline constexpr float kReinsTriggerPull = 0.5f;
 // A hand this near its rest carries the rest along, over this time: its drift never adds up.
 inline constexpr float kReinsRestFollowWithin = 0.02f;
@@ -149,6 +156,8 @@ struct ReinsHandState {
 	float fallFrom = 0.0f;
 	float fallFromY = 0.0f;  // where ahead the fall began
 	float fallPeak = 0.0f;  // the fastest of the fall, m/s
+	float backY = 0.0f;     // the furthest back the hand was lately (`at`.y)
+	float backAge = 0.0f;   // seconds since it was there
 };
 
 struct ReinsState {
@@ -208,6 +217,16 @@ inline bool InReach(const NiPoint3& fromHead) {
 // kReinsFlickFullSpeed) in `strength`.
 inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& strength) {
 	bool flicked = false;
+	if (!s.lastValid || at.y <= s.backY + kReinsGiveBackJitter) {
+		s.backY = s.lastValid && s.backY < at.y ? s.backY : at.y;
+		s.backAge = 0.0f;
+	} else {
+		s.backAge += dt;
+		if (s.backAge > kReinsGiveBackSeconds) {
+			s.backY = at.y;
+			s.backAge = 0.0f;
+		}
+	}
 	if (s.lastValid && dt > 0.0f) {
 		const float down = (s.last.z - at.z) / dt;
 		if (s.flick == ReinsFlick::Ready) {
@@ -224,7 +243,7 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& st
 			if (down < kReinsFlickStopSpeed) {
 				const float drop = s.fallFrom - at.z;
 				flicked = drop >= kReinsFlickDrop && s.fallFromY - at.y < drop * kReinsFlickMostBack &&
-				          s.fallPeak >= kReinsFlickPeakSpeed;
+				          s.fallPeak >= kReinsFlickPeakSpeed && at.y - s.backY < kReinsGiveBackAhead;
 				const float k = (s.fallPeak - kReinsFlickPeakSpeed) / (kReinsFlickFullSpeed - kReinsFlickPeakSpeed);
 				strength = k < 0.0f ? 0.0f : (k > 1.0f ? 1.0f : k);
 				s.flick = ReinsFlick::Ready;
@@ -240,22 +259,19 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& st
 	return flicked;
 }
 
-// The rest's height: a hand raised carries it up at once; lowered, it is a pull (ReinsPullOf) and the rest
-// follows only a still hand, as across and ahead (2026-12-11: the reins drawn down toward the lap never read as a
-// pull while the rest followed the height at once).
+// The rest follows only a still hand near it, in every axis. Lowered below it the hand pulls (ReinsPullOf; 2026-12-11:
+// the reins drawn down toward the lap never read as a pull while the rest followed the height at once); raised, it
+// does nothing, and the rest stays where it was (until 2026-12-12 it was carried up at once, so a hand raised - in a
+// pull up and back - and lowered to where it rode before was a pull toward the lap for as long as it stayed there).
 inline void FollowRest(ReinsHandState& s, const NiPoint3& at, float dt) {
 	const float dx = at.x - s.rest.x;
 	const float dy = at.y - s.rest.y;
 	const float dz = at.z - s.rest.z;
-	if (dz > 0.0f) {
-		s.rest.z = at.z;
-	}
-	const float dzDown = dz < 0.0f ? dz : 0.0f;
-	if (dx * dx + dy * dy + dzDown * dzDown < kReinsRestFollowWithin * kReinsRestFollowWithin) {
+	if (dx * dx + dy * dy + dz * dz < kReinsRestFollowWithin * kReinsRestFollowWithin) {
 		const float share = dt < kReinsRestFollowSeconds ? dt / kReinsRestFollowSeconds : 1.0f;
 		s.rest.x += dx * share;
 		s.rest.y += dy * share;
-		s.rest.z += dzDown * share;
+		s.rest.z += dz * share;
 	}
 }
 

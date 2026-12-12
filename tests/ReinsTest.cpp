@@ -245,6 +245,64 @@ void TestSpurByFlick() {
 	const vr::ReinsVerdict slowed = lap.Run(1.0f);
 	Check(slowed.effort < before - 0.2f, "both reins drawn down 12 cm toward the lap and held: the horse slows");
 	Check(!slowed.left && !slowed.right, "drawn down evenly: no turn");
+
+	// Nadi's ride of 2026-12-11, as he rode it (2026-12-12): both reins pulled up and back, held a moment, and the
+	// hands brought back down and ahead to where they rode, fast, again and again. Each return read as a flick.
+	Rider up;
+	up.TakeBoth();
+	up.Spur(kRight);
+	up.Spur(kRight);
+	up.Spur(kRight);
+	up.Run(vr::kReinsSpurGiveSeconds + 0.1f);
+	const float galloping = up.last.effort;
+	bool spurred = false;
+	bool stood = false;
+	for (int round = 0; round < 6 && !stood; ++round) {
+		for (int i = 0; i < 14; ++i) {  // up 10 cm and back 15 cm in 0.15 s
+			up.Move(kRight, NiPoint3{0.0f, -0.15f / 14.0f, 0.10f / 14.0f});
+			up.Move(kLeft, NiPoint3{0.0f, -0.15f / 14.0f, 0.10f / 14.0f});
+			spurred = up.Step().spurNow || spurred;
+			stood = stood || up.last.stoppedNow;
+		}
+		for (int i = 0; i < 45; ++i) {  // held half a second
+			spurred = up.Step().spurNow || spurred;
+			stood = stood || up.last.stoppedNow;
+		}
+		for (int i = 0; i < 3; ++i) {  // back down and ahead in 0.033 s: falling at 3 m/s, as 12 of his did
+			up.Move(kRight, NiPoint3{0.0f, 0.15f / 3.0f, -0.10f / 3.0f});
+			up.Move(kLeft, NiPoint3{0.0f, 0.15f / 3.0f, -0.10f / 3.0f});
+			spurred = up.Step().spurNow || spurred;
+			stood = stood || up.last.stoppedNow;
+		}
+		for (int i = 0; i < 20; ++i) {
+			spurred = up.Step().spurNow || spurred;
+			stood = stood || up.last.stoppedNow;
+		}
+	}
+	Check(galloping > 0.6f && !spurred, "the reins brought back down and ahead after a pull, falling at 3 m/s: never a spur");
+	Check(stood && up.last.gait == vr::ReinsGait::Stand, "pulled up and back again and again: the horse stands");
+	const vr::ReinsVerdict after = up.Run(1.0f);
+	Check(after.gait == vr::ReinsGait::Stand && !after.back, "the hands back where they rode: it stays standing, no backing");
+	up.Run(vr::kReinsGiveBackSeconds);
+	Check(Flick(up, kRight, 0.12f, 0.03f).spurNow, "a flick down from there, once the pull is past: spurred on again");
+
+	// A hand raised and brought back to where it rode is no pull.
+	Rider raise;
+	raise.TakeBoth();
+	raise.Spur(kRight);
+	raise.Run(vr::kReinsSpurGiveSeconds + 0.1f);
+	const float riding = raise.last.effort;
+	raise.Move(kRight, NiPoint3{0.0f, 0.0f, 0.15f});
+	raise.Move(kLeft, NiPoint3{0.0f, 0.0f, 0.15f});
+	raise.Run(1.0f);
+	for (int i = 0; i < 45; ++i) {  // lowered in half a second: 0.33 m/s, no flick
+		raise.Move(kRight, NiPoint3{0.0f, 0.0f, -0.15f / 45.0f});
+		raise.Move(kLeft, NiPoint3{0.0f, 0.0f, -0.15f / 45.0f});
+		raise.Step();
+	}
+	const vr::ReinsVerdict lowered = raise.Run(2.0f);
+	Check(lowered.effort > riding * 0.6f && lowered.gait != vr::ReinsGait::Stand,
+	      "both hands raised 15 cm a second and lowered back slowly: the horse rides on, nothing pulled");
 }
 
 void TestSteer() {

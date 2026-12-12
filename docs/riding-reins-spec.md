@@ -758,10 +758,18 @@ reiten, und dementsprechend ausschalten dann jeweils".
 - Runs, Windows, no SteamVR, DLL 0f23ed04: reins-ride, reins-hill, reins-drawn, horse-ride-drift PASS;
   reins-in-hand failed on one expected line's old wording and passed with it fixed (the scenario went with the
   setting afterwards). 0 crashes.
-- **The reins drawn toward the lap (2026-12-12).** [M] Nadi's ride 2026-12-11 15:30 (Windows, 68e425a8): one pull
-  stood the horse, then 37 in a row read as flicks (fell at 1.1 to 2.0 m/s), the gallop at pace 1.00 to the end.
-  0619c9dc's fix ridden in the harness: reins-pull-lap.txt PASS 4 of 4 stands (20261212-120042-slot1); the same
-  scenario on 68e425a8's Reins.h FAIL, 0 stands, the lowerings read as flicks at 1.72 to 2.30 m/s
-  (20261212-120339-slot1). [D] The margin is thin: a lowering that peaks past 2.5 m/s with less than 0.6 back per
-  unit down is still a spur.
+- **The reins pulled up and back, again and again (2026-12-12).** [M] Nadi's ride 2026-12-11 15:30 (Windows,
+  68e425a8, OBVR-run-logs/2026-12-11-play2): one pull stood the horse, then 37 spurs in a row, the gallop at pace
+  1.00 to the end. Nadi (2026-12-12): "ich habe die nach oben und hinten gezogen am ende sehr sehr oft". Each hand
+  brought back down and ahead after a pull fell at 1.1 to 3.8 m/s (12 of 37 past 2.5) and read as a flick. 0619c9dc's
+  2.5 m/s peak caught the slower two thirds only. The fix (vr/Reins.h): a fall that ends 7 cm or more ahead of where
+  the hand was drawn back to within 0.6 s is the reins given back, never a flick (kReinsGiveBack*); and the rest no
+  longer follows a raised hand up at once (a hand raised and lowered back to where it rode read as a pull toward the
+  lap for as long as it stayed there). [M] reins-pull-up-back.txt (two hard flicks, then five pulls up 10 cm and back
+  15 cm held 0.5 s, the hands back down at about 3.5 m/s; four rounds): PASS 20261212-134630-slot1, 8 spurs, 4 of 4
+  stood; on main 6b6e8f6f FAIL 20261212-135151-slot1, 28 spurs, 0 stands. reins-pull-lap.txt (the reins lowered
+  toward the lap, 0619c9dc's case): PASS 20261212-134918-slot1; on 68e425a8's Reins.h FAIL 20261212-120339-slot1
+  (12 spurs, 0 stands). reins-ride PASS 20261212-134309-slot3. [D] A pull of half a second takes about 0.2 off the
+  pace (kReinsBrakePerSecond 0.6 after the 0.25 s dwell): from the full gallop five short pulls, or one held about
+  1.8 s. [D] A flick that ends 7 cm or more ahead of a hand drawn back within 0.6 s is lost: the trigger still spurs.
 - Open: the headset for all of it; the hands' light flicker Nadi saw off the horse (not looked into yet).
