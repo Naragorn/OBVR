@@ -1,0 +1,570 @@
+# The reins drawn down toward the lap, as Nadi drew them (docs/riding-reins-spec.md; Nadi, 2026-12-12:
+# "mein letzter win [lauf] hat gezeigt dass man iwann nicht mehr das pferd stoppen kann"). His ride of
+# 2026-12-11 15:30 (OBVR-run-logs/2026-12-11-play2): one pull stood the horse, then 37 pulls in a row
+# read as flicks - the reins came down toward the lap at 1.1 to 2.0 m/s more than they came back, every
+# one a spur, the gallop at pace 1.00 to the end. 0619c9dc made such a fall a pull (a flick has to reach
+# 2.5 m/s; the rest's height follows only a still or rising hand) - covered by reins_test, never ridden.
+# Here four times over: two hard flicks to the gallop, then both hands lowered 12 cm and drawn back 4 cm
+# in 0.105 s (15 steps of 7 ms: about 1.1 m/s, two or three steps a frame at 72 Hz 1.1 to 1.7 m/s -
+# under the flick's 2.5 and over its 1.1 start), held: the horse has to stand every time, and the
+# only spurs are the eight flicks. Between rounds the horse is put back at the line's start
+# (reins-ride.txt's line north-west of the priory, free for about 1500 units).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/reins-pull-lap.txt --run-timeout 400 --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --plugin-set OblivionWalkers.ini:Dungeons:MessengerHours=0
+
+ini Hands Enabled=1
+ini Hands Reins=1
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory 0002008B.disable
+console-at priory 0002008A.disable
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted 0002008C.setpos x -54581
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at settled 0002008C.setpos x -54581
+console-at settled 0002008C.setpos y 89160
+console-at settled 0002008C.setangle z 315
+console-at settled player.setangle z 315
+console-at start1 0002008C.setpos x -54581
+console-at start1 0002008C.setpos y 89160
+console-at start1 0002008C.setangle z 315
+console-at start1 player.setangle z 315
+console-at start2 0002008C.setpos x -54581
+console-at start2 0002008C.setpos y 89160
+console-at start2 0002008C.setangle z 315
+console-at start2 player.setangle z 315
+console-at start3 0002008C.setpos x -54581
+console-at start3 0002008C.setpos y 89160
+console-at start3 0002008C.setangle z 315
+console-at start3 player.setangle z 315
+console-at start4 0002008C.setpos x -54581
+console-at start4 0002008C.setpos y 89160
+console-at start4 0002008C.setangle z 315
+console-at start4 player.setangle z 315
+
+expect HandScript: finished
+expect the player has mounted
+expect Reins: on a horse
+expect Reins: the right hand took a rein
+expect Reins: the left hand took a rein
+expect Reins: spurred on by a flick - the gait gallop
+count 8 Reins: spurred on
+count 4 Reins: the reins drawn back, the horse stands
+reject Dialogue focus
+
+moved go1 gallop1 150
+still stood1 rested1 30
+moved go2 gallop2 150
+still stood2 rested2 30
+moved go3 gallop3 150
+still stood3 rested3 30
+moved go4 gallop4 150
+still stood4 rested4 30
+
+wait 12
+mark ready
+wait 8
+mark priory
+# The player put before the priory, then the horse 100 units ahead of the
+# player in one move, turned to 315 - a step a mark. The people's AI is off
+# until the mount is aimed, so the horse stays there.
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+head yaw 0
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+# The horse, with its rider, put on the open ground before the priory, heading
+# 315. The people's AI stays on from the mount: with it off a horse that was
+# walking when mounted walked on under its rider (20261203-123807-slot4).
+wait 4
+# Put there a second time: in its first seconds under the rider the horse
+# took steps of its own (up to 61 units and 20 degrees, 20261203-135528-slot1).
+mark settled
+wait 3
+mark seated
+# The left stick ahead: nothing, the reins ride alone.
+left stick 0 1
+wait 1.5
+left stick 0 0
+mark stick-pushed
+wait 1.5
+# The reins: both hands in front of the belly, the grips closed there.
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+right rot 0 0 0
+left rot 0 0 0
+wait 1
+right grip 1
+left grip 1
+wait 1
+mark reins-taken
+wait 2
+mark reins-still
+# Round 1: put back at the start, two hard flicks, the reins drawn down toward the lap and held.
+wait 0.5
+mark start1
+wait 5
+mark go1
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+wait 0.4
+mark gallop1
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.007
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.007
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.007
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.007
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.007
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.007
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.007
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.007
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.007
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.007
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.007
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.007
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.007
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.007
+right pos 0.12 -0.5200 -0.3100
+left pos -0.12 -0.5200 -0.3100
+wait 0.007
+wait 3
+mark stood1
+wait 1.5
+mark rested1
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.03
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.03
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.03
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.03
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.03
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.03
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.03
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.03
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.03
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.03
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.03
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.03
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.03
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.03
+right pos 0.12 -0.4000 -0.3500
+left pos -0.12 -0.4000 -0.3500
+wait 0.03
+wait 1
+# Round 2: put back at the start, two hard flicks, the reins drawn down toward the lap and held.
+wait 0.5
+mark start2
+wait 5
+mark go2
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+wait 0.4
+mark gallop2
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.007
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.007
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.007
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.007
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.007
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.007
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.007
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.007
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.007
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.007
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.007
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.007
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.007
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.007
+right pos 0.12 -0.5200 -0.3100
+left pos -0.12 -0.5200 -0.3100
+wait 0.007
+wait 3
+mark stood2
+wait 1.5
+mark rested2
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.03
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.03
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.03
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.03
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.03
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.03
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.03
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.03
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.03
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.03
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.03
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.03
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.03
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.03
+right pos 0.12 -0.4000 -0.3500
+left pos -0.12 -0.4000 -0.3500
+wait 0.03
+wait 1
+# Round 3: put back at the start, two hard flicks, the reins drawn down toward the lap and held.
+wait 0.5
+mark start3
+wait 5
+mark go3
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+wait 0.4
+mark gallop3
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.007
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.007
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.007
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.007
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.007
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.007
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.007
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.007
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.007
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.007
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.007
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.007
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.007
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.007
+right pos 0.12 -0.5200 -0.3100
+left pos -0.12 -0.5200 -0.3100
+wait 0.007
+wait 3
+mark stood3
+wait 1.5
+mark rested3
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.03
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.03
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.03
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.03
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.03
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.03
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.03
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.03
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.03
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.03
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.03
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.03
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.03
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.03
+right pos 0.12 -0.4000 -0.3500
+left pos -0.12 -0.4000 -0.3500
+wait 0.03
+wait 1
+# Round 4: put back at the start, two hard flicks, the reins drawn down toward the lap and held.
+wait 0.5
+mark start4
+wait 5
+mark go4
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+right pos 0.12 -0.52 -0.35
+wait 0.2
+right pos 0.12 -0.40 -0.35
+wait 0.6
+wait 0.4
+mark gallop4
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.007
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.007
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.007
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.007
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.007
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.007
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.007
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.007
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.007
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.007
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.007
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.007
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.007
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.007
+right pos 0.12 -0.5200 -0.3100
+left pos -0.12 -0.5200 -0.3100
+wait 0.007
+wait 3
+mark stood4
+wait 1.5
+mark rested4
+right pos 0.12 -0.5120 -0.3127
+left pos -0.12 -0.5120 -0.3127
+wait 0.03
+right pos 0.12 -0.5040 -0.3153
+left pos -0.12 -0.5040 -0.3153
+wait 0.03
+right pos 0.12 -0.4960 -0.3180
+left pos -0.12 -0.4960 -0.3180
+wait 0.03
+right pos 0.12 -0.4880 -0.3207
+left pos -0.12 -0.4880 -0.3207
+wait 0.03
+right pos 0.12 -0.4800 -0.3233
+left pos -0.12 -0.4800 -0.3233
+wait 0.03
+right pos 0.12 -0.4720 -0.3260
+left pos -0.12 -0.4720 -0.3260
+wait 0.03
+right pos 0.12 -0.4640 -0.3287
+left pos -0.12 -0.4640 -0.3287
+wait 0.03
+right pos 0.12 -0.4560 -0.3313
+left pos -0.12 -0.4560 -0.3313
+wait 0.03
+right pos 0.12 -0.4480 -0.3340
+left pos -0.12 -0.4480 -0.3340
+wait 0.03
+right pos 0.12 -0.4400 -0.3367
+left pos -0.12 -0.4400 -0.3367
+wait 0.03
+right pos 0.12 -0.4320 -0.3393
+left pos -0.12 -0.4320 -0.3393
+wait 0.03
+right pos 0.12 -0.4240 -0.3420
+left pos -0.12 -0.4240 -0.3420
+wait 0.03
+right pos 0.12 -0.4160 -0.3447
+left pos -0.12 -0.4160 -0.3447
+wait 0.03
+right pos 0.12 -0.4080 -0.3473
+left pos -0.12 -0.4080 -0.3473
+wait 0.03
+right pos 0.12 -0.4000 -0.3500
+left pos -0.12 -0.4000 -0.3500
+wait 0.03
+wait 1
+right grip 0
+left grip 0
+wait 1
+mark done

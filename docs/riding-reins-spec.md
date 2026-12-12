@@ -758,4 +758,10 @@ reiten, und dementsprechend ausschalten dann jeweils".
 - Runs, Windows, no SteamVR, DLL 0f23ed04: reins-ride, reins-hill, reins-drawn, horse-ride-drift PASS;
   reins-in-hand failed on one expected line's old wording and passed with it fixed (the scenario went with the
   setting afterwards). 0 crashes.
+- **The reins drawn toward the lap (2026-12-12).** [M] Nadi's ride 2026-12-11 15:30 (Windows, 68e425a8): one pull
+  stood the horse, then 37 in a row read as flicks (fell at 1.1 to 2.0 m/s), the gallop at pace 1.00 to the end.
+  0619c9dc's fix ridden in the harness: reins-pull-lap.txt PASS 4 of 4 stands (20261212-120042-slot1); the same
+  scenario on 68e425a8's Reins.h FAIL, 0 stands, the lowerings read as flicks at 1.72 to 2.30 m/s
+  (20261212-120339-slot1). [D] The margin is thin: a lowering that peaks past 2.5 m/s with less than 0.6 back per
+  unit down is still a spur.
 - Open: the headset for all of it; the hands' light flicker Nadi saw off the horse (not looked into yet).
