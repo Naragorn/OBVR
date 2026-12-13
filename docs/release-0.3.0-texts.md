@@ -72,7 +72,7 @@ The GitHub release is published from here; the Discord post and the Nexus upload
   hands. Free and open source.
 - **Changelog entry:** 0.3.0: Full VR with motion controllers in the download (the first start
   asks how you want to play); OBNG bundled (both eyes in one pass, fewer hitches); Engine Crash
-  Fixes, FoliageAA, WaterAA, Oblivion Frame Fixes 1.1 and Sep2026LoadingCrashFix bundled.
+  Fixes, FoliageAA 1.1, WaterAA, Oblivion Frame Fixes 1.1 and Sep2026LoadingCrashFix bundled.
 - **Files tab:** `OBVR 0.3.0`, version 0.3.0, Main File, the GitHub release zip. Mark 0.2.2 as
   old.
 - **Permissions, third-party content:** add OBNG and the five fixes (each GPL-3.0, its licence
@@ -85,7 +85,7 @@ foliageaa, obng, septermber fix" and "frame fixes 1.1 als eigene dll mit rein, n
 davon"; "alle plugins bekommen ein release auf git und nexus". The newest of each is the DLL both
 games run (each repository's newest build; rebuilt 2026-12-13, ninja had nothing to do):
 OBVR main, OBNG 58ea1878 (build-plugin, OBNG-player.ini), Engine Crash Fixes b89fcae6 (main
-c933678), WaterAA c81e0e3f (no source change since), FoliageAA 15e0bcc5 (built 2026-12-07 with the 2/2 default; GitHub's v1.0 holds another zip - its version, 1.0 or 1.1, is Nadi's call), Oblivion Frame
+c933678), WaterAA c81e0e3f (no source change since), FoliageAA 1.1, 15e0bcc5 (built 2026-12-07 with the 2/2 default; GitHub's v1.0 holds another zip, so Nadi 2026-12-13: "joo 1.1 dann"), Oblivion Frame
 Fixes 1.1 c9516dee (ad9e21e), Sep2026LoadingCrashFix e3581a50 (0.2.0). A test pack to the
 scratchpad held all seven DLLs as pinned (82 files). Releases of their own before OBVR's:
-Engine Crash Fixes, WaterAA, Frame Fixes 1.1 and OBNG have none on GitHub yet.
+Engine Crash Fixes, WaterAA, Frame Fixes 1.1, FoliageAA 1.1 and OBNG have none on GitHub yet.
