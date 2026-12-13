@@ -89,3 +89,33 @@ c933678), WaterAA c81e0e3f (no source change since), FoliageAA 1.1, 15e0bcc5 (bu
 Fixes 1.1 c9516dee (ad9e21e), Sep2026LoadingCrashFix e3581a50 (0.2.0). A test pack to the
 scratchpad held all seven DLLs as pinned (82 files). Releases of their own before OBVR's:
 Engine Crash Fixes, WaterAA, Frame Fixes 1.1, FoliageAA 1.1 and OBNG have none on GitHub yet.
+
+## The release candidate on Discord (2026-12-13)
+
+Nadi: "wir packen alles erstmal in eine discord post und bitten die tester: performnace, wasser und
+reiten zu testen". Packed 2026-12-13 18:25 from main b0e6a9d1 (OBVR.dll d34fb209, built from
+ee3f0422's source): dist/OBVR-0.3.0-rc1.zip, 19,681,565 bytes, 82 files, SHA-256 f1a323061381af1b;
+the seven DLLs as pinned (tools/release-companions.json). Nadi posts.
+
+> **OBVR 0.3.0 release candidate** (OBVR-0.3.0-rc1.zip, attached)
+>
+> This is what I want to release as 0.3.0 - no more betas after it. Please give it a go and tell me
+> if anything is worse than before.
+>
+> Everything is in one zip: OBVR, OBNG and five small fixes of mine - Engine Crash Fixes (new),
+> Oblivion Frame Fixes 1.1, FoliageAA 1.1, WaterAA and the Sep 2026 Loading Crash Fix.
+>
+> **Please test these three:**
+> 1. **Performance.** Ride or walk through a city and out into the open. Does it hold your
+>    headset's rate? Any new hitches or stutters?
+> 2. **Water.** Look at a lake, a river and the sea, near and far, while you turn your head. Any
+>    flicker, shimmer or reflections that jump?
+> 3. **Riding with the reins.** Grab the reins, flick to speed up, pull back to slow down and stop.
+>    Can you always stop the horse? Does steering feel right? (Riding has its own page in the start
+>    guide now.)
+>
+> If you have a moment more: the start guide from the beginning, and any crash - please send the
+> `OBVR.log` (next to `OBVR.dll`) and the crash log.
+>
+> **Install:** unzip into `Data` (with Mod Organizer: as a mod, or over your OBVR mod) and
+> overwrite. Your `OBVR.ini` stays as it is. The start guide comes back once.
