@@ -85,7 +85,7 @@ foliageaa, obng, septermber fix" and "frame fixes 1.1 als eigene dll mit rein, n
 davon"; "alle plugins bekommen ein release auf git und nexus". The newest of each is the DLL both
 games run (each repository's newest build; rebuilt 2026-12-13, ninja had nothing to do):
 OBVR main, OBNG 58ea1878 (build-plugin, OBNG-player.ini), Engine Crash Fixes b89fcae6 (main
-c933678), WaterAA c81e0e3f (no source change since), FoliageAA 15e0bcc5 (1.0), Oblivion Frame
+c933678), WaterAA c81e0e3f (no source change since), FoliageAA 15e0bcc5 (built 2026-12-07 with the 2/2 default; GitHub's v1.0 holds another zip - its version, 1.0 or 1.1, is Nadi's call), Oblivion Frame
 Fixes 1.1 c9516dee (ad9e21e), Sep2026LoadingCrashFix e3581a50 (0.2.0). A test pack to the
 scratchpad held all seven DLLs as pinned (82 files). Releases of their own before OBVR's:
 Engine Crash Fixes, WaterAA, Frame Fixes 1.1 and OBNG have none on GitHub yet.
