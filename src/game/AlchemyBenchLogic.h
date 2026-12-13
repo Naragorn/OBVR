@@ -564,11 +564,17 @@ inline UInt32 FeedFormOfMark(const char* mark) {
 	return value;
 }
 
-// The first make of a session reads the menu's file (59 ms, spec Probe 2):
-// made once, unseen and taken down at once, while the player walks up to a
-// bench, so it never lands on the drop. Only with no menu up.
-inline bool WarmMenuNow(bool warmed, bool benchNear, bool menuUp, bool live) {
-	return !warmed && benchNear && !menuUp && live;
+// The menu's first make costs 45-48 ms (its file read and build, spec Probe 2);
+// made once, unseen and taken down at once, the next make costs about 6 ms.
+// Warmed while the view is black (the game's fade after a load, which the
+// compositor shows black whatever the frame's length), else as the player walks
+// up to a bench, so it never lands on the drop. A load drops what the warm kept
+// (harness 20261213-212153-slot2: warmed inside the load, the first make still
+// 47 ms), so `warmed` is cleared at every load - and never while a load runs
+// (its frames still step: 20261213-213111-slot1 warmed mid-load, for nothing).
+// Only with no menu up.
+inline bool WarmMenuNow(bool warmed, bool benchNear, bool viewBlack, bool menuUp, bool loading, bool live) {
+	return !warmed && (benchNear || viewBlack) && !menuUp && !loading && live;
 }
 
 }  // namespace obvr::game::alchemy

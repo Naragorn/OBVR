@@ -38,6 +38,7 @@ using alchemy_scene::BenchModel;
 // the floor at a standing player's feet out (1.66 m from the eyes, the
 // harness 2026-12-03, 20261203-124427-slot2): 2 m (G).
 constexpr float kReachMetres = 2.0f;
+constexpr float kBlackWaitSeconds = 3.0f;  // after a load, the fade's black awaited this long (G)
 constexpr float kWarmMetres = 4.0f;   // mortars this near are found, and the unseen menu warmed (G)
 constexpr float kScanSeconds = 1.0f;  // the cell walked for mortars once a second
 constexpr float kPestleReachMetres = 0.10f;
@@ -72,6 +73,7 @@ struct Bench {
 	MakeAnswer answer = MakeAnswer::None;  // the make's answer, for the next frame's step
 	UInt32 answerPotion = 0;
 	bool warmed = false;
+	float blackWait = 0.0f;  // seconds left after a load in which only the fade's black warms
 	float missingIn = 0.0f;
 	float buzzIn = 0.0f;
 	UInt32 trace = 0;
@@ -621,6 +623,16 @@ void FindBench(Bench& b, const AlchemyBenchFrame& f, BenchInput& in) {
 	const UInt32 loads = GameLoadCount();
 	const bool loaded = loads != b.loads;
 	b.loads = loads;
+	if (loaded && b.warmed) {
+		OBVR_LOG("Alchemy bench: a game loaded (load %u) - the alchemy menu to be warmed again", loads);
+	}
+	b.warmed = b.warmed && !loaded;  // a load drops what the warm kept (WarmMenuNow)
+	// The game's fade to black comes a few frames after the load; until it has
+	// (or for kBlackWaitSeconds) a bench near does not warm: those frames show
+	// the world (20261213-213344-slot2 warmed there, 0.1 s before the black).
+	// A frame's dt counts at most 0.1 s: the first frames after a load carry the load's own seconds.
+	const float waited = f.dt < 0.1f ? f.dt : 0.1f;
+	b.blackWait = loaded ? kBlackWaitSeconds : (b.blackWait > waited ? b.blackWait - waited : 0.0f);
 	b.feedRef = loaded ? 0 : b.feedRef;  // a fed reference does not outlive a load
 	in.recordGone = b.record.bench != 0 &&
 	                (cellChanged || loaded || !alchemy_world::StillTheSame(b.recordRef, b.record.bench, b.recordRoot));
@@ -658,6 +670,18 @@ void SayCost(Bench& b, const char* mark) {
 	b.costWorstUs = 0.0;
 	b.heavyFrames = 0;
 	b.heavyWorstUs = 0.0;
+}
+
+// LookupFormByID (xOBSE obse/GameAPI.cpp: 0x0046B250, cdecl, the form or null),
+// as CampKill.cpp and GameSound.cpp call it.
+constexpr UInt32 kLookupFormById = 0x0046B250;
+
+// The apprentice mortar 0006E312 (spec, Probe 1), the warm's mortar with none
+// near: any mortar does, the cost is the menu's. 0 when it cannot be found.
+UInt32 ApprenticeMortar() {
+	using LookupFn = UInt32(__cdecl*)(UInt32);
+	const UInt32 form = reinterpret_cast<LookupFn>(kLookupFormById)(0x0006E312);
+	return mem::LooksLikeObjectAddress(form) ? form : 0;
 }
 
 void StepBenchFrame(Bench& b, const AlchemyBenchFrame& f, AlchemyBenchOut& out, bool& heavy) {
@@ -718,13 +742,20 @@ void StepBenchFrame(Bench& b, const AlchemyBenchFrame& f, AlchemyBenchOut& out, 
 	} else if (b.record.bench == 0 && alchemy_scene::SlotsShown() > 0) {
 		alchemy_scene::DropSlots();
 	}
-	if (alchemy::WarmMenuNow(b.warmed, b.candidates.count > 0, f.menuUp, true) && b.candidates.count > 0) {
+	const bool benchNear = b.candidates.count > 0;
+	b.blackWait = f.viewBlack ? 0.0f : b.blackWait;
+	if (alchemy::WarmMenuNow(b.warmed, benchNear && b.blackWait <= 0.0f, f.viewBlack, f.menuUp, f.loading, true)) {
 		BenchModel nearest;
-		if (alchemy_scene::ReadBenchModel(b.candidates.refs[0], nearest)) {
-			alchemy_world::WarmMenu(nearest.baseForm);
+		const UInt32 mortar = benchNear && alchemy_scene::ReadBenchModel(b.candidates.refs[0], nearest)
+		                          ? nearest.baseForm
+		                          : ApprenticeMortar();
+		if (mortar != 0) {
+			OBVR_LOG("Alchemy bench: warming the game's alchemy menu %s",
+			         f.viewBlack ? "while the view is black" : "on the way to a mortar");
+			alchemy_world::WarmMenu(mortar);
 			b.heavyNow = true;
 		}
-		b.warmed = true;  // tried once a session; a refusal is in the log
+		b.warmed = true;  // tried once until the next load; a refusal is in the log
 	}
 	FeedView(b);
 	Trace(b, f);

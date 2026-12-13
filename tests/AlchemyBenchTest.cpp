@@ -482,11 +482,15 @@ void TestOffAndNoAnswer() {
 
 void TestWarm() {
 	std::printf("warm menu\n");
-	Check(WarmMenuNow(false, true, false, true), "a bench near, not warmed: warm now");
-	Check(!WarmMenuNow(true, true, false, true), "warmed once a session");
-	Check(!WarmMenuNow(false, false, false, true), "no bench near: not yet");
-	Check(!WarmMenuNow(false, true, true, true), "a menu up: never");
-	Check(!WarmMenuNow(false, true, false, false), "the bench off: never");
+	Check(WarmMenuNow(false, true, false, false, false, true), "a bench near, not warmed: warm now");
+	Check(WarmMenuNow(false, false, true, false, false, true), "the view black, no bench near: warm now");
+	Check(WarmMenuNow(false, true, true, false, false, true), "a bench near in the black: warm now");
+	Check(!WarmMenuNow(true, true, true, false, false, true), "warmed once until the next load");
+	Check(!WarmMenuNow(false, false, false, false, false, true), "no bench near, the view shown: not yet");
+	Check(!WarmMenuNow(false, true, false, true, false, true), "a menu up: never");
+	Check(!WarmMenuNow(false, false, true, true, false, true), "a menu up in the black: never");
+	Check(!WarmMenuNow(false, true, true, false, false, false), "the bench off: never");
+	Check(!WarmMenuNow(false, true, true, false, true, true), "a load running: never");
 }
 
 void TestView() {

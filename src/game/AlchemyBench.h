@@ -33,6 +33,8 @@ struct AlchemyBenchFrame {
 	bool inWorld = false;  // the player stands in a cell (false through a load)
 	bool menuUp = false;
 	bool cameraValid = false;
+	bool viewBlack = false;  // the view faded to black (camera/ViewFade.h), a long frame unseen
+	bool loading = false;    // a load runs (its thread, or the loading screen on top)
 	NiPoint3 eyes = {0.0f, 0.0f, 0.0f};  // the camera between the eyes, world
 	NiMatrix33 eyesRot = NiMatrix33::Identity();
 	AlchemyBenchHand hand[2];  // 0 the main (weapon) hand, 1 the other

@@ -1,9 +1,13 @@
 #include "camera/hands/AlchemyBenchHands.h"
 
+#include "camera/ViewFade.h"
 #include "camera/hands/Alchemy.h"
 #include "core/Log.h"
 #include "game/AlchemyBench.h"
 #include "game/AlchemyProbe.h"
+#include "game/MenuMode.h"
+#include "game/MenuPause.h"
+#include "game/MenuType.h"
 #include "game/TakeItem.h"
 #include "test/HandScriptRuntime.h"
 #include "vr/HandInput.h"
@@ -50,6 +54,8 @@ void StepAlchemyBenchHands(const HandStep& step, const HandShared& shared, const
 	f.inWorld = frame.inWorld;
 	f.menuUp = step.menuIsUp;
 	f.cameraValid = shared.cyclopeanCameraValid;
+	f.viewBlack = ViewFadeNow() >= 0.99f;
+	f.loading = game::LoadingThreadActive() || (game::IsMenuMode() && game::TopVisibleMenu() == game::kMenuIdLoading);
 	f.eyes = shared.cyclopeanCamera.pos;
 	f.eyesRot = shared.cyclopeanCamera.rot;
 	f.hand[0] = HandOf(shared, frame.right, false, hand.rightHandValid, links.inventoryHold);

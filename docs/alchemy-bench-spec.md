@@ -719,8 +719,9 @@ five runs above): mean 1.1-2.7 us a frame (16.2 us in the grind run, which logs
 a trace line every frame), worst 0.46-1.24 ms on the frames that take an
 ingredient in or drop one (the model copy and the take). Apart: the frame that
 warms the game's menu, 45.1-48.1 ms once when a mortar first comes within 4 m,
-and the make, 5.9 ms. **The warm frame is a 45 ms hitch** - moved from the
-first make to the approach, not removed; open. Per frame otherwise: at most 8
+and the make, 5.9 ms. **The warm frame was a 45 ms hitch** - moved from the
+first make to the approach, not removed. Since 2026-12-13 it is made while the
+view is black after a load (see "The warm in the black" below). Per frame otherwise: at most 8
 distance checks, one grab read, the copies' transforms written only when they
 change; the cell walk once a second; nothing per eye; no allocation per frame.
 
@@ -730,6 +731,32 @@ the mortar); Windows; the novice split; carrying; the mixing bowl's and mods'
 bowl numbers (from the bound's ratios, G); filling a mortar held in the off
 hand (the engine's one grab holds the mortar, so the main hand cannot hold an
 ingredient as well - only grinding works on a held mortar in stage 1).
+
+## The warm in the black (2026-12-13)
+
+The menu's first make after a load costs 45-63 ms in one frame; the next make
+about 6 ms. Where it is warmed decides whether the player sees that frame:
+
+- **Inside the load** (xOBSE's PostLoadGame, the loading screen the one menu
+  up): made and taken down cleanly (45.8 ms, interface 000), but the rest of
+  the load drops what it kept - the first make still cost 47.0 ms
+  (20261213-212153-slot2). Not used.
+- **While the view is black after the load** (`camera/ViewFade.h`
+  `ViewFadeNow() >= 0.99`: the load's black and the game's fade-in, both sent
+  to the compositor as its fade, so a long frame shows black): warmed 45-63 ms
+  there, and the make 7.7, 8.9, 5.3 ms in three grind runs
+  (20261213-213111-slot2, -213344-slot1, -213924-slot1); no warm on the
+  approach. Before: the approach's frame 44.1 ms, the make 6.0 ms
+  (20261213-211939-slot2).
+- `warmed` is cleared at every load (`WarmMenuNow`); for 3 s after a load a
+  bench near does not warm unless the view is black (the frames' dt clamped to
+  0.1 s, the first one after a load carries the load's own seconds). The
+  approach stays the fallback: a session without a load's black (a new game).
+- Never while a load runs or a menu is up.
+
+Not checked: with SteamVR (the runs used the stand-in runtime, whose fade is
+not shown); door loads (the runs loaded saves; a door's load goes through the
+same black, G); Windows.
 
 ## The grinding gesture
 
