@@ -8,56 +8,73 @@
     "file in that folder. 'dll' names the archive entry that is the plugin, a 32-bit DLL whose",
     "SHA-256 must be 'sha256': the DLL Nadi plays with, so a rebuilt or swapped file cannot",
     "ship unseen (change the pin with the plugin). 'ini' sets values in the INI shipped,",
-    "every key of it present in its section, or the archive is refused."
+    "every key of it present in its section, or the archive is refused.",
+    "Since 0.3.0 (Nadi 2026-12-13: 'neuestes' of each, Engine Crash Fixes added, Frame Fixes 1.1): every DLL is the one both of Nadi's games run, which is each repository's newest build; staged with its INI, licence and README in OBVR/artifacts/companions/<name>/ (untracked), because WaterAA's and the Loading Crash Fix's played DLLs exist outside their Linux repositories only."
   ],
   "companions": [
     {
       "name": "FoliageAA",
-      "from": "FoliageAA/dist/FoliageAA-1.0.zip",
+      "from": "OBVR/artifacts/companions/FoliageAA",
       "files": {
-        "OBSE/Plugins/FoliageAA.dll": "OBSE/Plugins/FoliageAA.dll",
-        "OBSE/Plugins/FoliageAA.ini": "OBSE/Plugins/FoliageAA.ini",
-        "OBSE/Plugins/FoliageAA-LICENSE.txt": "OBSE/Plugins/FoliageAA-LICENSE.txt",
-        "OBSE/Plugins/FoliageAA-README.txt": "OBSE/Plugins/FoliageAA-README.txt"
+        "OBSE/Plugins/FoliageAA.dll": "FoliageAA.dll",
+        "OBSE/Plugins/FoliageAA-LICENSE.txt": "LICENSE",
+        "OBSE/Plugins/FoliageAA-README.md": "README.md",
+        "OBSE/Plugins/FoliageAA.ini": "FoliageAA.ini"
       },
       "dll": "OBSE/Plugins/FoliageAA.dll",
-      "sha256": "c6b0b8a2514c6b683030db7e0e6b2f6bf156c1878843eba1ae46f8bd767a55eb",
+      "sha256": "15e0bcc514ad8e9299942a96ad31d5628989ec4a45b86732910e9521a65c3182",
       "ini": {
         "OBSE/Plugins/FoliageAA.ini": {
-          "Leaves": { "Passes": "2" },
-          "Grass": { "Passes": "2" }
+          "Leaves": {
+            "Passes": "2"
+          },
+          "Grass": {
+            "Passes": "2"
+          }
         }
       }
     },
     {
       "name": "WaterAA",
-      "from": "WaterAA",
+      "from": "OBVR/artifacts/companions/WaterAA",
       "files": {
-        "OBSE/Plugins/WaterAA.dll": "build-linux-clangcl/WaterAA.dll",
-        "OBSE/Plugins/WaterAA.ini": "WaterAA.ini",
+        "OBSE/Plugins/WaterAA.dll": "WaterAA.dll",
         "OBSE/Plugins/WaterAA-LICENSE.txt": "LICENSE",
-        "OBSE/Plugins/WaterAA-README.md": "README.md"
+        "OBSE/Plugins/WaterAA-README.md": "README.md",
+        "OBSE/Plugins/WaterAA.ini": "WaterAA.ini"
       },
       "dll": "OBSE/Plugins/WaterAA.dll",
       "sha256": "c81e0e3f04e3e7dd6574e711185b68b935049919aea132d2e0fb1e7cf009e6c3"
     },
     {
       "name": "OblivionFrameFixes",
-      "from": "OblivionFrameFixes/dist/OblivionFrameFixes-1.0.zip",
+      "from": "OBVR/artifacts/companions/OblivionFrameFixes",
       "files": {
-        "OBSE/Plugins/OblivionFrameFixes.dll": "OBSE/Plugins/OblivionFrameFixes.dll",
-        "OBSE/Plugins/OblivionFrameFixes.ini": "OBSE/Plugins/OblivionFrameFixes.ini",
-        "OBSE/Plugins/OblivionFrameFixes-LICENSE.txt": "OBSE/Plugins/OblivionFrameFixes-LICENSE.txt",
-        "OBSE/Plugins/OblivionFrameFixes-README.txt": "OBSE/Plugins/OblivionFrameFixes-README.txt"
+        "OBSE/Plugins/OblivionFrameFixes.dll": "OblivionFrameFixes.dll",
+        "OBSE/Plugins/OblivionFrameFixes-LICENSE.txt": "LICENSE",
+        "OBSE/Plugins/OblivionFrameFixes-README.md": "README.md",
+        "OBSE/Plugins/OblivionFrameFixes.ini": "OblivionFrameFixes.ini"
       },
       "dll": "OBSE/Plugins/OblivionFrameFixes.dll",
-      "sha256": "408f84f9b05595b456dfe7ad92ac71bac2113710c79e76024cff501eafd90400"
+      "sha256": "c9516dee3120b3841780a4a5d310c3cdd7b772cf7ca5e0978234d59bbd0a24a2"
+    },
+    {
+      "name": "EngineCrashFixes",
+      "from": "OBVR/artifacts/companions/EngineCrashFixes",
+      "files": {
+        "OBSE/Plugins/EngineCrashFixes.dll": "EngineCrashFixes.dll",
+        "OBSE/Plugins/EngineCrashFixes-LICENSE.txt": "LICENSE",
+        "OBSE/Plugins/EngineCrashFixes-README.md": "README.md",
+        "OBSE/Plugins/EngineCrashFixes.ini": "EngineCrashFixes.ini"
+      },
+      "dll": "OBSE/Plugins/EngineCrashFixes.dll",
+      "sha256": "b89fcae683696558b07cb7a1408b79375ebbd94a169ae0826c2311c150421366"
     },
     {
       "name": "Sep2026LoadingCrashFix",
-      "from": "Sep2026LoadingCrashFix/Sep2026LoadingCrashFix-0.2.0-Oblivion.zip",
+      "from": "OBVR/artifacts/companions/Sep2026LoadingCrashFix",
       "files": {
-        "OBSE/Plugins/Sep2026LoadingCrashFix.dll": "OBSE/Plugins/Sep2026LoadingCrashFix.dll",
+        "OBSE/Plugins/Sep2026LoadingCrashFix.dll": "Sep2026LoadingCrashFix.dll",
         "OBSE/Plugins/Sep2026LoadingCrashFix-LICENSE.txt": "LICENSE",
         "OBSE/Plugins/Sep2026LoadingCrashFix-README.md": "README.md"
       },

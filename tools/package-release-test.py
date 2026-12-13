@@ -252,8 +252,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
 print("The real list")
 real = pr.load_companions(here / "release-companions.json")
-check([c["name"] for c in real] == ["FoliageAA", "WaterAA", "OblivionFrameFixes", "Sep2026LoadingCrashFix"],
-      "the four plugins of beta 9")
+check([c["name"] for c in real] == ["FoliageAA", "WaterAA", "OblivionFrameFixes", "EngineCrashFixes",
+                                    "Sep2026LoadingCrashFix"],
+      "the five plugins of 0.3.0 (beta 9's four and Engine Crash Fixes)")
 check(real[0]["ini"]["OBSE/Plugins/FoliageAA.ini"] == {"Leaves": {"Passes": "2"}, "Grass": {"Passes": "2"}},
       "FoliageAA at 2 passes for leaves and grass")
 check(all(len(c["sha256"]) == 64 and c["dll"] in c["files"] for c in real), "every DLL pinned and shipped")
