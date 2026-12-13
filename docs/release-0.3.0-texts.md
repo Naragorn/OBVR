@@ -93,7 +93,7 @@ Engine Crash Fixes, WaterAA, Frame Fixes 1.1, FoliageAA 1.1 and OBNG have none o
 ## The release candidate on Discord (2026-12-13)
 
 Nadi: "wir packen alles erstmal in eine discord post und bitten die tester: performnace, wasser und
-reiten zu testen". Packed 2026-12-13 18:25 from main b0e6a9d1 (OBVR.dll d34fb209, built from
+reiten zu testen", then "ach und das menu und kamera!" and "uznd npc grabben". Packed 2026-12-13 18:25 from main b0e6a9d1 (OBVR.dll d34fb209, built from
 ee3f0422's source): dist/OBVR-0.3.0-rc1.zip, 19,681,565 bytes, 82 files, SHA-256 f1a323061381af1b;
 the seven DLLs as pinned (tools/release-companions.json). Nadi posts.
 
@@ -105,7 +105,7 @@ the seven DLLs as pinned (tools/release-companions.json). Nadi posts.
 > Everything is in one zip: OBVR, OBNG and five small fixes of mine - Engine Crash Fixes (new),
 > Oblivion Frame Fixes 1.1, FoliageAA 1.1, WaterAA and the Sep 2026 Loading Crash Fix.
 >
-> **Please test these three:**
+> **Please test these:**
 > 1. **Performance.** Ride or walk through a city and out into the open. Does it hold your
 >    headset's rate? Any new hitches or stutters?
 > 2. **Water.** Look at a lake, a river and the sea, near and far, while you turn your head. Any
@@ -113,6 +113,12 @@ the seven DLLs as pinned (tools/release-companions.json). Nadi posts.
 > 3. **Riding with the reins.** Grab the reins, flick to speed up, pull back to slow down and stop.
 >    Can you always stop the horse? Does steering feel right? (Riding has its own page in the start
 >    guide now.)
+> 4. **The hand menu.** Open it (left B, or pull it open with both hands), tap and scroll, flip
+>    the pages, walk with it open. Anything hard to hit or read?
+> 5. **The camera.** The last tab of the hand menu: turn the lens to take a selfie or a photo of
+>    the world, with A or the self-timer. Do the photos look right?
+> 6. **Grabbing people.** Grab someone by the arm, the collar or the neck, pull them along or to the
+>    ground. Do they react like you expect?
 >
 > If you have a moment more: the start guide from the beginning, and any crash - please send the
 > `OBVR.log` (next to `OBVR.dll`) and the crash log.
