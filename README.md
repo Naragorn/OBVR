@@ -6,13 +6,11 @@ Play the original **The Elder Scrolls IV: Oblivion** in VR. Real 3D, head
 tracking, and your menus in the headset. (Not for the Remastered edition.)
 
 - **Download:** [Releases](https://github.com/Naragorn/OBVR/releases). The newest one is at the top.
-- **Status:** early test build (0.2.x).
-- **How you play it:** sitting down, with mouse and keyboard or a gamepad.
+- **Status:** 0.3.0.
+- **How you play it:** your choice. Sitting down with mouse and keyboard or a
+  gamepad, or standing with motion controllers ("Full VR"). The first start asks.
 
-**Want to play standing, with motion controllers?** That is "Full VR". It is in a
-closed beta, and you only get it on our Discord: https://discord.gg/8uZC5sxmSZ
-
-The Discord is also the place for questions, bug reports and screenshots.
+Questions, bug reports and screenshots: our Discord, https://discord.gg/8uZC5sxmSZ
 
 **Want to support OBVR?** See [Supporting the work](#supporting-the-work).
 
@@ -33,7 +31,7 @@ The Discord is also the place for questions, bug reports and screenshots.
 Don't want the view to follow your head? Turn off `[Head] HeadLook`. Then the
 mouse or the stick turns the view.
 
-## Full VR (beta, only on Discord)
+## Full VR
 
 Stand up and use your hands:
 
@@ -44,10 +42,11 @@ Stand up and use your hands:
 - Kick and shove people. Lead people by the hand.
 - A fast killing blow can cut off a head, a hand, an arm or a leg.
 
-It works, but it has rough edges. It was only tested on one PC so far.
+It still has rough edges. Testers on our Discord play it with Index and Quest
+controllers.
 
 The first start asks how you want to play. Then a short guide shows you the
-controls. In the normal download Full VR is off.
+controls.
 
 ### Controls in Full VR
 
@@ -193,8 +192,9 @@ Windows 11 and CachyOS Linux. Tell us how it works on your setup!
 3. **OBVR:** download `OBVR-<version>.zip` from
    [Releases](https://github.com/Naragorn/OBVR/releases). Unpack it into
    Oblivion's `Data` folder. [OBNG](https://github.com/Naragorn/OBNG) comes
-   with it (it draws both eyes at once, which is faster). You don't need to
-   install anything extra for it.
+   with it (it draws both eyes at once, which is faster), and so do my four
+   fixes below (Sep2026LoadingCrashFix, FoliageAA, WaterAA, Oblivion Frame
+   Fixes). You don't need to install anything extra for them.
 4. **MenuQue:** copy its `Data` folder into Oblivion's folder (or install it as a
    mod in MO2).
 5. **Only for OBVR 0.2.1 and older:** copy the **32-bit** `openvr_api.dll` from
@@ -335,7 +335,7 @@ Tell us on [Discord](https://discord.gg/8uZC5sxmSZ) or open an issue here on Git
 
 ### Mods I recommend
 
-- **My other plugins:**
+- **My other plugins** (the first four come in the OBVR zip):
   - [Sep2026LoadingCrashFix](https://github.com/Naragorn/Sep2026LoadingCrashFix):
     fixes the crash before the loading screen since Windows update KB5124010.
   - [FoliageAA](https://github.com/Naragorn/FoliageAA): stops tree leaves from

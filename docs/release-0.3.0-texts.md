@@ -1,0 +1,78 @@
+# OBVR 0.3.0 - the release texts
+
+Nadi 2026-12-13: "lass gleich v0.3 mit obng releasen auf nexus git und discord" - no release
+candidate, 0.3.0 goes out in full, OBNG bundled. Written from the beta posts
+(docs/discord-hand-tracking-beta.md, beta 5 to 10), the fixes test's post
+(dist/OBVR-0.3.0-fixes-test-discord.txt) and the commits since beta 10 (bafb6025..main).
+The GitHub release is published from here; the Discord post and the Nexus upload are Nadi's.
+
+## GitHub release notes
+
+> **OBVR 0.3.0 - Full VR is here**
+>
+> The biggest update so far. Everything the Discord testers have been playing since October is
+> now in the normal download.
+>
+> **Play standing, with your hands.** The first start asks how you want to play: seated with
+> mouse, keyboard or gamepad as before, or Full VR with motion controllers. A short guide in the
+> headset walks you through the controls.
+> - Swords hit where the blade touches. Block with whatever is in the way: shield, blade, torch,
+>   bow or your forearms.
+> - Grab, throw and drink. Weapons, shields and potions hang at your hips and shoulders.
+> - Charged spells, two-handed grips, kicks, shoves, and a fast blow can take off a head or a limb.
+> - Grab people by the arm or the collar, choke them, or pull them to the ground.
+> - Ride with real reins: grab them, flick to go faster, pull back to stop.
+> - Your inventory, magic, map and stats sit in your off hand like a scroll. Books are read in
+>   your hand. The last tab is a mirror with a camera.
+>
+> **Smoother.** OBNG now comes in the zip. It draws both eyes at once and cuts many of the
+> game's hitches. Four small fixes of mine come along too: Sep2026LoadingCrashFix (the crash
+> before the loading screen since the September 2026 Windows update), FoliageAA, WaterAA and
+> Oblivion Frame Fixes.
+>
+> **Seated players** get the speed-ups and fixes as well. Nothing changes in how you play.
+>
+> **Install:** unzip into Oblivion's `Data` folder (or install it as a mod in Mod Organizer 2)
+> and run `OBVR-doctor.bat` in `Data/OBSE/Plugins`. Coming from 0.2.x: overwrite everything.
+> Your old `OBVR.ini` keeps working, new settings take their defaults. Full instructions in the
+> [README](https://github.com/Naragorn/OBVR#installing).
+>
+> **Known:** Full VR still has rough edges. Tested with Index and Quest controllers; others may
+> work. Swimming with your arms is not in yet. If a crash happens, `OBVR.log` next to
+> `OBVR.dll` says where - please send it.
+>
+> Bugs, questions and screenshots: https://discord.gg/8uZC5sxmSZ or the issues here.
+> Thanks to everyone on the Discord who tested the betas and sent logs.
+
+## The Discord post
+
+> **OBVR 0.3.0 is out** - the full release, no more betas.
+> https://github.com/Naragorn/OBVR/releases/tag/v0.3.0 (zip attached here too)
+>
+> Thank you all for testing. Everything from the betas is in, OBNG and my four fixes are in the
+> zip, and seated players get it all through the update notice.
+>
+> New since the last test build:
+> - **Riding with reins** has its own page in the start guide. Pulling the reins up and back
+>   again and again no longer spurs the horse on, so you can stop it.
+> - The start guide's music: Samuel Sheppard's "King and Country" from his Oblivion in Lofi.
+> - Grab people: by the arm, the collar or the neck.
+>
+> Install: unzip over `Data` and overwrite. Your `OBVR.ini` stays as it is. The start guide
+> comes back once.
+>
+> Found something? Send me your `OBVR.log` (next to `OBVR.dll`).
+
+## Nexus
+
+- **Version:** 0.3.0.
+- **Short description:** Play the original Oblivion in VR: real 3D, head tracking, your menus in
+  the headset, and Full VR with motion controllers - swords, shields, spells and reins in your
+  hands. Free and open source.
+- **Changelog entry:** 0.3.0: Full VR with motion controllers in the download (the first start
+  asks how you want to play); OBNG bundled (both eyes in one pass, fewer hitches); FoliageAA,
+  WaterAA, Oblivion Frame Fixes and Sep2026LoadingCrashFix bundled.
+- **Files tab:** `OBVR 0.3.0`, version 0.3.0, Main File, the GitHub release zip. Mark 0.2.2 as
+  old.
+- **Permissions, third-party content:** add OBNG and the four fixes (each GPL-3.0, its licence
+  beside its DLL in the zip).
