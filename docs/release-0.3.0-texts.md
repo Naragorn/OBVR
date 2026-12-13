@@ -26,9 +26,10 @@ The GitHub release is published from here; the Discord post and the Nexus upload
 >   your hand. The last tab is a mirror with a camera.
 >
 > **Smoother.** OBNG now comes in the zip. It draws both eyes at once and cuts many of the
-> game's hitches. Four small fixes of mine come along too: Sep2026LoadingCrashFix (the crash
-> before the loading screen since the September 2026 Windows update), FoliageAA, WaterAA and
-> Oblivion Frame Fixes.
+> game's hitches. Five small fixes of mine come along too: Sep2026LoadingCrashFix (the crash
+> before the loading screen since the September 2026 Windows update), Engine Crash Fixes (crashes
+> in the game itself), FoliageAA (shimmering leaves), WaterAA (flickering water) and Oblivion
+> Frame Fixes (smoother frames). Each also has its own release, for flat players too.
 >
 > **Seated players** get the speed-ups and fixes as well. Nothing changes in how you play.
 >
@@ -49,7 +50,7 @@ The GitHub release is published from here; the Discord post and the Nexus upload
 > **OBVR 0.3.0 is out** - the full release, no more betas.
 > https://github.com/Naragorn/OBVR/releases/tag/v0.3.0 (zip attached here too)
 >
-> Thank you all for testing. Everything from the betas is in, OBNG and my four fixes are in the
+> Thank you all for testing. Everything from the betas is in, OBNG and my five fixes are in the
 > zip, and seated players get it all through the update notice.
 >
 > New since the last test build:
@@ -70,9 +71,21 @@ The GitHub release is published from here; the Discord post and the Nexus upload
   the headset, and Full VR with motion controllers - swords, shields, spells and reins in your
   hands. Free and open source.
 - **Changelog entry:** 0.3.0: Full VR with motion controllers in the download (the first start
-  asks how you want to play); OBNG bundled (both eyes in one pass, fewer hitches); FoliageAA,
-  WaterAA, Oblivion Frame Fixes and Sep2026LoadingCrashFix bundled.
+  asks how you want to play); OBNG bundled (both eyes in one pass, fewer hitches); Engine Crash
+  Fixes, FoliageAA, WaterAA, Oblivion Frame Fixes 1.1 and Sep2026LoadingCrashFix bundled.
 - **Files tab:** `OBVR 0.3.0`, version 0.3.0, Main File, the GitHub release zip. Mark 0.2.2 as
   old.
-- **Permissions, third-party content:** add OBNG and the four fixes (each GPL-3.0, its licence
+- **Permissions, third-party content:** add OBNG and the five fixes (each GPL-3.0, its licence
   beside its DLL in the zip).
+
+## What goes in the zip (Nadi 2026-12-13)
+
+"für den releasen von v0.3 bundlen wir das neueste obvr von main, neuesters: engine fixes, wateraa,
+foliageaa, obng, septermber fix" and "frame fixes 1.1 als eigene dll mit rein, neuste version
+davon"; "alle plugins bekommen ein release auf git und nexus". The newest of each is the DLL both
+games run (each repository's newest build; rebuilt 2026-12-13, ninja had nothing to do):
+OBVR main, OBNG 58ea1878 (build-plugin, OBNG-player.ini), Engine Crash Fixes b89fcae6 (main
+c933678), WaterAA c81e0e3f (no source change since), FoliageAA 15e0bcc5 (1.0), Oblivion Frame
+Fixes 1.1 c9516dee (ad9e21e), Sep2026LoadingCrashFix e3581a50 (0.2.0). A test pack to the
+scratchpad held all seven DLLs as pinned (82 files). Releases of their own before OBVR's:
+Engine Crash Fixes, WaterAA, Frame Fixes 1.1 and OBNG have none on GitHub yet.

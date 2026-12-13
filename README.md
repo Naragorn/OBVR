@@ -192,9 +192,9 @@ Windows 11 and CachyOS Linux. Tell us how it works on your setup!
 3. **OBVR:** download `OBVR-<version>.zip` from
    [Releases](https://github.com/Naragorn/OBVR/releases). Unpack it into
    Oblivion's `Data` folder. [OBNG](https://github.com/Naragorn/OBNG) comes
-   with it (it draws both eyes at once, which is faster), and so do my four
-   fixes below (Sep2026LoadingCrashFix, FoliageAA, WaterAA, Oblivion Frame
-   Fixes). You don't need to install anything extra for them.
+   with it (it draws both eyes at once, which is faster), and so do my five
+   fixes below (Sep2026LoadingCrashFix, Engine Crash Fixes, FoliageAA, WaterAA,
+   Oblivion Frame Fixes). You don't need to install anything extra for them.
 4. **MenuQue:** copy its `Data` folder into Oblivion's folder (or install it as a
    mod in MO2).
 5. **Only for OBVR 0.2.1 and older:** copy the **32-bit** `openvr_api.dll` from
@@ -335,9 +335,11 @@ Tell us on [Discord](https://discord.gg/8uZC5sxmSZ) or open an issue here on Git
 
 ### Mods I recommend
 
-- **My other plugins** (the first four come in the OBVR zip):
+- **My other plugins** (all but Oblivion Walkers come in the OBVR zip):
   - [Sep2026LoadingCrashFix](https://github.com/Naragorn/Sep2026LoadingCrashFix):
     fixes the crash before the loading screen since Windows update KB5124010.
+  - [Engine Crash Fixes](https://github.com/Naragorn/EngineCrashFixes): fixes
+    crashes in the game itself.
   - [FoliageAA](https://github.com/Naragorn/FoliageAA): stops tree leaves from
     shimmering in the distance.
   - [WaterAA](https://github.com/Naragorn/WaterAA): stops the reflections on
