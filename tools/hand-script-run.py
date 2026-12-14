@@ -393,6 +393,11 @@ class Run:
             shutil.copyfile(source, self.plugins / source.name)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
             self.notes.append(f"plugin under test: {source} ({digest}) put into the slot's plugin folder")
+        for extra in self.args.game_file:
+            source = Path(extra).resolve()
+            shutil.copyfile(source, self.game_dir / source.name)
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+            self.notes.append(f"game file under test: {source} ({digest}) put beside the slot's Oblivion.exe")
         for sound in self.args.plugin_sound:
             source = Path(sound).resolve()
             (self.plugins / "OBVR_Sounds").mkdir(exist_ok=True)
@@ -449,6 +454,13 @@ class Run:
             self.notes.append("light: the slot's Oblivion.ini turned down (" + ", ".join(
                 f"{key}={value}" for _, key, value in mirror.LIGHT_GAME_INI) + "), the stand-in's eyes "
                 f"{self.args.eye}, the game at nice 19 and idle disk priority - no pictures or numbers to compare")
+        if self.args.game_ini:
+            text = ""
+            if self.game_ini.is_file():
+                with open(self.game_ini, "r", encoding="latin-1", newline="") as handle:
+                    text = handle.read()  # its CRLF line ends kept
+            self.game_ini.write_text(mirror.game_ini_with(text, self.args.game_ini), encoding="latin-1", newline="")
+            self.notes.append("game setting: the slot's Oblivion.ini with " + ", ".join(self.args.game_ini))
         digest = hashlib.sha256((self.plugins / "OBVR.dll").read_bytes()).hexdigest()[:16] \
             if (self.plugins / "OBVR.dll").is_file() else "missing"
         self.notes.append(f"parallel: slot {self.slot} - its own game folder {self.game_dir} (OBVR.dll {digest}) and "
@@ -1031,6 +1043,17 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     # Walkers' runner for help from starting a conversation in the open land.
     # An INI the player does not have is left out and said in the summary.
     p.add_argument("--plugin-set", action="append", default=[], metavar="FILE:Section:Key=Value")
+    # --game-file FILE (repeatable): a file put beside the slot's Oblivion.exe
+    # for this run (the slot's game folder is made anew every run) - a DLL the
+    # game loads from its own folder, such as DSOAL's dsound.dll with
+    # --env "WINEDLLOVERRIDES=version=n,b;dsound=n,b".
+    p.add_argument("--game-file", action="append", default=[], metavar="FILE")
+    # --game-ini Section:Key=Value (repeatable): one setting of the slot's own
+    # Oblivion.ini for this run (taken from the player's at every run, so the
+    # next run has the player's value again) - "Audio:bSoundEnabled=0" for a
+    # crowd's frame times under Proton, where Wine's DirectSound makes the
+    # main thread wait. After --light's values, so it can take one back.
+    p.add_argument("--game-ini", action="append", default=[], metavar="Section:Key=Value")
     p.add_argument("--fresh-prefix", action="store_true")
     # --record SECONDS: the right eye filmed for that long from every mark
     # ([Debug] Record, render/EyeRecorder.h), at the game's own pace; the run
@@ -1061,6 +1084,15 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         if not Path(plugin).is_file():
             p.error(f"--plugin: no file {plugin}")
     problem = mirror.plugin_set_problem(args.parallel, args.plugin_set)
+    if problem is not None:
+        p.error(problem)
+    for extra in args.game_file:
+        if not Path(extra).is_file():
+            p.error(f"--game-file: no file {extra}")
+    if args.game_file and not args.parallel:
+        p.error("--game-file puts a file into a parallel run's own game folder; without --parallel it would "
+                "change the player's")
+    problem = mirror.game_ini_problem(args.parallel, args.game_ini)
     if problem is not None:
         p.error(problem)
     problem = mirror.light_problem(args.light, args.parallel, args.no_steamvr, args.record)

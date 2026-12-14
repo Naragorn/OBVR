@@ -161,6 +161,35 @@ def plugin_set_problem(parallel: bool, specs: Sequence[str]) -> Optional[str]:
     return None
 
 
+def game_ini_parts(spec: str) -> Optional[Tuple[str, str, str]]:
+    """(section, key, value) of a --game-ini "Section:Key=Value", or None when it is not one. The key may
+    hold blanks ("iSize W"); the value may be empty."""
+    section, colon, rest = spec.partition(":")
+    key, equals, value = rest.partition("=")
+    if not colon or not equals or not section.strip() or not key.strip():
+        return None
+    return section.strip(), key.strip(), value.strip()
+
+
+def game_ini_problem(parallel: bool, specs: Sequence[str]) -> Optional[str]:
+    """Why the run's --game-ini lines cannot be done as asked, or None."""
+    if specs and not parallel:
+        return ("--game-ini changes Oblivion.ini in a parallel run's own prefix; without --parallel it would "
+                "change the player's")
+    for spec in specs:
+        if game_ini_parts(spec) is None:
+            return f"--game-ini: {spec!r} is not Section:Key=Value"
+    return None
+
+
+def game_ini_with(text: str, specs: Sequence[str]) -> str:
+    """The slot's Oblivion.ini text with every --game-ini line set, in the order given."""
+    for spec in specs:
+        section, key, value = game_ini_parts(spec)
+        text = ini_with_key(text, section, key, value)
+    return text
+
+
 def ini_with_key(text: str, section: str, key: str, value: str) -> str:
     """An INI's text with Key=Value in [Section]: the key's line rewritten where it stands, added under the
     section's header when the section has none, the section added at the end when the file has none.

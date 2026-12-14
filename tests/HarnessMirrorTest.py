@@ -257,5 +257,26 @@ class LightRun(unittest.TestCase):
         self.assertIn("--record", m.light_problem(True, True, True, 2.0))
 
 
+class GameIniLines(unittest.TestCase):
+    def test_a_line_is_section_key_value_and_the_key_may_hold_a_blank(self):
+        self.assertEqual(m.game_ini_parts("Audio:bSoundEnabled=0"), ("Audio", "bSoundEnabled", "0"))
+        self.assertEqual(m.game_ini_parts("Display:iSize W=1280"), ("Display", "iSize W", "1280"))
+        self.assertEqual(m.game_ini_parts("General:sLanguage="), ("General", "sLanguage", ""))
+        for bad in ("bSoundEnabled=0", "Audio:bSoundEnabled", ":bSoundEnabled=0", "Audio:=0", ""):
+            self.assertIsNone(m.game_ini_parts(bad), bad)
+
+    def test_the_lines_need_a_slot_and_their_form(self):
+        self.assertIsNone(m.game_ini_problem(False, []))
+        self.assertIsNone(m.game_ini_problem(True, ["Audio:bSoundEnabled=0"]))
+        self.assertIn("--parallel", m.game_ini_problem(False, ["Audio:bSoundEnabled=0"]))
+        self.assertIn("Section:Key=Value", m.game_ini_problem(True, ["bSoundEnabled=0"]))
+
+    def test_the_slot_ini_gets_the_lines_in_order_and_keeps_the_rest(self):
+        text = "[Audio]\r\nbMusicEnabled=1\r\nbSoundEnabled=1\r\n[Display]\r\niSize W=2560\r\n"
+        out = m.game_ini_with(text, ["Audio:bSoundEnabled=0", "Display:iSize W=1280", "Audio:bSoundEnabled=2"])
+        self.assertEqual(out, "[Audio]\r\nbMusicEnabled=1\r\nbSoundEnabled=2\r\n[Display]\r\niSize W=1280\r\n")
+        self.assertEqual(m.game_ini_with(text, []), text)
+
+
 if __name__ == "__main__":
     unittest.main()

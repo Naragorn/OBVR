@@ -345,6 +345,18 @@ once and none of them needs a deploy:
   A whole INI of one's own passed with `--plugin` does not do: Walkers' other
   defaults came back, a menu stood up from the start (derived: its start
   guide's box) and nothing mounted.
+- **`--game-ini Section:Key=Value`**, repeatable, sets one line of the slot's
+  own `Oblivion.ini` for this run (since 2026-12-14). The slot's file is the
+  player's, copied at every run, so the next run has the player's value
+  again; it is set after `--light`'s values. Made for a crowd's frame times
+  under Proton: with many sounds playing the main thread waits in Wine's
+  DirectSound (`../OBNG/knowledge/voice-lines.md`), and a profile of the
+  frame is the sound's unless the run has `--game-ini Audio:bSoundEnabled=0`.
+- **`--game-file FILE`**, repeatable, puts a file beside the slot's
+  `Oblivion.exe` for this run (since 2026-12-14; the slot's game folder is
+  made anew every run). For a DLL the game loads from its own folder: DSOAL's
+  `dsound.dll` and `dsoal-aldrv.dll` with
+  `--env "WINEDLLOVERRIDES=version=n,b;dsound=n,b"`.
 - **`--plugin-sound FILE`**, repeatable, puts a sound under test (one of
   `assets/sounds`) into the slot's `OBVR_Sounds` over the player's copy; the
   summary names it and its checksum (since 2026-12-03, the camera's tick).
