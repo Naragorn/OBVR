@@ -392,7 +392,13 @@ once and none of them needs a deploy:
 - Refused with `--record`, on an exclusive run and on one with the profiler on:
   pictures and numbers of a turned-down game compare with nothing. A scenario
   that reads eye pictures, water, grass or shadows runs without it.
-- What it saves is not measured yet.
+- Measured 2026-12-14 (OBVR.dll ffd8d77b, `handover-held-at-chest.txt`, one run each, alone, nvidia-smi
+  and /proc/stat once a second over the whole run): plain 20261214-142739-slot1 GPU 23 % on average,
+  63 W, 4664 MiB VRAM at most; `--light` 20261214-142839-slot1 GPU 17 %, 42 W, 2701 MiB. Over the
+  last 25 s (in the world) 31 % and 62 W against 19 % and 35 W; the idle machine drew 35 W at 18 %.
+  The CPU 4 % in both. Both PASS.
+  The same day four logic scenarios at once with `--light` (handover-bow, handover-item,
+  handover-sword, torch-stow-cycle, after the fix of issue #6): all PASS.
 
 ### A run that measures runs alone (`--exclusive`, since 2026-11-17)
 
