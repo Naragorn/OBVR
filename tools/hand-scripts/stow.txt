@@ -1,16 +1,18 @@
-# Stowing at the body (docs/controls-spec.md 4.6): an Iron Longsword dropped
+# Stowing at the body (docs/controls-spec.md 4.6): a Repair Hammer dropped
 # on the floor ahead, the right grip closed near it (it floats to the hand),
-# the hand brought to the chest, the grip let go there - the sword goes into
+# the hand brought to the chest, the grip let go there - the hammer goes into
 # the inventory the way activating it would take it. The inventory opened
-# afterwards shows it.
+# afterwards shows it. A weapon is no longer the thing to stow here: since
+# the grab of weapons (2026-11), a sword gripped on the floor is drawn into
+# the hand at once and goes to a holster, not into the chest's ring.
 # Run with: tools\hand-script-run.ps1 -Script tools\hand-scripts\stow.txt
 
 ini Hands Enabled=1
 ini Hands StowAtBody=1
 ini Render MirrorMenusToMonitor=1
 ini Tablet Enabled=0
-console player.additem 00000C0C 1
-console player.drop 00000C0C 1
+console player.additem 0000000C 1
+console player.drop 0000000C 1
 
 expect HandScript: finished
 expect Stow: the held item is at the body
@@ -33,6 +35,7 @@ dump
 # To the chest, the head level again.
 head pitch 0
 right pos 0.03 -0.30 -0.18
+right rot 0 0 0
 wait 1
 mark at_chest
 right grip 0
