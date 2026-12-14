@@ -62,7 +62,12 @@ struct HeldLinks {
 	bool haveHoldPoint;        // where the hand holds it, when known
 	NiPoint3 holdPoint;
 	bool weaponPullTaking;     // a pulled weapon is being taken: the grab physics stands back
-	bool handBackTaking;       // a handed-over thing is taken back: likewise
+	// A handed-over thing is taken back: likewise, and no stow at all (issue #6,
+	// pgratz1's patch): the hand-back lets the holding hand go, and with that hand
+	// at the chest the stow took the reference as a let-go at the body; the
+	// hand-back's own take a frame later met the deleted reference
+	// (Oblivion.exe+DB6C3). Not allowed forgets the stow's held and waiting one.
+	bool handBackTaking;
 	bool rolesSwapped;         // the hands' roles swapped (left-handed)
 	float deltaSeconds;        // the frame's (g_deltaSeconds)
 	void (*forgetTaken)(UInt32 ref);

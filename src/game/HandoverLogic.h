@@ -181,6 +181,14 @@ inline HandBackVerdict StepHandBack(HandBackState& s, const HandBackInput& in) {
 // ended). Read every frame, so it ends with the take (the flag set only
 // while a hand-back stepped stayed set after it, and kept the held things'
 // throw off).
+// A reference taken by another path is no more: the hand-back forgets it
+// rather than take it a second time (issue #6).
+inline void ForgetHandBackRef(HandBackState& s, UInt32 ref) {
+	if (ref != 0 && s.ref == ref) {
+		s = HandBackState{};
+	}
+}
+
 inline bool HandBackUnderWay(const HandBackState& s, const HandBackVerdict& v) { return s.ref != 0 || v.takeRef != 0; }
 
 // A hand closing on a thing the other hand holds as an object: equipped

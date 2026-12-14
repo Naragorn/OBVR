@@ -141,6 +141,24 @@ void TestUnderWay() {
 	in.heldRef = 0;
 	v = game::StepHandBack(st, in);
 	Check(!game::HandBackUnderWay(st, v), "the frame after the take: over");
+
+	std::printf("A hand-back whose thing another path took (issue #6)\n");
+	game::HandBackState taken;
+	in.heldRef = 0x2000;
+	in.wearHandClosedNow = true;
+	in.grabbedRef = 0x2000;
+	v = game::StepHandBack(taken, in);
+	Check(taken.ref == 0x2000, "begun on 0x2000");
+	game::ForgetHandBackRef(taken, 0x3000);
+	Check(taken.ref == 0x2000, "another reference forgotten: the hand-back goes on");
+	game::ForgetHandBackRef(taken, 0x2000);
+	Check(taken.ref == 0, "its own reference taken elsewhere: forgotten");
+	in.wearHandClosedNow = false;
+	in.heldRef = 0;
+	in.grabbedRef = 0;
+	v = game::StepHandBack(taken, in);
+	v = game::StepHandBack(taken, in);
+	Check(v.takeRef == 0 && !game::HandBackUnderWay(taken, v), "forgotten: never taken a second time");
 }
 
 void TestClosing() {

@@ -149,7 +149,7 @@ void StepHeldObject(HeldState& state, const HandStep& step, const HandShared& sh
 	// the engine has let go of it. It is not thrown on the way.
 	const vr::HandPose& holding = state.holdLeft ? frame.left : frame.right;
 	vr::StowInput stowIn;
-	stowIn.allowed = active && !menuIsUp && frame.inWorld;
+	stowIn.allowed = active && !menuIsUp && frame.inWorld && !links.handBackTaking;  // Held.h, issue #6
 	stowIn.keyDown = links.grabKey;
 	stowIn.heldRef = game::GrabbedRef();
 	stowIn.heldIsItem = stowIn.heldRef != 0 && game::RefIsItem(stowIn.heldRef, nullptr);

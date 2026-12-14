@@ -1632,24 +1632,23 @@ hands::HeldState g_held;
 // Letting go of what a hand carries, the weapon and the torch (camera/hands/WeaponRelease.h).
 hands::ReleaseState g_release;
 
+// A hand closing on what the other hand holds (camera/hands/Handover.h).
+hands::HandoverState g_handover;
 // A reference one of OBVR's takes is about to take into the inventory: the
 // take deletes it, so nothing that still knows it may touch it again - the
-// grab physics' flights and waits (game::ForgetTakenRef) and the stow's held
-// or waiting one (vr::ForgetStowRef; the stow took a weapon the pull had
-// already taken, and the owner lookup ran into the freed reference - Nadi's
-// crash, 2026-10-28 22:34).
+// grab physics' flights and waits (game::ForgetTakenRef), the stow's held or
+// waiting one (vr::ForgetStowRef; the stow took a weapon the pull had already
+// taken - Nadi's crash, 2026-10-28 22:34) and the hand-back's (issue #6).
 void ForgetTaken(UInt32 ref) {
 	game::ForgetTakenRef(ref);
 	vr::ForgetStowRef(g_held.stow, ref);
+	game::ForgetHandBackRef(g_handover.handBack, ref);
 }
-// The spot at the chest an item is let go in (ui::PaintStowSpot).
 
 // The yield and the middle finger (camera/hands/Gestures.h).
 hands::GesturesState g_gestures;
 // The arm swing's log and the analog walk with its sprint (camera/hands/Locomotion.h).
 hands::LocomotionState g_locomotion;
-// A hand closing on what the other hand holds (camera/hands/Handover.h).
-hands::HandoverState g_handover;
 
 // Whether the engine's pick on `ref` is to be shown and acted on: not when
 // the laser does not pick items ([Hands] LaserPicksItems off), the thing is

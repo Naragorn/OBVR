@@ -1,0 +1,49 @@
+# Issue #6 (pgratz1): a bow dropped into the world, picked up by the right
+# hand as a held thing and brought to the chest (the stow's zone), then the
+# left hand closed on it - the hand-back. The hand-back lets the right hand's
+# hold go; at the chest the stow read that as a let-go at the body and took
+# the reference, and the hand-back's own take a frame later met the deleted
+# reference (Oblivion.exe+DB6C3). Now the stow keeps off while a hand-back is
+# under way: the hand-back takes it, once.
+# Run: python3 tools/hand-script-run.py tools/hand-scripts/handover-held-at-chest.txt --headless --no-steamvr --parallel --plugin <build>/OBVR.dll
+ini Hands Enabled=1
+ini Hands StowAtBody=1
+ini Hands HandoverReachMetres=0.12
+ini Tablet Enabled=0
+# A wide zone: the scripted hand is surely in it (its place against the body is not the point here).
+ini Hands StowRadius=0.45
+console-at settle CloseAllMenus
+console player.additem 00025231 1
+console player.drop 00025231 1
+
+expect HandScript: finished
+expect Stow: the held item is at the body
+expect Handover: the other hand closed
+reject Stow: let go at the body - taken
+reject HandScript: WARNING
+reject CRASH
+
+wait 15
+mark settle
+wait 1
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+wait 1
+mark near
+right grip 1
+wait 1.5
+mark held
+head pitch 0
+right pos 0.00 -0.33 -0.17
+wait 2
+mark at_chest
+left pos -0.05 -0.33 -0.17
+wait 0.5
+left grip 1
+wait 2
+mark handed_back
+right grip 0
+wait 2
+mark end
+wait 1
