@@ -236,5 +236,26 @@ class PluginSetTest(unittest.TestCase):
         self.assertIsNone(m.plugin_set_problem(False, []))
 
 
+class LightRun(unittest.TestCase):
+    def test_the_slot_ini_is_turned_down_where_its_keys_stand(self):
+        text = ("[Display]\r\niSize W=2560\r\niSize H=1440\r\niMultiSample=2\r\nuGridsToLoad=5\r\n"
+                "[Water]\r\nbUseWaterReflections=1\r\n[Grass]\r\nfGrassEndDistance=3000.0000\r\n")
+        out = m.light_ini(text)
+        self.assertIn("iSize W=1280\r\niSize H=720\r\niMultiSample=0\r\n", out)
+        self.assertIn("uGridsToLoad=5\r\n", out)
+        self.assertIn("[Water]\r\nbUseWaterReflections=0\r\n", out)
+        self.assertIn("fGrassEndDistance=1000.0000\r\n", out)
+        self.assertNotIn("\r\r", out)
+        for _, key, value in m.LIGHT_GAME_INI:
+            self.assertEqual(out.count(f"{key}={value}"), 1, key)
+
+    def test_light_needs_a_slot_and_the_stand_in_and_no_film(self):
+        self.assertIsNone(m.light_problem(False, False, False, 3.0))
+        self.assertIsNone(m.light_problem(True, True, True, 0.0))
+        self.assertIn("--parallel", m.light_problem(True, False, True, 0.0))
+        self.assertIn("--no-steamvr", m.light_problem(True, True, False, 0.0))
+        self.assertIn("--record", m.light_problem(True, True, True, 2.0))
+
+
 if __name__ == "__main__":
     unittest.main()

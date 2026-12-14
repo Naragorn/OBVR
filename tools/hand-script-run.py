@@ -440,6 +440,15 @@ class Run:
     def prepare_slot(self) -> None:
         self.build_mirror()
         self.prepare_prefix()
+        if self.args.light:
+            text = ""
+            if self.game_ini.is_file():
+                with open(self.game_ini, "r", encoding="latin-1", newline="") as handle:
+                    text = handle.read()  # its CRLF line ends kept
+            self.game_ini.write_text(mirror.light_ini(text), encoding="latin-1", newline="")
+            self.notes.append("light: the slot's Oblivion.ini turned down (" + ", ".join(
+                f"{key}={value}" for _, key, value in mirror.LIGHT_GAME_INI) + "), the stand-in's eyes "
+                f"{self.args.eye}, the game at nice 19 and idle disk priority - no pictures or numbers to compare")
         digest = hashlib.sha256((self.plugins / "OBVR.dll").read_bytes()).hexdigest()[:16] \
             if (self.plugins / "OBVR.dll").is_file() else "missing"
         self.notes.append(f"parallel: slot {self.slot} - its own game folder {self.game_dir} (OBVR.dll {digest}) and "
@@ -806,6 +815,8 @@ class Run:
         if self.headless:
             width, height = logic.game_size(read_log(self.game_ini))
             command = logic.headless_command(command, width, height)
+        if self.args.light:
+            command = list(mirror.LIGHT_PREFIX) + command
         (self.run_dir / "launch.txt").write_text(
             ("headless start\n" if self.headless else "direct start\n") + " ".join(command) + "\n" + "\n".join(
                 f"{k}={env[k]}" for k in sorted(env) if k.startswith(("STEAM_COMPAT", "Steam", "WINE", "DXVK", "OBVR_",
@@ -928,6 +939,9 @@ class Run:
         if problem is not None:
             raise SystemExit(problem)
         self.take_turn()
+        if self.args.light and self.exclusive:
+            raise SystemExit("--light on a run that measures (exclusive or the profiler on): its numbers would be "
+                             "the turned-down game's; run it without --light")
         if self.no_steamvr:
             self.notes.append(logic.STAND_IN_NOTE)
             self.notes.append(logic.headset_note(self.args.headset, logic.expected_headset(
@@ -1001,6 +1015,12 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     # behind it. A scenario that turns the profiler on is exclusive by itself.
     # --lock-wait: how long a run waits for its turn, seconds.
     p.add_argument("--exclusive", action="store_true")
+    # --light: a run that barely loads the machine - the stand-in's eyes at
+    # 1024x1024 (unless --eye), the slot's Oblivion.ini turned down (1280x720,
+    # no MSAA, shadows, specular or water reflection, short grass) and the game
+    # at the lowest CPU and disk priority (harness_mirror.LIGHT_*). For
+    # scenarios about the game's logic; not for pictures, films or measurements.
+    p.add_argument("--light", action="store_true")
     p.add_argument("--lock-wait", type=float, default=1800.0)
     p.add_argument("--plugin", action="append", default=[], metavar="FILE")
     # --plugin-sound FILE: a sound under test into the slot's OBVR_Sounds (assets/sounds).
@@ -1043,6 +1063,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     problem = mirror.plugin_set_problem(args.parallel, args.plugin_set)
     if problem is not None:
         p.error(problem)
+    problem = mirror.light_problem(args.light, args.parallel, args.no_steamvr, args.record)
+    if problem is not None:
+        p.error(problem)
+    if args.light and args.eye is None:
+        args.eye = mirror.LIGHT_EYE
     return args
 
 

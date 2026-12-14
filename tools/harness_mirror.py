@@ -187,3 +187,46 @@ def ini_with_key(text: str, section: str, key: str, value: str) -> str:
     else:
         lines.insert(header + 1, wanted)
     return end.join(lines) + end
+
+
+# --light: a run that leaves the machine to the player (Nadi 2026-12-14, "harness
+# runs auf kleinerer auflösung und details ... sodass die kaum res fressen").
+# The stand-in's eyes at 1024 by 1024 (the Dream Air's are 4036 by 3376), and
+# the slot's Oblivion.ini - taken from the player's at every run - turned down
+# after the copy. uGridsToLoad stays: a save depends on it.
+LIGHT_EYE = "1024x1024"
+LIGHT_GAME_INI = (
+    ("Display", "iSize W", "1280"),
+    ("Display", "iSize H", "720"),
+    ("Display", "iMultiSample", "0"),
+    ("Display", "bDoSpecularPass", "0"),
+    ("Display", "bDoCanopyShadowPass", "0"),
+    ("Display", "iActorShadowCountExt", "0"),
+    ("Display", "iActorShadowCountInt", "0"),
+    ("Display", "iTexMipMapSkip", "1"),
+    ("Grass", "fGrassStartFadeDistance", "500.0000"),
+    ("Grass", "fGrassEndDistance", "1000.0000"),
+    ("Water", "bUseWaterReflections", "0"),
+)
+# The game and everything it starts at the lowest CPU and disk priority.
+LIGHT_PREFIX = ("nice", "-n", "19", "ionice", "-c", "3")
+
+
+def light_ini(text: str) -> str:
+    """The slot's Oblivion.ini text with LIGHT_GAME_INI's values."""
+    for section, key, value in LIGHT_GAME_INI:
+        text = ini_with_key(text, section, key, value)
+    return text
+
+
+def light_problem(light: bool, parallel: bool, no_steamvr: bool, record: float) -> Optional[str]:
+    """Why --light cannot be used as asked, or None. It changes the slot's own
+    Oblivion.ini, so it needs a slot; the stand-in's eyes, so no SteamVR; and
+    a film would show the turned-down picture."""
+    if not light:
+        return None
+    if not (parallel and no_steamvr):
+        return "--light needs --parallel and --no-steamvr (it changes the slot's own Oblivion.ini and the stand-in's eyes)"
+    if record > 0:
+        return "--light with --record would film the turned-down picture; film without --light"
+    return None

@@ -379,6 +379,21 @@ once and none of them needs a deploy:
   (`tools/build-linux.sh`) still waits for every game to end, a slot's too;
   the Windows runner has no slots.
 
+### A light run (`--light`, since 2026-12-14)
+
+- For a scenario about the game's logic (hands, grabbing, menus, riding, combat)
+  while the machine is in use: `--light` with `--parallel --no-steamvr`.
+- The stand-in's eyes at 1024x1024 unless `--eye` says otherwise (the Dream
+  Air's are 4036x3376), the slot's `Oblivion.ini` turned down after the
+  player's is copied in (`harness_mirror.LIGHT_GAME_INI`: 1280x720, which
+  gamescope takes as well; no MSAA, specular, canopy or actor shadows, or water
+  reflection; textures one mip down; grass to 1000), and the game started under
+  `nice -n 19 ionice -c 3`. `uGridsToLoad` stays: a save depends on it.
+- Refused with `--record`, on an exclusive run and on one with the profiler on:
+  pictures and numbers of a turned-down game compare with nothing. A scenario
+  that reads eye pictures, water, grass or shadows runs without it.
+- What it saves is not measured yet.
+
 ### A run that measures runs alone (`--exclusive`, since 2026-11-17)
 
 Nadi, 2026-11-17: load and performance tests need an exclusive run - a game
