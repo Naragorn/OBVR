@@ -86,7 +86,7 @@ The GitHub release is published from here; the Discord post and the Nexus upload
 foliageaa, obng, septermber fix" and "frame fixes 1.1 als eigene dll mit rein, neuste version
 davon"; "alle plugins bekommen ein release auf git und nexus". The newest of each is the DLL both
 games run (each repository's newest build; rebuilt 2026-12-13, ninja had nothing to do):
-OBVR main, OBNG 58ea1878 (build-plugin, OBNG-player.ini), Engine Crash Fixes b89fcae6 (main
+OBVR main, OBNG 9ad066d1 since 2026-12-15 (58ea1878 before; build-plugin, OBNG-player.ini), Engine Crash Fixes b89fcae6 (main
 c933678), WaterAA c81e0e3f (no source change since), FoliageAA 1.1, 15e0bcc5 (built 2026-12-07 with the 2/2 default; GitHub's v1.0 holds another zip, so Nadi 2026-12-13: "joo 1.1 dann"), Oblivion Frame
 Fixes 1.1 c9516dee (ad9e21e), Sep2026LoadingCrashFix e3581a50 (0.2.0). A test pack to the
 scratchpad held all seven DLLs as pinned (82 files). Releases of their own before OBVR's:
@@ -94,10 +94,11 @@ Engine Crash Fixes, WaterAA, Frame Fixes 1.1, FoliageAA 1.1 and OBNG have none o
 
 ## The final zip (packed 2026-12-15, not published)
 
-Nadi 2026-12-15: "schwimmen dabei! gleich 0.3" - no RC2. dist/OBVR-0.3.0.zip, 19,681,933 bytes, 82
-files, SHA-256 291ecbdb50ae9122; OBVR.dll ffd8d77b1106bc59 (source of 5a184ca8, so with the
-alchemy fix b51fb40b and #6's fix, which RC1 lacks), the companions and OBNG 58ea1878 as pinned.
-swim-arms.txt PASS with that DLL (20261215-114932-slot1, light, no SteamVR). Not run: this zip
+Nadi 2026-12-15: "schwimmen dabei! gleich 0.3" - no RC2. dist/OBVR-0.3.0.zip, 19,684,484 bytes, 82
+files, SHA-256 80d8ec970aef05b7 (packed again 13:37 with OBNG's new 0.1.0 build; the first, 291ecbdb, is void); OBVR.dll ffd8d77b1106bc59 (source of 5a184ca8, so with the
+alchemy fix b51fb40b and #6's fix, which RC1 lacks), the companions as pinned, OBNG 9ad066d1
+(`EquipReloadOnce`) with its player INI. swim-arms, handover-item and living-hold-fight PASS with
+the zip's own OBVR.dll, OBNG.dll and OBNG.ini (20261215-133752-slot1 to 3, light, no SteamVR). Not run: this zip
 installed fresh, the headset. Published only when Nadi says "release".
 
 ## The release candidate on Discord (2026-12-13)
