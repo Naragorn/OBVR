@@ -108,7 +108,8 @@ Nadi 2026-12-15: "0.3 releasen wir in paar tagen, eine letzte beta runde mit all
 neuen obng", then "wir nennen es dann nicht beta sondern release candidate". rc2, because rc1 was
 packed 2026-12-13. dist/OBVR-0.3.0-rc2.zip holds the same files as dist/OBVR-0.3.0.zip above
 (compared by CRC; SHA-256 595fa080d84db65a), so that zip's three runs stand for it. 0.3.0 itself is packed again after this
-round. Nadi posts. Not run: a fresh install of the zip, the headset.
+round. Posted on Discord by Nadi 2026-12-15. Not run before the post, as far as recorded here: a
+fresh install of the zip, the headset.
 
 > **OBVR 0.3.0 release candidate 2** (OBVR-0.3.0-rc2.zip, attached)
 >
