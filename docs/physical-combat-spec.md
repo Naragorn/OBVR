@@ -823,7 +823,12 @@ open:
 
 Controls-spec 4.34 has the controls and the log lines.
 
-## 9. Stabs that stick, and hit locations (the tester, 2026-10-14; nothing built)
+## 9. Stabs that stick, and hit locations (the tester, 2026-10-14)
+
+**Status 2026-12-15:** the stab that sticks and the armour rule are built
+(blade-penetration-spec, 2026-11-08), dismemberment too (dismemberment-spec).
+Hit locations are open: weapon-collision-spec 18.1, step 2. The text below is
+the note as it was written.
 
 Nadi, 2026-10-27: the sword is to go into the body as in Blade & Sorcery,
 "nur wenn ohne Rüstung" - into flesh, not into armour. This rework decides
@@ -865,8 +870,9 @@ locations/locational dmg wie in B&S." Noted for later ("nichts coden!"):
 "neues zielbild: nachbau vom B&S combat in OBVR." The list of what B&S does
 and where OBVR stands is weapon-collision-spec section 18 (the bodies stop
 the blade and the fist: built; the knockback of the player's hits: off by
-default, scalable; penetration, hit locations, the own body: open;
-dismemberment: designed, dismemberment-spec.md). What B&S does, read on its SDK wiki, is in
+default, scalable; penetration, dismemberment, the kick and the living as
+bodies: built; hit locations, the push of a blow, cleave, the own body: open,
+in order in 18.1 there). What B&S does, read on its SDK wiki, is in
 weapon-collision-spec 17.1. The open items of sections 8 and 9 here are
 steps towards it; each gets its cost stated when proposed.
 

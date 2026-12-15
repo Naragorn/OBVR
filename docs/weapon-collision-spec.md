@@ -913,17 +913,46 @@ the body and the hands.
 | A body stops the blade and the fist, the controller goes on | the living hold swings and fast hands (17), held for good by default (`BodyLetGoMetres` 0), the shallow band (19); the blade's grip goes on with the hand and the blade slides off them (24) | built, headset open |
 | The hand follows the controller through a capped spring; a stuck weapon: block or drop | the held pose written back, the hand drawn where it stopped; no spring, no drop | built, as a hold |
 | The collision is the blow, damage by impact velocity | the strike by motion by touch of the capsules (19), light or power by the swing's speed; the shove by the hand's speed | built; no velocity curve |
-| Impulse on the part hit, the body stays | the engine's knockback off by default (`EnemyKnockback` 0), scalable; no impulse on the part | built as off; a stumble open |
-| A slash sinks its edge in and slides out | held the half-width short of the capsule; turned by them and sliding along them until it comes off at its tip (24); no sinking in | partly |
-| Penetration: a thrust goes in and sticks | nothing | open (physical-combat-spec 9) |
-| Dismemberment | nothing yet; the killing blow cuts by bone pointers (dismemberment-spec.md) | designed 2026-10-25 |
-| Hit locations, damage by part | nothing; the part is known (`BodyPart`) | open (physical-combat-spec 9) |
+| Impulse on the part hit, the body stays | the engine's knockback off by default (`EnemyKnockback` 0), scalable; a hand or blade lying in an arm, the torso or a leg softens it and pushes it (`LivingPhysics`); no impulse from a blow | touch built 2026-12-10, the blow open (18.1 step 3) |
+| A slash sinks its edge in and slides out | the blade slides along them and comes off at its tip (24); through skin, cloth and, hard enough, light armour it goes in and leaves a cut (`BladeEntry`, blade-penetration-spec 8) | built |
+| Penetration: a thrust goes in and sticks | `BladeSticks`: the blade stays in until pulled or torn out, standing or in the ragdoll; skewer, blood (blade-penetration-spec 10 to 13) | built 2026-11-08 |
+| Dismemberment | head, hands, forearm, arm, lower leg (`Dismemberment`, dismemberment-spec) | built 2026-10-30 to 11-05 |
+| Hit locations, damage by part | nothing; the part is known (`BodyPart`) | open (physical-combat-spec 9; 18.1 step 2) |
 | Blades and shields meet: a parry stops the blow | the parry (11), the torch's too (22), the stoppers (15), the block by angle and reach | built |
-| The hands and the weapon against the own body | nothing (16) | open |
+| The hands and the weapon against the own body | nothing (16) | open (18.1 step 5) |
 | Weapon weight and inertia | `WeaponWeight`, the swing-through spring | built |
-| Grabbing a fighter, throwing, the ragdoll hold | the grapple, the ragdoll grab (physical-combat-spec 8) | built, the weight open |
-| The kick: a foot ahead, the fighters it meets stagger | nothing; on the right B, the foot by the leg IK, several at once, the shove's stagger told as a blow, hand-to-hand damage, a knockdown running or jumping (physical-combat-spec 11) | wished and decided 2026-10-25 |
-| One blow through several fighters (cleave) | a swing strikes up to eight bodies (the ledger, MeleeHit.h), but the living hold it at the first (`SwingsStopAtBodies`), so it reaches one | wished 2026-10-25, section 23 |
+| Grabbing a fighter, throwing, the ragdoll hold | the grapple, the ragdoll grab (physical-combat-spec 8); one limb of someone standing held as Havok's while the rest fights on, the choke (`LivingPhysics`) | built, headset open |
+| Hands and weapon as physics bodies that move things | keyframed Havok bodies for both hands and the blade (`BodyCollision`, hand-weapon-collision-spec); walls by the contact steps (9, 14) | built 2026-09-28 |
+| The kick: a foot ahead, the fighters it meets stagger | `Kick`; on the right B, the foot by the leg IK, several at once, the shove's stagger told as a blow, hand-to-hand damage, a knockdown running or jumping (physical-combat-spec 11) | built 2026-10-30, headset open |
+| One blow through several fighters (cleave) | a swing strikes up to eight bodies (the ledger, MeleeHit.h), but the living hold it at the first (`SwingsStopAtBodies`), so it reaches one | designed, section 23 (18.1 step 4) |
+
+Table brought up to date 2026-12-15 against the code, the INI and the specs named.
+
+### 18.1 What is left, in order (Nadi, 2026-12-15: "gieß das in die specs erstmal"; nothing built)
+
+**Proposed: 0.3.0 goes out first; this starts after it** (Nadi's call, open).
+Most of it stands on `LivingPhysics`, which no headset has seen.
+
+| Step | What | Reused | New, and the risk | Cost |
+|---|---|---|---|---|
+| 1 | Headset check of `LivingPhysics`: hold an arm, push with the hand and the blade, choke, yank down | all of it | nothing to build; the gains and thresholds are starting values | a play session |
+| 2 | Damage by the part struck: head and neck more, limbs less | the part the blade met (`BodyPart`) | where the factor enters the engine's hit (before `AttackHandling` 0x005FEBF0 or on its damage) is not designed; balance | small to medium |
+| 3 | A blow pushes the part it hits, the body springs back | `LivingBodies`: bodies counted in, gains eased out and back | an impulse at the strike, scaled by speed and weapon weight; vanilla's own hit blend (`DoHit` 0x008AB040) writes the same gains, who wins is not read; not tried in a swing | medium |
+| 4 | Cleave: a fast blow goes on to the next fighter | the swing's ledger (eight bodies), the pass | the speed at contact in the hold's rule; section 23 has the design | small to medium |
+| 5 | The own body stops hands and blade | the stoppers (15), the body's bones (BodyIk) | capsules on the own bones; must not catch at the holsters, the belt or the mouth | small to medium |
+| 6 | Fighters near keep their bodies in the Havok world during a fight | as step 3 | cost a person unmeasured; needs a cap on how many. Only if 3 feels late or thin | medium |
+| 7 | Joint motors in place of the blend's spring | the class names are in the EXE (OBNG knowledge/ragdoll-blend.md) | whether the solver code is linked is not checked. Only if the spring feels wrong | medium to large |
+
+Not planned: fighters whose attacks are driven by physics instead of
+animations. That is a new combat AI; the decompiled source shows how the
+engine attacks today and gives nothing to build that on. Cost: large to huge.
+
+Where it lives: OBVR. The hands, the contacts and `LivingBodies` are here;
+OBNG gets the engine findings only. tes4decomp-public has no licence: read it,
+never copy from it.
+
+Each step: a switch, on by default after one clean harness run, measured with
+several people near (performance-spec, "Deferred: a tighter filter").
 
 ## 19. Built: the tester's headset notes of 2026-10-15 - through the body, the fist, the grab
 

@@ -2327,6 +2327,14 @@ a guess, the line does not count who stands near the path. Medium work, the risk
 a late contact for someone running in. Deferred (Nadi: "ruhen lassen"); if taken
 up, the line first gets "how many near the path", then the filter.
 
+Seen again 2026-12-14 (the Walkers session's report, not measured here): about
+200 actors at the gate, Linux, the hands at rest, OBVR.dll about 3 % of the main
+thread's samples, about 1 ms a frame; of the module `PersonGrowAt` 15 %,
+`FieldLaneOf` 14 %, `SegmentEntersCapsule` 13 %, `ShapeGapAt` 9 %. Run:
+OblivionWalkers artifacts/perf-horde/dsoal-1/obng-profile-gate-guards/20261214-174540-slot1.
+The same order as on 11-14, so nothing new: people out of reach are already left
+out (`ForLivingNear`, game/BladeBodies.cpp), the finer filter stays deferred.
+
 ## Nadi's Windows run of 2026-11-22: the dungeon's fights (read the same day)
 
 Nadi: right resolution again and less stutter than before, but "der combat im
