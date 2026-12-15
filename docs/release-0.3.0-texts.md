@@ -22,6 +22,7 @@ The GitHub release is published from here; the Discord post and the Nexus upload
 > - Charged spells, two-handed grips, kicks, shoves, and a fast blow can take off a head or a limb.
 > - Grab people by the arm or the collar, choke them, or pull them to the ground.
 > - Ride with real reins: grab them, flick to go faster, pull back to stop.
+> - Swim with your arms: close your hands in the water and pull yourself forward.
 > - Your inventory, magic, map and stats sit in your off hand like a scroll. Books are read in
 >   your hand. The last tab is a mirror with a camera.
 >
@@ -39,7 +40,8 @@ The GitHub release is published from here; the Discord post and the Nexus upload
 > [README](https://github.com/Naragorn/OBVR#installing).
 >
 > **Known:** Full VR still has rough edges. Tested with Index and Quest controllers; others may
-> work. Swimming with your arms is not in yet. If a crash happens, `OBVR.log` next to
+> work. Swimming with your arms is new and still rough; you can turn it off in the VR options
+> ("Swim with your arms", on the Moving page). If a crash happens, `OBVR.log` next to
 > `OBVR.dll` says where - please send it.
 >
 > Bugs, questions and screenshots: https://discord.gg/8uZC5sxmSZ or the issues here.
