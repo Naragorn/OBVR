@@ -92,6 +92,14 @@ Fixes 1.1 c9516dee (ad9e21e), Sep2026LoadingCrashFix e3581a50 (0.2.0). A test pa
 scratchpad held all seven DLLs as pinned (82 files). Releases of their own before OBVR's:
 Engine Crash Fixes, WaterAA, Frame Fixes 1.1, FoliageAA 1.1 and OBNG have none on GitHub yet.
 
+## The final zip (packed 2026-12-15, not published)
+
+Nadi 2026-12-15: "schwimmen dabei! gleich 0.3" - no RC2. dist/OBVR-0.3.0.zip, 19,681,933 bytes, 82
+files, SHA-256 291ecbdb50ae9122; OBVR.dll ffd8d77b1106bc59 (source of 5a184ca8, so with the
+alchemy fix b51fb40b and #6's fix, which RC1 lacks), the companions and OBNG 58ea1878 as pinned.
+swim-arms.txt PASS with that DLL (20261215-114932-slot1, light, no SteamVR). Not run: this zip
+installed fresh, the headset. Published only when Nadi says "release".
+
 ## The release candidate on Discord (2026-12-13)
 
 Nadi: "wir packen alles erstmal in eine discord post und bitten die tester: performnace, wasser und
