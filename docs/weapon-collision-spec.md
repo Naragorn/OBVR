@@ -943,9 +943,10 @@ Most of it stands on `LivingPhysics`, which no headset has seen.
 | 6 | Fighters near keep their bodies in the Havok world during a fight | as step 3 | cost a person unmeasured; needs a cap on how many. Only if 3 feels late or thin | medium |
 | 7 | Joint motors in place of the blend's spring | the class names are in the EXE (OBNG knowledge/ragdoll-blend.md) | whether the solver code is linked is not checked. Only if the spring feels wrong | medium to large |
 
-Not planned: fighters whose attacks are driven by physics instead of
-animations. That is a new combat AI; the decompiled source shows how the
-engine attacks today and gives nothing to build that on. Cost: large to huge.
+Not planned: a new combat AI. Corrected 2026-12-15: Blade & Sorcery has none
+that fights "by physics" either - its fighters play animations too, and springs
+pull their ragdoll parts towards the animated pose (18.2). What is missing here
+is that drive for everyone near (steps 3, 6, 7), not another AI.
 
 Where it lives: OBVR. The hands, the contacts and `LivingBodies` are here;
 OBNG gets the engine findings only. tes4decomp-public has no licence: read it,
@@ -953,6 +954,31 @@ never copy from it.
 
 Each step: a switch, on by default after one clean harness run, measured with
 several people near (performance-spec, "Deferred: a tighter filter").
+
+### 18.2 Bonelab beside Blade & Sorcery (read 2026-12-15)
+
+- **B&S's fighters** (SDK, Creatures/Ragdoll, RagdollPart, Creature): an animator
+  plays the moves; `springPositionForce` is "the strength of the spring used to pull
+  ragdoll parts toward their animated positions", each with a damper and a force cap,
+  multipliers per part, weaker springs when `Destabilized`. Physics can be on only near
+  the player (`physicToggle`, `physicTogglePlayerRadius`) - the cap step 6 needs.
+- **Boneworks/Bonelab's player** is a physical body as a whole: "treats your entire
+  avatar as a physical object which properly collides with everything else"
+  (roadtovr.com, 2019-03-01); 82 kg, the legs push off to jump, no "infinite force"
+  (Laatsch, gamedeveloper.com, 2020-03-06). Bonelab's strength and mass come from the
+  avatar's proportions (roadtovr.com, 2022-09-26).
+- **Bonelab's enemies** are an active ragdoll as well: the code mods patch
+  `Il2CppSLZ.Marrow.PuppetMasta`, `PuppetMaster`, and `SubBehaviourHealth.TakeDamage(int m,
+  Attack)` (github.com/Lakatrazz/BONELAB-Fusion). That `m` is the muscle struck: derived.
+- **Bonelab's blades**: a `StabSlash` component works on the collision; surfaces carry a
+  penetration resistance (MarrowSDK wiki, SurfaceDataCards). Players find its melee
+  worse than B&S's: the edge scrapes instead of cutting, weapons wobble in the hand
+  (steamcommunity.com/app/1592190/discussions/0/3395175706746883887). Several report
+  motion sickness from Boneworks' physical body.
+- **So** B&S stays the target. A physical player body is not taken over: the comfort
+  cost, and the engine's character controller moves the player here.
+- Not read: either game's own code, the springs' values, whether B&S's player has a
+  physical trunk and legs.
 
 ## 19. Built: the tester's headset notes of 2026-10-15 - through the body, the fist, the grab
 
