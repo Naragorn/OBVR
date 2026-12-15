@@ -36,7 +36,8 @@ The GitHub release is published from here; the Discord post and the Nexus upload
 >
 > **Install:** unzip into Oblivion's `Data` folder (or install it as a mod in Mod Organizer 2)
 > and run `OBVR-doctor.bat` in `Data/OBSE/Plugins`. Coming from 0.2.x: overwrite everything.
-> Your old `OBVR.ini` keeps working, new settings take their defaults. Full instructions in the
+> To keep your own settings, leave out `OBVR.ini`: your old one keeps working, and new settings
+> take their defaults. Full instructions in the
 > [README](https://github.com/Naragorn/OBVR#installing).
 >
 > **Known:** Full VR still has rough edges. Tested with Index and Quest controllers; others may
@@ -61,8 +62,8 @@ The GitHub release is published from here; the Discord post and the Nexus upload
 > - The start guide's music: Samuel Sheppard's "King and Country" from his Oblivion in Lofi.
 > - Grab people: by the arm, the collar or the neck.
 >
-> Install: unzip over `Data` and overwrite. Your `OBVR.ini` stays as it is. The start guide
-> comes back once.
+> Install: unzip over `Data` and overwrite. To keep your own settings, leave out
+> `OBVR.ini`. The start guide comes back once.
 >
 > Found something? Send me your `OBVR.log` (next to `OBVR.dll`).
 
@@ -100,6 +101,44 @@ alchemy fix b51fb40b and #6's fix, which RC1 lacks), the companions as pinned, O
 (`EquipReloadOnce`) with its player INI. swim-arms, handover-item and living-hold-fight PASS with
 the zip's own OBVR.dll, OBNG.dll and OBNG.ini (20261215-133752-slot1 to 3, light, no SteamVR). Not run: this zip
 installed fresh, the headset. Published only when Nadi says "release".
+
+## Release candidate 2 (2026-12-15, the last test round)
+
+Nadi 2026-12-15: "0.3 releasen wir in paar tagen, eine letzte beta runde mit allem bisher und dem
+neuen obng", then "wir nennen es dann nicht beta sondern release candidate". rc2, because rc1 was
+packed 2026-12-13. dist/OBVR-0.3.0-rc2.zip holds the same files as dist/OBVR-0.3.0.zip above
+(compared by CRC; SHA-256 595fa080d84db65a), so that zip's three runs stand for it. 0.3.0 itself is packed again after this
+round. Nadi posts. Not run: a fresh install of the zip, the headset.
+
+> **OBVR 0.3.0 release candidate 2** (OBVR-0.3.0-rc2.zip, attached)
+>
+> This is the last test round. If nothing big turns up, 0.3.0 comes out in a few days. Please tell
+> me if anything is worse than before.
+>
+> Everything is in one zip: OBVR, the newest OBNG and five small fixes of mine - Engine Crash Fixes,
+> Oblivion Frame Fixes 1.1, FoliageAA 1.1, WaterAA and the Sep 2026 Loading Crash Fix.
+>
+> **The latest changes**
+> - OBNG: fixed a hitch when a guard swaps a bow for a sword.
+> - Fixed a crash when you pass a weapon to your other hand at your chest. (@pgratz1)
+>
+> **Please test these:**
+> 1. **Performance.** Walk or ride through a city and out into the open. Any hitches or stutters?
+> 2. **Swimming.** Close your hands in the water and pull yourself forward. This is new and still
+>    rough. You can turn it off in the VR options: "Swim with your arms", on the Moving page.
+> 3. **Riding with the reins.** Grab the reins, flick to speed up, pull back to slow down. Can you
+>    always stop the horse?
+> 4. **Passing things over.** Hand your weapon, bow or torch to the other hand, also close to your
+>    chest.
+> 5. **Grabbing people.** Grab someone by the arm, the collar or the neck and pull. Do they react
+>    like you expect?
+> 6. **Water.** Look at a lake, a river and the sea while you turn your head. Any flicker?
+> 7. **The hand menu and its camera.** Anything hard to hit or read? Do the photos look right?
+>
+> **Install:** unzip into `Data` (with Mod Organizer: over your OBVR mod) and overwrite. To keep
+> your own settings, leave out `OBVR.ini`. The start guide may come back once.
+>
+> If it crashes, please send `OBVR.log` (next to `OBVR.dll`) and the crash log.
 
 ## The release candidate on Discord (2026-12-13)
 
