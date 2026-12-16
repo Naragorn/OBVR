@@ -93,6 +93,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
 print("Refusals, one at a time")
 with tempfile.TemporaryDirectory() as tmp:
+    check(pr.obng_pin_problem("aa", "aa") == "", "the pinned OBNG.dll")
+    check("not the pinned" in pr.obng_pin_problem("ab", "aa"), "another OBNG.dll: refused")
+    check("pins no" in pr.obng_pin_problem("aa", None), "no pin: refused")
     files, problems, sha = pr.obng_bundle(Path(tmp) / "nowhere")
     check(has(problems, "no OBNG folder") and files == [] and sha is None, "no OBNG folder")
 with tempfile.TemporaryDirectory() as tmp:

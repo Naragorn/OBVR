@@ -102,6 +102,45 @@ alchemy fix b51fb40b and #6's fix, which RC1 lacks), the companions as pinned, O
 the zip's own OBVR.dll, OBNG.dll and OBNG.ini (20261215-133752-slot1 to 3, light, no SteamVR). Not run: this zip
 installed fresh, the headset. Published only when Nadi says "release".
 
+## Release candidate 3 (2026-12-16, packed, not posted)
+
+Nadi's yes to a new candidate with the new Engine Crash Fixes was given in the OBNG session. dist/OBVR-0.3.0-rc3.zip,
+19,689,337 bytes, 82 files, SHA-256 326bb6d13511e042. Compared with rc2 by CRC, only EngineCrashFixes.dll
+(377ce00153e1c615, its repo's 6240009), its INI and its README differ; OBVR.dll ffd8d77b and OBNG.dll
+9ad066d1 are rc2's. A first pack had taken a later OBNG build from ../OBNG: the packer now refuses any
+OBNG.dll but the one pinned in tools/release-companions.json. Packed with
+`--tag=-rc3 --obng-dir artifacts/companions/OBNG` (rc2's three OBNG files, set aside there).
+
+Runs with the zip's own files (--light, no SteamVR, 2026-12-16 11:01-11:04): inventory-drop, handover-torch,
+handover-bow and living-hold-fight PASS. menu-facing and dialog-talk FAIL, and fail alike with rc2's
+Engine Crash Fixes: menu-facing counts a third "placed in front of the body", the box another plugin shows
+after the load (the menu itself is placed as expected); dialog-talk never gets its menu open (cause not
+looked for; its two runs of 2026-11-20 failed too). Not checked: clicking through a conversation, hours of play,
+quitting, Windows, real SteamVR, the headset, a fresh install of the zip.
+
+> **OBVR 0.3.0 release candidate 3** (OBVR-0.3.0-rc3.zip, attached)
+>
+> Same as release candidate 2, with a newer Engine Crash Fixes. Please use this one from now on.
+> If nothing big turns up, 0.3.0 comes out in a few days.
+>
+> **New in Engine Crash Fixes**
+> - Fixed a crash after hours of play without a restart.
+> - Fixed a crash when a guard with a torch puts a bow away.
+> - Fixed a possible crash when you click through a conversation or a menu.
+>
+> **Please test these, on top of the list from release candidate 2:**
+> 1. **One long session.** Play as long as you like without restarting the game. Does it stay
+>   stable?
+> 2. **Menus and conversations.** Click through conversations, the inventory and other menus with
+>   the laser.
+> 3. **Guards at night.** Watch guards with torches and bows, also when they go through doors.
+> 4. **Quitting.** Does the game close cleanly, also after a long session?
+>
+> **Install:** unzip into `Data` (with Mod Organizer: over your OBVR mod) and overwrite. To keep
+> your own settings, leave out `OBVR.ini`.
+>
+> If it crashes, please send `OBVR.log` (next to `OBVR.dll`) and the crash log.
+
 ## Release candidate 2 (2026-12-15, the last test round)
 
 Nadi 2026-12-15: "0.3 releasen wir in paar tagen, eine letzte beta runde mit allem bisher und dem

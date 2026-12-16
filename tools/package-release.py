@@ -32,7 +32,7 @@ Mod Organizer 2 mod alike:
 The linker map is copied beside the archive as OBVR-<version><tag>.map, for
 reading an OBVR.dll+offset from a report back to a function, and OBNG.dll's
 SHA-256 as OBVR-<version><tag>.obng.sha256. OBNG comes from ../OBNG (or
---obng-dir): build-plugin/OBNG.dll, plugin/OBNG-player.ini (shipped as
+--obng-dir), its DLL the one tools/release-companions.json pins as obng_sha256: build-plugin/OBNG.dll, plugin/OBNG-player.ini (shipped as
 OBNG.ini, with StereoDraw=1 and StereoEyes=2) and LICENSE; the archive is
 refused while any of them is missing or wrong, unless --without-obng says it
 is meant to ship without (then OBVR runs the dual pass). Refuses to
@@ -229,6 +229,17 @@ def load_companions(path: Path) -> list:
     return json.loads(path.read_text(encoding="utf-8"))["companions"]
 
 
+def obng_pin_problem(sha, pinned):
+    """OBNG's build folder holds whatever was built last, a test build too: only the DLL the list
+    pins ("obng_sha256") ships. "" when it is that one."""
+    if not pinned:
+        return "the list pins no OBNG.dll - name the one to ship as obng_sha256"
+    if sha != pinned:
+        return (f"OBNG.dll has SHA-256 {sha}, not the pinned {pinned} - give the folder of the pinned "
+                "build with --obng-dir, or pin the new one")
+    return ""
+
+
 def companion_files(parent: Path, companion: dict):
     """({archive name: bytes}, problems) of one companion, read from its zip or its folder."""
     name, source = companion["name"], parent / companion["from"]
@@ -318,8 +329,8 @@ def main() -> int:
     if problem:
         raise SystemExit(problem)
     companion_entries = []
+    listing = Path(args.companions) if args.companions else root / "tools/release-companions.json"
     if not args.without_companions:
-        listing = Path(args.companions) if args.companions else root / "tools/release-companions.json"
         companion_entries, problems = companion_bundle(root.parent, load_companions(listing))
         if problems:
             raise SystemExit("The companion plugins cannot be bundled:\n  " + "\n  ".join(problems))
@@ -327,6 +338,10 @@ def main() -> int:
     if not args.without_obng:
         obng_dir = Path(args.obng_dir) if args.obng_dir else root.parent / "OBNG"
         obng_files, problems, obng_sha = obng_bundle(obng_dir)
+        pinned = json.loads(listing.read_text(encoding="utf-8")).get("obng_sha256")
+        unpinned = obng_pin_problem(obng_sha, pinned) if obng_sha else ""
+        if unpinned:
+            problems.append(unpinned)
         if problems:
             raise SystemExit("OBNG cannot be bundled:\n  " + "\n  ".join(problems))
     version = version_of(root / "CMakeLists.txt") + args.tag
