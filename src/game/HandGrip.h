@@ -82,7 +82,23 @@ enum class FingerPose : UInt8 {
 	Grip,       // closed around what the engine holds (the grip curl)
 	Tracked,    // each finger where the controller's finger is
 	Handle,     // the game's own left hand round a two-hander's handle
+	Fitted,     // closed to fit the shape of the small thing held (ShapeGripLogic.h)
 };
+
+// A hand closing round what it holds takes the grip fitted to the thing's
+// shape when there is one (game/HeldObject.h, HeldObjectFitCurls); every
+// other pose stays as it is.
+inline FingerPose FittedOrAsIs(FingerPose pose, bool fitted) {
+	return pose == FingerPose::Grip && fitted ? FingerPose::Fitted : pose;
+}
+
+// The fitted grip's curls as the tracked fingers' blend takes them: each
+// finger's share of the way from the open hand to the fist.
+inline void FingerCurlsOfFit(const float fit[5], float curl[5]) {
+	for (int i = 0; i < 5; ++i) {
+		curl[i] = fit[i] < 0.0f ? 0.0f : (fit[i] > 1.0f ? 1.0f : fit[i]);
+	}
+}
 
 // Which pose a hand's fingers take this frame: closed around a held object
 // before anything else; the controller's fingers when tracking is on, the
@@ -107,6 +123,8 @@ inline const char* FingerPoseWords(FingerPose pose) {
 		return "follow the controller";
 	case FingerPose::Handle:
 		return "close round the handle";
+	case FingerPose::Fitted:
+		return "close to fit the shape of what the hand holds";
 	case FingerPose::Animation:
 	default:
 		return "stay as the animation has them";

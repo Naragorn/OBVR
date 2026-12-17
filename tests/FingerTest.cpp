@@ -334,11 +334,29 @@ void TestPoseWords() {
 	      "grip: close around what the hand holds");
 	Check(std::strcmp(FingerPoseWords(FingerPose::Handle), "close round the handle") == 0,
 	      "handle: close round the handle");
+	Check(std::strcmp(FingerPoseWords(FingerPose::Fitted), "close to fit the shape of what the hand holds") == 0,
+	      "fitted: close to fit the shape of what the hand holds");
 	Check(std::strcmp(FingerPoseWords(static_cast<FingerPose>(99)), "stay as the animation has them") == 0,
 	      "no such pose: the animation's words");
 }
 
+// A hand closing round a thing fitted to its shape takes the fit; nothing else changes.
+void TestFitted() {
+	std::printf("The grip fitted to the thing's shape\n");
+	Check(FittedOrAsIs(FingerPose::Grip, true) == FingerPose::Fitted, "closing round a fitted thing: fitted");
+	Check(FittedOrAsIs(FingerPose::Grip, false) == FingerPose::Grip, "closing round a thing not fitted: the grip curl");
+	Check(FittedOrAsIs(FingerPose::Tracked, true) == FingerPose::Tracked, "tracked stays tracked");
+	Check(FittedOrAsIs(FingerPose::Handle, true) == FingerPose::Handle, "on a handle stays on the handle");
+	Check(FittedOrAsIs(FingerPose::Animation, true) == FingerPose::Animation, "the animation's stays the animation's");
+	const float fit[5] = {-0.2f, 0.0f, 0.5f, 1.0f, 1.3f};
+	float curl[5] = {9.0f, 9.0f, 9.0f, 9.0f, 9.0f};
+	FingerCurlsOfFit(fit, curl);
+	Check(Near(curl[0], 0.0f) && Near(curl[1], 0.0f) && Near(curl[2], 0.5f) && Near(curl[3], 1.0f) && Near(curl[4], 1.0f),
+	      "the curls taken as they are, within open hand and fist");
+}
+
 int main() {
+	TestFitted();
 	TestRotationBlend();
 	TestPose();
 	TestLinks();

@@ -230,6 +230,7 @@ add_library(OBVR SHARED
 	src/game/BlockCone.cpp
 	src/game/HandGrip.cpp
 	src/game/DeathBody.cpp
+	src/game/ShapeGrip.cpp
 	src/game/HeldObject.cpp
 	src/game/PlayerLookAt.cpp
 	src/game/PlayerTeleport.cpp

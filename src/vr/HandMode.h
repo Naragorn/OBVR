@@ -228,9 +228,9 @@ struct HandSettings {
 	// Where a held object sits: this many metres from the palm along the
 	// fingers; 0 is the palm, negative pulls it back towards the wrist.
 	float heldObjectMetres = 0.0f;
-	// Small things (potions, keys, ingredients ...) fixed in the palm and
-	// turned with the wrist instead of hanging on the spring (game::HeldObject).
-	bool attachSmallObjects = true;
+	// Small things (potions, keys, ingredients ...) fixed in the palm and turned with the wrist (game::HeldObject);
+	// fitGrip: held the way their shape asks, the fingers closed to it (game/ShapeGripLogic.h).
+	bool attachSmallObjects = true, fitGrip = true;
 	// How a grabbed object is held. Off (the default): in the hand - every
 	// object sits fixed in the palm and turns with the wrist, like a sword or a
 	// torch. On: levitated - the game's own spring pulls it towards the palm and
