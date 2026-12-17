@@ -405,8 +405,15 @@ and torches keep their own turn to the grip (`PullTurnLogic.h`).
 - **Setting**: `[Hands] FitGrip` (default on), the settings row "Hold things by their shape".
   Off, everything is as before.
 - **Cost**: the model is read once per hold, never per frame; each frame adds one rotation
-  blend and the five curls. The log line "Hands: the grip of ..." gives the read's time in
-  microseconds and the vertex count for the first holds. No number from the game yet.
+  blend and the five curls; the fingers' touch (40 steps x 5 fingers x 6 points) once per hold.
+  **Measured 2026-12-17** (OBVR.dll of commit 63d7e576, `perf-shape-grip-off.txt` /
+  `-on.txt`: an apple taken and let go six times, the profiler on, exclusive, no `--light`,
+  the stand-in headset at 72 Hz, one run each): while grabbing, FitGrip=0 926 frames, mean
+  13.89 ms, p95 14.04, p99 14.38, worst 16.13, frame-end callback 0.35 / 0.47 ms, scene pass
+  0.76 / 0.97 ms; FitGrip=1 929 frames, 13.89, 14.01, 14.34, worst 16.20, 0.35 / 0.46 ms,
+  0.76 / 0.88 ms (runs 20261217-115626-slot1 and -115751-slot1). No difference beyond the noise;
+  the model read took 10 us a grab (317 vertices). The frame is paced by the stand-in's 72 Hz,
+  so the CPU phases are the numbers that would show a cost.
 - **Tests**: `shape_grip_test` (shape, kinds and their edges, curls, turn, placement through
   `AttachedPose`, the refusals), `finger_test` (the Fitted pose). Scenario
   `tools/hand-scripts/shape-grip.txt` (an apple), written, not run.
