@@ -4,7 +4,8 @@
 # asks for (cupped round it) and the fingers close to its size - held up
 # before the eyes, then let go. The log says the grip chosen, the model's
 # size, the turn and what reading the model cost ("Hands: the grip of").
-# Written 2026-12-17, not run.
+# Written 2026-12-17; the hand held up before the lowered eyes so the films
+# (--record 2 --clothed) show it.
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/shape-grip.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
 
 ini Hands Enabled=1
@@ -33,11 +34,14 @@ right grip 1
 wait 1.5
 mark held
 dump
-head pitch 0
-right pos 0.05 -0.45 -0.10
+wait 2
+head pitch -20
+right pos 0.05 -0.25 -0.40
+right rot -30 0 0
 wait 1
 mark held_up
 dump
 right grip 0
 wait 0.5
 mark let_go
+wait 2

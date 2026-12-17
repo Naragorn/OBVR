@@ -209,8 +209,10 @@ inline const char* GripKindWords(GripKind kind) {
 // The sizes the kinds are told apart by, centimetres (derived from the
 // vanilla items' sizes, not yet seen in the headset - tune here).
 constexpr float kPinchLongestCm = 4.5f;   // anything this short is pinched
-constexpr float kPinchThinCm = 1.5f;      // or this thin and ...
-constexpr float kPinchThinLongestCm = 10.0f;  // ... no longer than this (a key)
+// The vanilla lockpick (0000000A) reads 20.4 x 1.6 x 1.4 cm (shape-grip-lockpick,
+// 2026-12-17): thin things up to a hand and a half long are pinched too.
+constexpr float kPinchThinCm = 2.0f;      // or this thin and ...
+constexpr float kPinchThinLongestCm = 22.0f;  // ... no longer than this (a key, a lockpick)
 constexpr float kFlatShare = 0.4f;        // the thinnest side under this share of the middle one ...
 constexpr float kFlatMiddleCm = 5.0f;     // ... and the middle one at least this: flat
 constexpr float kWrapShare = 1.5f;        // the longest side this many times the middle one: long
@@ -434,8 +436,8 @@ inline FitCurls CurlsOnTheWay(const FitCurls& target, float floated) {
 // Whether a new hold is fitted: the setting on, the thing placed in the hand,
 // small (HeldObject.h, IsSmallHeldObject), not a weapon or torch turning to
 // its own grip (PullTurnLogic.h), and its shape read.
-inline bool FitsGrip(bool enabled, bool attached, bool small, bool turnsToGrip, bool shapeRead) {
-	return enabled && attached && small && !turnsToGrip && shapeRead;
+inline bool FitsGrip(bool enabled, bool attached, bool isSmall, bool turnsToGrip, bool shapeRead) {
+	return enabled && attached && isSmall && !turnsToGrip && shapeRead;
 }
 
 }  // namespace obvr::game

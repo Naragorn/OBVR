@@ -359,8 +359,8 @@ and torches keep their own turn to the grip (`PullTurnLogic.h`).
   (covariance, Jacobi), the second the size along each, longest first.
 - **The kind of grip** (`ClassifyGrip`, sizes in cm, derived from the vanilla items' sizes,
   not tuned in the headset):
-  - pinch: longest side at most 4.5 cm, or at most 1.5 cm thin and 10 cm long (key, ring,
-    coin, lockpick);
+  - pinch: longest side at most 4.5 cm, or at most 2 cm thin and 22 cm long (key, lockpick, ring,
+    coin);
   - flat: the thinnest side at most 0.4 of the middle one, the middle at least 5 cm
     (book, plate);
   - wrapped: the longest side at least 1.5 times the middle one (bottle, scroll, bone);

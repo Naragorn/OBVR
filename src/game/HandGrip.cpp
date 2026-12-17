@@ -176,6 +176,8 @@ void ForgetForNewModel(Fingers& f, const NiAVObject* root) {
 }
 
 // The first frame of each pose, once per hand: what the fingers do.
+// For the fitted pose, curls are the shape's own (where the fingers end up,
+// not the first frame's on the way there).
 void ReportPoseOnce(Fingers& f, bool rightHand, FingerPose pose, float curlDegrees, const FingerCurls* curls) {
 	const char* const side = rightHand ? "right" : "left";
 	if (pose == FingerPose::Grip && !f.gripReported) {
@@ -212,10 +214,13 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
                      const FingerCurls* curls, float towardHandle) {
 	// Closing round a small thing fitted to its shape: its grip's curls.
 	FitCurls fit;
+	FitCurls aim;
 	FingerCurls fitted;
-	pose = FittedOrAsIs(pose, pose == FingerPose::Grip && HeldObjectFitCurls(rightHand, fit));
+	FingerCurls aimed;
+	pose = FittedOrAsIs(pose, pose == FingerPose::Grip && HeldObjectFitCurls(rightHand, fit, &aim));
 	if (pose == FingerPose::Fitted) {
 		FingerCurlsOfFit(fit.curl, fitted.curl);
+		FingerCurlsOfFit(aim.curl, aimed.curl);
 		curls = &fitted;
 	}
 	if (test::HandScriptMarkedThisFrame()) {
@@ -251,7 +256,7 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 		littleKept[i] = LooksLikeObject(f.links[i]) && Same(f.links[i]->localTransform.rot, f.written[i]);
 	}
 	TakeBases(f, f.pose == FingerPose::Animation);
-	ReportPoseOnce(f, rightHand, pose, curlDegrees, curls);
+	ReportPoseOnce(f, rightHand, pose, curlDegrees, pose == FingerPose::Fitted ? &aimed : curls);
 	// Written this frame, whichever pose: the next frame keeps its bases.
 	f.pose = pose == FingerPose::Animation ? FingerPose::Handle : pose;
 	for (UInt32 i = 0; i < f.count; ++i) {

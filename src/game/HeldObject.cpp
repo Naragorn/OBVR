@@ -263,11 +263,14 @@ void StepHeldObject(bool enabled, bool holding, const HeldHand& hand, bool haveT
 
 bool HeldObjectArrived() { return g_hold.arrived; }
 
-bool HeldObjectFitCurls(bool rightHand, FitCurls& out) {
+bool HeldObjectFitCurls(bool rightHand, FitCurls& out, FitCurls* aim) {
 	if (!g_hold.fitted || !g_hold.attached || g_hold.rightHand != rightHand) {
 		return false;
 	}
 	out = CurlsOnTheWay(g_hold.fit.curls, g_hold.floated);
+	if (aim != nullptr) {
+		*aim = g_hold.fit.curls;
+	}
 	return true;
 }
 

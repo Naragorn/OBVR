@@ -189,6 +189,6 @@ bool HeldObjectArrived();
 // False when that hand holds nothing fitted (held as it lay, on the spring, or
 // the other hand holds it). Read by game::StepHandFingers, which runs before
 // StepHeldObject in the frame: the fingers follow a frame behind.
-bool HeldObjectFitCurls(bool rightHand, FitCurls& out);
+bool HeldObjectFitCurls(bool rightHand, FitCurls& out, FitCurls* aim = nullptr);
 
 }  // namespace obvr::game
