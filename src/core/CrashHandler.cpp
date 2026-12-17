@@ -4,6 +4,7 @@
 
 #include "core/CrashReport.h"
 #include "core/CrashSoundMap.h"
+#include "core/ExitReport.h"
 #include "core/Log.h"
 #include "core/StackScan.h"
 #include "core/Watchdog.h"
@@ -162,6 +163,8 @@ void InstallOnce() {
 		watchdog::NameCodeAddress(reinterpret_cast<UInt32>(g_previous), previous, sizeof(previous));
 	}
 	OBVR_LOG("Crash report: OBVR's filter set; the one before it %s", previous);
+	// A quit without an exception passes no filter (core/ExitReport.h).
+	exitreport::InstallOnce();
 }
 
 }  // namespace obvr::crash

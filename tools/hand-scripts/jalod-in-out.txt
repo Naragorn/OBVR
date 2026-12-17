@@ -1,0 +1,87 @@
+# In and out of buildings with object LOD (a player, 2026-12-17: "if i enable
+# the lod's i generated the game crashes when i enter or leave a building,
+# without it it works fine"). With JALOD and slowLODGen's merged LOD in the
+# player's Data: twelve loads, an interior and an open Tamriel place in turn
+# (three interiors, two exterior places), the head turned at each exterior so
+# the distant objects are drawn all around. Pass = the game lives to the end.
+# Run without --light (it turns the distant view down) and without the profiler.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/jalod-in-out.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Debug LoadTrace=1
+console-at go fw 38EEE
+console-at in1 coc WeynonPrioryHouse
+console-at out1 cow Tamriel 7 3
+console-at in2 coc ImperialDungeon01
+console-at out2 cow Tamriel 1 15
+console-at in3 coc TestVampireInterior
+console-at out3 cow Tamriel 7 3
+console-at in4 coc WeynonPrioryHouse
+console-at out4 cow Tamriel 1 15
+console-at in5 coc ImperialDungeon01
+console-at out5 cow Tamriel 7 3
+console-at in6 coc TestVampireInterior
+console-at out6 cow Tamriel 1 15
+
+expect HandScript: finished
+expect Load trace: the load took
+reject HandScript: WARNING
+
+wait 10
+mark go
+wait 2
+mark in1
+wait 12
+mark out1
+wait 14
+head yaw 120
+wait 2
+head yaw 240
+wait 2
+head yaw 0
+mark in2
+wait 12
+mark out2
+wait 14
+head yaw 120
+wait 2
+head yaw 240
+wait 2
+head yaw 0
+mark in3
+wait 12
+mark out3
+wait 14
+head yaw 120
+wait 2
+head yaw 240
+wait 2
+head yaw 0
+mark in4
+wait 12
+mark out4
+wait 14
+head yaw 120
+wait 2
+head yaw 240
+wait 2
+head yaw 0
+mark in5
+wait 12
+mark out5
+wait 14
+head yaw 120
+wait 2
+head yaw 240
+wait 2
+head yaw 0
+mark in6
+wait 12
+mark out6
+wait 14
+head yaw 120
+wait 2
+head yaw 240
+wait 2
+head yaw 0
+wait 3

@@ -147,6 +147,7 @@ add_library(OBVR SHARED
 	src/game/RefMemory.cpp
 	src/core/Watchdog.cpp
 	src/core/CrashHandler.cpp
+	src/core/ExitReport.cpp
 	src/perf/ProfileLogic.cpp
 	src/perf/Profiler.cpp
 	src/perf/GpuQueries.cpp
