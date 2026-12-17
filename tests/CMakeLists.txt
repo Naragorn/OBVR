@@ -1733,6 +1733,16 @@ endif()
 
 add_test(NAME shape_grip COMMAND shape_grip_test)
 
+add_executable(finger_touch_test FingerTouchTest.cpp ../src/core/Rotation.cpp)
+
+target_include_directories(finger_touch_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(finger_touch_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME finger_touch COMMAND finger_touch_test)
+
 add_executable(weapon_draw_speed_test WeaponDrawSpeedTest.cpp)
 
 target_include_directories(weapon_draw_speed_test PRIVATE ../src)

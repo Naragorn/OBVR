@@ -4,8 +4,8 @@
 # asks for (flat in the palm) and the fingers close to its size - held up
 # before the eyes, then let go. The log says the grip chosen, the model's
 # size, the turn and what reading the model cost ("Hands: the grip of").
-# Written 2026-12-17; the hand held up before the lowered eyes so the films
-# (--record 2 --clothed) show it.
+# Written 2026-12-17; the hand held up palm up before the lowered eyes so the films
+# (--record 2) show it and the fingers.
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/shape-grip-book.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
 
 ini Hands Enabled=1
@@ -19,6 +19,7 @@ expect HandScript: finished
 expect Hands: the grip of
 expect flat in the palm
 expect Hands: the right hand closes to fit the shape of what it holds
+expect Hands: the right fingers close till they touch it
 expect at the mark held - the right fingers close to fit the shape of what the hand holds
 reject its model did not read
 reject HandScript: WARNING
@@ -37,7 +38,7 @@ dump
 wait 2
 head pitch -20
 right pos 0.05 -0.25 -0.40
-right rot -30 0 0
+right rot -30 0 -90
 wait 2
 mark held_up
 dump

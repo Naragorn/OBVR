@@ -48,6 +48,10 @@ struct Hold {
 	GripFit fit;
 	NiMatrix33 layRot = NiMatrix33::Identity();
 	float floated = 0.0f;
+	// Which fitted hold this is (the fingers work out their touch once a
+	// hold), and the palm's distance along the hand bone, as last placed.
+	UInt32 serial = 0;
+	float palmAlong = 0.0f;
 };
 
 Hold g_hold;
@@ -95,9 +99,13 @@ const HeldAttachment& TurnHeldWeapon(Hold& h, const NiMatrix33& handRot, const H
 
 // Where the held point floats to (PullHoldTarget): what turns, to where the
 // equip will put it; else the weapon hand's grip node or the other's palm.
+// A thing fitted to its shape is placed against the palm its fit was worked
+// out for (ShapeGripLogic.h, FitGrip), in either hand: in the weapon hand the
+// grip node ("Weapon") sits out in the fist, and a fitted apple taken there
+// hung a few cm past the fingers (films of 2026-12-17).
 NiPoint3 HoldTarget(const Hold& h, const HeldHand& hand, const NiMatrix33& handRot, const NiPoint3& handPos,
                     float scale) {
-	return PullHoldTarget(hand.rightHand, h.turns, hand.haveGripPoint, hand.grip,
+	return PullHoldTarget(hand.rightHand, h.turns, hand.haveGripPoint && !h.fitted, hand.grip,
 	                      PalmPoint(handRot, handPos, hand.palmAlongUnits), h.attachment.pivotLocal, scale);
 }
 
@@ -122,6 +130,8 @@ void FitNewHold(Hold& h, bool small, const NiTransform& world, bool haveTouched)
 	}
 	h.fit = FitGrip(shape, h.attachment.relativeRot, haveTouched, h.attachment.pivotLocal, world.scale, perMetre);
 	h.fitted = true;
+	static UInt32 fittedHolds = 0;  // the serial of each fitted hold
+	h.serial = ++fittedHolds;
 	h.layRot = h.attachment.relativeRot;
 	h.attachment.pivotLocal = h.fit.pivotLocal;
 	const float scale = world.scale > 0.0f ? world.scale : 1.0f;
@@ -235,6 +245,7 @@ void StepHeldObject(bool enabled, bool holding, const HeldHand& hand, bool haveT
 	NiAVObject* const node = g_hold.node;
 	const float scale = node->worldTransform.scale;
 	const NiPoint3 grip = HoldTarget(g_hold, hand, handRot, handPos, scale);
+	g_hold.palmAlong = hand.palmAlongUnits;
 	// Floating in: the held point from where it lay to the grip (FloatWeight),
 	// timed from the first frame it is placed.
 	if (!g_hold.floatStarted) {
@@ -271,6 +282,21 @@ bool HeldObjectFitCurls(bool rightHand, FitCurls& out, FitCurls* aim) {
 	if (aim != nullptr) {
 		*aim = g_hold.fit.curls;
 	}
+	return true;
+}
+
+bool HeldObjectShapeInHand(bool rightHand, HeldShapeInHand& out, UInt32& serial, float& floated) {
+	if (!g_hold.fitted || !g_hold.attached || g_hold.rightHand != rightHand) {
+		return false;
+	}
+	out.kind = g_hold.fit.kind;
+	out.centre = NiPoint3{g_hold.palmAlong, 0.0f, 0.0f} + g_hold.fit.centreFromPalm;
+	for (int k = 0; k < 3; ++k) {
+		out.axis[k] = g_hold.fit.axisInHand[k];
+		out.half[k] = g_hold.fit.halfInHand[k];
+	}
+	serial = g_hold.serial;
+	floated = g_hold.floated;
 	return true;
 }
 

@@ -346,7 +346,7 @@ With nothing held, each finger of a hand follows the controller's finger
 - Two-handed carrying would also want the target between the two palms, so
   a crate is carried in front of the chest.
 
-#### Stage 1 built (2026-12-17): small things held by their shape — not yet run in the game
+#### Stage 1 built (2026-12-17): small things held by their shape — run in the harness, not yet in the headset
 
 Nadi, 2026-12-17: "Jeder Gegenstand bekäme dann die optimale end Griffposition ... so wie
 bei hl alyx". Alyx makes each item's hand pose by hand. Oblivion has thousands of items, so the
@@ -381,6 +381,27 @@ and torches keep their own turn to the grip (`PullTurnLogic.h`).
   1.5 cm, 0.1 at 15 cm, the thumb 0.8 of that. Flat: the fingers 0.2, the thumb 0.55 over it.
   Pinch: thumb 0.55, index 0.6, the others 0.7 to 0.8. They close from a loose hand (0.15) as
   the thing floats in.
+- **The fingers close till they touch** (`game/FingerTouchLogic.h`, since 2026-12-17; Nadi: "ich
+  sehe ein gap zwischen hand und zB Apfel"): the size rule left the hand nearly open round an
+  apple (0.08 to 0.10), the fingers a few cm off its skin in the films. Now each finger is
+  walked through its links (the skeleton's own link offsets, the same open/fist blend the
+  fingers are drawn with) in 40 steps from open to fist and stops at the first step where its
+  joints, bone middles or tip reach the thing's fitted shape (a ball when cupped, a rod when
+  wrapped, a box when flat or pinched) within 0.3 units. Worked out once a hold, logged as
+  "Hands: the right fingers close till they touch it". A finger that closes to the fist
+  without touching keeps the size rule's curl. The apple: 0.40 0.35 0.30 0.22 0.17 against
+  the rule's 0.08 to 0.10 (harness 2026-12-17).
+- **At the palm in either hand** (2026-12-17): in the right hand a fitted thing was placed at
+  the grip node ("Weapon", out in the fist; `PullHoldTarget`) and not at the palm the fit is
+  worked out for, so it hung a few cm past the fingers. A fitted hold now always takes the palm
+  (`HoldTarget`). Seen in films palm up and palm down: the apple in the palm, the fingers on it.
+- **Sixteen things filmed** (2026-12-17, `--light --record 2`, palm up): apple, orange,
+  bergamot seeds, bone marrow, greenmote, potion, carrot, human heart, skeleton key, lockpick,
+  book, rice, gold, felldew, aster bloom core, repair hammer - all PASS. Seen: round and wrapped
+  things sit in the palm with the fingers on them. Open: flat things the open fingers already
+  reach (book, rice, felldew) keep the fingers straight, so a finger may cut into them; the
+  repair hammer is "flat" and lies across the hand (tools by their handle are stage 2); the
+  gold coin is hard to see palm up.
 - **Setting**: `[Hands] FitGrip` (default on), the settings row "Hold things by their shape".
   Off, everything is as before.
 - **Cost**: the model is read once per hold, never per frame; each frame adds one rotation
@@ -395,8 +416,9 @@ and torches keep their own turn to the grip (`PullTurnLogic.h`).
     turn away from where it was seen.
   - The sizes, the skin and the pinch point are derived, not seen. Tune in
     `ShapeGripLogic.h`.
-  - The fingers do not stop at the surface; they close by a size rule, so a finger can sink
-    into an odd shape.
+  - The fingers stop at the fitted shape (ball, rod, box), not at the model's own surface:
+    on an odd shape a finger can still sink in or stop short. The fingertip's length is a
+    guess (0.8 of the last link).
   - A model with a part far off its body (a key's ring) is sized by the whole model.
 
 ## Built on 2026-09-26, after the first test

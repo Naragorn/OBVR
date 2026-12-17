@@ -5,6 +5,7 @@
 
 #include "core/AddressSpace.h"
 #include "core/Log.h"
+#include "game/FingerTouchLogic.h"
 #include "game/FirstPersonArms.h"
 #include "game/FirstPersonHide.h"
 #include "game/GameAddresses.h"
@@ -37,6 +38,11 @@ struct Fingers {
 	bool littleReported = false;
 	bool handleReported = false;
 	bool fitReported = false;
+	// The fitted curls closed to the held thing's surface (FingerTouchLogic.h),
+	// worked out once a hold: which hold, whether the chains read, the curls.
+	UInt32 touchSerial = 0;
+	bool touchRead = false;
+	FitCurls touch;
 };
 
 Fingers g_fingers[2];
@@ -203,6 +209,71 @@ void ReportPoseOnce(Fingers& f, bool rightHand, FingerPose pose, float curlDegre
 	}
 }
 
+// How close a finger comes to the thing's surface before it stops: 0.3 units
+// (about 4 mm), so it rests on the skin and not a step inside it.
+constexpr float kTouchMarginUnits = 0.3f;
+
+// The fingers' chains as this skeleton has them: each link's place in its
+// parent, the tip a little short of the last link's length past it (a
+// fingertip is about as long as the bone before it; derived, not measured).
+bool ChainsOf(const Fingers& f, FingerChain chains[5]) {
+	bool have[5][3] = {};
+	for (UInt32 i = 0; i < f.count; ++i) {
+		int finger = 0;
+		int link = 0;
+		if (!LooksLikeObject(f.links[i]) || !FingerLinkOf(NameOf(f.links[i]), finger, link)) {
+			continue;
+		}
+		const int k = link - finger * 3;
+		chains[finger].linkPos[k] = f.links[i]->localTransform.pos;
+		have[finger][k] = true;
+	}
+	for (int finger = 0; finger < 5; ++finger) {
+		if (!have[finger][0] || !have[finger][1] || !have[finger][2]) {
+			return false;
+		}
+		chains[finger].tipLength = 0.8f * math::Sqrt(chains[finger].linkPos[2].LengthSquared());
+	}
+	return true;
+}
+
+// The fitted curls brought to the held thing's surface, worked out once a
+// hold; `aim` becomes where the fingers end up, `onWay` this frame's share
+// of the way there as the thing floats in.
+void TouchFittedCurls(Fingers& f, bool rightHand, FitCurls& aim, FitCurls& onWay) {
+	HeldShapeInHand shape;
+	UInt32 serial = 0;
+	float floated = 0.0f;
+	if (!HeldObjectShapeInHand(rightHand, shape, serial, floated) || !LooksLikeObject(f.hand)) {
+		return;
+	}
+	if (f.touchSerial != serial) {
+		f.touchSerial = serial;
+		FingerChain chains[5];
+		f.touchRead = ChainsOf(f, chains);
+		const float scale = f.hand->worldTransform.scale > 0.0f ? f.hand->worldTransform.scale : 1.0f;
+		shape.centre = shape.centre * (1.0f / scale);
+		for (int k = 0; k < 3; ++k) {
+			shape.half[k] /= scale;
+		}
+		f.touch = aim;
+		for (int i = 0; f.touchRead && i < 5; ++i) {
+			f.touch.curl[i] = TouchCurl(rightHand, i, chains[i], shape, kTouchMarginUnits, aim.curl[i]);
+		}
+		OBVR_LOG("Hands: the %s fingers close till they touch it - curls %.2f %.2f %.2f %.2f %.2f (the size's guess "
+		         "%.2f %.2f %.2f %.2f %.2f)%s", rightHand ? "right" : "left", static_cast<double>(f.touch.curl[0]),
+		         static_cast<double>(f.touch.curl[1]), static_cast<double>(f.touch.curl[2]),
+		         static_cast<double>(f.touch.curl[3]), static_cast<double>(f.touch.curl[4]),
+		         static_cast<double>(aim.curl[0]), static_cast<double>(aim.curl[1]), static_cast<double>(aim.curl[2]),
+		         static_cast<double>(aim.curl[3]), static_cast<double>(aim.curl[4]),
+		         f.touchRead ? "" : " - the finger bones did not read, the guess kept");
+	}
+	if (f.touchRead) {
+		aim = f.touch;
+		onWay = CurlsOnTheWay(aim, floated);
+	}
+}
+
 }  // namespace
 
 void ForgetHandGrip() {
@@ -247,6 +318,11 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 	}
 	if (f.count == 0) {
 		return;
+	}
+	if (pose == FingerPose::Fitted) {
+		TouchFittedCurls(f, rightHand, aim, fit);
+		FingerCurlsOfFit(fit.curl, fitted.curl);
+		FingerCurlsOfFit(aim.curl, aimed.curl);
 	}
 	// Before the bases are taken: whether last frame's writes were kept.
 	const bool littleDue = curls != nullptr && f.pose == FingerPose::Tracked &&

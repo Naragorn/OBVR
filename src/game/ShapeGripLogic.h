@@ -296,6 +296,16 @@ constexpr float kPinchOutMetres = 0.025f;
 // Half a hand's width: a wrapped hand stays this far inside the thing's ends.
 constexpr float kHalfHandMetres = 0.04f;
 
+// The held thing in the hand bone's frame: its middle, its axes and half its
+// size along each, in units of the hand bone's own space (world units over
+// the bone's world scale).
+struct HeldShapeInHand {
+	GripKind kind = GripKind::Round;
+	NiPoint3 centre{0.0f, 0.0f, 0.0f};
+	NiPoint3 axis[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+	float half[3] = {0.0f, 0.0f, 0.0f};
+};
+
 // The fitted grip: the thing's turn against the hand, the point of it held at
 // the palm (for HeldObject.h's AttachedPose), the fingers, and for the log how
 // far it had to turn.
@@ -306,6 +316,12 @@ struct GripFit {
 	FitCurls curls;
 	float acrossCm = 0.0f;
 	float turnRadians = 0.0f;
+	// The thing as it sits in the hand, for the fingers to close on it
+	// (FingerTouchLogic.h): its middle from the palm, its axes and half its
+	// size, all in the hand bone's frame, world units.
+	NiPoint3 centreFromPalm{0.0f, 0.0f, 0.0f};
+	NiPoint3 axisInHand[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+	float halfInHand[3] = {0.0f, 0.0f, 0.0f};
 };
 
 // A turn by `angle` radians about the unit axis k (Rodrigues).
@@ -417,6 +433,11 @@ inline GripFit FitGrip(const ObjectShape& shape, const NiMatrix33& relativeNow, 
 	// palm plus `offset`, the pivot is heldLocal less the offset, taken back
 	// into the thing's own (unscaled) space.
 	fit.pivotLocal = heldLocal - (InverseMatrix(fit.relativeRot) * offset) * (1.0f / s);
+	fit.centreFromPalm = offset + fit.relativeRot * ((shape.centre - heldLocal) * s);
+	for (int k = 0; k < 3; ++k) {
+		fit.axisInHand[k] = fit.relativeRot * shape.axis[k];
+		fit.halfInHand[k] = 0.5f * size[k];
+	}
 	return fit;
 }
 

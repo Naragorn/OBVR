@@ -191,4 +191,9 @@ bool HeldObjectArrived();
 // StepHeldObject in the frame: the fingers follow a frame behind.
 bool HeldObjectFitCurls(bool rightHand, FitCurls& out, FitCurls* aim = nullptr);
 
+// The fitted thing in that hand as the fingers close on it: its shape in the
+// hand bone's frame (world units, the palm at the bone's x), which hold it
+// is, and how far it has floated in. False as HeldObjectFitCurls.
+bool HeldObjectShapeInHand(bool rightHand, HeldShapeInHand& out, UInt32& serial, float& floated);
+
 }  // namespace obvr::game
