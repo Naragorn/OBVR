@@ -1,0 +1,61 @@
+# What the distant objects cost with JALOD - Cyrodiil and slowLODGen's merged
+# LOD (Nadi, 2026-12-17): at the hillside of jalod-view.txt's second place in
+# clear weather, the head held 10 s on the valley with the Ayleid ruin, then
+# turned all around in 30-degree steps, under OBVR's profiler; eye pictures at
+# the marks. Run once with MergedLOD.esm active and once with the player's
+# setup before the install (no MergedLOD.esm, the old DistantLOD folder).
+# Exclusive by the profiler; run without --light. Read with
+#   python3 tools/perf-phases.py <run> view turn done
+# Written 2026-12-17.
+
+ini Hands Enabled=1
+ini Tablet Enabled=0
+ini Debug EyeDump=1
+ini Performance Enabled=1
+ini Performance StartAfterSeconds=0
+ini Performance CaptureSeconds=75
+ini Performance MaxRecords=262144
+console-at ready fw 38EEE
+console-at ready cow Tamriel 7 3
+
+expect HandScript: finished
+expect Performance: export
+reject Performance: export partial
+reject HandScript: WARNING
+reject CRASH
+
+wait 8
+mark ready
+wait 25
+head pitch 2
+head yaw 270
+wait 3
+mark view
+wait 10
+mark turn
+head yaw 300
+wait 1.5
+head yaw 330
+wait 1.5
+head yaw 0
+wait 1.5
+head yaw 30
+wait 1.5
+head yaw 60
+wait 1.5
+head yaw 90
+wait 1.5
+head yaw 120
+wait 1.5
+head yaw 150
+wait 1.5
+head yaw 180
+wait 1.5
+head yaw 210
+wait 1.5
+head yaw 240
+wait 1.5
+head yaw 270
+wait 1.5
+mark done
+wait 30

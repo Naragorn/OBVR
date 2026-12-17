@@ -1,0 +1,66 @@
+# Distant objects (object LOD) with JALOD - Cyrodiil and slowLODGen's merged
+# meshes (MergedLOD.esm) in the player's Data (Nadi, 2026-12-17: "Installier
+# jalod ... teste es bis es mit obvr kompatibel ist"). Two open places, the head
+# turned in 45-degree steps all around at each, an eye picture at every mark:
+# the distant castles, forts and ruins have to be drawn in both eyes, nothing
+# missing or doubled, no crash at the loads.
+# Film or eye pictures: run without --light (it turns the distant view down).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/jalod-view.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Debug EyeDump=1
+ini Render MirrorMenusToMonitor=1
+console-at ready fw 38EEE
+console-at ready cow Tamriel 1 15
+console-at placed player.setpos y 66400
+console-at second cow Tamriel 7 3
+
+expect HandScript: finished
+reject HandScript: WARNING
+
+wait 12
+mark ready
+wait 20
+mark placed
+wait 6
+head pitch 2
+head yaw 0
+wait 2
+mark a000
+head yaw 45
+wait 2
+mark a045
+head yaw 90
+wait 2
+mark a090
+head yaw 135
+wait 2
+mark a135
+head yaw 180
+wait 2
+mark a180
+head yaw 225
+wait 2
+mark a225
+head yaw 270
+wait 2
+mark a270
+head yaw 315
+wait 2
+mark a315
+wait 1
+mark second
+wait 25
+head yaw 0
+wait 2
+mark b000
+head yaw 90
+wait 2
+mark b090
+head yaw 180
+wait 2
+mark b180
+head yaw 270
+wait 2
+mark b270
+wait 2
