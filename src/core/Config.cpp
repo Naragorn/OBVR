@@ -1031,7 +1031,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "HandHud", "OffsetRightMetres", hands.handHud.offsetRightMetres),
 	OBVR_KEY(Float, "HandHud", "OffsetUpMetres", hands.handHud.offsetUpMetres),
 	OBVR_KEY(Bool, "Hands", "LevitateObjects", hands.levitateObjects),
-	OBVR_KEY(Bool, "Hands", "AttachSmallObjects", hands.attachSmallObjects),
+	OBVR_KEY(Bool, "Hands", "AttachSmallObjects", hands.attachSmallObjects), OBVR_KEY(Bool, "Hands", "FitGrip", hands.fitGrip),
 	OBVR_KEY(Bool, "Hands", "ReachTooltip", hands.reachTooltip),
 	OBVR_KEY(Float, "Hands", "TooltipScale", hands.tooltipScale),
 	OBVR_KEY(Bool, "Hands", "ReachRing", hands.reachRing),

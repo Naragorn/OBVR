@@ -1,0 +1,49 @@
+# A small thing held by its shape, the grip "flat in the palm" (docs/holding-objects-spec.md, part 5,
+# stage 1; game/ShapeGripLogic.h): a book (00024590) dropped at the feet,
+# the right grip closed near it - it floats in, turns into the grip its shape
+# asks for (flat in the palm) and the fingers close to its size - held up
+# before the eyes, then let go. The log says the grip chosen, the model's
+# size, the turn and what reading the model cost ("Hands: the grip of").
+# Written 2026-12-17; the hand held up palm up before the lowered eyes so the films
+# (--record 2) show it and the fingers.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/shape-grip-book.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands FitGrip=1
+ini Hands LevitateObjects=0
+ini Tablet Enabled=0
+console player.additem 00024590 1
+console player.drop 00024590 1
+
+expect HandScript: finished
+expect Hands: the grip of
+expect flat in the palm
+expect Hands: the right hand closes to fit the shape of what it holds
+expect Hands: the right fingers close till they touch it
+expect at the mark held - the right fingers close to fit the shape of what the hand holds
+reject its model did not read
+reject HandScript: WARNING
+
+wait 10
+head pitch -50
+right pos 0.05 -1.40 -0.80
+right rot -80 0 0
+wait 1
+mark near
+dump
+right grip 1
+wait 1.5
+mark held
+dump
+wait 2
+head pitch -20
+right pos 0.05 -0.25 -0.40
+right rot -30 0 -90
+wait 2
+mark held_up
+dump
+wait 1.5
+right grip 0
+wait 0.5
+mark let_go
+wait 2

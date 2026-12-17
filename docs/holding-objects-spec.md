@@ -333,7 +333,7 @@ With nothing held, each finger of a hand follows the controller's finger
     built (controls-spec 4.6). The 25 cm distance floor was removed for it on
     2026-09-26.
 
-### 5. Grips by size — proposal
+### 5. Grips by size — stage 1 built (2026-12-17), stages 2 and 3 proposals
 
 - Choose the hand pose by the object's bound size and shape:
   - a pinch (thumb and index) under about 4 cm;
@@ -345,6 +345,88 @@ With nothing held, each finger of a hand follows the controller's finger
   object's bound, which part 4 already reads.
 - Two-handed carrying would also want the target between the two palms, so
   a crate is carried in front of the chest.
+
+#### Stage 1 built (2026-12-17): small things held by their shape — run in the harness, not yet in the headset
+
+Nadi, 2026-12-17: "Jeder Gegenstand bekäme dann die optimale end Griffposition ... so wie
+bei hl alyx". Alyx makes each item's hand pose by hand. Oblivion has thousands of items, so the
+grip here is worked out from the item's own model when the hold begins. Stage 1 covers the small
+things that already sit fixed in the hand (part 4: `IsSmallHeldObject`), in either hand. Weapons
+and torches keep their own turn to the grip (`PullTurnLogic.h`).
+
+- **The shape** (`game/ShapeGripLogic.h`, read by `game/ShapeGrip.cpp`): two walks over the
+  model's vertices in its own space (`ForEachVertexUnder`). The first gives the main axes
+  (covariance, Jacobi), the second the size along each, longest first.
+- **The kind of grip** (`ClassifyGrip`, sizes in cm, derived from the vanilla items' sizes,
+  not tuned in the headset):
+  - pinch: longest side at most 4.5 cm, or at most 2 cm thin and 22 cm long (key, lockpick, ring,
+    coin);
+  - flat: the thinnest side at most 0.4 of the middle one, the middle at least 5 cm
+    (book, plate);
+  - wrapped: the longest side at least 1.5 times the middle one (bottle, scroll, bone);
+  - cupped: anything else (apple, gem, round flask).
+- **The turn**: only as far as the grip needs, the nearer of the two ways. Wrapped: the
+  length onto the hand bone's z, across the palm. Flat: the thinnest side onto its y, the
+  palm. Cupped and pinched keep the turn they had, the rule of 2026-09-26 ("as it lay").
+  The turn is blended from the lay to the grip while the thing floats in.
+- **Where it sits** (hand bone frame: +x along the fingers, +y the palm side, the curl about
+  +z; vr/Yield.h, game/HandGrip.h):
+  - wrapped, cupped, flat: the middle the palm's skin (1.5 cm) plus half its thickness out on
+    the palm side;
+  - wrapped: held where it was touched along its length, the hand kept half a hand (4 cm)
+    inside its ends;
+  - pinched: 4.5 cm past the palm along the fingers, 2.5 cm out.
+- **The fingers** (`FingerPose::Fitted`): each finger blended from the game's open hand to its
+  fist (the tracked fingers' tables). Wrapped and cupped close by the size across: 0.95 round
+  1.5 cm, 0.1 at 15 cm, the thumb 0.8 of that. Flat: the fingers 0.2, the thumb 0.55 over it.
+  Pinch: thumb 0.55, index 0.6, the others 0.7 to 0.8. They close from a loose hand (0.15) as
+  the thing floats in.
+- **The fingers close till they touch** (`game/FingerTouchLogic.h`, since 2026-12-17; Nadi: "ich
+  sehe ein gap zwischen hand und zB Apfel"): the size rule left the hand nearly open round an
+  apple (0.08 to 0.10), the fingers a few cm off its skin in the films. Now each finger is
+  walked through its links (the skeleton's own link offsets, the same open/fist blend the
+  fingers are drawn with) in 40 steps from open to fist and stops at the first step where its
+  joints, bone middles or tip reach the thing's fitted shape (a ball when cupped, a rod when
+  wrapped, a box when flat or pinched) within 0.3 units. Worked out once a hold, logged as
+  "Hands: the right fingers close till they touch it". A finger that closes to the fist
+  without touching keeps the size rule's curl. The apple: 0.40 0.35 0.30 0.22 0.17 against
+  the rule's 0.08 to 0.10 (harness 2026-12-17).
+- **At the palm in either hand** (2026-12-17): in the right hand a fitted thing was placed at
+  the grip node ("Weapon", out in the fist; `PullHoldTarget`) and not at the palm the fit is
+  worked out for, so it hung a few cm past the fingers. A fitted hold now always takes the palm
+  (`HoldTarget`). Seen in films palm up and palm down: the apple in the palm, the fingers on it.
+- **Sixteen things filmed** (2026-12-17, `--light --record 2`, palm up): apple, orange,
+  bergamot seeds, bone marrow, greenmote, potion, carrot, human heart, skeleton key, lockpick,
+  book, rice, gold, felldew, aster bloom core, repair hammer - all PASS. Seen: round and wrapped
+  things sit in the palm with the fingers on them. Open: flat things the open fingers already
+  reach (book, rice, felldew) keep the fingers straight, so a finger may cut into them; the
+  repair hammer is "flat" and lies across the hand (tools by their handle are stage 2); the
+  gold coin is hard to see palm up.
+- **Setting**: `[Hands] FitGrip` (default on), the settings row "Hold things by their shape".
+  Off, everything is as before.
+- **Cost**: the model is read once per hold, never per frame; each frame adds one rotation
+  blend and the five curls; the fingers' touch (40 steps x 5 fingers x 6 points) once per hold.
+  **Measured 2026-12-17** (OBVR.dll of commit 63d7e576, `perf-shape-grip-off.txt` /
+  `-on.txt`: an apple taken and let go six times, the profiler on, exclusive, no `--light`,
+  the stand-in headset at 72 Hz, one run each): while grabbing, FitGrip=0 926 frames, mean
+  13.89 ms, p95 14.04, p99 14.38, worst 16.13, frame-end callback 0.35 / 0.47 ms, scene pass
+  0.76 / 0.97 ms; FitGrip=1 929 frames, 13.89, 14.01, 14.34, worst 16.20, 0.35 / 0.46 ms,
+  0.76 / 0.88 ms (runs 20261217-115626-slot1 and -115751-slot1). No difference beyond the noise;
+  the model read took 10 us a grab (317 vertices). The frame is paced by the stand-in's 72 Hz,
+  so the CPU phases are the numbers that would show a cost.
+- **Tests**: `shape_grip_test` (shape, kinds and their edges, curls, turn, placement through
+  `AttachedPose`, the refusals), `finger_test` (the Fitted pose). Scenario
+  `tools/hand-scripts/shape-grip.txt` (an apple), written, not run.
+- **Limits, open:**
+  - The physics body still follows the engine's spring with the touched point at the palm.
+    Letting go shows the body where physics has it, up to a few centimetres and the grip's
+    turn away from where it was seen.
+  - The sizes, the skin and the pinch point are derived, not seen. Tune in
+    `ShapeGripLogic.h`.
+  - The fingers stop at the fitted shape (ball, rod, box), not at the model's own surface:
+    on an odd shape a finger can still sink in or stop short. The fingertip's length is a
+    guess (0.8 of the last link).
+  - A model with a part far off its body (a key's ring) is sized by the whole model.
 
 ## Built on 2026-09-26, after the first test
 

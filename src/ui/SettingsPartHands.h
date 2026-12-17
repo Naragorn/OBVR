@@ -63,6 +63,13 @@ inline constexpr SettingDefinition kHandsRows[] = {
 		+[](Config& c, float v) { c.hands.attachSmallObjects = v != 0.0f; },
 	},
 	{
+		"Grab & throw", "Hold things by their shape", "Bottles in your fist, books flat on your palm, keys between your fingers",
+		ItemKind::Toggle, 0.0f, 1.0f, 1.0f, 0, false,
+		"Hands", "FitGrip",
+		+[](const Config& c) { return c.hands.fitGrip ? 1.0f : 0.0f; },
+		+[](Config& c, float v) { c.hands.fitGrip = v != 0.0f; },
+	},
+	{
 		"Grab & throw", "Throw strength", "How hard things fly when you let go mid-swing",
 		ItemKind::Number, 0.0f, 3.0f, 0.1f, 1, false,
 		"Hands", "ThrowStrength",

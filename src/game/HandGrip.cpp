@@ -5,11 +5,13 @@
 
 #include "core/AddressSpace.h"
 #include "core/Log.h"
+#include "game/FingerTouchLogic.h"
 #include "game/FirstPersonArms.h"
 #include "game/FirstPersonHide.h"
 #include "game/GameAddresses.h"
 #include "game/GameCamera.h"
 #include "game/GameTypes.h"
+#include "game/HeldObject.h"
 #include "game/SpellOrb.h"
 #include "test/HandScriptRuntime.h"
 
@@ -35,6 +37,12 @@ struct Fingers {
 	bool trackReported = false;
 	bool littleReported = false;
 	bool handleReported = false;
+	bool fitReported = false;
+	// The fitted curls closed to the held thing's surface (FingerTouchLogic.h),
+	// worked out once a hold: which hold, whether the chains read, the curls.
+	UInt32 touchSerial = 0;
+	bool touchRead = false;
+	FitCurls touch;
 };
 
 Fingers g_fingers[2];
@@ -160,6 +168,112 @@ void ReportLittleFinger(const Fingers& f, bool rightHand, float share, const boo
 	         static_cast<double>(share), at > 0 ? text : "no little finger link found");
 }
 
+// A new model: the old links went with the old tree, never written. What has
+// been logged once stays logged.
+void ForgetForNewModel(Fingers& f, const NiAVObject* root) {
+	Fingers fresh;
+	fresh.root = root;
+	fresh.gripReported = f.gripReported;
+	fresh.trackReported = f.trackReported;
+	fresh.littleReported = f.littleReported;
+	fresh.handleReported = f.handleReported;
+	fresh.fitReported = f.fitReported;
+	f = fresh;
+}
+
+// The first frame of each pose, once per hand: what the fingers do.
+// For the fitted pose, curls are the shape's own (where the fingers end up,
+// not the first frame's on the way there).
+void ReportPoseOnce(Fingers& f, bool rightHand, FingerPose pose, float curlDegrees, const FingerCurls* curls) {
+	const char* const side = rightHand ? "right" : "left";
+	if (pose == FingerPose::Grip && !f.gripReported) {
+		f.gripReported = true;
+		OBVR_LOG("Hands: the %s hand closes around what it holds, %.0f degrees a link", side,
+		         static_cast<double>(curlDegrees));
+	}
+	if (pose == FingerPose::Handle && !f.handleReported) {
+		f.handleReported = true;
+		OBVR_LOG("Hands: the %s hand's fingers close round the handle - the game's own grip (twohandidle.kf), "
+		         "%u links", side, f.count);
+	}
+	if (pose == FingerPose::Fitted && !f.fitReported && curls != nullptr) {
+		f.fitReported = true;
+		OBVR_LOG("Hands: the %s hand closes to fit the shape of what it holds - curls %.2f %.2f %.2f %.2f %.2f", side,
+		         static_cast<double>(curls->curl[0]), static_cast<double>(curls->curl[1]),
+		         static_cast<double>(curls->curl[2]), static_cast<double>(curls->curl[3]),
+		         static_cast<double>(curls->curl[4]));
+	}
+	if (pose == FingerPose::Tracked && !f.trackReported) {
+		f.trackReported = true;
+		ReportTracking(f, rightHand);
+	}
+}
+
+// How close a finger comes to the thing's surface before it stops: 0.3 units
+// (about 4 mm), so it rests on the skin and not a step inside it.
+constexpr float kTouchMarginUnits = 0.3f;
+
+// The fingers' chains as this skeleton has them: each link's place in its
+// parent, the tip a little short of the last link's length past it (a
+// fingertip is about as long as the bone before it; derived, not measured).
+bool ChainsOf(const Fingers& f, FingerChain chains[5]) {
+	bool have[5][3] = {};
+	for (UInt32 i = 0; i < f.count; ++i) {
+		int finger = 0;
+		int link = 0;
+		if (!LooksLikeObject(f.links[i]) || !FingerLinkOf(NameOf(f.links[i]), finger, link)) {
+			continue;
+		}
+		const int k = link - finger * 3;
+		chains[finger].linkPos[k] = f.links[i]->localTransform.pos;
+		have[finger][k] = true;
+	}
+	for (int finger = 0; finger < 5; ++finger) {
+		if (!have[finger][0] || !have[finger][1] || !have[finger][2]) {
+			return false;
+		}
+		chains[finger].tipLength = 0.8f * math::Sqrt(chains[finger].linkPos[2].LengthSquared());
+	}
+	return true;
+}
+
+// The fitted curls brought to the held thing's surface, worked out once a
+// hold; `aim` becomes where the fingers end up, `onWay` this frame's share
+// of the way there as the thing floats in.
+void TouchFittedCurls(Fingers& f, bool rightHand, FitCurls& aim, FitCurls& onWay) {
+	HeldShapeInHand shape;
+	UInt32 serial = 0;
+	float floated = 0.0f;
+	if (!HeldObjectShapeInHand(rightHand, shape, serial, floated) || !LooksLikeObject(f.hand)) {
+		return;
+	}
+	if (f.touchSerial != serial) {
+		f.touchSerial = serial;
+		FingerChain chains[5];
+		f.touchRead = ChainsOf(f, chains);
+		const float scale = f.hand->worldTransform.scale > 0.0f ? f.hand->worldTransform.scale : 1.0f;
+		shape.centre = shape.centre * (1.0f / scale);
+		for (int k = 0; k < 3; ++k) {
+			shape.half[k] /= scale;
+		}
+		f.touch = aim;
+		for (int i = 0; f.touchRead && i < 5; ++i) {
+			f.touch.curl[i] = TouchCurl(rightHand, i, chains[i], shape, kTouchMarginUnits, aim.curl[i]);
+		}
+		OBVR_LOG("Hands: the %s fingers close till they touch it - curls %.2f %.2f %.2f %.2f %.2f (the size's guess "
+		         "%.2f %.2f %.2f %.2f %.2f)%s", rightHand ? "right" : "left", static_cast<double>(f.touch.curl[0]),
+		         static_cast<double>(f.touch.curl[1]), static_cast<double>(f.touch.curl[2]),
+		         static_cast<double>(f.touch.curl[3]), static_cast<double>(f.touch.curl[4]),
+		         static_cast<double>(aim.curl[0]), static_cast<double>(aim.curl[1]), static_cast<double>(aim.curl[2]),
+		         static_cast<double>(aim.curl[3]), static_cast<double>(aim.curl[4]),
+		         f.touchRead ? "" : " - the finger bones did not read, the guess kept");
+	}
+	if (f.touchRead) {
+		aim = f.touch;
+		onWay = CurlsOnTheWay(aim, floated);
+	}
+}
+
 }  // namespace
 
 void ForgetHandGrip() {
@@ -169,6 +283,17 @@ void ForgetHandGrip() {
 
 void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, float curlDegrees,
                      const FingerCurls* curls, float towardHandle) {
+	// Closing round a small thing fitted to its shape: its grip's curls.
+	FitCurls fit;
+	FitCurls aim;
+	FingerCurls fitted;
+	FingerCurls aimed;
+	pose = FittedOrAsIs(pose, pose == FingerPose::Grip && HeldObjectFitCurls(rightHand, fit, &aim));
+	if (pose == FingerPose::Fitted) {
+		FingerCurlsOfFit(fit.curl, fitted.curl);
+		FingerCurlsOfFit(aim.curl, aimed.curl);
+		curls = &fitted;
+	}
 	if (test::HandScriptMarkedThisFrame()) {
 		OBVR_LOG("Hands: at the mark %s - the %s fingers %s", test::HandScriptMarkName(), rightHand ? "right" : "left",
 		         FingerPoseWords(pose));
@@ -176,17 +301,7 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 	Fingers& f = g_fingers[rightHand ? 0 : 1];
 	NiAVObject* const root = FirstPersonArmsNode();
 	if (root == nullptr || f.root != root) {
-		// A new model: the old links went with the old tree, never written.
-		const bool gripReported = f.gripReported;
-		const bool trackReported = f.trackReported;
-		const bool littleReported = f.littleReported;
-		const bool handleReported = f.handleReported;
-		f = Fingers{};
-		f.root = root;
-		f.gripReported = gripReported;
-		f.trackReported = trackReported;
-		f.littleReported = littleReported;
-		f.handleReported = handleReported;
+		ForgetForNewModel(f, root);
 		if (root == nullptr) {
 			return;
 		}
@@ -204,6 +319,11 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 	if (f.count == 0) {
 		return;
 	}
+	if (pose == FingerPose::Fitted) {
+		TouchFittedCurls(f, rightHand, aim, fit);
+		FingerCurlsOfFit(fit.curl, fitted.curl);
+		FingerCurlsOfFit(aim.curl, aimed.curl);
+	}
 	// Before the bases are taken: whether last frame's writes were kept.
 	const bool littleDue = curls != nullptr && f.pose == FingerPose::Tracked &&
 	                       LittleFingerCheckDue(f.littleReported, pose, curls->curl[kLittleFinger]);
@@ -212,20 +332,7 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 		littleKept[i] = LooksLikeObject(f.links[i]) && Same(f.links[i]->localTransform.rot, f.written[i]);
 	}
 	TakeBases(f, f.pose == FingerPose::Animation);
-	if (pose == FingerPose::Grip && !f.gripReported) {
-		f.gripReported = true;
-		OBVR_LOG("Hands: the %s hand closes around what it holds, %.0f degrees a link",
-		         rightHand ? "right" : "left", static_cast<double>(curlDegrees));
-	}
-	if (pose == FingerPose::Handle && !f.handleReported) {
-		f.handleReported = true;
-		OBVR_LOG("Hands: the %s hand's fingers close round the handle - the game's own grip (twohandidle.kf), "
-		         "%u links", rightHand ? "right" : "left", f.count);
-	}
-	if (pose == FingerPose::Tracked && !f.trackReported) {
-		f.trackReported = true;
-		ReportTracking(f, rightHand);
-	}
+	ReportPoseOnce(f, rightHand, pose, curlDegrees, pose == FingerPose::Fitted ? &aimed : curls);
 	// Written this frame, whichever pose: the next frame keeps its bases.
 	f.pose = pose == FingerPose::Animation ? FingerPose::Handle : pose;
 	for (UInt32 i = 0; i < f.count; ++i) {
@@ -239,7 +346,7 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 		const bool known = FingerLinkOf(name, finger, link);
 		if (pose == FingerPose::Grip) {
 			rot = CurledAboutZ(f.base[i], FingerCurlDegrees(name, curlDegrees));
-		} else if (pose == FingerPose::Tracked) {
+		} else if (pose == FingerPose::Tracked || pose == FingerPose::Fitted) {
 			if (known && curls != nullptr) {
 				rot = TrackedLinkRotation(rightHand, link, LinkShare(*curls, finger, link));
 			}

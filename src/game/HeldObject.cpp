@@ -9,6 +9,7 @@
 #include "game/GameAddresses.h"
 #include "game/GameTypes.h"
 #include "game/GrabPhysics.h"
+#include "game/ShapeGrip.h"
 #include "game/HandBones.h"
 #include "game/NearbyItems.h"
 #include "game/PullTurnLogic.h"
@@ -40,6 +41,17 @@ struct Hold {
 	PullTurn turn;
 	PullTurnWatch watch;
 	UInt32 turnLines = 0;
+	// The grip fitted to its shape (ShapeGripLogic.h): the hand that holds it,
+	// the turn it lay at, turned into the grip's as it floats in.
+	bool rightHand = true;
+	bool fitted = false;
+	GripFit fit;
+	NiMatrix33 layRot = NiMatrix33::Identity();
+	float floated = 0.0f;
+	// Which fitted hold this is (the fingers work out their touch once a
+	// hold), and the palm's distance along the hand bone, as last placed.
+	UInt32 serial = 0;
+	float palmAlong = 0.0f;
 };
 
 Hold g_hold;
@@ -87,10 +99,74 @@ const HeldAttachment& TurnHeldWeapon(Hold& h, const NiMatrix33& handRot, const H
 
 // Where the held point floats to (PullHoldTarget): what turns, to where the
 // equip will put it; else the weapon hand's grip node or the other's palm.
+// A thing fitted to its shape is placed against the palm its fit was worked
+// out for (ShapeGripLogic.h, FitGrip), in either hand: in the weapon hand the
+// grip node ("Weapon") sits out in the fist, and a fitted apple taken there
+// hung a few cm past the fingers (films of 2026-12-17).
 NiPoint3 HoldTarget(const Hold& h, const HeldHand& hand, const NiMatrix33& handRot, const NiPoint3& handPos,
                     float scale) {
-	return PullHoldTarget(hand.rightHand, h.turns, hand.haveGripPoint, hand.grip,
+	return PullHoldTarget(hand.rightHand, h.turns, hand.haveGripPoint && !h.fitted, hand.grip,
 	                      PalmPoint(handRot, handPos, hand.palmAlongUnits), h.attachment.pivotLocal, scale);
+}
+
+// A small thing placed in the hand takes the grip its shape asks for
+// (ShapeGripLogic.h): read once, here, never per frame. What floats in is then
+// the grip's own held point, from where it is now; the turn goes from the lay
+// to the grip's on the way (StepHeldObject).
+void FitNewHold(Hold& h, bool small, const NiTransform& world, bool haveTouched) {
+	float perMetre = 70.0f;
+	const bool enabled = ShapeGripWanted(perMetre);
+	ObjectShape shape;
+	UInt32 vertices = 0;
+	double microseconds = 0.0;
+	const bool wanted = FitsGrip(enabled, h.attached, small, h.turns, true);
+	const bool read = wanted && ReadObjectShape(h.node, shape, vertices, microseconds);
+	if (!FitsGrip(enabled, h.attached, small, h.turns, read)) {
+		if (wanted && g_reportsLeft > 0) {
+			OBVR_LOG("Hands: the grip of %08X - its model did not read (%u vertices, %.0f us): held as it lay", h.ref,
+			         vertices, microseconds);
+		}
+		return;
+	}
+	h.fit = FitGrip(shape, h.attachment.relativeRot, haveTouched, h.attachment.pivotLocal, world.scale, perMetre);
+	h.fitted = true;
+	static UInt32 fittedHolds = 0;  // the serial of each fitted hold
+	h.serial = ++fittedHolds;
+	h.layRot = h.attachment.relativeRot;
+	h.attachment.pivotLocal = h.fit.pivotLocal;
+	const float scale = world.scale > 0.0f ? world.scale : 1.0f;
+	h.floatFrom = world.pos + world.rot * (h.fit.pivotLocal * scale);
+	if (g_reportsLeft > 0) {
+		OBVR_LOG("Hands: the grip of %08X - %s (%.1f x %.1f x %.1f units, %.1f cm across), turned %.0f degrees into "
+		         "it; its model read in %.0f us (%u vertices)",
+		         h.ref, GripKindWords(h.fit.kind), static_cast<double>(shape.size[0] * scale),
+		         static_cast<double>(shape.size[1] * scale), static_cast<double>(shape.size[2] * scale),
+		         static_cast<double>(h.fit.acrossCm), static_cast<double>(h.fit.turnRadians * 57.29578f), microseconds,
+		         vertices);
+	}
+}
+
+// The node's world transform is written directly and only its children are
+// updated from it: running the node's own update puts a Havok-driven object
+// back where its rigid body is, which is why the object followed the spring's
+// position but never turned with the wrist (2026-09-26).
+void PlaceHeldNode(NiAVObject* node, const HeldPose& pose) {
+	NiAVObject* const parent = node->parent;
+	node->worldTransform.rot = pose.rot;
+	node->worldTransform.pos = pose.pos;
+	if (LooksLikeObject(reinterpret_cast<UInt32>(parent))) {
+		BonePose wanted;
+		wanted.rot = pose.rot;
+		wanted.pos = pose.pos;
+		const BonePose local = LocalUnderParent(parent->worldTransform.rot, parent->worldTransform.pos,
+		                                        parent->worldTransform.scale, wanted);
+		node->localTransform.rot = local.rot;
+		node->localTransform.pos = local.pos;
+	} else {
+		node->localTransform.rot = pose.rot;
+		node->localTransform.pos = pose.pos;
+	}
+	UpdateChildTransforms(node);
 }
 
 // A new hold, for the log: placed in the hand or left on the engine's spring, and why.
@@ -152,6 +228,8 @@ void StepHeldObject(bool enabled, bool holding, const HeldHand& hand, bool haveT
 				                  haveTouched ? touched : g_hold.node->worldBound.center);
 			g_hold.attached = true;
 			g_hold.floatFrom = haveTouched ? touched : g_hold.node->worldBound.center;
+			g_hold.rightHand = hand.rightHand;
+			FitNewHold(g_hold, small, world, haveTouched);
 		}
 		// Not placed on the hand (the spring holds it): in the hand at once.
 		if (!g_hold.attached) {
@@ -165,9 +243,9 @@ void StepHeldObject(bool enabled, bool holding, const HeldHand& hand, bool haveT
 		return;
 	}
 	NiAVObject* const node = g_hold.node;
-	NiAVObject* const parent = node->parent;
 	const float scale = node->worldTransform.scale;
 	const NiPoint3 grip = HoldTarget(g_hold, hand, handRot, handPos, scale);
+	g_hold.palmAlong = hand.palmAlongUnits;
 	// Floating in: the held point from where it lay to the grip (FloatWeight),
 	// timed from the first frame it is placed.
 	if (!g_hold.floatStarted) {
@@ -179,6 +257,10 @@ void StepHeldObject(bool enabled, bool holding, const HeldHand& hand, bool haveT
 		g_hold.floatElapsed += dtSeconds;
 	}
 	const float floated = FloatWeight(g_hold.floatElapsed, g_hold.floatSeconds);
+	g_hold.floated = floated;
+	if (g_hold.fitted) {
+		g_hold.attachment.relativeRot = TurnPart(g_hold.layRot, g_hold.fit.relativeRot, floated);
+	}
 	const NiPoint3 held = FloatPoint(g_hold.floatFrom, grip, floated);
 	if (!g_hold.arrived && floated >= 1.0f) {
 		g_hold.arrived = true;
@@ -186,30 +268,37 @@ void StepHeldObject(bool enabled, bool holding, const HeldHand& hand, bool haveT
 		g_arrivedRightHand = hand.rightHand;
 	}
 	const HeldPose pose = AttachedPose(handRot, held, TurnHeldWeapon(g_hold, handRot, hand, floated, dtSeconds), scale);
-	// The node's world transform is written directly and only its children
-	// are updated from it: running the node's own update puts a Havok-driven
-	// object back where its rigid body is, which is why the object followed
-	// the spring's position but never turned with the wrist (2026-09-26).
-	node->worldTransform.rot = pose.rot;
-	node->worldTransform.pos = pose.pos;
-	if (LooksLikeObject(reinterpret_cast<UInt32>(parent))) {
-		BonePose wanted;
-		wanted.rot = pose.rot;
-		wanted.pos = pose.pos;
-		const BonePose local = LocalUnderParent(parent->worldTransform.rot,
-		                                        parent->worldTransform.pos,
-		                                        parent->worldTransform.scale, wanted);
-		node->localTransform.rot = local.rot;
-		node->localTransform.pos = local.pos;
-	} else {
-		node->localTransform.rot = pose.rot;
-		node->localTransform.pos = pose.pos;
-	}
-	UpdateChildTransforms(node);
+	PlaceHeldNode(node, pose);
 	NoteHeldPose(g_hold.ref, pose.rot, pose.pos, floated < 1.0f);
 }
 
 bool HeldObjectArrived() { return g_hold.arrived; }
+
+bool HeldObjectFitCurls(bool rightHand, FitCurls& out, FitCurls* aim) {
+	if (!g_hold.fitted || !g_hold.attached || g_hold.rightHand != rightHand) {
+		return false;
+	}
+	out = CurlsOnTheWay(g_hold.fit.curls, g_hold.floated);
+	if (aim != nullptr) {
+		*aim = g_hold.fit.curls;
+	}
+	return true;
+}
+
+bool HeldObjectShapeInHand(bool rightHand, HeldShapeInHand& out, UInt32& serial, float& floated) {
+	if (!g_hold.fitted || !g_hold.attached || g_hold.rightHand != rightHand) {
+		return false;
+	}
+	out.kind = g_hold.fit.kind;
+	out.centre = NiPoint3{g_hold.palmAlong, 0.0f, 0.0f} + g_hold.fit.centreFromPalm;
+	for (int k = 0; k < 3; ++k) {
+		out.axis[k] = g_hold.fit.axisInHand[k];
+		out.half[k] = g_hold.fit.halfInHand[k];
+	}
+	serial = g_hold.serial;
+	floated = g_hold.floated;
+	return true;
+}
 
 bool TakeHeldObjectArrival(bool& rightHand) {
 	if (!g_arrivedEvent) {

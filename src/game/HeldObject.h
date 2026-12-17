@@ -3,6 +3,7 @@
 #include "core/MathFns.h"
 #include "core/Rotation.h"
 #include "core/Types.h"
+#include "game/ShapeGripLogic.h"
 #include "game/NiMath.h"
 
 namespace obvr::game {
@@ -182,5 +183,17 @@ bool TakeHeldObjectArrival(bool& rightHand);
 // Whether the held thing is in the hand now - floated all the way in, or held
 // by the spring at once. Read without consuming the arrival (game/WeaponGrab.h).
 bool HeldObjectArrived();
+
+// The fingers of the hand holding a thing fitted to its shape
+// (ShapeGripLogic.h): closing from a loose hand into the grip as it floats in.
+// False when that hand holds nothing fitted (held as it lay, on the spring, or
+// the other hand holds it). Read by game::StepHandFingers, which runs before
+// StepHeldObject in the frame: the fingers follow a frame behind.
+bool HeldObjectFitCurls(bool rightHand, FitCurls& out, FitCurls* aim = nullptr);
+
+// The fitted thing in that hand as the fingers close on it: its shape in the
+// hand bone's frame (world units, the palm at the bone's x), which hold it
+// is, and how far it has floated in. False as HeldObjectFitCurls.
+bool HeldObjectShapeInHand(bool rightHand, HeldShapeInHand& out, UInt32& serial, float& floated);
 
 }  // namespace obvr::game

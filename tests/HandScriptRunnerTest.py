@@ -368,8 +368,11 @@ class Headless(unittest.TestCase):
             r.headless_command(["/slr/_v2-entry-point", "--verb=waitforexitandrun", "--", "/p/proton",
                                 "waitforexitandrun", "/g/OblivionLauncher.exe"], 2560, 1440),
             ["gamescope", "--backend", "headless", "-W", "2560", "-H", "1440", "-w", "2560", "-h", "1440",
-             "-r", "144", "--", "/slr/_v2-entry-point", "--verb=waitforexitandrun", "--", "/p/proton",
+             "-r", "144", "--cursor", str(r.HEADLESS_CURSOR), "--", "/slr/_v2-entry-point", "--verb=waitforexitandrun", "--", "/p/proton",
              "waitforexitandrun", "/g/OblivionLauncher.exe"])
+
+    def test_the_cursor_file_is_there(self):
+        self.assertTrue(r.HEADLESS_CURSOR.is_file())
 
     def test_no_problem_without_headless_or_without_a_background_part(self):
         self.assertIsNone(r.headless_problem(False, ["walking"]))
