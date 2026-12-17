@@ -20,7 +20,7 @@ import math
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import PureWindowsPath
+from pathlib import Path, PureWindowsPath
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 SCRIPT_TARGET = "OBVR-HandScript.txt"
@@ -581,6 +581,10 @@ def env_problem(direct: bool, pairs: Sequence[str]) -> Optional[str]:
     return None
 
 
+# The clear cursor the headless gamescope is given (headless_command).
+HEADLESS_CURSOR = Path(__file__).resolve().parent / "harness-cursor.png"
+
+
 def headless_command(game_command: Sequence[str], width: int, height: int) -> List[str]:
     """The game's launch wrapped in gamescope's headless backend (gamescope 3.16:
     "--backend headless => use headless backend (no window, no DRM output)"):
@@ -588,9 +592,17 @@ def headless_command(game_command: Sequence[str], width: int, height: int) -> Li
     inside gamescope's own Xwayland. The nested display is the game's own size
     (Oblivion.ini's iSize, so its fullscreen mode is found) and refreshes at 144,
     well over the headset's 90 - the VR frames are paced by SteamVR, not by the
-    nested display."""
+    nested display.
+
+    The cursor is given (tools/harness-cursor.png, 8x8, clear): without
+    --cursor, gamescope 3.17.1's Xwayland window manager thread segfaulted at
+    every start from 2026-12-17 10:43 (gamescope + 0x1825a2, "failed to read
+    Wayland events: Broken pipe", the game never started; 0 of 4 bare starts
+    against 6 of 6 with --cursor). Why its own default cursor crashes it was
+    not found (no symbols for the CachyOS build)."""
     return (["gamescope", "--backend", "headless", "-W", str(width), "-H", str(height),
-             "-w", str(width), "-h", str(height), "-r", "144", "--"] + list(game_command))
+             "-w", str(width), "-h", str(height), "-r", "144", "--cursor", str(HEADLESS_CURSOR),
+             "--"] + list(game_command))
 
 
 def headless_problem(headless: bool, background_at: Sequence[str]) -> Optional[str]:

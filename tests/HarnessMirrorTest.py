@@ -254,7 +254,7 @@ class LightRun(unittest.TestCase):
         self.assertIsNone(m.light_problem(True, True, True, 0.0))
         self.assertIn("--parallel", m.light_problem(True, False, True, 0.0))
         self.assertIn("--no-steamvr", m.light_problem(True, True, False, 0.0))
-        self.assertIn("--record", m.light_problem(True, True, True, 2.0))
+        self.assertIsNone(m.light_problem(True, True, True, 2.0))  # a film of the turned-down picture
 
 
 class GameIniLines(unittest.TestCase):

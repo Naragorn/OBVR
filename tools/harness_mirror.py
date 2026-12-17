@@ -250,12 +250,11 @@ def light_ini(text: str) -> str:
 
 def light_problem(light: bool, parallel: bool, no_steamvr: bool, record: float) -> Optional[str]:
     """Why --light cannot be used as asked, or None. It changes the slot's own
-    Oblivion.ini, so it needs a slot; the stand-in's eyes, so no SteamVR; and
-    a film would show the turned-down picture."""
+    Oblivion.ini, so it needs a slot, and the stand-in's eyes, so no SteamVR.
+    A film is allowed (Nadi, 2026-12-17: films of hands and held things with
+    --light): it shows the turned-down picture, which the run's notes say."""
     if not light:
         return None
     if not (parallel and no_steamvr):
         return "--light needs --parallel and --no-steamvr (it changes the slot's own Oblivion.ini and the stand-in's eyes)"
-    if record > 0:
-        return "--light with --record would film the turned-down picture; film without --light"
     return None

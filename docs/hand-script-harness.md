@@ -401,9 +401,11 @@ once and none of them needs a deploy:
   gamescope takes as well; no MSAA, specular, canopy or actor shadows, or water
   reflection; textures one mip down; grass to 1000), and the game started under
   `nice -n 19 ionice -c 3`. `uGridsToLoad` stays: a save depends on it.
-- Refused with `--record`, on an exclusive run and on one with the profiler on:
-  pictures and numbers of a turned-down game compare with nothing. A scenario
-  that reads eye pictures, water, grass or shadows runs without it.
+- Refused on an exclusive run and on one with the profiler on: numbers of a
+  turned-down game compare with nothing. A scenario that reads eye pictures,
+  water, grass or shadows runs without it. `--record` is allowed since
+  2026-12-17 (Nadi: films of hands and held things with `--light`); the film
+  shows the turned-down picture, 1024x1024 an eye.
 - Measured 2026-12-14 (OBVR.dll ffd8d77b, `handover-held-at-chest.txt`, one run each, alone, nvidia-smi
   and /proc/stat once a second over the whole run): plain 20261214-142739-slot1 GPU 23 % on average,
   63 W, 4664 MiB VRAM at most; `--light` 20261214-142839-slot1 GPU 17 %, 42 W, 2701 MiB. Over the
