@@ -431,6 +431,19 @@ def find_game_pid(processes: Iterable[Tuple[int, str, str]]) -> Optional[int]:
     return None
 
 
+def game_gone(listed: bool, handle_ended: Optional[bool]) -> bool:
+    """Whether the run's game has ended. `handle_ended` is what the kernel says
+    through a handle on the process (a pidfd): True once it ended, False while
+    it lives, None when there is no handle. With a handle only that counts - a
+    look at the process list that misses a living game is not its end
+    (2026-12-18: one such miss in a load ended the run, and the runner's own
+    closing then sent the living game its SIGTERM; 5 of 7 runs that day).
+    Without a handle the list is all there is."""
+    if handle_ended is not None:
+        return handle_ended
+    return not listed
+
+
 def new_marks(lines: Sequence[str], seen: int) -> Tuple[List[str], bool, int]:
     """The marks written since `seen` mark-or-finished lines, whether the script
     finished among them, and the new count of such lines."""

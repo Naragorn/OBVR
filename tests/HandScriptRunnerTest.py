@@ -184,6 +184,17 @@ class FindGame(unittest.TestCase):
     def test_none(self):
         self.assertIsNone(r.find_game_pid([(1, "/usr/bin/steam", "steam")]))
 
+    def test_game_gone_takes_the_handle_before_the_list(self):
+        # A living game the list missed is not gone; an ended one is, listed or not.
+        self.assertFalse(r.game_gone(False, False))
+        self.assertFalse(r.game_gone(True, False))
+        self.assertTrue(r.game_gone(True, True))
+        self.assertTrue(r.game_gone(False, True))
+
+    def test_game_gone_without_a_handle_goes_by_the_list(self):
+        self.assertTrue(r.game_gone(False, None))
+        self.assertFalse(r.game_gone(True, None))
+
 
 class FollowMarks(unittest.TestCase):
     LOG = [

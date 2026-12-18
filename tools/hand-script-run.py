@@ -59,6 +59,7 @@ import fcntl
 import hashlib
 import os
 import shutil
+import select
 import signal
 import subprocess
 import queue
@@ -301,11 +302,54 @@ class Run:
         self.direct: Optional[subprocess.Popen] = None
         self.capture_said = False
         self.headless = bool(args.headless)
+        self.game_handle: Optional[int] = None
+        self.held_pid = 0
+        self.list_misses = 0
+
+    def listed_game_pid(self) -> Optional[int]:
+        """The run's own game by the process list: the one in its slot, or for a
+        plain run any that is not a slot's. It can miss a living game: a slot's
+        game is known by its working folder, and the game leaves that folder for
+        moments in a load (seen 2026-12-18: Data/DistantLOD)."""
+        return mirror.own_game_pid(games(), str(self.game_dir), str(INSTANCES_ROOT), self.parallel)
 
     def game_pid(self) -> Optional[int]:
-        """The run's own game: the one in its slot, or for a plain run any that is
-        not a slot's."""
-        return mirror.own_game_pid(games(), str(self.game_dir), str(INSTANCES_ROOT), self.parallel)
+        """The run's own game: the one the list shows, or the one held by its
+        handle while that says it lives."""
+        pid = self.listed_game_pid()
+        if pid is None and self.game_handle is not None and not select.select([self.game_handle], [], [], 0)[0]:
+            return self.held_pid
+        return pid
+
+    def hold_game(self, pid: Optional[int]) -> None:
+        """A handle on the game's process, so that its end is the kernel's word
+        and not a look at the process list."""
+        if pid is None or self.game_handle is not None or not hasattr(os, "pidfd_open"):
+            return
+        try:
+            self.game_handle = os.pidfd_open(pid)
+            self.held_pid = pid
+        except OSError:
+            self.game_handle = None
+
+    def game_gone(self) -> bool:
+        """The game has ended. A list that misses the game while its handle says
+        it lives is counted and said in the summary."""
+        listed = self.listed_game_pid() is not None
+        ended: Optional[bool] = None
+        if self.game_handle is not None:
+            ended = bool(select.select([self.game_handle], [], [], 0)[0])
+        if not listed and ended is False:
+            self.list_misses += 1
+            if self.list_misses == 1:
+                # What the list's two readings give for the living game, once.
+                try:
+                    cwd = os.readlink(f"/proc/{self.held_pid}/cwd")
+                except OSError as error:
+                    cwd = f"unreadable ({error.strerror})"
+                self.notes.append(f"first miss of the living game {self.held_pid}: its command line read "
+                                  f"{full_cmdline(self.held_pid)[:120]!r}, its working folder {cwd}")
+        return logic.game_gone(listed, ended)
 
     def script_text(self) -> str:
         """The scenario as run: with --record and --clothed, their lines put in."""
@@ -733,6 +777,7 @@ class Run:
         if not self.wait_for("OBVR ready", self.args.start_timeout):
             raise RuntimeError(f"no 'OBVR ready' line within {self.args.start_timeout} s")
         pid = self.game_pid()
+        self.hold_game(pid)
         if pid is not None and not self.headless:
             self.window = window_of(pid)
         elif pid is not None and window_of(pid) is not None:
@@ -797,16 +842,20 @@ class Run:
             if done:
                 finished = True
                 break
-            if self.game_pid() is None:
+            self.hold_game(self.listed_game_pid() if self.game_handle is None else None)
+            if self.game_gone():
                 game_ended = True
                 finished = spec.ends
                 break
         if finished and spec.ends and not game_ended:
             # An "ends" scenario: the game is to go by itself (SteamVR's quit).
             ends_by = time.time() + 30.0
-            while time.time() < ends_by and self.game_pid() is not None:
+            while time.time() < ends_by and not self.game_gone():
                 time.sleep(0.5)
-            game_ended = self.game_pid() is None
+            game_ended = self.game_gone()
+        if self.list_misses:
+            self.notes.append(f"the process list missed the living game {self.list_misses} time(s) during the script "
+                              "(its handle said it lived; not taken as its end)")
         problem = logic.ending_problem(spec.ends, game_ended)
         if problem is not None:
             self.problems.append(problem)
