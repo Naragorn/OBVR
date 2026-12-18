@@ -773,3 +773,41 @@ reiten, und dementsprechend ausschalten dann jeweils".
   pace (kReinsBrakePerSecond 0.6 after the 0.25 s dwell): from the full gallop five short pulls, or one held about
   1.8 s. [D] A flick that ends 7 cm or more ahead of a hand drawn back within 0.6 s is lost: the trigger still spurs.
 - Open: the headset for all of it; the hands' light flicker Nadi saw off the horse (not looked into yet).
+
+## 10. Mounted combat: a rein in one hand, the sword in the other (asked 2026-12-18, not built)
+
+Nadi, 2026-12-18: "horse combat, also rein in einer hand (egal welche), schwert in der
+anderen. alles geht wie erwartet." The player rides with one hand on the reins - either hand,
+not only the off hand - and fights with a sword in the other, and everything else behaves as
+it does on foot.
+
+What "as expected" asks for, read against what exists (to check before building, nothing here
+is measured yet):
+
+- **Either hand on the reins.** Step 2 (section 7) already lets one hand alone hold both
+  straps and steer. The hand that holds them must be free to be either: a sword drawn in the
+  right hand leaves the reins to the left, and a left-handed player (or one who swaps) the
+  other way round. The rein hand's grip must not draw the weapon at the hip (section 6, "A grip
+  at the hip") and the sword hand's grip must not take a rein.
+- **The sword drawn and swung in the saddle.** Drawing by the holster, the blade's contact, the
+  physical hits, blocking by contact and the stamina rules all work as on foot. The game itself
+  forbids attacks on horseback (section 6, the last point: the trigger of a rein hand reaches
+  the game as Attack and the game ignores it in the saddle), so the blade's own hit test
+  (game/MeleeHits) has to land the blow, not the engine's attack; whether anything in the engine
+  refuses damage from a mounted player is to be read in the EXE first.
+- **Steering with one hand while fighting.** The rein hand keeps all its gestures (turn, flick,
+  pull, the trigger's spur) while the other hand swings; the sword hand's motion must not be
+  read as a rein gesture, and the horse's own motion must not be read as a swing.
+- **The body and the horse.** A swing must not hit the player's own horse (its capsules are no
+  target of the player's blade), and the blade's contact must not hold the sword at the horse's
+  neck or head.
+- **Enemies at saddle height.** Foes on foot are lower than the rider: the hit zones and the
+  hand's reach are measured from the rider's eyes as they are; a dismount by a heavy blow (the
+  game's knockdown) is the engine's.
+
+Cost: medium to large - most parts exist (one-hand reins, holsters, blade contact, physical
+hits); new are the rein hand chosen by what the other hand holds, the attack routed past the
+game's saddle refusal, the own horse excluded from the blade. Risk: the engine's mounted
+attack rules (unread), and the feel of steering one-handed mid-fight in the headset.
+Tests to write first: a harness ride with the reins in the left hand and a longsword drawn in
+the right against a frozen beggar, and the same mirrored.
