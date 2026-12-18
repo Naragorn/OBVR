@@ -48,14 +48,44 @@ wait 12
 left pos -0.30 -0.10 -0.10
 right pos 0.20 -0.30 -0.30
 head pos 0 0.75 0
-head pitch -72
+head pitch -50
 wait 3
 
-right rot 0 0 -90
+right rot 0 0 -70
 right curl 0
-right pos 0.220 -0.450 -0.350
+right pos 0.220 -0.300 -0.350
 wait 1.2
 mark floor
+right pos 0.220 -0.300 -0.350
+wait 0.1
+right pos 0.220 -0.310 -0.350
+wait 0.1
+right pos 0.220 -0.320 -0.350
+wait 0.1
+right pos 0.220 -0.330 -0.350
+wait 0.1
+right pos 0.220 -0.340 -0.350
+wait 0.1
+right pos 0.220 -0.350 -0.350
+wait 0.1
+right pos 0.220 -0.360 -0.350
+wait 0.1
+right pos 0.220 -0.370 -0.350
+wait 0.1
+right pos 0.220 -0.380 -0.350
+wait 0.1
+right pos 0.220 -0.390 -0.350
+wait 0.1
+right pos 0.220 -0.400 -0.350
+wait 0.1
+right pos 0.220 -0.410 -0.350
+wait 0.1
+right pos 0.220 -0.420 -0.350
+wait 0.1
+right pos 0.220 -0.430 -0.350
+wait 0.1
+right pos 0.220 -0.440 -0.350
+wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 right pos 0.220 -0.460 -0.350
@@ -140,9 +170,39 @@ wait 0.1
 wait 0.5
 right rot -90 0 0
 right curl 0
-right pos 0.220 -0.450 -0.350
+right pos 0.220 -0.300 -0.350
 wait 1.2
 mark fingers_first
+right pos 0.220 -0.300 -0.350
+wait 0.1
+right pos 0.220 -0.310 -0.350
+wait 0.1
+right pos 0.220 -0.320 -0.350
+wait 0.1
+right pos 0.220 -0.330 -0.350
+wait 0.1
+right pos 0.220 -0.340 -0.350
+wait 0.1
+right pos 0.220 -0.350 -0.350
+wait 0.1
+right pos 0.220 -0.360 -0.350
+wait 0.1
+right pos 0.220 -0.370 -0.350
+wait 0.1
+right pos 0.220 -0.380 -0.350
+wait 0.1
+right pos 0.220 -0.390 -0.350
+wait 0.1
+right pos 0.220 -0.400 -0.350
+wait 0.1
+right pos 0.220 -0.410 -0.350
+wait 0.1
+right pos 0.220 -0.420 -0.350
+wait 0.1
+right pos 0.220 -0.430 -0.350
+wait 0.1
+right pos 0.220 -0.440 -0.350
+wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 right pos 0.220 -0.460 -0.350
@@ -225,11 +285,41 @@ wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 wait 0.5
-right rot 0 0 -90
+right rot 0 0 -70
 right curl 1
-right pos 0.220 -0.450 -0.350
+right pos 0.220 -0.300 -0.350
 wait 1.2
 mark fist
+right pos 0.220 -0.300 -0.350
+wait 0.1
+right pos 0.220 -0.310 -0.350
+wait 0.1
+right pos 0.220 -0.320 -0.350
+wait 0.1
+right pos 0.220 -0.330 -0.350
+wait 0.1
+right pos 0.220 -0.340 -0.350
+wait 0.1
+right pos 0.220 -0.350 -0.350
+wait 0.1
+right pos 0.220 -0.360 -0.350
+wait 0.1
+right pos 0.220 -0.370 -0.350
+wait 0.1
+right pos 0.220 -0.380 -0.350
+wait 0.1
+right pos 0.220 -0.390 -0.350
+wait 0.1
+right pos 0.220 -0.400 -0.350
+wait 0.1
+right pos 0.220 -0.410 -0.350
+wait 0.1
+right pos 0.220 -0.420 -0.350
+wait 0.1
+right pos 0.220 -0.430 -0.350
+wait 0.1
+right pos 0.220 -0.440 -0.350
+wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 right pos 0.220 -0.460 -0.350
@@ -312,11 +402,41 @@ wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 wait 0.5
-right rot 0 0 90
+right rot 0 0 70
 right curl 0
-right pos 0.220 -0.450 -0.350
+right pos 0.220 -0.300 -0.350
 wait 1.2
 mark floor_back
+right pos 0.220 -0.300 -0.350
+wait 0.1
+right pos 0.220 -0.310 -0.350
+wait 0.1
+right pos 0.220 -0.320 -0.350
+wait 0.1
+right pos 0.220 -0.330 -0.350
+wait 0.1
+right pos 0.220 -0.340 -0.350
+wait 0.1
+right pos 0.220 -0.350 -0.350
+wait 0.1
+right pos 0.220 -0.360 -0.350
+wait 0.1
+right pos 0.220 -0.370 -0.350
+wait 0.1
+right pos 0.220 -0.380 -0.350
+wait 0.1
+right pos 0.220 -0.390 -0.350
+wait 0.1
+right pos 0.220 -0.400 -0.350
+wait 0.1
+right pos 0.220 -0.410 -0.350
+wait 0.1
+right pos 0.220 -0.420 -0.350
+wait 0.1
+right pos 0.220 -0.430 -0.350
+wait 0.1
+right pos 0.220 -0.440 -0.350
+wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 right pos 0.220 -0.460 -0.350
@@ -402,10 +522,40 @@ wait 0.5
 right curl 0
 head pos 0 1.1 0
 head pitch -50
-right rot 0 0 -90
-right pos 0.050 -0.480 -0.680
+right rot 0 0 -70
+right pos 0.050 -0.330 -0.680
 wait 1.2
 mark table
+right pos 0.050 -0.330 -0.680
+wait 0.12
+right pos 0.050 -0.340 -0.680
+wait 0.12
+right pos 0.050 -0.350 -0.680
+wait 0.12
+right pos 0.050 -0.360 -0.680
+wait 0.12
+right pos 0.050 -0.370 -0.680
+wait 0.12
+right pos 0.050 -0.380 -0.680
+wait 0.12
+right pos 0.050 -0.390 -0.680
+wait 0.12
+right pos 0.050 -0.400 -0.680
+wait 0.12
+right pos 0.050 -0.410 -0.680
+wait 0.12
+right pos 0.050 -0.420 -0.680
+wait 0.12
+right pos 0.050 -0.430 -0.680
+wait 0.12
+right pos 0.050 -0.440 -0.680
+wait 0.12
+right pos 0.050 -0.450 -0.680
+wait 0.12
+right pos 0.050 -0.460 -0.680
+wait 0.12
+right pos 0.050 -0.470 -0.680
+wait 0.12
 right pos 0.050 -0.480 -0.680
 wait 0.12
 right pos 0.050 -0.490 -0.680
@@ -473,7 +623,7 @@ right pos 0.050 -0.500 -0.680
 wait 0.1
 right pos 0.050 -0.480 -0.680
 wait 0.1
-right rot 0 180 -90
+right rot 0 180 -70
 right pos 0.050 -0.560 -0.420
 wait 0.8
 right pos 0.050 -0.640 -0.420
@@ -506,7 +656,7 @@ wait 1
 mark wall_go
 wait 3
 head yaw -45
-right rot 90 -45 -90
+right rot 90 -25 -90
 right pos 0.057 -0.300 -0.481
 wait 1
 mark wall
@@ -555,7 +705,7 @@ wait 0.12
 wait 1
 mark wall_on
 wait 0.3
-right rot 90 -45 90
+right rot 90 -25 90
 right pos 0.057 -0.300 -0.481
 wait 1
 mark wall_back
