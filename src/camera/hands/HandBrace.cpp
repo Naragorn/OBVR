@@ -49,7 +49,8 @@ Found CastFor(game::HavokBladeWorld& world, const NiPoint3& from, const NiPoint3
 	out.what = 2;
 	const NiPoint3 n = game::Unit3(hit.normal, NiPoint3{0.0f, 0.0f, 1.0f});
 	out.height = game::Dot3(palm - hit.point, n);
-	if (hit.kind != game::ContactKind::Fixed) {
+	// Not on people: a living one's bones are keyframed (BIPED layer) and read as fixed, like a wall.
+	if (hit.kind != game::ContactKind::Fixed || hit.layer == game::kContactLayerBiped) {
 		return out;
 	}
 	out.what = 1;

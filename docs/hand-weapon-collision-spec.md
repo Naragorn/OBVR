@@ -1146,6 +1146,14 @@ stopp elementen ingame, sodass die hände sich darauf zubewegen und damit animie
   edge `0 180 -90`, the wall with the head at yaw -45 `90 -45 -90` and `90 -45 90`). Measured
   (hand-brace.txt, light): palm on floor, table, edge and wall -1.00 and back on floor and wall
   +1.00, each from 7 degrees or less off; fingers first (85 degrees) and the fist do not brace.
+- **What it braces on.** A body Havok holds still - fixed or keyframed (`ContactKindOf`): the
+  ground and the land, walls, floors, ceilings, statics (rocks, trees, pillars, fences), furniture
+  and containers built as statics (tables, counters, shelves, beds, chests), doors and gates.
+  Not: loose things the hand pushes (dynamic clutter, a dead body's ragdoll), water, triggers, the
+  character controllers, and - since 2026-12-18 late - people: a living one's bones are keyframed
+  on the BIPED layer (8) and read as fixed, so the brace's rays skip that layer as the enemy
+  health bar's do. Not shown in a run: a scripted hand lowered at a placed NPC's shoulder met no
+  ray in either build (the NPC not under it); the films' surfaces were all layer 1 (STATIC).
 - **Not checked:** the headset (the feel of a hand that leaves the controller's pose), real
   finger sensors, the left hand on its own (it never braced in these runs: kept away), a
   left-handed player's mirror, moving surfaces (doors swinging), slopes and uneven ground. Found
