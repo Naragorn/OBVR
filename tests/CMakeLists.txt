@@ -1852,6 +1852,16 @@ endif()
 
 add_test(NAME hand_brace COMMAND hand_brace_test)
 
+add_executable(address_probe_test AddressProbeTest.cpp)
+
+target_include_directories(address_probe_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(address_probe_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME address_probe COMMAND address_probe_test)
+
 add_executable(player_capsule_test PlayerCapsuleTest.cpp)
 
 target_include_directories(player_capsule_test PRIVATE ../src)

@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "core/AddressProbeLogic.h"
 #include "core/Log.h"
 #include "core/StackScan.h"
 #include "core/Watchdog.h"
@@ -49,6 +50,14 @@ void FreeAddressSpace(UInt32& totalMb, UInt32& largestMb) {
 	largestMb = largest >> 20;
 }
 
+// What reserving finds (core/AddressProbeLogic.h): VirtualAlloc(MEM_RESERVE)
+// with no access, released at once.
+ReservableRoom Reservable() {
+	return ProbeReservable(
+		[](UInt32 bytes) { return VirtualAlloc(nullptr, bytes, MEM_RESERVE, PAGE_NOACCESS); },
+		[](void* it) { VirtualFree(it, 0, MEM_RELEASE); });
+}
+
 void ReportCodeOnStack(UInt32 esp) {
 	MemoryBasicInfo region{};
 	UInt32 count = 0;
@@ -81,9 +90,12 @@ void __stdcall ReportedExitProcess(UInt32 code) {
 	UInt32 freeMb = 0;
 	UInt32 largestMb = 0;
 	FreeAddressSpace(freeMb, largestMb);
+	const ReservableRoom room = Reservable();
 	OBVR_LOG("Exit: the game quits itself - ExitProcess(%u) called from %s, thread %u; the frame's last step \"%s\"; "
-	         "the address space below 4 GB: %u MB free, the largest free block %u MB",
-	         code, callerName, static_cast<UInt32>(GetCurrentThreadId()), watchdog::LastStep(), freeMb, largestMb);
+	         "the address space below 4 GB: %u MB reservable, the largest block %u MB (VirtualQuery's free regions: "
+	         "%u MB, the largest %u MB)",
+	         code, callerName, static_cast<UInt32>(GetCurrentThreadId()), watchdog::LastStep(), room.totalMb,
+	         room.largestMb, freeMb, largestMb);
 	UInt32 marker = 0;
 	ReportCodeOnStack(reinterpret_cast<UInt32>(&marker) & ~3u);
 	Real()(code);
@@ -105,17 +117,19 @@ void ReportAddressSpace() {
 	UInt32 freeMb = 0;
 	UInt32 largestMb = 0;
 	FreeAddressSpace(freeMb, largestMb);
+	const ReservableRoom room = Reservable();
 	if (!read) {
 		OBVR_LOG("Memory: Oblivion.exe's header not readable - whether it has the 4GB patch is unknown; "
-		         "%u MB of address space free, the largest block %u MB",
-		         freeMb, largestMb);
+		         "%u MB of address space reservable, the largest block %u MB (VirtualQuery: %u MB, %u MB)",
+		         room.totalMb, room.largestMb, freeMb, largestMb);
 		return;
 	}
 	const bool largeAddressAware = (characteristics & 0x0020) != 0;
-	OBVR_LOG("Memory: Oblivion.exe %s (characteristics %04X) - %u MB of address space free at the first frame, "
-	         "the largest block %u MB%s",
+	OBVR_LOG("Memory: Oblivion.exe %s (characteristics %04X) - %u MB of address space reservable at the first frame, "
+	         "the largest block %u MB (%u reservations asked; VirtualQuery's free regions: %u MB, the largest %u MB - "
+	         "under Wine about the room below 2 GB only)%s",
 	         largeAddressAware ? "has the 4GB patch (large address aware)" : "has NO 4GB patch - the game gets 2 GB",
-	         characteristics, freeMb, largestMb,
+	         characteristics, room.totalMb, room.largestMb, room.asked, freeMb, largestMb,
 	         largeAddressAware ? "" : "; VR's eye pictures and big LOD or texture packs can run it out - a silent "
 	                                  "quit at a load is the sign");
 }

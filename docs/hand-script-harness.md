@@ -412,8 +412,10 @@ without JALOD 292 MB free at the first frame, the largest block 44 MB
 (20261218-170737-slot1), with it 296 MB, 44 MB (20261218-161357-slot1) - the first frame's
 number is not JALOD's; what it does to a horde run later is not measured here. OBNG read the
 same process from Linux (2026-12-18): 1150-1400 MB free, 864 MB of it in one block above
-0x80000000, which Wine's VirtualQuery does not report - OBVR's line counts about the space
-below 2 GB.
+0x80000000, which Wine's VirtualQuery does not report - OBVR's line counted about the space
+below 2 GB. Since 2026-12-18 the line says what reserving finds (core/AddressProbeLogic.h):
+"1552 MB of address space reservable at the first frame, the largest block 1264 MB
+(VirtualQuery's free regions: 300 MB, the largest 44 MB)" on a light finger-bodies run.
 
 ### A light run (`--light`, since 2026-12-14)
 
