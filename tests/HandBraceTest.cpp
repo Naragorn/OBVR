@@ -71,9 +71,12 @@ void TestTurn() {
 	Check(NearPoint(TurnTowards(down, down, 1.0f) * ahead, ahead), "already there: no turn");
 	const NiMatrix33 back = TurnTowards(down, NiPoint3{0.0f, 0.0f, 1.0f}, 1.0f);
 	Check(NearPoint(back * down, NiPoint3{0.0f, 0.0f, 1.0f}) && Orthonormal(back), "opposite: turned about a side");
-	Check(PalmCanBrace(down, NiPoint3{0.0f, 0.0f, 1.0f}), "a palm down on a floor braces");
-	Check(PalmCanBrace(down, NiPoint3{0.0f, -1.0f, 0.0f}), "a palm down at a wall ahead braces (90 degrees)");
-	Check(!PalmCanBrace(down, NiPoint3{0.0f, 0.0f, -1.0f}), "the back of the hand on a ceiling does not");
+	Check(SideFacing(down, NiPoint3{0.0f, 0.0f, 1.0f}) == BraceSide::Palm, "a palm down over a floor: the palm");
+	Check(SideFacing(NiPoint3{0.0f, 0.0f, 1.0f}, NiPoint3{0.0f, 0.0f, 1.0f}) == BraceSide::Back,
+	      "a palm up over a floor: the back of the hand");
+	Check(SideFacing(down, NiPoint3{0.0f, -1.0f, 0.0f}) == BraceSide::Palm, "edge-on to a wall: the palm's way");
+	Check(SideFacing(NiPoint3{0.0f, -0.3f, 0.95f}, NiPoint3{0.0f, -1.0f, 0.0f}) == BraceSide::Back,
+	      "the palm turned a little away from a wall ahead: the back");
 }
 
 void TestPose() {
@@ -98,6 +101,10 @@ void TestPose() {
 	const NiPoint3 into{10.0f, 20.0f, 0.5f};
 	const BracePose inside = BracedPose(rot, into, palmLocal, palmNormalLocal, floorPoint, up, 1.0f);
 	Check(Near((inside.pos + inside.rot * palmLocal).z, kPalmRestUnits), "closer than resting: lifted onto it");
+	const BracePose backDown = BracedPose(rot, grip, palmLocal, palmNormalLocal, floorPoint, up, 1.0f, BraceSide::Back);
+	Check(NearPoint(backDown.rot * palmNormalLocal, up), "the back of the hand onto it: the palm faces away");
+	Check(Near((backDown.pos + backDown.rot * palmLocal).z, 6.0f - kBraceSettleMostUnits),
+	      "and it settles the same, about the palm's middle");
 	const NiPoint3 deep{10.0f, 20.0f, -10.0f};
 	const BracePose under = BracedPose(rot, deep, palmLocal, palmNormalLocal, floorPoint, up, 1.0f);
 	Check(Near((under.pos + under.rot * palmLocal).z, -10.0f + kBraceLiftMostUnits), "deep in it: lifted at most 6 units");

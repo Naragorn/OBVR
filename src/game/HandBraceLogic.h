@@ -16,16 +16,17 @@ namespace obvr::game {
 // pose is worked out each frame from what the world's rays meet.
 //
 // Stage 1, the palm: from kBraceReachUnits (8 cm) off a fixed surface the
-// hand turns its palm towards it and moves the last few centimetres onto it,
-// more the nearer it comes; pulled away it turns back to the controller's
-// pose. Turned about the palm's middle, so the palm stays where the player
-// put it. A palm turned away from the surface (more than kBraceMostTurn)
-// does not brace: the back of a hand leant on a wall stays as it is.
+// hand turns towards it and moves the last few centimetres onto it, more the
+// nearer it comes; pulled away it turns back to the controller's pose.
+// Turned about the palm's middle, so the hand stays where the player put it.
+// The side that goes onto it follows the controller (SideFacing): the palm
+// when it faces the surface, the back of the hand when it faces away.
 //
 // Stage 2, the fingers: the surface as a slab under the hand - with an edge
 // where the rays from beyond the palm stop meeting it (a table's, a ledge's)
 // - and each finger closed from open until it touches the slab
 // (FingerTouchLogic.h's TouchCurl): flat on a wall, round a table's edge.
+// Only with the palm on it: the back of a hand keeps the controller's fingers.
 //
 // Only fixed bodies (walls, the ground, tables, doors), never people or
 // loose things; only a hand whose fingers follow the controller (empty), not
@@ -37,7 +38,6 @@ struct BraceSettings {
 
 inline constexpr float kBraceReachUnits = 5.6f;   // 8 cm: the hand starts to turn
 inline constexpr float kBraceFullUnits = 1.4f;    // 2 cm: fully braced
-inline constexpr float kBraceMostTurn = 1.75f;    // 100 degrees: past it the palm faces away
 inline constexpr float kBraceRisePerSecond = 5.0f;
 inline constexpr float kBraceFallPerSecond = 4.0f;
 // Where the palm's middle (between the wrist and the middle finger's base,
@@ -137,16 +137,21 @@ inline NiMatrix33 TurnTowards(const NiPoint3& from, const NiPoint3& to, float sh
 	return m;
 }
 
-// Whether a palm facing `palm` (world, unit) braces on a surface whose
-// normal is `normal` (unit, out of the surface): the palm turned towards it
-// by no more than kBraceMostTurn.
-inline bool PalmCanBrace(const NiPoint3& palm, const NiPoint3& normal) {
-	const float c = -Dot3(palm, normal);
-	return c > std::cos(kBraceMostTurn);
+// Which side of the hand goes onto the surface: the one the controller
+// already turns nearer to it (Nadi, 2026-12-18: "sie sollte sich adaptiv
+// halten je nachdem wie der controller gerade ausgerichtet ist, dann mit
+// handfläche oder handrücken"). The palm when it faces the surface at all
+// (`palm` and `normal` unit, the normal out of the surface), the back of the
+// hand when the palm faces away; a hand held edge-on goes the palm's way.
+enum class BraceSide : UInt8 { Palm, Back };
+
+inline BraceSide SideFacing(const NiPoint3& palm, const NiPoint3& normal) {
+	return -Dot3(palm, normal) >= 0.0f ? BraceSide::Palm : BraceSide::Back;
 }
 
 // The hand's pose braced by `weight` on the surface (a point of it and its
-// unit normal): turned so the palm faces it, about the palm's middle, then
+// unit normal): turned so the side given faces it (the palm, or the back of
+// the hand: the palm then faces away), about the palm's middle, then
 // moved along the normal to rest on it: onto it by at most kBraceSettleMost,
 // out of it by at most kBraceLiftMost.
 // `palmLocal` and `palmNormalLocal` in the hand's own frame (the
@@ -158,7 +163,7 @@ struct BracePose {
 
 inline BracePose BracedPose(const NiMatrix33& handRot, const NiPoint3& handPos, const NiPoint3& palmLocal,
                             const NiPoint3& palmNormalLocal, const NiPoint3& surfacePoint,
-                            const NiPoint3& surfaceNormal, float weight) {
+                            const NiPoint3& surfaceNormal, float weight, BraceSide side = BraceSide::Palm) {
 	BracePose out;
 	out.rot = handRot;
 	out.pos = handPos;
@@ -166,12 +171,13 @@ inline BracePose BracedPose(const NiMatrix33& handRot, const NiPoint3& handPos, 
 		return out;
 	}
 	const NiPoint3 palm = Unit3(handRot * palmNormalLocal, NiPoint3{0.0f, 0.0f, -1.0f});
-	const NiPoint3 into = surfaceNormal * -1.0f;
-	out.rot = TurnTowards(palm, into, weight) * handRot;
+	const NiPoint3 palmTo = side == BraceSide::Palm ? surfaceNormal * -1.0f : surfaceNormal;
+	out.rot = TurnTowards(palm, palmTo, weight) * handRot;
 	const NiPoint3 palmAt = handPos + handRot * palmLocal;
 	out.pos = palmAt - out.rot * palmLocal;
-	// Onto it from above, out of it from within (a controller pushed on into a floor): the palm rests on
-	// the surface, as a hand would.
+	// Onto it from above, out of it from within (a controller pushed on into a floor): the hand rests on
+	// the surface, as a hand would - the palm's middle as far off it either side down (the hand's line
+	// lies about in its middle).
 	const float height = Dot3(palmAt - surfacePoint, surfaceNormal);
 	float move = height - kPalmRestUnits;
 	move = move > kBraceSettleMostUnits ? kBraceSettleMostUnits : move;

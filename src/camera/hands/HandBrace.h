@@ -11,6 +11,7 @@
 // Harness: hand-brace.txt, hand-brace-film.txt.
 
 #include "core/Config.h"
+#include "game/HandBraceLogic.h"
 #include "game/NiMath.h"
 #include "vr/HandMode.h"
 
@@ -30,6 +31,7 @@ struct HandBraceSide {
 	UInt8 palmRay = 0;
 	UInt8 tipsRay = 0;
 	float palmRayHeight = 0.0f;
+	game::BraceSide side = game::BraceSide::Palm;  // which side goes onto it, chosen as the brace begins
 	float facing = 0.0f;  // the braced palm's way against the surface's normal: -1 flat on it, for the mark's line
 	float tipsRayHeight = 0.0f;
 };

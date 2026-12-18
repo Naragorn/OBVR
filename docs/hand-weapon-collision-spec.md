@@ -1122,6 +1122,19 @@ stopp elementen ingame, sodass die hände sich darauf zubewegen und damit animie
   (20261218-193616-slot1, -193458-slot1) - within a run's noise. Films in the artifact
   https://claude.ai/artifact/RD21H74Pvymzz7rp4J14VP (real time and 1/10, the hand alone or with
   its capsules).
+- **Palm or back, by the controller (round 2, the same evening).** Nadi, on the first films: "die
+  hand wenn sie sich der wand nähert zeigt mit dem handrücken zur wand. war das so beabsichtigt?
+  sie sollte sich adaptiv halten je nachdem wie der controller gerade ausgerichtet ist, dann mit
+  handfläche oder handrücken". Not meant that way: the first version braced only a palm turned
+  within 100 degrees of the surface and turned it onto it, so a hand coming with its back first
+  was turned round. Now the side is chosen as the brace begins (`SideFacing`): the palm when it
+  faces the surface at all, the back of the hand when the palm faces away; kept until the hand
+  lets go. A fourth ray looks behind the hand. With the back on a surface the fingers keep the
+  controller's curls (no slab). Measured (hand-brace.txt with a "wall_back" approach, PASS
+  20261218-212526-slot3): the palm on the floor, the table, the edge and the wall (-1.00), the
+  back on the wall when the palm was turned away and on the floor with the fingers pointing down
+  (+1.00); the drawn palm (the bone as drawn, its way by the curl) agrees in sign at every mark
+  (-0.63 / +0.63: the curl's way leans as found). The artifact updated.
 - **Not checked:** the headset (the feel of a hand that leaves the controller's pose), real
   finger sensors, the left hand on its own (it never braced in these runs: kept away), a
   left-handed player's mirror, moving surfaces (doors swinging), slopes and uneven ground. Found

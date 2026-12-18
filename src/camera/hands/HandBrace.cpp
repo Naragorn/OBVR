@@ -40,7 +40,7 @@ struct Found {
 };
 
 Found CastFor(game::HavokBladeWorld& world, const NiPoint3& from, const NiPoint3& way, float length,
-              const NiPoint3& palm, const NiPoint3& tips, const NiPoint3& palmFacing) {
+              const NiPoint3& palm, const NiPoint3& tips) {
 	Found out;
 	const game::BladeRayHit hit = world.Cast(from, from + way * length);
 	if (!hit.hit) {
@@ -49,7 +49,7 @@ Found CastFor(game::HavokBladeWorld& world, const NiPoint3& from, const NiPoint3
 	out.what = 2;
 	const NiPoint3 n = game::Unit3(hit.normal, NiPoint3{0.0f, 0.0f, 1.0f});
 	out.height = game::Dot3(palm - hit.point, n);
-	if (hit.kind != game::ContactKind::Fixed || !game::PalmCanBrace(palmFacing, n)) {
+	if (hit.kind != game::ContactKind::Fixed) {
 		return out;
 	}
 	out.what = 1;
@@ -123,21 +123,24 @@ float SeekSurface(game::HavokBladeWorld& world, HandBraceSide& s, const NiPoint3
 	const NiPoint3 tips = palm + forward * kFingerReachUnits;
 	const float reach = game::kBraceReachUnits + game::kPalmRestUnits;
 	const Found byPalm =
-		CastFor(world, palm - facing * kRayBackUnits, facing, reach + kRayBackUnits, palm, tips, facing);
+		CastFor(world, palm - facing * kRayBackUnits, facing, reach + kRayBackUnits, palm, tips);
+	// Behind the hand too: its back goes onto a surface it faces (game::SideFacing).
+	const Found byBack =
+		CastFor(world, palm + facing * kRayBackUnits, facing * -1.0f, reach + kRayBackUnits, palm, tips);
 	const Found byTips = CastFor(world, palm - forward * kRayBackUnits, forward,
-	                             reach + kFingerReachUnits + kRayBackUnits, palm, tips, facing);
+	                             reach + kFingerReachUnits + kRayBackUnits, palm, tips);
 	// And straight down: the palm's own way is read from the drawn fingers and may lean (a
 	// table under a palm leaning back was met only a centimetre off it, 2026-12-18).
 	const NiPoint3 down{0.0f, 0.0f, -1.0f};
 	const Found byDown =
-		CastFor(world, palm - down * kRayBackUnits, down, reach + kRayBackUnits, palm, tips, facing);
-	rays += 3;
+		CastFor(world, palm - down * kRayBackUnits, down, reach + kRayBackUnits, palm, tips);
+	rays += 4;
 	s.palmRay = byPalm.what;
 	s.tipsRay = byTips.what;
 	s.palmRayHeight = byPalm.height;
 	s.tipsRayHeight = byTips.height;
 	const Found* best = nullptr;
-	for (const Found* f : {&byPalm, &byTips, &byDown}) {
+	for (const Found* f : {&byPalm, &byBack, &byTips, &byDown}) {
 		best = f->hit && (best == nullptr || f->height < best->height) ? f : best;
 	}
 	// None met, but the palm is at or in the surface it braced on (a controller pushed on into a
@@ -166,14 +169,21 @@ float SeekSurface(game::HavokBladeWorld& world, HandBraceSide& s, const NiPoint3
 	return 0.0f;
 }
 
+// The drawn palm's way against the surface's normal (game::PalmNormalWorld, the bone as last drawn):
+// the check, for the mark's line, that the hand seen faces as the brace meant.
+float DrawnFacing(bool weaponHand, const NiPoint3& normal) {
+	NiPoint3 palm;
+	return game::PalmNormalWorld(weaponHand, palm) ? game::Dot3(palm, normal) : 0.0f;
+}
+
 void Say(HandBraceState& state, int side, const HandBraceSide& s) {
 	if (state.lines == 0) {
 		return;
 	}
 	--state.lines;
 	if (s.bracing) {
-		OBVR_LOG("Hands: the %s hand braces on a surface (layer %u, facing %.2f %.2f %.2f, %.1f units off)%s%.1f",
-		         SideName(side), s.layer, static_cast<double>(s.normal.x), static_cast<double>(s.normal.y),
+		OBVR_LOG("Hands: the %s hand braces its %s on a surface (layer %u, facing %.2f %.2f %.2f, %.1f units off)%s%.1f",
+		         SideName(side), s.side == game::BraceSide::Palm ? "palm" : "back", s.layer, static_cast<double>(s.normal.x), static_cast<double>(s.normal.y),
 		         static_cast<double>(s.normal.z), static_cast<double>(s.height),
 		         s.edgeUnits > 0.0f ? " - an edge along the fingers at " : " - no edge within ",
 		         static_cast<double>(s.edgeUnits > 0.0f ? s.edgeUnits : game::kEdgeProbeAt[game::kEdgeProbes - 1]));
@@ -217,6 +227,11 @@ void StepHandBrace(HandBraceState& state, const Config& config, bool inPlace, co
 			const NiPoint3 forward = game::Unit3(rotW * NiPoint3{0.0f, 1.0f, 0.0f}, NiPoint3{0.0f, 1.0f, 0.0f});
 			target = SeekSurface(world, s, posW + rotW * palmLocal, facing, forward, state.rays);
 		}
+		// The side onto the surface is chosen as the brace begins and kept until it has let go: a hand
+		// turning through edge-on while it rests does not flip.
+		if (s.weight <= 0.0f && s.surface && why == nullptr) {
+			s.side = game::SideFacing(game::Unit3(rotW * palmNormalLocal, NiPoint3{0.0f, 0.0f, -1.0f}), s.normal);
+		}
 		s.weight = game::StepBraceWeight(s.weight, target, dtSeconds);
 		if (s.weight <= 0.0f) {
 			s.surface = false;
@@ -224,14 +239,19 @@ void StepHandBrace(HandBraceState& state, const Config& config, bool inPlace, co
 		const bool on = why == nullptr && s.surface && s.weight > 0.0f;
 		if (on) {
 			const game::BracePose braced = game::BracedPose(rotW, posW, palmLocal, palmNormalLocal, s.point,
-			                                                s.normal, s.weight);
+			                                                s.normal, s.weight, s.side);
 			const NiMatrix33 back = InverseRotation(camRot);
 			handRot = back * braced.rot;
 			handOffset = back * (braced.pos - camPos);
 			const NiPoint3 palm = braced.pos + braced.rot * palmLocal;
 			const NiPoint3 forward = braced.rot * NiPoint3{0.0f, 1.0f, 0.0f};
 			s.facing = game::Dot3(game::Unit3(braced.rot * palmNormalLocal, NiPoint3{0.0f, 0.0f, 0.0f}), s.normal);
-			game::SetBraceSlab(weaponHand, true, SlabFor(world, s, palm, forward, state.rays), s.weight);
+			// The fingers close on the surface only with the palm on it.
+			if (s.side == game::BraceSide::Palm) {
+				game::SetBraceSlab(weaponHand, true, SlabFor(world, s, palm, forward, state.rays), s.weight);
+			} else {
+				game::SetBraceSlab(weaponHand, false, game::HeldShapeInHand{}, 0.0f);
+			}
 		} else {
 			game::SetBraceSlab(weaponHand, false, game::HeldShapeInHand{}, 0.0f);
 		}
@@ -242,12 +262,14 @@ void StepHandBrace(HandBraceState& state, const Config& config, bool inPlace, co
 		}
 		if (marked) {
 			OBVR_LOG("Brace: at the mark %s - the %s hand %s, weight %.2f, %.1f units off, the edge %.1f, %u rays; "
-			         "the palm's ray %u (%.1f), the fingers' %u (%.1f); the surface at %.1f %.1f %.1f, the palm on it %.2f",
+			         "the palm's ray %u (%.1f), the fingers' %u (%.1f); the surface at %.1f %.1f %.1f, the %s on it, the palm's "
+			         "way against it %.2f (drawn %.2f)",
 			         test::HandScriptMarkName(), SideName(side), why != nullptr ? why : (on ? "braces" : "free"),
 			         static_cast<double>(s.weight), static_cast<double>(s.height), static_cast<double>(s.edgeUnits),
 			         state.rays, s.palmRay, static_cast<double>(s.palmRayHeight), s.tipsRay,
 			         static_cast<double>(s.tipsRayHeight), static_cast<double>(s.point.x), static_cast<double>(s.point.y),
-			         static_cast<double>(s.point.z), static_cast<double>(s.facing));
+			         static_cast<double>(s.point.z), s.side == game::BraceSide::Palm ? "palm" : "back of the hand",
+			         static_cast<double>(s.facing), static_cast<double>(DrawnFacing(weaponHand, s.normal)));
 		}
 	}
 }
