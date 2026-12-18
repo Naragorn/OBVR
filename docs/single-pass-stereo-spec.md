@@ -271,3 +271,15 @@ G = guessed.
   left of the port (render/SceneRenderHook.cpp TracePath; obng_stereo_test). The scenario
   tools/hand-scripts/dynres-path-switch.txt switches the path mid-run (SinglePassStereo=0 at a
   mark, HandOverEyes reads it every frame) and reads it.
+
+## The distant view drawn once for both eyes - measured, not built (2026-12-18)
+
+The idea (OBVR session, after OBNG's LOD lists): draw the far layer once from the cyclopean camera
+and paste it into both eyes. Measured on perf-jalod.txt (one exclusive run each, CPU scene_pass,
+no SteamVR): the distant view costs about 1.6 ms a frame on this path (3.42/3.31 ms on, 1.65/1.91
+off) against 2.0 ms on the dual pass (1.0 a pass). Derived from the two: the walk and sorting run
+once here already, and only the second eye's draw calls - about 0.6 ms - are paid twice. The
+engine draws the distant view after the near opaque geometry, depth-tested against it, so
+drawing it once needs its own render with colour and depth pasted into each eye; its overhead
+would eat most of the 0.6 ms. Not built. GPU time unmeasured (needs the pair on SteamVR). Detail
+and the engine's draw order: ../OBNG/knowledge/distant-view.md.
