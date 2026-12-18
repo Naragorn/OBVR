@@ -80,6 +80,7 @@ add_library(OBVR SHARED
 	src/camera/hands/HandReachRead.cpp
 	src/camera/hands/HeldFingers.cpp
 	src/camera/hands/LaserTargets.cpp
+	src/camera/hands/FingerReads.cpp
 	src/camera/hands/Lockpick.cpp
 	src/camera/hands/Locomotion.cpp
 	src/camera/hands/Reins.cpp

@@ -372,6 +372,29 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 	}
 }
 
+bool FingerJointsWorld(bool rightHand, NiPoint3 (&at)[kFingerLinkCount], bool (&found)[kFingerLinkCount]) {
+	const Fingers& f = g_fingers[rightHand ? 0 : 1];
+	for (int k = 0; k < kFingerLinkCount; ++k) {
+		found[k] = false;
+	}
+	if (!f.found || f.root != FirstPersonArmsNode()) {
+		return false;
+	}
+	bool any = false;
+	for (UInt32 i = 0; i < f.count && i < kMaxFingerLinks; ++i) {
+		int finger = 0;
+		int link = 0;
+		if (!LooksLikeObject(f.links[i]) || !FingerLinkOf(NameOf(f.links[i]), finger, link) || link < 0 ||
+		    link >= kFingerLinkCount) {
+			continue;
+		}
+		at[link] = f.links[i]->worldTransform.pos;
+		found[link] = true;
+		any = true;
+	}
+	return any;
+}
+
 namespace {
 
 // The hand bone the fingers were found under, while that tree stands.

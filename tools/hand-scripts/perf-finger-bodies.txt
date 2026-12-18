@@ -1,0 +1,437 @@
+# What the fingers' Havok bodies cost (game/FingerBodyLogic.h, 30 keyframed
+# capsules, Nadi 2026-12-18): both hands before the chest, moving 10 cm side
+# to side and curling open and shut, for 20 s, under OBVR's profiler. There is
+# no switch for the fingers: the A side is the OBVR.dll from before them (main
+# 2b257fd6), the B side the one with them, the same scenario. Exclusive by the
+# profiler; run without --light. Read with
+#   python3 tools/perf-phases.py <run> settle moving done
+
+ini Hands Enabled=1
+ini Hands BodyCollision=1
+ini Hands FingerTracking=1
+ini Hands Fists=0
+ini Tablet Enabled=0
+ini Performance Enabled=1
+ini Performance StartAfterSeconds=0
+ini Performance CaptureSeconds=45
+ini Performance MaxRecords=262144
+
+expect HandScript: finished
+expect Performance: export
+reject Performance: export partial
+reject HandScript: WARNING
+reject CRASH
+
+right index 1
+left index 1
+wait 10
+right pos 0.15 -0.25 -0.35
+left pos -0.15 -0.25 -0.35
+right rot 0 0 0
+left rot 0 0 0
+wait 2
+mark settle
+wait 4
+mark moving
+right pos 0.150 -0.25 -0.35
+left pos -0.150 -0.25 -0.35
+right curl 0.50
+left curl 0.50
+wait 0.25
+right pos 0.165 -0.25 -0.35
+left pos -0.135 -0.25 -0.35
+right curl 0.74
+left curl 0.74
+wait 0.25
+right pos 0.178 -0.25 -0.35
+left pos -0.122 -0.25 -0.35
+right curl 0.92
+left curl 0.92
+wait 0.25
+right pos 0.189 -0.25 -0.35
+left pos -0.111 -0.25 -0.35
+right curl 1.00
+left curl 1.00
+wait 0.25
+right pos 0.197 -0.25 -0.35
+left pos -0.103 -0.25 -0.35
+right curl 0.95
+left curl 0.95
+wait 0.25
+right pos 0.200 -0.25 -0.35
+left pos -0.100 -0.25 -0.35
+right curl 0.80
+left curl 0.80
+wait 0.25
+right pos 0.199 -0.25 -0.35
+left pos -0.101 -0.25 -0.35
+right curl 0.57
+left curl 0.57
+wait 0.25
+right pos 0.193 -0.25 -0.35
+left pos -0.107 -0.25 -0.35
+right curl 0.32
+left curl 0.32
+wait 0.25
+right pos 0.184 -0.25 -0.35
+left pos -0.116 -0.25 -0.35
+right curl 0.12
+left curl 0.12
+wait 0.25
+right pos 0.171 -0.25 -0.35
+left pos -0.129 -0.25 -0.35
+right curl 0.01
+left curl 0.01
+wait 0.25
+right pos 0.157 -0.25 -0.35
+left pos -0.143 -0.25 -0.35
+right curl 0.02
+left curl 0.02
+wait 0.25
+right pos 0.142 -0.25 -0.35
+left pos -0.158 -0.25 -0.35
+right curl 0.15
+left curl 0.15
+wait 0.25
+right pos 0.128 -0.25 -0.35
+left pos -0.172 -0.25 -0.35
+right curl 0.36
+left curl 0.36
+wait 0.25
+right pos 0.116 -0.25 -0.35
+left pos -0.184 -0.25 -0.35
+right curl 0.61
+left curl 0.61
+wait 0.25
+right pos 0.106 -0.25 -0.35
+left pos -0.194 -0.25 -0.35
+right curl 0.83
+left curl 0.83
+wait 0.25
+right pos 0.101 -0.25 -0.35
+left pos -0.199 -0.25 -0.35
+right curl 0.97
+left curl 0.97
+wait 0.25
+right pos 0.100 -0.25 -0.35
+left pos -0.200 -0.25 -0.35
+right curl 0.99
+left curl 0.99
+wait 0.25
+right pos 0.104 -0.25 -0.35
+left pos -0.196 -0.25 -0.35
+right curl 0.90
+left curl 0.90
+wait 0.25
+right pos 0.111 -0.25 -0.35
+left pos -0.189 -0.25 -0.35
+right curl 0.71
+left curl 0.71
+wait 0.25
+right pos 0.122 -0.25 -0.35
+left pos -0.178 -0.25 -0.35
+right curl 0.46
+left curl 0.46
+wait 0.25
+right pos 0.136 -0.25 -0.35
+left pos -0.164 -0.25 -0.35
+right curl 0.23
+left curl 0.23
+wait 0.25
+right pos 0.151 -0.25 -0.35
+left pos -0.149 -0.25 -0.35
+right curl 0.06
+left curl 0.06
+wait 0.25
+right pos 0.166 -0.25 -0.35
+left pos -0.134 -0.25 -0.35
+right curl 0.00
+left curl 0.00
+wait 0.25
+right pos 0.179 -0.25 -0.35
+left pos -0.121 -0.25 -0.35
+right curl 0.06
+left curl 0.06
+wait 0.25
+right pos 0.190 -0.25 -0.35
+left pos -0.110 -0.25 -0.35
+right curl 0.23
+left curl 0.23
+wait 0.25
+right pos 0.197 -0.25 -0.35
+left pos -0.103 -0.25 -0.35
+right curl 0.47
+left curl 0.47
+wait 0.25
+right pos 0.200 -0.25 -0.35
+left pos -0.100 -0.25 -0.35
+right curl 0.71
+left curl 0.71
+wait 0.25
+right pos 0.198 -0.25 -0.35
+left pos -0.102 -0.25 -0.35
+right curl 0.90
+left curl 0.90
+wait 0.25
+right pos 0.193 -0.25 -0.35
+left pos -0.107 -0.25 -0.35
+right curl 1.00
+left curl 1.00
+wait 0.25
+right pos 0.183 -0.25 -0.35
+left pos -0.117 -0.25 -0.35
+right curl 0.97
+left curl 0.97
+wait 0.25
+right pos 0.171 -0.25 -0.35
+left pos -0.129 -0.25 -0.35
+right curl 0.83
+left curl 0.83
+wait 0.25
+right pos 0.156 -0.25 -0.35
+left pos -0.144 -0.25 -0.35
+right curl 0.60
+left curl 0.60
+wait 0.25
+right pos 0.141 -0.25 -0.35
+left pos -0.159 -0.25 -0.35
+right curl 0.36
+left curl 0.36
+wait 0.25
+right pos 0.127 -0.25 -0.35
+left pos -0.173 -0.25 -0.35
+right curl 0.14
+left curl 0.14
+wait 0.25
+right pos 0.115 -0.25 -0.35
+left pos -0.185 -0.25 -0.35
+right curl 0.02
+left curl 0.02
+wait 0.25
+right pos 0.106 -0.25 -0.35
+left pos -0.194 -0.25 -0.35
+right curl 0.01
+left curl 0.01
+wait 0.25
+right pos 0.101 -0.25 -0.35
+left pos -0.199 -0.25 -0.35
+right curl 0.12
+left curl 0.12
+wait 0.25
+right pos 0.100 -0.25 -0.35
+left pos -0.200 -0.25 -0.35
+right curl 0.33
+left curl 0.33
+wait 0.25
+right pos 0.104 -0.25 -0.35
+left pos -0.196 -0.25 -0.35
+right curl 0.57
+left curl 0.57
+wait 0.25
+right pos 0.112 -0.25 -0.35
+left pos -0.188 -0.25 -0.35
+right curl 0.80
+left curl 0.80
+wait 0.25
+right pos 0.123 -0.25 -0.35
+left pos -0.177 -0.25 -0.35
+right curl 0.96
+left curl 0.96
+wait 0.25
+right pos 0.137 -0.25 -0.35
+left pos -0.163 -0.25 -0.35
+right curl 1.00
+left curl 1.00
+wait 0.25
+right pos 0.152 -0.25 -0.35
+left pos -0.148 -0.25 -0.35
+right curl 0.92
+left curl 0.92
+wait 0.25
+right pos 0.166 -0.25 -0.35
+left pos -0.134 -0.25 -0.35
+right curl 0.74
+left curl 0.74
+wait 0.25
+right pos 0.180 -0.25 -0.35
+left pos -0.120 -0.25 -0.35
+right curl 0.50
+left curl 0.50
+wait 0.25
+right pos 0.190 -0.25 -0.35
+left pos -0.110 -0.25 -0.35
+right curl 0.26
+left curl 0.26
+wait 0.25
+right pos 0.197 -0.25 -0.35
+left pos -0.103 -0.25 -0.35
+right curl 0.08
+left curl 0.08
+wait 0.25
+right pos 0.200 -0.25 -0.35
+left pos -0.100 -0.25 -0.35
+right curl 0.00
+left curl 0.00
+wait 0.25
+right pos 0.198 -0.25 -0.35
+left pos -0.102 -0.25 -0.35
+right curl 0.05
+left curl 0.05
+wait 0.25
+right pos 0.192 -0.25 -0.35
+left pos -0.108 -0.25 -0.35
+right curl 0.20
+left curl 0.20
+wait 0.25
+right pos 0.183 -0.25 -0.35
+left pos -0.117 -0.25 -0.35
+right curl 0.43
+left curl 0.43
+wait 0.25
+right pos 0.170 -0.25 -0.35
+left pos -0.130 -0.25 -0.35
+right curl 0.68
+left curl 0.68
+wait 0.25
+right pos 0.155 -0.25 -0.35
+left pos -0.145 -0.25 -0.35
+right curl 0.88
+left curl 0.88
+wait 0.25
+right pos 0.140 -0.25 -0.35
+left pos -0.160 -0.25 -0.35
+right curl 0.99
+left curl 0.99
+wait 0.25
+right pos 0.126 -0.25 -0.35
+left pos -0.174 -0.25 -0.35
+right curl 0.98
+left curl 0.98
+wait 0.25
+right pos 0.114 -0.25 -0.35
+left pos -0.186 -0.25 -0.35
+right curl 0.85
+left curl 0.85
+wait 0.25
+right pos 0.106 -0.25 -0.35
+left pos -0.194 -0.25 -0.35
+right curl 0.64
+left curl 0.64
+wait 0.25
+right pos 0.101 -0.25 -0.35
+left pos -0.199 -0.25 -0.35
+right curl 0.39
+left curl 0.39
+wait 0.25
+right pos 0.100 -0.25 -0.35
+left pos -0.200 -0.25 -0.35
+right curl 0.17
+left curl 0.17
+wait 0.25
+right pos 0.104 -0.25 -0.35
+left pos -0.196 -0.25 -0.35
+right curl 0.03
+left curl 0.03
+wait 0.25
+right pos 0.112 -0.25 -0.35
+left pos -0.188 -0.25 -0.35
+right curl 0.01
+left curl 0.01
+wait 0.25
+right pos 0.124 -0.25 -0.35
+left pos -0.176 -0.25 -0.35
+right curl 0.10
+left curl 0.10
+wait 0.25
+right pos 0.138 -0.25 -0.35
+left pos -0.162 -0.25 -0.35
+right curl 0.30
+left curl 0.30
+wait 0.25
+right pos 0.153 -0.25 -0.35
+left pos -0.147 -0.25 -0.35
+right curl 0.54
+left curl 0.54
+wait 0.25
+right pos 0.167 -0.25 -0.35
+left pos -0.133 -0.25 -0.35
+right curl 0.78
+left curl 0.78
+wait 0.25
+right pos 0.180 -0.25 -0.35
+left pos -0.120 -0.25 -0.35
+right curl 0.94
+left curl 0.94
+wait 0.25
+right pos 0.191 -0.25 -0.35
+left pos -0.109 -0.25 -0.35
+right curl 1.00
+left curl 1.00
+wait 0.25
+right pos 0.197 -0.25 -0.35
+left pos -0.103 -0.25 -0.35
+right curl 0.94
+left curl 0.94
+wait 0.25
+right pos 0.200 -0.25 -0.35
+left pos -0.100 -0.25 -0.35
+right curl 0.76
+left curl 0.76
+wait 0.25
+right pos 0.198 -0.25 -0.35
+left pos -0.102 -0.25 -0.35
+right curl 0.53
+left curl 0.53
+wait 0.25
+right pos 0.192 -0.25 -0.35
+left pos -0.108 -0.25 -0.35
+right curl 0.29
+left curl 0.29
+wait 0.25
+right pos 0.182 -0.25 -0.35
+left pos -0.118 -0.25 -0.35
+right curl 0.10
+left curl 0.10
+wait 0.25
+right pos 0.169 -0.25 -0.35
+left pos -0.131 -0.25 -0.35
+right curl 0.00
+left curl 0.00
+wait 0.25
+right pos 0.155 -0.25 -0.35
+left pos -0.145 -0.25 -0.35
+right curl 0.03
+left curl 0.03
+wait 0.25
+right pos 0.140 -0.25 -0.35
+left pos -0.160 -0.25 -0.35
+right curl 0.18
+left curl 0.18
+wait 0.25
+right pos 0.126 -0.25 -0.35
+left pos -0.174 -0.25 -0.35
+right curl 0.40
+left curl 0.40
+wait 0.25
+right pos 0.114 -0.25 -0.35
+left pos -0.186 -0.25 -0.35
+right curl 0.65
+left curl 0.65
+wait 0.25
+right pos 0.105 -0.25 -0.35
+left pos -0.195 -0.25 -0.35
+right curl 0.86
+left curl 0.86
+wait 0.25
+right pos 0.101 -0.25 -0.35
+left pos -0.199 -0.25 -0.35
+right curl 0.98
+left curl 0.98
+wait 0.25
+right pos 0.100 -0.25 -0.35
+left pos -0.200 -0.25 -0.35
+right curl 0.99
+left curl 0.99
+wait 0.25
+mark done
+wait 8

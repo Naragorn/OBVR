@@ -981,3 +981,68 @@ up" and "Hands: the right hand's body made ... 2.5 units round", and no "capsule
 60.0 long" at all. A weapon switched while drawn whose node still holds the old weapon's bound for
 a frame would get a body of the old length for the new form for that frame; whether the engine
 ever does that is not read.
+
+## The fingers as bodies (built 2026-12-18)
+
+Nadi, 2026-12-18: "können wir nicht nur hand sondern auch finger kollisionen aktivieren", then,
+after Blade & Sorcery's hand was read, "passt. go" and "kein obvr schalter sondern immer an".
+
+**How B&S does it** (its `ThunderRoad.dll`, decompiled with ilspycmd 9.1, read 2026-12-18): the
+player's hand is one rigid body, pulled to the controller by a ConfigurableJoint with a capped
+force (`PlayerLink.SetJointConfig`), so it stops at walls. On it: a box for the palm and a capsule
+on each of the three links of every finger (`RagdollHand.SetupFinger`, 1 cm round and 5 cm long
+when the prefab gives none). Each frame the hand poser sets the finger capsules to the posed
+finger (`RagdollHandPoser`, lines 186-193), and the drawn finger bones hang on them
+(`AttachFingerMeshBoneToRagdoll`): the finger seen is the finger that collides, and the fingers
+are not held back by what they touch. Only the player's hands have them (`SetFingerColliders`,
+`PlayerHand`); other hands a simplified collider.
+
+**Built** (`game/FingerBodyLogic.h`, `game/HandBodies.cpp`, `camera/hands/FingerReads.cpp`):
+
+- A keyframed capsule a link, 15 a hand, 0.7 units (1 cm) round, made with the hands' own
+  constructor, filter and drive. Not one body with child shapes as in B&S: a Havok shape is
+  fixed once made and the list shape is not read, so each link is a body of its own.
+- Each link runs from its joint to the next joint of its finger; the last link past its joint by
+  0.8 of the link before (`FingerLinkSpan`; the skeleton has no fingertip bone). Refused when a
+  joint is missing, the link is under 0.3 or over 8 units, or an end lies over 40 units from the
+  grip.
+- The joints are read right after the fingers are posed (`BeforeFirstScenePass`,
+  `game::StepHandFingers` updates their bones), in the frame of the controller the hand was
+  pinned to (`StepFingerReads`, beside the index tips); the next frame's step puts them onto that
+  frame's controller. So a hand moving fast does not leave its fingers a frame behind; a curl
+  changing is a frame late. Joints older than two steps take the fingers out of the world.
+- The hand's own body ends at the knuckles (`PalmOfHandSpan`: halfway along the wrist-to-tip
+  span, which is twice the wrist-to-knuckle length). A fist no longer pushes a finger's length in
+  front of its knuckles. The free hand's contact with walls (`HandContactLogic.h`) keeps the whole
+  span: the drawn fingers still stop at walls.
+- They stand while their hand has its own body: not the weapon hand with the blade's (its
+  fingers are round the handle), nothing out of the world, in a menu or with `BodyCollision=0`.
+  They push people exactly when their hand's body does (`HandBodyPushesActors`).
+- Log: "Hands: the weapon hand's fingers - 15 of 15 links stand as bodies (1.0 to 3.3 units
+  long, 0.7 round)" each time the count changes; at a hand script's mark "Hands: the weapon hand's
+  finger bodies - 15 of 15 in the world, the furthest N units from its drawn link".
+
+**Measured 2026-12-18** (headless, no SteamVR, the Dream Air stand-in at 72 Hz, one run each):
+
+- `finger-bodies.txt` (light): PASS 20261218-161357-slot1. Both hands 15 of 15 at every mark
+  (open, half, fist), each link 0.00 units from its drawn place with the hands still; the links
+  1.0 to 3.3 units long; the palm body 7.6 units long.
+- `finger-poke.txt` (light, `HandsStopAtWalls=0`, `PushWorld=0`): PASS 20261218-161712-slot1. A
+  tankard (Havok top about -241.5) under the right hand pointed down, lowered 0.7 units a step:
+  the open hand moved it 4.6 units at the controller's -244.8, the index finger's last joint at
+  -240.9; with the palm's lowest point about 5.3 units above the controller there (derived from
+  the palm body's span, not read from Havok) the palm was still 2 units clear - the fingers moved
+  it. The fist over the other tankard first moved it at -247.6, 2.8 units lower, and only by
+  0.2 to 1.5 units a step. The fist's tankard lay 4.9 units off the hand's line, so the two are
+  not an exact A/B.
+- `perf-finger-bodies.txt` (exclusive, profiler, no `--light`): both hands moving and curling,
+  1162 / 1169 frames. Before the fingers (main 2b257fd6, 20261218-161959-slot1): the frame 13.89 ms
+  (p95 14.09, worst 16.48), the wait for poses 11.99 ms, so 1.90 ms of work a frame; with them
+  (20261218-162115-slot1): 13.89 (p95 14.15, worst 16.11), the wait 11.94 ms, 1.95 ms of work.
+  About 0.05 ms a frame more (0.08 in the still phase), one run each, so within a run's noise is
+  not ruled out.
+
+**Not checked:** the headset; a left-handed player with the mirrored hand; a fast swipe (a link 0.7 round
+passes through an object t units thick once a physics step carries it further than t + 1.4,
+`PassThroughTravelUnits`); jitter of real finger sensors nudging things; a link body made anew for
+another skeleton leaks its old body, as the hands' do (the release path is not read).

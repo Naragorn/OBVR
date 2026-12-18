@@ -2,6 +2,7 @@
 
 #include "core/Types.h"
 #include "game/NiMath.h"
+#include "game/FingerBodyLogic.h"
 #include "game/HandBodyLogic.h"
 
 namespace obvr::game {
@@ -71,7 +72,14 @@ struct HandBodyReport {
 // when one differs.
 bool VerifyHandBodyAddresses();
 
+// Each step also drives the fingers' bodies of each hand that has its own
+// (game/FingerBodyLogic.h), from the joints last given here.
 HandBodyReport StepHandBodies(const HandBodyFrame& frame);
+
+// A hand's finger joints, read after its fingers were posed, in the frame of
+// the controller it was pinned to (game/FingerBodyLogic.h): the weapon hand's
+// (the right bones) or the other's.
+void SetFingerJoints(bool weaponHand, const FingerJoints& joints);
 
 // For a hand script's marks: where each body stands (Havok's own pose, in
 // game units), one line.

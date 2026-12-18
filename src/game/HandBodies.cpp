@@ -129,13 +129,29 @@ struct Body {
 	BodySpan span;
 	UInt32 spanFrames = 0;
 	bool reportedDrive = false;
+	bool quiet = false;  // a finger's link: its comings and goings are the fingers' own line
+	NiPoint3 aim{0.0f, 0.0f, 0.0f};  // where it was last driven to, Havok units
 	// The world it was last sent into, and the frames since: an add the
 	// world defers (while it steps) is not asked for twice.
 	UInt32 enteredBhk = 0;
 	UInt32 enterWait = 0;
 };
 constexpr UInt32 kEnterWaitFrames = 5;
-Body g_bodies[static_cast<int>(HandBodySlot::Count)];
+// Each hand's fingers as bodies of their own (game/FingerBodyLogic.h): a body a
+// link, the joints read after the fingers were posed, and how many steps ago.
+struct FingerBodies {
+	Body link[kFingerJoints];
+	FingerJoints joints;
+	UInt32 stepsSinceRead = kFingerJointsFreshSteps + 1;
+	int live = 0;           // links in the player's world last step, for a line when it changes
+	char name[kFingerJoints][40] = {};
+};
+struct BodiesState {
+	Body hand[static_cast<int>(HandBodySlot::Count)];
+	FingerBodies fingers[2];  // 0 the weapon hand's (the right bones), 1 the other's
+	UInt32 fingerLines = 12;
+};
+BodiesState g_bodies;
 UInt32 g_failLinesLeft = 6;
 UInt32 g_worldLinesLeft = 12;
 UInt32 g_placeLinesLeft = 6;
@@ -177,8 +193,8 @@ void RotationQuaternion(const NiMatrix33& rot, float out[4]) { QuaternionFromRot
 
 // A capsule body at the pose, keyframed, in the player's group; not yet in
 // a world. False, and nothing kept, when a step fails.
-bool Create(Body& b, const CapsuleSpec& capsule, const NiMatrix33& rot, const NiPoint3& pos, int slot,
-            bool pushesActors) {
+bool Create(Body& b, const CapsuleSpec& capsule, const NiMatrix33& rot, const NiPoint3& pos, const char* name,
+            bool pushesActors, bool logMade = true) {
 	using AllocFn = void*(__cdecl*)(UInt32 size);
 	using DataCtorFn = void(__thiscall*)(void* data);
 	using ShapeCtorFn = void*(__thiscall*)(void* self, void* data);
@@ -207,7 +223,7 @@ bool Create(Body& b, const CapsuleSpec& capsule, const NiMatrix33& rot, const Ni
 	if (!LooksLikeObject(hkShape)) {
 		if (g_failLinesLeft > 0) {
 			--g_failLinesLeft;
-			OBVR_LOG("Hands: %s's capsule could not be made (shape %08X, hkShape %08X)", SlotName(slot),
+			OBVR_LOG("Hands: %s's capsule could not be made (shape %08X, hkShape %08X)", name,
 			         shape, hkShape);
 		}
 		return false;
@@ -218,7 +234,7 @@ bool Create(Body& b, const CapsuleSpec& capsule, const NiMatrix33& rot, const Ni
 	if (!LooksLikeObject(wrapper) || Read(wrapper) != kRigidBodyVtable) {
 		if (g_failLinesLeft > 0) {
 			--g_failLinesLeft;
-			OBVR_LOG("Hands: %s's bhkRigidBody could not be made (%08X)", SlotName(slot), wrapper);
+			OBVR_LOG("Hands: %s's bhkRigidBody could not be made (%08X)", name, wrapper);
 		}
 		return false;
 	}
@@ -229,7 +245,7 @@ bool Create(Body& b, const CapsuleSpec& capsule, const NiMatrix33& rot, const Ni
 	if (!LooksLikeObject(reinterpret_cast<UInt32>(block))) {
 		if (g_failLinesLeft > 0) {
 			--g_failLinesLeft;
-			OBVR_LOG("Hands: %s's creation block could not be had", SlotName(slot));
+			OBVR_LOG("Hands: %s's creation block could not be had", name);
 		}
 		return false;
 	}
@@ -252,15 +268,15 @@ bool Create(Body& b, const CapsuleSpec& capsule, const NiMatrix33& rot, const Ni
 	const UInt32 body = Read(wrapper + kWrapperObjOffset);
 	const UInt32 motion = LooksLikeObject(body) ? Read(body + kBodyMotionOffset) : 0;
 	const UInt32 motionVtable = LooksLikeObject(motion) ? Read(motion) : 0;
-	OBVR_LOG("Hands: %s's body made - bhkRigidBody %08X, hkRigidBody %08X, motion vtable %08X (%s), "
+	if (logMade || motionVtable != kKeyframedMotionVtable) { OBVR_LOG("Hands: %s's body made - bhkRigidBody %08X, hkRigidBody %08X, motion vtable %08X (%s), "
 	         "filter %08X, capsule %.1f units round, %.1f long, from %.1f %.1f %.1f to %.1f %.1f %.1f (the grip's frame)",
-	         SlotName(slot), wrapper, body, motionVtable,
+	         name, wrapper, body, motionVtable,
 	         motionVtable == kKeyframedMotionVtable ? "keyframed" : "NOT keyframed", filter,
 	         static_cast<double>(capsule.radius / kHavokPerUnit),
 	         static_cast<double>(math::Sqrt((capsule.b - capsule.a).LengthSquared()) / kHavokPerUnit),
 	         static_cast<double>(capsule.a.x / kHavokPerUnit), static_cast<double>(capsule.a.y / kHavokPerUnit),
 	         static_cast<double>(capsule.a.z / kHavokPerUnit), static_cast<double>(capsule.b.x / kHavokPerUnit),
-	         static_cast<double>(capsule.b.y / kHavokPerUnit), static_cast<double>(capsule.b.z / kHavokPerUnit));
+	         static_cast<double>(capsule.b.y / kHavokPerUnit), static_cast<double>(capsule.b.z / kHavokPerUnit)); }
 	if (!LooksLikeObject(body) || motionVtable != kKeyframedMotionVtable) {
 		return false;
 	}
@@ -269,7 +285,7 @@ bool Create(Body& b, const CapsuleSpec& capsule, const NiMatrix33& rot, const Ni
 	return true;
 }
 
-void Enter(Body& b, UInt32 bhkWorld, int slot) {
+void Enter(Body& b, UInt32 bhkWorld, const char* name) {
 	if (b.enteredBhk == bhkWorld && b.enterWait < kEnterWaitFrames) {
 		++b.enterWait;
 		return;
@@ -278,25 +294,25 @@ void Enter(Body& b, UInt32 bhkWorld, int slot) {
 	b.enterWait = 0;
 	using MoveFn = bool(__thiscall*)(void* self, void* world);
 	reinterpret_cast<MoveFn>(kMoveToWorld)(reinterpret_cast<void*>(b.wrapper), reinterpret_cast<void*>(bhkWorld));
-	if (g_worldLinesLeft > 0) {
+	if (g_worldLinesLeft > 0 && !b.quiet) {
 		--g_worldLinesLeft;
 		OBVR_LOG("Hands: %s's body into the player's world (bhkWorld %08X) - its hkWorld now %08X",
-		         SlotName(slot), bhkWorld, BodyWorld(b));
+		         name, bhkWorld, BodyWorld(b));
 	}
 }
 
-void Leave(Body& b, int slot) {
+void Leave(Body& b, const char* name) {
 	b.enteredBhk = 0;
 	using RemoveFn = bool(__thiscall*)(void* self);
 	reinterpret_cast<RemoveFn>(VtableSlot(b.wrapper, kVtblRemoveFromWorld))(reinterpret_cast<void*>(b.wrapper));
-	if (g_worldLinesLeft > 0) {
+	if (g_worldLinesLeft > 0 && !b.quiet) {
 		--g_worldLinesLeft;
-		OBVR_LOG("Hands: %s's body out of the world (its hkWorld now %08X)", SlotName(slot), BodyWorld(b));
+		OBVR_LOG("Hands: %s's body out of the world (its hkWorld now %08X)", name, BodyWorld(b));
 	}
 }
 
 // Velocities to the tracked pose, or placed there when too far.
-void Drive(Body& b, const NiMatrix33& rot, const NiPoint3& pos, float stepSeconds, int slot) {
+void Drive(Body& b, const NiMatrix33& rot, const NiPoint3& pos, float stepSeconds, const char* name) {
 	const UInt32 motion = Read(b.body + kBodyMotionOffset);
 	if (!LooksLikeObject(motion) || Read(motion) != kKeyframedMotionVtable) {
 		return;
@@ -306,6 +322,7 @@ void Drive(Body& b, const NiMatrix33& rot, const NiPoint3& pos, float stepSecond
 	const NiPoint3 current{at[0], at[1], at[2]};
 	const NiPoint3 target{pos.x * kHavokPerUnit, pos.y * kHavokPerUnit, pos.z * kHavokPerUnit};
 	const float gap = math::Sqrt((target - current).LengthSquared()) / kHavokPerUnit;
+	b.aim = target;
 	using SetVectorFn = void(__thiscall*)(void* motion, const float* v);
 	const UInt32 linearSlot = VtableSlot(motion, kMotionSetLinearVelocitySlot);
 	const UInt32 angularSlot = VtableSlot(motion, kMotionSetAngularVelocitySlot);
@@ -319,9 +336,9 @@ void Drive(Body& b, const NiMatrix33& rot, const NiPoint3& pos, float stepSecond
 		alignas(16) const float zero[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 		reinterpret_cast<SetVectorFn>(linearSlot)(reinterpret_cast<void*>(motion), zero);
 		reinterpret_cast<SetVectorFn>(angularSlot)(reinterpret_cast<void*>(motion), zero);
-		if (g_placeLinesLeft > 0) {
+		if (g_placeLinesLeft > 0 && !b.quiet) {
 			--g_placeLinesLeft;
-			OBVR_LOG("Hands: %s's body placed at the hand (%.0f units away)", SlotName(slot),
+			OBVR_LOG("Hands: %s's body placed at the hand (%.0f units away)", name,
 			         static_cast<double>(gap));
 		}
 		return;
@@ -334,10 +351,10 @@ void Drive(Body& b, const NiMatrix33& rot, const NiPoint3& pos, float stepSecond
 	alignas(16) float angular[4] = {w.x, w.y, w.z, 0.0f};
 	reinterpret_cast<SetVectorFn>(linearSlot)(reinterpret_cast<void*>(motion), linear);
 	reinterpret_cast<SetVectorFn>(angularSlot)(reinterpret_cast<void*>(motion), angular);
-	if (!b.reportedDrive) {
+	if (!b.reportedDrive && !b.quiet) {
 		b.reportedDrive = true;
 		OBVR_LOG("Hands: %s's body driven - %.1f units from the hand, %.2f m/s, %.1f rad/s, physics %.4f s this frame (%u steps of %.4f)",
-		         SlotName(slot), static_cast<double>(gap), static_cast<double>(math::Sqrt(v.LengthSquared()) / 10.0f),
+		         name, static_cast<double>(gap), static_cast<double>(math::Sqrt(v.LengthSquared()) / 10.0f),
 		         static_cast<double>(math::Sqrt(w.LengthSquared())), static_cast<double>(stepSeconds),
 		         Read(kPlannerStepCount), static_cast<double>(*reinterpret_cast<const float*>(kPlannerStepSeconds)));
 	}
@@ -384,7 +401,7 @@ void KeepQuietLayerOffPeople() {
 
 // A body in the world whose filter is to change (pushing people or not):
 // written where the engine's own setters write it, then handed to the world.
-void Refilter(Body& b, bool pushesActors, int slot) {
+void Refilter(Body& b, bool pushesActors, const char* name) {
 	if (!LooksLikeObject(b.body)) {
 		return;
 	}
@@ -397,9 +414,9 @@ void Refilter(Body& b, bool pushesActors, int slot) {
 	using RefreshFn = void(__thiscall*)(void* wrapper);
 	reinterpret_cast<RefreshFn>(VtableSlot(b.wrapper, kVtblRefreshFilter))(reinterpret_cast<void*>(b.wrapper));
 	static UInt32 linesLeft = 12;
-	if (linesLeft > 0) {
+	if (linesLeft > 0 && !b.quiet) {
 		--linesLeft;
-		OBVR_LOG("Hands: %s's body %s people now (layer %u)", SlotName(slot),
+		OBVR_LOG("Hands: %s's body %s people now (layer %u)", name,
 		         pushesActors ? "pushes" : "no longer pushes", FilterLayer(wanted));
 	}
 }
@@ -414,7 +431,7 @@ void ReplaceStaleBlade(Body& blade, const HandBodyFrame& frame) {
 		return;
 	}
 	if (BodyWorld(blade) != 0 && WorldSound(BodyWorld(blade))) {
-		Leave(blade, weapon);
+		Leave(blade, SlotName(weapon));
 	}
 	OBVR_LOG("Hands: the weapon's blade is %08X's, %.0f units now (its body was %08X's, %.0f) - a new body",
 	         frame.weaponForm, static_cast<double>(frame.bladeUnits), blade.weaponForm,
@@ -422,7 +439,146 @@ void ReplaceStaleBlade(Body& blade, const HandBodyFrame& frame) {
 	blade = Body{};
 }
 
+const char* const kFingerWords[5] = {"thumb", "index finger", "middle finger", "ring finger", "little finger"};
+const char* const kLinkWords[3] = {"first", "second", "last"};
+
+// The names for the log, made once.
+void NameFingerLinks(FingerBodies& f, int hand) {
+	if (f.name[0][0] != '\0') {
+		return;
+	}
+	for (int k = 0; k < kFingerJoints; ++k) {
+		std::snprintf(f.name[k], sizeof(f.name[k]), "the %s hand's %s's %s link", hand == 0 ? "weapon" : "other",
+		              kFingerWords[k / kFingerLinksPerFinger], kLinkWords[k % kFingerLinksPerFinger]);
+	}
+}
+
+// One link's body through the hands' lifecycle (DecideHandBody): made, into
+// the player's world, driven; out when not wanted. True while it stands in
+// the player's world.
+bool StepFingerLink(Body& b, bool wanted, const BodySpan& span, const NiMatrix33& controllerRot,
+                    const NiPoint3& controllerPos, UInt32 bhkWorld, UInt32 playerWorld, float stepSeconds,
+                    bool pushesActors, const char* name) {
+	const float length = span.valid ? SpanLength(span) : 0.0f;
+	// Another skeleton's finger (its length moved for a while): made anew.
+	if (b.wrapper != 0 && span.valid && StepSpanWatch(b.spanFrames, FingerLengthMoved(b.bladeUnits, length))) {
+		if (BodyWorld(b) != 0 && WorldSound(BodyWorld(b))) {
+			Leave(b, name);
+		}
+		OBVR_LOG("Hands: %s is %.1f units long now (its body %.1f) - a new body", name, static_cast<double>(length),
+		         static_cast<double>(b.bladeUnits));
+		b = Body{};
+	}
+	HandBodyState s;
+	s.wanted = wanted && span.valid;
+	s.made = b.wrapper != 0;
+	s.bodyWorld = BodyWorld(b);
+	s.bodyWorldSound = s.bodyWorld == 0 || WorldSound(s.bodyWorld);
+	s.playerWorld = playerWorld;
+	const FingerBodyPose pose =
+		span.valid ? FingerLinkPose(controllerRot, controllerPos, span) : FingerBodyPose{NiMatrix33::Identity()};
+	switch (DecideHandBody(s)) {
+	case HandBodyAction::None:
+		return false;
+	case HandBodyAction::Abandon:
+		b = Body{};
+		return false;
+	case HandBodyAction::Leave:
+		Leave(b, name);
+		return false;
+	case HandBodyAction::Create:
+		if (!Create(b, FingerCapsule(length), pose.rot, pose.pos, name, pushesActors, false)) {
+			b = Body{};
+			return false;
+		}
+		b.bladeUnits = length;  // the link's length it was made for
+		b.quiet = true;
+		Enter(b, bhkWorld, name);
+		Drive(b, pose.rot, pose.pos, stepSeconds, name);
+		return BodyWorld(b) == playerWorld;
+	case HandBodyAction::Enter:
+		Enter(b, bhkWorld, name);
+		return BodyWorld(b) == playerWorld;
+	case HandBodyAction::Drive:
+		Refilter(b, pushesActors, name);
+		Drive(b, pose.rot, pose.pos, stepSeconds, name);
+		return true;
+	}
+	return false;
+}
+
+// Both hands' fingers, on this step's controllers (the hands' slots of the
+// frame): only while that hand has its own body - not the weapon hand with
+// the blade's (its fingers are round the handle), nothing out of the world.
+void StepFingerBodies(const HandBodyFrame& frame, UInt32 bhkWorld, UInt32 playerWorld, float stepSeconds) {
+	for (int h = 0; h < 2; ++h) {
+		const int slot = static_cast<int>(h == 0 ? HandBodySlot::RightHand : HandBodySlot::LeftHand);
+		FingerBodies& f = g_bodies.fingers[h];
+		NameFingerLinks(f, h);
+		const bool fresh = FingerJointsFresh(f.stepsSinceRead);
+		f.stepsSinceRead = fresh ? f.stepsSinceRead + 1 : f.stepsSinceRead;
+		const bool wanted = frame.enabled && frame.valid[slot] && fresh;
+		int live = 0;
+		float shortest = 0.0f;
+		float longest = 0.0f;
+		for (int k = 0; k < kFingerJoints; ++k) {
+			const BodySpan span = wanted ? FingerLinkSpan(f.joints, k) : BodySpan{};
+			if (StepFingerLink(f.link[k], wanted, span, frame.rot[slot], frame.pos[slot], bhkWorld, playerWorld,
+			                   stepSeconds, frame.pushesActors[slot], f.name[k])) {
+				const float length = f.link[k].bladeUnits;
+				shortest = live == 0 || length < shortest ? length : shortest;
+				longest = live == 0 || length > longest ? length : longest;
+				++live;
+			}
+		}
+		if (live != f.live && g_bodies.fingerLines > 0) {
+			--g_bodies.fingerLines;
+			OBVR_LOG("Hands: the %s hand's fingers - %d of %d links stand as bodies (%.1f to %.1f units long, %.1f "
+			         "round)%s",
+			         h == 0 ? "weapon" : "other", live, kFingerJoints, static_cast<double>(shortest),
+			         static_cast<double>(longest), static_cast<double>(kFingerBodyRadiusUnits),
+			         wanted ? "" : " - out: no hand body, or the fingers not read");
+		}
+		f.live = live;
+	}
+}
+
+// For a hand script's marks: each hand's finger links in the world, how far
+// the furthest stands from where it was driven (Havok's pose against the
+// drawn link, the step before), and where the index finger's last link is.
+void LogFingerBodies() {
+	for (int h = 0; h < 2; ++h) {
+		const FingerBodies& f = g_bodies.fingers[h];
+		int live = 0;
+		float furthest = 0.0f;
+		NiPoint3 tip{0.0f, 0.0f, 0.0f};
+		for (int k = 0; k < kFingerJoints; ++k) {
+			const Body& b = f.link[k];
+			const UInt32 motion = LooksLikeObject(b.body) ? Read(b.body + kBodyMotionOffset) : 0;
+			if (!LooksLikeObject(motion) || BodyWorld(b) == 0) {
+				continue;
+			}
+			const float* p = reinterpret_cast<const float*>(motion + kMotionTranslationOffset);
+			const NiPoint3 at{p[0], p[1], p[2]};
+			const float off = math::Sqrt((at - b.aim).LengthSquared()) / kHavokPerUnit;
+			furthest = off > furthest ? off : furthest;
+			tip = k == 5 ? at * (1.0f / kHavokPerUnit) : tip;
+			++live;
+		}
+		OBVR_LOG("Hands: the %s hand's finger bodies - %d of %d in the world, the furthest %.2f units from its drawn "
+		         "link; the index finger's last link at %.1f %.1f %.1f",
+		         h == 0 ? "weapon" : "other", live, kFingerJoints, static_cast<double>(furthest),
+		         static_cast<double>(tip.x), static_cast<double>(tip.y), static_cast<double>(tip.z));
+	}
+}
+
 }  // namespace
+
+void SetFingerJoints(bool weaponHand, const FingerJoints& joints) {
+	FingerBodies& f = g_bodies.fingers[weaponHand ? 0 : 1];
+	f.joints = joints;
+	f.stepsSinceRead = 0;
+}
 
 UInt32 HandBodyPhysicsSteps() { return Read(kPlannerStepCount); }
 
@@ -435,7 +591,7 @@ UInt32 HavokBodyOfNode(UInt32 node) {
 	// Only bodies of the class the hands' own are: without one of ours to
 	// compare with, nothing is read.
 	UInt32 knownBody = 0;
-	for (const Body& b : g_bodies) {
+	for (const Body& b : g_bodies.hand) {
 		if (LooksLikeObject(b.body)) {
 			knownBody = b.body;
 			break;
@@ -484,7 +640,7 @@ void LogHandBodies() {
 	char text[320];
 	int at = 0;
 	for (int i = 0; i < static_cast<int>(HandBodySlot::Count) && at < 250; ++i) {
-		const Body& b = g_bodies[i];
+		const Body& b = g_bodies.hand[i];
 		const UInt32 motion = LooksLikeObject(b.body) ? Read(b.body + kBodyMotionOffset) : 0;
 		if (!LooksLikeObject(motion)) {
 			at += std::snprintf(text + at, sizeof(text) - at, "%s%s none", at > 0 ? "; " : "", SlotName(i));
@@ -496,6 +652,7 @@ void LogHandBodies() {
 		                    static_cast<double>(p[2] / kHavokPerUnit), BodyWorld(b) != 0 ? "" : " (out of the world)");
 	}
 	OBVR_LOG("Hands: bodies - %s", at > 0 ? text : "none");
+	LogFingerBodies();
 }
 
 bool VerifyHandBodyAddresses() {
@@ -546,12 +703,12 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame) {
 		HandBodyDriveSeconds(plannerSteps, *reinterpret_cast<const float*>(kPlannerStepSeconds));
 	const int weapon = static_cast<int>(HandBodySlot::Weapon);
 
-	ReplaceStaleBlade(g_bodies[weapon], frame);
+	ReplaceStaleBlade(g_bodies.hand[weapon], frame);
 
 	// A body whose drawn hand or blade has moved away from its span for a
 	// while (HandBodyLogic.h, the shapes from what is drawn): made anew.
 	for (int i = 0; i < static_cast<int>(HandBodySlot::Count); ++i) {
-		Body& b = g_bodies[i];
+		Body& b = g_bodies.hand[i];
 		if (b.wrapper == 0 || !frame.valid[i] || !frame.span[i].valid) {
 			b.spanFrames = 0;
 			continue;
@@ -561,7 +718,7 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame) {
 			continue;
 		}
 		if (BodyWorld(b) != 0 && WorldSound(BodyWorld(b))) {
-			Leave(b, i);
+			Leave(b, SlotName(i));
 		}
 		OBVR_LOG("Hands: %s's drawn span is %.1f %.1f %.1f to %.1f %.1f %.1f now (the body's %s) - a new body",
 		         SlotName(i), static_cast<double>(frame.span[i].a.x), static_cast<double>(frame.span[i].a.y),
@@ -572,7 +729,7 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame) {
 	}
 
 	for (int i = 0; i < static_cast<int>(HandBodySlot::Count); ++i) {
-		Body& b = g_bodies[i];
+		Body& b = g_bodies.hand[i];
 		HandBodyState s;
 		s.wanted = frame.enabled && frame.valid[i];
 		s.made = b.wrapper != 0;
@@ -588,7 +745,7 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame) {
 			b = Body{};
 			break;
 		case HandBodyAction::Leave:
-			Leave(b, i);
+			Leave(b, SlotName(i));
 			break;
 		case HandBodyAction::Create: {
 			// From the drawn hand or blade when it could be read, else the
@@ -596,35 +753,37 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame) {
 			const float radius = i == weapon ? kBladeBodyRadiusUnits : kHandBodyRadiusUnits;
 			CapsuleSpec capsule = HandCapsule(kHandBodyRadiusUnits);
 			if (frame.span[i].valid) {
-				capsule = CapsuleFromSpan(frame.span[i], radius);
+				// A hand's ends at its knuckles: the fingers are bodies of their own.
+				capsule = CapsuleFromSpan(i == weapon ? frame.span[i] : PalmOfHandSpan(frame.span[i]), radius);
 			} else if (i == weapon && !BladeCapsule(frame.bladeUnits, kBladeBodyRadiusUnits, capsule)) {
 				break;
 			}
-			if (!Create(b, capsule, frame.rot[i], frame.pos[i], i, frame.pushesActors[i])) {
+			if (!Create(b, capsule, frame.rot[i], frame.pos[i], SlotName(i), frame.pushesActors[i])) {
 				b = Body{};
 				break;
 			}
 			b.bladeUnits = i == weapon ? frame.bladeUnits : 0.0f;
 			b.weaponForm = i == weapon ? frame.weaponForm : 0u;
 			b.span = frame.span[i];
-			Enter(b, bhkWorld, i);
+			Enter(b, bhkWorld, SlotName(i));
 			// Made at the world's origin whatever the block said: to the hand
 			// at once, before a step can run it through what stands there.
-			Drive(b, frame.rot[i], frame.pos[i], stepSeconds, i);
+			Drive(b, frame.rot[i], frame.pos[i], stepSeconds, SlotName(i));
 			report.live[i] = BodyWorld(b) == playerWorld;
 			break;
 		}
 		case HandBodyAction::Enter:
-			Enter(b, bhkWorld, i);
+			Enter(b, bhkWorld, SlotName(i));
 			report.live[i] = BodyWorld(b) == playerWorld;
 			break;
 		case HandBodyAction::Drive:
-			Refilter(b, frame.pushesActors[i], i);
-			Drive(b, frame.rot[i], frame.pos[i], stepSeconds, i);
+			Refilter(b, frame.pushesActors[i], SlotName(i));
+			Drive(b, frame.rot[i], frame.pos[i], stepSeconds, SlotName(i));
 			report.live[i] = true;
 			break;
 		}
 	}
+	StepFingerBodies(frame, bhkWorld, playerWorld, stepSeconds);
 	return report;
 }
 

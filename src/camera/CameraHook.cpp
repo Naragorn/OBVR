@@ -7459,8 +7459,8 @@ void BeforeFirstScenePass() {
 			game::StepHandFingers(true, hands.rightHandBone, rightPose, hands.gripCurlDegrees, &rightCurls, g_twoHands.rightApproach);
 			game::StepHandFingers(false, hands.leftHandBone, leftPose, hands.gripCurlDegrees, &leftCurls,
 			                      twoHand.handleWeight);
-			hands::StepIndexTips(g_laserTargets, rightPose == game::FingerPose::Tracked,
-			                     leftPose == game::FingerPose::Tracked, cameraRot, cameraPos, perMetre, g_hand);
+			hands::StepFingerReads(g_laserTargets, rightPose == game::FingerPose::Tracked,
+			                       leftPose == game::FingerPose::Tracked, cameraRot, cameraPos, perMetre, g_hand);
 			// The eyes, so the fist is not moved onto the bow's line in front of them (vr::FistTargetOffFace).
 			g_bowVisual.eyesValid = g_cyclopeanCameraWorldValid;
 			g_bowVisual.eyes = g_cyclopeanCameraWorldTransform.pos;

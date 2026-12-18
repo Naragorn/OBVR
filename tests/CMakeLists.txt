@@ -1832,6 +1832,16 @@ endif()
 
 add_test(NAME hand_body COMMAND hand_body_test)
 
+add_executable(finger_body_test FingerBodyTest.cpp)
+
+target_include_directories(finger_body_test PRIVATE ../src)
+
+if(NOT MSVC)
+	target_compile_options(finger_body_test PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME finger_body COMMAND finger_body_test)
+
 add_executable(player_capsule_test PlayerCapsuleTest.cpp)
 
 target_include_directories(player_capsule_test PRIVATE ../src)

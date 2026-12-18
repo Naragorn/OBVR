@@ -1,0 +1,48 @@
+# The fingers as Havok bodies (game/FingerBodyLogic.h, Nadi 2026-12-18): a
+# capsule on each of the three links of every finger, driven to the drawn
+# link; the hand's own capsule ends at the knuckles. Both hands held before
+# the eyes, open, half curled and as fists; at each mark "Hands: the weapon
+# hand's finger bodies - 15 of 15 in the world" and how far the furthest link
+# stands from its drawn place. A cup and a tankard are put down beside the
+# player for the "Measure: object" lines (where they lie, for the push).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/finger-bodies.txt --headless --no-steamvr --parallel --light --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands BodyCollision=1
+ini Hands FingerTracking=1
+ini Hands Fists=0
+console player.placeatme 0002507B 1
+console player.placeatme 000CD403 1
+
+expect HandScript: finished
+expect Hands: the weapon hand's fingers - 15 of 15 links stand as bodies
+expect Hands: the other hand's fingers - 15 of 15 links stand as bodies
+expect Hands: the weapon hand's finger bodies - 15 of 15 in the world
+reject HandScript: WARNING
+
+right index 1
+wait 12
+right pos 0.12 -0.05 -0.30
+right rot 0 0 0
+left pos -0.12 -0.05 -0.30
+left rot 0 0 0
+right curl 0
+left curl 0
+wait 2
+mark open
+wait 1
+right curl 0.5
+left curl 0.5
+wait 1.5
+mark half
+wait 1
+right curl 1
+left curl 1
+wait 1.5
+mark fist
+wait 1
+right curl 0
+left curl 0
+wait 1.5
+mark open_again
+wait 1

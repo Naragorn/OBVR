@@ -363,6 +363,12 @@ inline float LinkCurlDegrees(const NiMatrix33& rot) {
 void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, float curlDegrees,
                      const FingerCurls* curls, float towardHandle = 0.0f);
 
+// The drawn joints of a hand's fingers in the world (game units), as the last
+// StepHandFingers left them (it updates their bones): each link's origin by its
+// table index (FingerLinkOf), `found` false where none. False when the hand's
+// fingers are not found in the first-person tree that stands now.
+bool FingerJointsWorld(bool rightHand, NiPoint3 (&at)[kFingerLinkCount], bool (&found)[kFingerLinkCount]);
+
 // NiAVObject's AppCulled flag: the node and everything under it not drawn.
 inline constexpr UInt16 kNiAppCulledFlag = 0x0001;
 
