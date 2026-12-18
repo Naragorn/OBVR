@@ -54,7 +54,40 @@ inline constexpr UInt32 kFingerJointsFreshSteps = 2;
 struct FingerJoints {
 	bool valid[kFingerJoints] = {};
 	NiPoint3 at[kFingerJoints];
+	bool wristValid = false;  // the hand bone's origin, the wrist
+	NiPoint3 wrist;
 };
+
+// The palm as B&S's flat box is approached with three thin capsules from the
+// wrist to the index, the middle and the little finger's bases, on the hand
+// where it is drawn; the hand's own body (on the controller, PalmOfHandSpan,
+// as thin) stands only while the finger joints are not read. A hand's back is
+// about 3 cm thick and its knuckles 8 cm across; one round capsule of 2.5
+// units (7 cm across) stood out a few centimetres over and under the drawn
+// hand (the film of 2026-12-18 with [Debug] ShowHandBodies).
+inline constexpr float kPalmBodyRadiusUnits = 1.2f;
+inline constexpr int kPalmEdges = 3;
+// The index, the middle and the little finger's first joints.
+inline constexpr int kPalmEdgeBase[kPalmEdges] = {3, 6, 12};
+
+// A palm edge from the wrist to a finger's base; invalid when either is
+// missing, it is no palm's length (2 to 20 units), or an end lies far from
+// the grip.
+inline BodySpan PalmEdgeSpan(const FingerJoints& joints, int edge) {
+	BodySpan s;
+	if (edge < 0 || edge >= kPalmEdges || !joints.wristValid || !joints.valid[kPalmEdgeBase[edge]]) {
+		return s;
+	}
+	const NiPoint3 end = joints.at[kPalmEdgeBase[edge]];
+	const float lengthSq = (end - joints.wrist).LengthSquared();
+	if (!(lengthSq >= 2.0f * 2.0f && lengthSq <= 20.0f * 20.0f) || !NearGrip(joints.wrist) || !NearGrip(end)) {
+		return s;
+	}
+	s.valid = true;
+	s.a = joints.wrist;
+	s.b = end;
+	return s;
+}
 
 // A link from its joint to the next joint of its finger; the last link past
 // its joint by kFingerTipPastLastJoint of the link before. Invalid when a
@@ -138,11 +171,11 @@ inline FingerBodyPose FingerLinkPose(const NiMatrix33& controllerRot, const NiPo
 }
 
 // The link's capsule: from its joint along its own y, in Havok units.
-inline CapsuleSpec FingerCapsule(float lengthUnits) {
+inline CapsuleSpec FingerCapsule(float lengthUnits, float radiusUnits = kFingerBodyRadiusUnits) {
 	CapsuleSpec c;
 	c.a = NiPoint3{0.0f, 0.0f, 0.0f};
 	c.b = NiPoint3{0.0f, lengthUnits * kHavokPerUnit, 0.0f};
-	c.radius = kFingerBodyRadiusUnits * kHavokPerUnit;
+	c.radius = radiusUnits * kHavokPerUnit;
 	return c;
 }
 

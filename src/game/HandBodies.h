@@ -81,6 +81,19 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame);
 // (the right bones) or the other's.
 void SetFingerJoints(bool weaponHand, const FingerJoints& joints);
 
+// For a debug drawing ([Debug] ShowHandBodies, render/HandBodyShapes.h):
+// every body standing in a world, its capsule where Havok has it now, in
+// the world's game units; at most `most`, how many written.
+struct HandBodyShape {
+	enum class Kind : UInt8 { Palm, Finger, Blade };
+	NiPoint3 a{0.0f, 0.0f, 0.0f};
+	NiPoint3 b{0.0f, 0.0f, 0.0f};
+	float radius = 0.0f;
+	Kind kind = Kind::Palm;
+};
+inline constexpr UInt32 kHandBodyShapesMost = 3 + 2 * (kFingerJoints + kPalmEdges);
+UInt32 HandBodyShapesNow(HandBodyShape* out, UInt32 most);
+
 // For a hand script's marks: where each body stands (Havok's own pose, in
 // game units), one line.
 void LogHandBodies();

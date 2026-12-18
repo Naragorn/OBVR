@@ -401,6 +401,7 @@ bool HeadsetRenderer::CaptureEye(const FrameRequest& request, bool isLeft) {
 		m_controllers.DrawIntoWorld(request.gameDevice, m_worldControllers, isLeft);
 	}
 	m_tablet.DrawIntoWorld(request.gameDevice, m_worldControllers, isLeft);
+	m_bodyShapes.DrawIntoWorld(request.gameDevice, m_worldControllers, isLeft);
 	const bool copied = m_mirror.CopyBackBuffer(request.gameDevice, isLeft);
 	perf::Profiler::Instance().GpuEnd();
 	if (!copied) {

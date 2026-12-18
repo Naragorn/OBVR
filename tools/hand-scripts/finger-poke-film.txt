@@ -1,0 +1,163 @@
+# A film of the fingers moving a tankard (finger-poke.txt's open hand, with
+# [Debug] ShowHandBodies): the head lowered to 0.8 m and pitched down to the
+# tankard 30 units ahead, the right hand pointed down and lowered 0.7 units
+# every 0.15 s from 12 units above its top to 8 below; then the same with a
+# fist over the tankard to the right. Run with --record 8 --clothed.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/finger-poke-film.txt --headless --no-steamvr --parallel --clothed --record 8 --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands BodyCollision=1
+ini Hands FingerTracking=1
+ini Hands Fists=0
+ini Hands HandsStopAtWalls=0
+ini Hands PushWorld=0
+ini Tablet Enabled=0
+ini Debug ShowHandBodies=1
+console player.placeatme 000CD403 1 30 0
+console player.placeatme 000CD403 1 30 3
+
+expect HandScript: finished
+expect Hands: the bodies' shapes drawn into
+reject HandScript: WARNING
+
+right index 1
+left index 1
+wait 12
+head pos 0 0.8 0
+left pos -0.25 -0.10 -0.20
+left rot 0 0 0
+right pos 0.20 -0.30 -0.10
+wait 4
+head pitch -60
+right curl 0
+right rot -90 0 0
+right pos 0.011 -0.386 -0.431
+wait 2
+mark open_above
+right pos 0.011 -0.386 -0.431
+wait 0.15
+right pos 0.011 -0.396 -0.431
+wait 0.15
+right pos 0.011 -0.406 -0.431
+wait 0.15
+right pos 0.011 -0.416 -0.431
+wait 0.15
+right pos 0.011 -0.426 -0.431
+wait 0.15
+right pos 0.011 -0.436 -0.431
+wait 0.15
+right pos 0.011 -0.446 -0.431
+wait 0.15
+right pos 0.011 -0.456 -0.431
+wait 0.15
+right pos 0.011 -0.466 -0.431
+wait 0.15
+right pos 0.011 -0.476 -0.431
+wait 0.15
+right pos 0.011 -0.486 -0.431
+wait 0.15
+right pos 0.011 -0.496 -0.431
+wait 0.15
+right pos 0.011 -0.506 -0.431
+wait 0.15
+right pos 0.011 -0.516 -0.431
+wait 0.15
+right pos 0.011 -0.526 -0.431
+wait 0.15
+right pos 0.011 -0.536 -0.431
+wait 0.15
+right pos 0.011 -0.546 -0.431
+wait 0.15
+right pos 0.011 -0.556 -0.431
+wait 0.15
+right pos 0.011 -0.566 -0.431
+wait 0.15
+right pos 0.011 -0.576 -0.431
+wait 0.15
+right pos 0.011 -0.586 -0.431
+wait 0.15
+right pos 0.011 -0.596 -0.431
+wait 0.15
+right pos 0.011 -0.606 -0.431
+wait 0.15
+right pos 0.011 -0.616 -0.431
+wait 0.15
+right pos 0.011 -0.626 -0.431
+wait 0.15
+right pos 0.011 -0.636 -0.431
+wait 0.15
+right pos 0.011 -0.646 -0.431
+wait 0.15
+right pos 0.011 -0.656 -0.431
+wait 0.15
+right pos 0.011 -0.666 -0.431
+wait 0.15
+right pos 0.011 -0.386 -0.431
+wait 1
+right curl 1
+right rot -90 0 0
+right pos 0.439 -0.386 -0.003
+wait 2
+mark fist_above
+right pos 0.439 -0.386 -0.003
+wait 0.15
+right pos 0.439 -0.396 -0.003
+wait 0.15
+right pos 0.439 -0.406 -0.003
+wait 0.15
+right pos 0.439 -0.416 -0.003
+wait 0.15
+right pos 0.439 -0.426 -0.003
+wait 0.15
+right pos 0.439 -0.436 -0.003
+wait 0.15
+right pos 0.439 -0.446 -0.003
+wait 0.15
+right pos 0.439 -0.456 -0.003
+wait 0.15
+right pos 0.439 -0.466 -0.003
+wait 0.15
+right pos 0.439 -0.476 -0.003
+wait 0.15
+right pos 0.439 -0.486 -0.003
+wait 0.15
+right pos 0.439 -0.496 -0.003
+wait 0.15
+right pos 0.439 -0.506 -0.003
+wait 0.15
+right pos 0.439 -0.516 -0.003
+wait 0.15
+right pos 0.439 -0.526 -0.003
+wait 0.15
+right pos 0.439 -0.536 -0.003
+wait 0.15
+right pos 0.439 -0.546 -0.003
+wait 0.15
+right pos 0.439 -0.556 -0.003
+wait 0.15
+right pos 0.439 -0.566 -0.003
+wait 0.15
+right pos 0.439 -0.576 -0.003
+wait 0.15
+right pos 0.439 -0.586 -0.003
+wait 0.15
+right pos 0.439 -0.596 -0.003
+wait 0.15
+right pos 0.439 -0.606 -0.003
+wait 0.15
+right pos 0.439 -0.616 -0.003
+wait 0.15
+right pos 0.439 -0.626 -0.003
+wait 0.15
+right pos 0.439 -0.636 -0.003
+wait 0.15
+right pos 0.439 -0.646 -0.003
+wait 0.15
+right pos 0.439 -0.656 -0.003
+wait 0.15
+right pos 0.439 -0.666 -0.003
+wait 0.15
+right pos 0.439 -0.386 -0.003
+wait 1
+mark done
+wait 1

@@ -80,10 +80,10 @@ void FillLaserTargets(LaserTargetsState& state, const HandStep& step, vr::HandMo
 void StepIndexTips(LaserTargetsState& state, bool rightFollows, bool leftFollows, const NiMatrix33& cameraRot,
                    const NiPoint3& cameraPos, float unitsPerMetre, const vr::HandModeResult& hand);
 
-// Everything read of the drawn fingers right after they are posed: the index tips (StepIndexTips) and each hand's
-// finger joints in the frame of the controller it was pinned to, for the fingers' Havok bodies of the next step
-// (game::SetFingerJoints, game/FingerBodyLogic.h; camera/hands/FingerReads.cpp).
-void StepFingerReads(LaserTargetsState& state, bool rightFollows, bool leftFollows, const NiMatrix33& cameraRot,
-                     const NiPoint3& cameraPos, float unitsPerMetre, const vr::HandModeResult& hand);
+// Each hand's finger joints where the hand is finally drawn - after the pins, the fingers' pose and the arm laid
+// onto the body's, which holds a hand out of the arm's reach short of its controller - in the frame of the
+// controller it was pinned to, for the fingers' Havok bodies of the next step (game::SetFingerJoints,
+// game/FingerBodyLogic.h; camera/hands/FingerReads.cpp).
+void StepFingerJoints(const NiMatrix33& cameraRot, const NiPoint3& cameraPos, const vr::HandModeResult& hand);
 
 }  // namespace obvr::camera::hands

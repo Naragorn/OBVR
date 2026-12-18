@@ -372,14 +372,16 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 	}
 }
 
-bool FingerJointsWorld(bool rightHand, NiPoint3 (&at)[kFingerLinkCount], bool (&found)[kFingerLinkCount]) {
+bool FingerJointsWorld(bool rightHand, NiPoint3 (&at)[kFingerLinkCount], bool (&found)[kFingerLinkCount],
+                       NiPoint3& wrist) {
 	const Fingers& f = g_fingers[rightHand ? 0 : 1];
 	for (int k = 0; k < kFingerLinkCount; ++k) {
 		found[k] = false;
 	}
-	if (!f.found || f.root != FirstPersonArmsNode()) {
+	if (!f.found || f.root != FirstPersonArmsNode() || !LooksLikeObject(f.hand)) {
 		return false;
 	}
+	wrist = f.hand->worldTransform.pos;
 	bool any = false;
 	for (UInt32 i = 0; i < f.count && i < kMaxFingerLinks; ++i) {
 		int finger = 0;

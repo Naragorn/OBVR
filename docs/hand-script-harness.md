@@ -391,6 +391,30 @@ once and none of them needs a deploy:
   (`tools/build-linux.sh`) still waits for every game to end, a slot's too;
   the Windows runner has no slots.
 
+### A slot without some of the player's mods (`--plugin-off`, `--data-from`, `--no-jalod`, since 2026-12-18)
+
+A parallel run can leave plugins of the player's load order out and link a Data folder
+to another one than the player's; the player's game is not touched.
+
+- `--plugin-off NAME` (repeatable): the slot's Plugins.txt without that plugin.
+- `--data-from NAME=PATH` (repeatable): the slot's `Data/NAME` a link to PATH.
+- `--no-jalod`: `--plugin-off MergedLOD.esm --plugin-off FringeLOD.esp --data-from
+  DistantLOD=~/Games-backup-jalod-2026-12-17/DistantLOD` - the Linux game as before JALOD
+  (2026-12-17). The distant-object lists were made against MergedLOD.esm at index 02, so
+  they go with it. Not undone: the three `_far.nif` meshes JALOD overwrote in `Meshes`
+  (the backup's `overwritten` folder) and JALOD's own meshes and textures, which nothing
+  loads without its plugins.
+
+Why: since JALOD every slot started with about 270 MB of address space free (largest
+block 15 MB), and 5 of Oblivion Walkers' 10 horde runs of 2026-12-18 ended early. The run's
+notes list what was left out and linked. Measured 2026-12-18 (finger-bodies.txt, light):
+without JALOD 292 MB free at the first frame, the largest block 44 MB
+(20261218-170737-slot1), with it 296 MB, 44 MB (20261218-161357-slot1) - the first frame's
+number is not JALOD's; what it does to a horde run later is not measured here. OBNG read the
+same process from Linux (2026-12-18): 1150-1400 MB free, 864 MB of it in one block above
+0x80000000, which Wine's VirtualQuery does not report - OBVR's line counts about the space
+below 2 GB.
+
 ### A light run (`--light`, since 2026-12-14)
 
 - For a scenario about the game's logic (hands, grabbing, menus, riding, combat)
@@ -983,7 +1007,8 @@ Nadi, 2026-11-02: "bau" - a harness that plays what a player really did.
 | `tools/hand-scripts/attack-frequency.txt` | EnemyAttackFrequency=50: half the attack chance, twice the hold between the bandit's melee decisions, in scope through Actor::GetCombatStyle | PASS 2026-10-11: 33 swings in the minute the control had 66; 12 holds drawn, each "(x2.00)" (1.1-3.0 s of 0.5-1.5) |
 | `tools/hand-scripts/hand-wall.txt` | HandsStopAtWalls: nothing drawn, the left hand pointed down and lowered onto the floor, pressed on, raised; then the right hand the same (`Contact: the left hand` / `the right hand` lines) | PASS 2026-10-11: both hands "met body 188401C0 (layer 1, motion 7)" at -256, the fingertips held at -253 while the controller went to -288, "let go - 31.8 units" (the right 33.2; the cap 21), "free again" raised; 2.0-2.9 rays and 0.011 ms a frame |
 | `tools/hand-scripts/finger-bodies.txt` | the fingers' Havok bodies (game/FingerBodyLogic.h): both hands open, half curled, fists; "15 of 15 links stand as bodies" and at each mark how far the furthest link stands from its drawn place | PASS 2026-12-18 20261218-161357-slot1 (Linux, headless, light): 15 of 15 a hand at every mark, 0.00 units off, links 1.0-3.3 units long |
-| `tools/hand-scripts/finger-poke.txt` | the right hand pointed down and lowered 0.7 units a step onto a tankard, open over one, a fist over another (their places read in a first run); `HandsStopAtWalls=0`, `PushWorld=0` | PASS 2026-12-18 20261218-161712-slot1: the open hand moved its tankard 4.6 units with the palm still about 2 units above it (the fingers), the fist 2.8 units lower |
+| `tools/hand-scripts/finger-poke.txt` | kneeling (the head at 0.8 m), the right hand pointed down and lowered 0.7 units a step onto a tankard 30 units ahead, open, then a fist onto one 30 to the right (their places read in a first run); `HandsStopAtWalls=0`, `PushWorld=0`, `ShowHandBodies=1` for the shapes' lines | PASS 2026-12-18 20261218-170113-slot3: the open hand moved its tankard with a finger 0.8 units below its top and the palm 1.8 above; the fist 3.5 units lower. The first version (standing, 50 units out, 20261218-161712-slot1) reached past the body arm's reach |
+| `tools/hand-scripts/finger-bodies-film.txt`, `finger-poke-film.txt` | films with `[Debug] ShowHandBodies`: the hands opening and closing, turned; the open hand lowered onto a tankard (`--clothed --record`) | 2026-12-18 20261218-170113-slot1 / -slot2, artifact https://claude.ai/artifact/43WEeLfySw7WpBG1NCk2CC |
 | `tools/hand-scripts/perf-finger-bodies.txt` | the fingers' cost: both hands moving and curling under the profiler; run once with the OBVR.dll from before the fingers and once with it | 2026-12-18 (exclusive, no light): 1.90 against 1.95 ms of work a frame (13.89 ms frames, the 72 Hz stand-in), 20261218-161959-slot1 / -162115-slot1 |
 | `tools/hand-scripts/shield-wall.txt` | HandsStopAtWalls with a shield: the Arena Iron Shield (000733ED) on the arm and a longsword drawn by the holster; the shield's disc read from its model, the left arm lowered until the rim meets the floor, pressed on, raised | PASS 2026-10-11: "the shield's shape - 695 vertices, ... spokes 20.9 and 20.9 units, 13.1 thick", the blade's step on the right hand ("active 1, the blade 67.2 units"), "the shield met body 181CA4F0 (layer 1, motion 7) at -256 - its point 0.00 of the way along" (the rim), pressed on to a gap of 12.2, "let go - 22.7 units", "free again"; 2.0-3.7 rays and 0.005-0.012 ms a frame |
 | `tools/hand-scripts/hand-body.txt` (written by `tools/gen-hand-body.ps1`) | HandsStopAtBodies: a beggar placed and frozen (tai), nothing drawn, the left hand swept in 5 cm steps every 0.4 s through the space round and through the middle of the player at three heights (rests on them), then the same path in 10 cm steps every 0.05 s (goes through them) | FAIL 2026-10-11 after five runs, the slow half proven: run 5 "the left hand rests on 1BBD3060" three times (chest and hip, held 0.3-3.0 units from the controller). Runs 1-2 (10 cm steps) read 3-11 m/s from one frame's velocity and went through - the speed is now the way come over 0.1 s (`HandTravel`); run 3 found the swing detector started by a scripted step - a fist's swing now counts only with the fists up; run 4 missed the beggar standing in the middle (0.85 m ahead) - the path now crosses the middle. Open: in run 5 the eyes jumped 190 units sideways and 61 up during the knee loop while "player at" stayed put (the camera node moved, the player did not), so the fast loops ran out of the beggar's 130-unit reach - cause not found yet, the fast half unproven |

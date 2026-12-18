@@ -442,9 +442,37 @@ class Run:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 copy_files([source], target.parent)
 
+    def leave_out(self) -> None:
+        """--plugin-off and --data-from: the slot's load order without the named plugins, and Data
+        folders linked to other folders than the player's."""
+        for spec in self.args.data_from:
+            name, path = mirror.data_from_parts(spec)
+            source = Path(os.path.expanduser(path)).resolve()
+            data = next((p for p in self.game_dir.iterdir() if p.is_dir() and p.name.lower() == "data"), None)
+            if data is None or not source.is_dir():
+                raise SystemExit(f"hand-script-run: --data-from {spec}: no Data in the slot or no folder {source}")
+            target = next((p for p in data.iterdir() if p.name.lower() == name.lower()), data / name)
+            if target.is_symlink() or target.is_file():
+                target.unlink()
+            elif target.is_dir():
+                shutil.rmtree(target)
+            target.symlink_to(source)
+            self.notes.append(f"Data: the slot's {target.name} linked to {source}, not the player's")
+        if self.args.plugin_off:
+            plugins_txt = self.compat / USER_DIR / "AppData/Local/Oblivion/Plugins.txt"
+            with open(plugins_txt, "r", encoding="latin-1", newline="") as handle:
+                text = handle.read()
+            text, taken = mirror.plugins_txt_without(text, self.args.plugin_off)
+            with open(plugins_txt, "w", encoding="latin-1", newline="") as handle:
+                handle.write(text)
+            missing = [n for n in self.args.plugin_off if n.lower() not in {t.lower() for t in taken}]
+            self.notes.append("load order: the slot's Plugins.txt without " + (", ".join(taken) or "nothing") +
+                              (f" ({', '.join(missing)} not in it)" if missing else ""))
+
     def prepare_slot(self) -> None:
         self.build_mirror()
         self.prepare_prefix()
+        self.leave_out()
         if self.args.light:
             text = ""
             if self.game_ini.is_file():
@@ -1054,6 +1082,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     # crowd's frame times under Proton, where Wine's DirectSound makes the
     # main thread wait. After --light's values, so it can take one back.
     p.add_argument("--game-ini", action="append", default=[], metavar="Section:Key=Value")
+    # Plugins of the player's left out of a parallel run's load order, Data folders linked elsewhere,
+    # and --no-jalod for both at once (tools/harness_mirror.py "leaving plugins ... out").
+    p.add_argument("--plugin-off", action="append", default=[], metavar="NAME")
+    p.add_argument("--data-from", action="append", default=[], metavar="NAME=PATH")
+    p.add_argument("--no-jalod", action="store_true")
     p.add_argument("--fresh-prefix", action="store_true")
     # --record SECONDS: the right eye filmed for that long from every mark
     # ([Debug] Record, render/EyeRecorder.h), at the game's own pace; the run
@@ -1092,6 +1125,13 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     if args.game_file and not args.parallel:
         p.error("--game-file puts a file into a parallel run's own game folder; without --parallel it would "
                 "change the player's")
+    if args.no_jalod:
+        jalod_plugins, jalod_data = mirror.jalod_off(os.path.expanduser(mirror.JALOD_BACKUP))
+        args.plugin_off += jalod_plugins
+        args.data_from += jalod_data
+    problem = mirror.slot_leave_out_problem(args.parallel, args.plugin_off, args.data_from)
+    if problem is not None:
+        p.error(problem)
     problem = mirror.game_ini_problem(args.parallel, args.game_ini)
     if problem is not None:
         p.error(problem)

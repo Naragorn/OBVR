@@ -138,6 +138,33 @@ void TestPalm() {
 	Check(!PalmOfHandSpan(BodySpan{}).valid, "no hand read: no palm (the constants)");
 }
 
+void TestPalmEdges() {
+	std::printf("The palm's edges\n");
+	FingerJoints j = StraightIndex();
+	j.valid[12] = true;
+	j.at[12] = NiPoint3{-4.0f, 4.0f, 0.0f};
+	j.wristValid = true;
+	j.wrist = NiPoint3{0.0f, -4.0f, 0.0f};
+	const BodySpan index = PalmEdgeSpan(j, 0);
+	Check(index.valid && NearPoint(index.a, j.wrist) && NearPoint(index.b, j.at[3]),
+	      "the index side: from the wrist to the index finger's base");
+	const BodySpan little = PalmEdgeSpan(j, 2);
+	Check(little.valid && NearPoint(little.b, j.at[12]), "the little finger's side: to its base");
+	FingerJoints noWrist = j;
+	noWrist.wristValid = false;
+	Check(!PalmEdgeSpan(noWrist, 0).valid, "no wrist read: no edge");
+	FingerJoints noLittle = j;
+	noLittle.valid[12] = false;
+	Check(!PalmEdgeSpan(noLittle, 2).valid && PalmEdgeSpan(noLittle, 0).valid && !PalmEdgeSpan(noLittle, 1).valid,
+	      "the little finger not read (nor the middle one here): only their edges missing");
+	FingerJoints tiny = j;
+	tiny.wrist = NiPoint3{1.0f, 4.5f, 0.0f};
+	Check(!PalmEdgeSpan(tiny, 0).valid, "half a unit from the wrist: no palm");
+	Check(!PalmEdgeSpan(j, -1).valid && !PalmEdgeSpan(j, kPalmEdges).valid, "no such edge");
+	Check(Near(FingerCapsule(5.0f, kPalmBodyRadiusUnits).radius, kPalmBodyRadiusUnits * kHavokPerUnit),
+	      "an edge's capsule is the palm's thickness round");
+}
+
 void TestRebuildAndAge() {
 	std::printf("A rebuild, and the joints' age\n");
 	Check(!FingerLengthMoved(3.0f, 3.4f) && FingerLengthMoved(3.0f, 3.6f) && FingerLengthMoved(3.0f, 2.4f),
@@ -154,6 +181,7 @@ int main() {
 	TestTurn();
 	TestPose();
 	TestPalm();
+	TestPalmEdges();
 	TestRebuildAndAge();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);

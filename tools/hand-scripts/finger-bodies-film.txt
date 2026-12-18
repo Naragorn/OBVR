@@ -1,0 +1,238 @@
+# Films of the fingers' Havok bodies (game/FingerBodyLogic.h) with
+# [Debug] ShowHandBodies: every capsule drawn see-through over the drawn hands
+# where Havok has it - the palm yellow (three thin capsules), the finger links cyan. Both hands
+# before the eyes: open, closing slowly to fists, opening, the right hand
+# turned palm up and back. Run with --record 6 (each mark films 6 s).
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/finger-bodies-film.txt --headless --no-steamvr --parallel --clothed --record 6 --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands BodyCollision=1
+ini Hands FingerTracking=1
+ini Hands Fists=0
+ini Tablet Enabled=0
+ini Debug ShowHandBodies=1
+
+expect HandScript: finished
+expect Hands: the bodies' shapes drawn into
+reject HandScript: WARNING
+
+right index 1
+left index 1
+wait 12
+head pitch -20
+right pos 0.09 -0.16 -0.30
+left pos -0.09 -0.16 -0.30
+right rot 0 0 0
+left rot 0 0 0
+right curl 0
+left curl 0
+wait 2
+mark curl
+right curl 0.00
+left curl 0.00
+wait 0.12
+right curl 0.05
+left curl 0.05
+wait 0.12
+right curl 0.10
+left curl 0.10
+wait 0.12
+right curl 0.15
+left curl 0.15
+wait 0.12
+right curl 0.20
+left curl 0.20
+wait 0.12
+right curl 0.25
+left curl 0.25
+wait 0.12
+right curl 0.30
+left curl 0.30
+wait 0.12
+right curl 0.35
+left curl 0.35
+wait 0.12
+right curl 0.40
+left curl 0.40
+wait 0.12
+right curl 0.45
+left curl 0.45
+wait 0.12
+right curl 0.50
+left curl 0.50
+wait 0.12
+right curl 0.55
+left curl 0.55
+wait 0.12
+right curl 0.60
+left curl 0.60
+wait 0.12
+right curl 0.65
+left curl 0.65
+wait 0.12
+right curl 0.70
+left curl 0.70
+wait 0.12
+right curl 0.75
+left curl 0.75
+wait 0.12
+right curl 0.80
+left curl 0.80
+wait 0.12
+right curl 0.85
+left curl 0.85
+wait 0.12
+right curl 0.90
+left curl 0.90
+wait 0.12
+right curl 0.95
+left curl 0.95
+wait 0.12
+right curl 1.00
+left curl 1.00
+wait 0.12
+wait 0.5
+right curl 1.00
+left curl 1.00
+wait 0.12
+right curl 0.95
+left curl 0.95
+wait 0.12
+right curl 0.90
+left curl 0.90
+wait 0.12
+right curl 0.85
+left curl 0.85
+wait 0.12
+right curl 0.80
+left curl 0.80
+wait 0.12
+right curl 0.75
+left curl 0.75
+wait 0.12
+right curl 0.70
+left curl 0.70
+wait 0.12
+right curl 0.65
+left curl 0.65
+wait 0.12
+right curl 0.60
+left curl 0.60
+wait 0.12
+right curl 0.55
+left curl 0.55
+wait 0.12
+right curl 0.50
+left curl 0.50
+wait 0.12
+right curl 0.45
+left curl 0.45
+wait 0.12
+right curl 0.40
+left curl 0.40
+wait 0.12
+right curl 0.35
+left curl 0.35
+wait 0.12
+right curl 0.30
+left curl 0.30
+wait 0.12
+right curl 0.25
+left curl 0.25
+wait 0.12
+right curl 0.20
+left curl 0.20
+wait 0.12
+right curl 0.15
+left curl 0.15
+wait 0.12
+right curl 0.10
+left curl 0.10
+wait 0.12
+right curl 0.05
+left curl 0.05
+wait 0.12
+right curl 0.00
+left curl 0.00
+wait 0.12
+wait 1
+mark turn
+right rot 0 0 0
+wait 0.1
+right rot 0 0 10
+wait 0.1
+right rot 0 0 20
+wait 0.1
+right rot 0 0 30
+wait 0.1
+right rot 0 0 40
+wait 0.1
+right rot 0 0 50
+wait 0.1
+right rot 0 0 60
+wait 0.1
+right rot 0 0 70
+wait 0.1
+right rot 0 0 80
+wait 0.1
+right rot 0 0 90
+wait 0.1
+right rot 0 0 100
+wait 0.1
+right rot 0 0 110
+wait 0.1
+right rot 0 0 120
+wait 0.1
+right rot 0 0 130
+wait 0.1
+right rot 0 0 140
+wait 0.1
+right rot 0 0 150
+wait 0.1
+right rot 0 0 160
+wait 0.1
+right rot 0 0 170
+wait 0.1
+right rot 0 0 180
+wait 0.1
+right rot 0 0 180
+wait 0.1
+right rot 0 0 170
+wait 0.1
+right rot 0 0 160
+wait 0.1
+right rot 0 0 150
+wait 0.1
+right rot 0 0 140
+wait 0.1
+right rot 0 0 130
+wait 0.1
+right rot 0 0 120
+wait 0.1
+right rot 0 0 110
+wait 0.1
+right rot 0 0 100
+wait 0.1
+right rot 0 0 90
+wait 0.1
+right rot 0 0 80
+wait 0.1
+right rot 0 0 70
+wait 0.1
+right rot 0 0 60
+wait 0.1
+right rot 0 0 50
+wait 0.1
+right rot 0 0 40
+wait 0.1
+right rot 0 0 30
+wait 0.1
+right rot 0 0 20
+wait 0.1
+right rot 0 0 10
+wait 0.1
+right rot 0 0 0
+wait 0.1
+wait 2
+mark done
+wait 1

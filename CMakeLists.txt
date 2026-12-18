@@ -379,6 +379,7 @@ add_library(OBVR SHARED
 	src/render/GameFrame.cpp
 	src/render/EyeTextures.cpp
 	src/render/HeadsetRenderer.cpp
+	src/render/HandBodyShapes.cpp
 	src/render/HeadsetFramePoses.cpp
 	src/render/RingAutoSave.cpp
 	src/render/PresentHook.cpp

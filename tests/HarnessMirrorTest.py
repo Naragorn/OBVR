@@ -278,5 +278,38 @@ class GameIniLines(unittest.TestCase):
         self.assertEqual(m.game_ini_with(text, []), text)
 
 
+class LeavingOut(unittest.TestCase):
+    def test_plugins_taken_out_of_the_load_order(self):
+        text = "# comment\r\nOblivion.esm\r\nMergedLOD.esm\r\nOblivionWalkers.esp\r\nfringelod.esp\r\n"
+        out, taken = m.plugins_txt_without(text, ["MergedLOD.esm", "FringeLOD.esp"])
+        self.assertEqual(out, "# comment\r\nOblivion.esm\r\nOblivionWalkers.esp\r\n")
+        self.assertEqual(taken, ["MergedLOD.esm", "fringelod.esp"])
+
+    def test_a_name_not_there_and_a_comment_stay(self):
+        text = "Oblivion.esm\n#MergedLOD.esm\n"
+        out, taken = m.plugins_txt_without(text, ["MergedLOD.esm", ""])
+        self.assertEqual(out, text)
+        self.assertEqual(taken, [])
+
+    def test_data_from(self):
+        self.assertEqual(m.data_from_parts("DistantLOD=/b/DistantLOD"), ("DistantLOD", "/b/DistantLOD"))
+        self.assertIsNone(m.data_from_parts("DistantLOD"))
+        self.assertIsNone(m.data_from_parts("Meshes/Rocks=/x"))
+        self.assertIsNone(m.data_from_parts("=/x"))
+        self.assertIsNone(m.data_from_parts("..=/x"))
+
+    def test_no_jalod(self):
+        plugins, data = m.jalod_off("/home/n/backup/")
+        self.assertEqual(plugins, ["MergedLOD.esm", "FringeLOD.esp"])
+        self.assertEqual(data, ["DistantLOD=/home/n/backup/DistantLOD"])
+
+    def test_only_in_a_parallel_run(self):
+        self.assertIn("--parallel", m.slot_leave_out_problem(False, ["MergedLOD.esm"], []))
+        self.assertIn("--parallel", m.slot_leave_out_problem(False, [], ["DistantLOD=/x"]))
+        self.assertIsNone(m.slot_leave_out_problem(False, [], []))
+        self.assertIsNone(m.slot_leave_out_problem(True, ["MergedLOD.esm"], ["DistantLOD=/x"]))
+        self.assertIn("NAME=PATH", m.slot_leave_out_problem(True, [], ["DistantLOD"]))
+
+
 if __name__ == "__main__":
     unittest.main()

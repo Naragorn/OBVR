@@ -1042,6 +1042,39 @@ are not held back by what they touch. Only the player's hands have them (`SetFin
   About 0.05 ms a frame more (0.08 in the still phase), one run each, so within a run's noise is
   not ruled out.
 
+**Round 2, the same day (Nadi: "Sollten die Kapseln nicht auf die Ingame-Hand gemappt werden", and films of them):**
+
+- `[Debug] ShowHandBodies` (`render/HandBodyShapes.h`): every body's capsule drawn see-through
+  into the eye pictures where Havok has it (`game::HandBodyShapesNow`: the motion's rotation and
+  translation, the shape kept at creation) - the palm yellow, the fingers cyan, the blade magenta;
+  projected as the controllers are drawn into the world, through the world camera's projection
+  (the last one seen when the device holds another: single pass draws both eyes through one),
+  clipped to the eye's half by a scissor. At a mark, "Hands: shapes at the mark" gives each
+  capsule's ends and four drawn bones through the same projection.
+- Read with it: the finger links ended exactly on the drawn links and the palm started on the
+  drawn wrist bone - but the one palm capsule (2.5 round, 7 cm across) stood out over and under
+  the drawn hand. The palm is now three capsules 1.2 round (3.4 cm across) from the wrist to the
+  index, middle and little finger's bases (`PalmEdgeSpan`), driven like the links.
+- The joints are read after the body's arms are laid (`StepBodyArmsAfterPins`), not right after
+  the fingers' pose: everything that places a hand has run by then.
+- With the joints fresh the hand's own body leaves the world (`FingersCarryHand`): it stands on
+  the controller, the palm and fingers on the hand where it is drawn. The hand's report counts it
+  carried by them (no rays push for it). `HavokBodyOfNode` compares classes with any of OBVR's
+  bodies, the fingers' included - with only the hands' it read nothing once those were never made
+  (the grab, the ragdoll hold and the anchored refs use it).
+- Found, not changed: a hand out of the body's arm's reach is drawn where the body's arm ends
+  (body IK, "falls short of its hand"), the first-person hand and its capsules stay on the
+  controller (the poke film with the arm 1.6 m out). Within reach both lie on each other.
+- Measured (`finger-poke.txt` rewritten kneeling - the head at 0.8 m, the tankards 30 units ahead
+  and right - PASS 20261218-170113-slot3): the open hand moved its tankard with the lowest finger
+  capsule 0.8 units below its Havok top (-242.3) and the lowest palm capsule 1.8 units above it
+  (-239.7), 10.3 units away; the fist moved its tankard 3.5 units lower at the controller, palm and
+  fingers there level. `perf-finger-bodies.txt` (exclusive, 20261218-170335-slot1): 1.91 ms of work
+  a frame (the wait 11.98 of 13.89) against 1.90 without the fingers - within a run's noise.
+- Films (`finger-bodies-film.txt`, `finger-poke-film.txt`, `--clothed --record`): 20261218-170113-slot1
+  and -slot2, in the artifact https://claude.ai/artifact/43WEeLfySw7WpBG1NCk2CC (real time and
+  1/10). The fist's part of the poke film is outside the picture.
+
 **Not checked:** the headset; a left-handed player with the mirrored hand; a fast swipe (a link 0.7 round
 passes through an object t units thick once a physics step carries it further than t + 1.4,
 `PassThroughTravelUnits`); jitter of real finger sensors nudging things; a link body made anew for

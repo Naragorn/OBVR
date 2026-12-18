@@ -1,15 +1,13 @@
 # The fingers' bodies push (game/FingerBodyLogic.h, Nadi 2026-12-18): two
-# tankards put down 50 units ahead and 50 to the right of the player (their
-# places read in a first run: 257.6 -1616.1 and 307.6 -1666.1, the Havok
-# shape's top at about -241.5). The right hand pointed down (rot -90) is
+# tankards put down 30 units ahead and 30 to the right of the player, the
+# head lowered to 0.8 m as a player kneeling (their places read in a first
+# run: 257.6 -1636.1 and 287.5 -1666.1, the Havok shape's top at about
+# -241.5; the eyes then at -202.5). The right hand pointed down (rot -90) is
 # lowered 0.7 units at a time from 12 units above the tankard's top: open
-# over the one ahead, a fist over the one to the right. Pitched down, the
-# hand's own capsule (wrist to knuckles, 2.5 round) ends about 5.3 units
-# above the controller and the open fingers reach to about 1.7 above it, so
-# the open hand moves its tankard while its palm is still clear of it - the
-# fingers did. The "Measure: object" lines at each mark say where each
-# tankard is. HandsStopAtWalls off, so the drawn hand is not held back.
-# Written by hand from finger-poke's first run.
+# over the one ahead, a fist over the one to the right. The "Measure: object"
+# lines at each mark say where each tankard is, the "shapes at the mark"
+# lines ([Debug] ShowHandBodies) where each palm and finger capsule is.
+# HandsStopAtWalls off, so the drawn hand is not held back.
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/finger-poke.txt --headless --no-steamvr --parallel --light --plugin build-linux-clangcl/OBVR.dll
 
 ini Hands Enabled=1
@@ -18,8 +16,9 @@ ini Hands FingerTracking=1
 ini Hands Fists=0
 ini Hands HandsStopAtWalls=0
 ini Hands PushWorld=0
-console player.placeatme 000CD403 1 50 0
-console player.placeatme 000CD403 1 50 3
+ini Debug ShowHandBodies=1
+console player.placeatme 000CD403 1 30 0
+console player.placeatme 000CD403 1 30 3
 
 expect HandScript: finished
 expect Hands: the weapon hand's finger bodies - 15 of 15 in the world
@@ -28,197 +27,198 @@ reject HandScript: WARNING
 right index 1
 left index 1
 wait 12
+head pos 0 0.8 0
 left pos -0.25 -0.10 -0.20
 left rot 0 0 0
-right pos 0.20 -0.40 -0.10
+right pos 0.20 -0.30 -0.10
 wait 6
 mark placed
 right curl 0
 right rot -90 0 0
-right pos 0.011 -1.100 -0.783
+right pos 0.011 -0.386 -0.431
 wait 2
 mark open_above
-right pos 0.011 -1.186 -0.783
+right pos 0.011 -0.386 -0.431
 wait 0.3
 mark open_00
-right pos 0.011 -1.196 -0.783
+right pos 0.011 -0.396 -0.431
 wait 0.3
 mark open_01
-right pos 0.011 -1.206 -0.783
+right pos 0.011 -0.406 -0.431
 wait 0.3
 mark open_02
-right pos 0.011 -1.216 -0.783
+right pos 0.011 -0.416 -0.431
 wait 0.3
 mark open_03
-right pos 0.011 -1.226 -0.783
+right pos 0.011 -0.426 -0.431
 wait 0.3
 mark open_04
-right pos 0.011 -1.236 -0.783
+right pos 0.011 -0.436 -0.431
 wait 0.3
 mark open_05
-right pos 0.011 -1.246 -0.783
+right pos 0.011 -0.446 -0.431
 wait 0.3
 mark open_06
-right pos 0.011 -1.256 -0.783
+right pos 0.011 -0.456 -0.431
 wait 0.3
 mark open_07
-right pos 0.011 -1.266 -0.783
+right pos 0.011 -0.466 -0.431
 wait 0.3
 mark open_08
-right pos 0.011 -1.276 -0.783
+right pos 0.011 -0.476 -0.431
 wait 0.3
 mark open_09
-right pos 0.011 -1.286 -0.783
+right pos 0.011 -0.486 -0.431
 wait 0.3
 mark open_10
-right pos 0.011 -1.296 -0.783
+right pos 0.011 -0.496 -0.431
 wait 0.3
 mark open_11
-right pos 0.011 -1.306 -0.783
+right pos 0.011 -0.506 -0.431
 wait 0.3
 mark open_12
-right pos 0.011 -1.316 -0.783
+right pos 0.011 -0.516 -0.431
 wait 0.3
 mark open_13
-right pos 0.011 -1.326 -0.783
+right pos 0.011 -0.526 -0.431
 wait 0.3
 mark open_14
-right pos 0.011 -1.336 -0.783
+right pos 0.011 -0.536 -0.431
 wait 0.3
 mark open_15
-right pos 0.011 -1.346 -0.783
+right pos 0.011 -0.546 -0.431
 wait 0.3
 mark open_16
-right pos 0.011 -1.356 -0.783
+right pos 0.011 -0.556 -0.431
 wait 0.3
 mark open_17
-right pos 0.011 -1.366 -0.783
+right pos 0.011 -0.566 -0.431
 wait 0.3
 mark open_18
-right pos 0.011 -1.376 -0.783
+right pos 0.011 -0.576 -0.431
 wait 0.3
 mark open_19
-right pos 0.011 -1.386 -0.783
+right pos 0.011 -0.586 -0.431
 wait 0.3
 mark open_20
-right pos 0.011 -1.396 -0.783
+right pos 0.011 -0.596 -0.431
 wait 0.3
 mark open_21
-right pos 0.011 -1.406 -0.783
+right pos 0.011 -0.606 -0.431
 wait 0.3
 mark open_22
-right pos 0.011 -1.416 -0.783
+right pos 0.011 -0.616 -0.431
 wait 0.3
 mark open_23
-right pos 0.011 -1.426 -0.783
+right pos 0.011 -0.626 -0.431
 wait 0.3
 mark open_24
-right pos 0.011 -1.436 -0.783
+right pos 0.011 -0.636 -0.431
 wait 0.3
 mark open_25
-right pos 0.011 -1.446 -0.783
+right pos 0.011 -0.646 -0.431
 wait 0.3
 mark open_26
-right pos 0.011 -1.456 -0.783
+right pos 0.011 -0.656 -0.431
 wait 0.3
 mark open_27
-right pos 0.011 -1.466 -0.783
+right pos 0.011 -0.666 -0.431
 wait 0.3
 mark open_28
-right pos 0.011 -1.100 -0.783
+right pos 0.011 -0.386 -0.431
 wait 1
 right curl 1
 right rot -90 0 0
-right pos 0.726 -1.100 -0.069
+right pos 0.439 -0.386 -0.003
 wait 2
 mark fist_above
-right pos 0.726 -1.186 -0.069
+right pos 0.439 -0.386 -0.003
 wait 0.3
 mark fist_00
-right pos 0.726 -1.196 -0.069
+right pos 0.439 -0.396 -0.003
 wait 0.3
 mark fist_01
-right pos 0.726 -1.206 -0.069
+right pos 0.439 -0.406 -0.003
 wait 0.3
 mark fist_02
-right pos 0.726 -1.216 -0.069
+right pos 0.439 -0.416 -0.003
 wait 0.3
 mark fist_03
-right pos 0.726 -1.226 -0.069
+right pos 0.439 -0.426 -0.003
 wait 0.3
 mark fist_04
-right pos 0.726 -1.236 -0.069
+right pos 0.439 -0.436 -0.003
 wait 0.3
 mark fist_05
-right pos 0.726 -1.246 -0.069
+right pos 0.439 -0.446 -0.003
 wait 0.3
 mark fist_06
-right pos 0.726 -1.256 -0.069
+right pos 0.439 -0.456 -0.003
 wait 0.3
 mark fist_07
-right pos 0.726 -1.266 -0.069
+right pos 0.439 -0.466 -0.003
 wait 0.3
 mark fist_08
-right pos 0.726 -1.276 -0.069
+right pos 0.439 -0.476 -0.003
 wait 0.3
 mark fist_09
-right pos 0.726 -1.286 -0.069
+right pos 0.439 -0.486 -0.003
 wait 0.3
 mark fist_10
-right pos 0.726 -1.296 -0.069
+right pos 0.439 -0.496 -0.003
 wait 0.3
 mark fist_11
-right pos 0.726 -1.306 -0.069
+right pos 0.439 -0.506 -0.003
 wait 0.3
 mark fist_12
-right pos 0.726 -1.316 -0.069
+right pos 0.439 -0.516 -0.003
 wait 0.3
 mark fist_13
-right pos 0.726 -1.326 -0.069
+right pos 0.439 -0.526 -0.003
 wait 0.3
 mark fist_14
-right pos 0.726 -1.336 -0.069
+right pos 0.439 -0.536 -0.003
 wait 0.3
 mark fist_15
-right pos 0.726 -1.346 -0.069
+right pos 0.439 -0.546 -0.003
 wait 0.3
 mark fist_16
-right pos 0.726 -1.356 -0.069
+right pos 0.439 -0.556 -0.003
 wait 0.3
 mark fist_17
-right pos 0.726 -1.366 -0.069
+right pos 0.439 -0.566 -0.003
 wait 0.3
 mark fist_18
-right pos 0.726 -1.376 -0.069
+right pos 0.439 -0.576 -0.003
 wait 0.3
 mark fist_19
-right pos 0.726 -1.386 -0.069
+right pos 0.439 -0.586 -0.003
 wait 0.3
 mark fist_20
-right pos 0.726 -1.396 -0.069
+right pos 0.439 -0.596 -0.003
 wait 0.3
 mark fist_21
-right pos 0.726 -1.406 -0.069
+right pos 0.439 -0.606 -0.003
 wait 0.3
 mark fist_22
-right pos 0.726 -1.416 -0.069
+right pos 0.439 -0.616 -0.003
 wait 0.3
 mark fist_23
-right pos 0.726 -1.426 -0.069
+right pos 0.439 -0.626 -0.003
 wait 0.3
 mark fist_24
-right pos 0.726 -1.436 -0.069
+right pos 0.439 -0.636 -0.003
 wait 0.3
 mark fist_25
-right pos 0.726 -1.446 -0.069
+right pos 0.439 -0.646 -0.003
 wait 0.3
 mark fist_26
-right pos 0.726 -1.456 -0.069
+right pos 0.439 -0.656 -0.003
 wait 0.3
 mark fist_27
-right pos 0.726 -1.466 -0.069
+right pos 0.439 -0.666 -0.003
 wait 0.3
 mark fist_28
-right pos 0.726 -1.100 -0.069
+right pos 0.439 -0.386 -0.003
 wait 1
 wait 1

@@ -524,6 +524,7 @@ struct Config {
 	// [Debug] PhysicsStepTimes: every physics step timed, the sum logged at
 	// each hand-script mark (game/PhysicsPlan.h). Put in at the first frame on.
 	bool physicsStepTimes = false;
+	bool showHandBodies = false;  // Debug.ShowHandBodies: the Havok capsules over the hands (render/HandBodyShapes.h)
 	// Debug.DropTurnAsHeld: a weapon or torch let go of is turned as it was
 	// held (game/DropRotationLogic.h). 0 drops it as the engine turns it and
 	// only measures how far off that is - the control run.

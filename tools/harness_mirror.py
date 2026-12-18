@@ -258,3 +258,59 @@ def light_problem(light: bool, parallel: bool, no_steamvr: bool, record: float) 
     if not (parallel and no_steamvr):
         return "--light needs --parallel and --no-steamvr (it changes the slot's own Oblivion.ini and the stand-in's eyes)"
     return None
+
+
+# --- leaving plugins and Data folders of the player's out of a slot ------------
+#
+# Oblivion Walkers' horde runs stopped finishing once JALOD went into the Linux game
+# (2026-12-17: every slot started with about 270 MB of address space free, 5 of 10
+# runs ended early on 2026-12-18), so a slot can run without it: plugins taken out of
+# its load order (--plugin-off) and a Data folder linked to another one
+# (--data-from), --no-jalod both for the JALOD install of 2026-12-17.
+
+JALOD_BACKUP = "~/Games-backup-jalod-2026-12-17"
+JALOD_PLUGINS = ("MergedLOD.esm", "FringeLOD.esp")
+
+
+def jalod_off(backup: str) -> Tuple[List[str], List[str]]:
+    """What --no-jalod stands for: (--plugin-off names, --data-from specs). The distant-object lists in
+    Data/DistantLOD were made against MergedLOD.esm at index 02, so without it the lists from before the
+    install are linked in (the backup's DistantLOD)."""
+    return list(JALOD_PLUGINS), [f"DistantLOD={backup.rstrip('/')}/DistantLOD"]
+
+
+def plugins_txt_without(text: str, names: Sequence[str]) -> Tuple[str, List[str]]:
+    """A Plugins.txt's text without the lines naming `names` (whatever their case), and the names taken
+    out. Comments, blank lines and the file's line ends are kept."""
+    end = "\r\n" if "\r\n" in text else "\n"
+    wanted = {n.strip().lower() for n in names if n.strip()}
+    kept: List[str] = []
+    taken: List[str] = []
+    for line in text.split(end):
+        name = line.strip()
+        if name and not name.startswith("#") and name.lower() in wanted:
+            taken.append(name)
+            continue
+        kept.append(line)
+    return end.join(kept), taken
+
+
+def data_from_parts(spec: str) -> Optional[Tuple[str, str]]:
+    """(the Data folder's name, the folder to link it to) of a --data-from "NAME=PATH", or None when it
+    is not one. NAME is one entry of Data, no path."""
+    name, equals, path = spec.partition("=")
+    name, path = name.strip(), path.strip()
+    if not equals or not name or not path or "/" in name or "\\" in name or name in (".", ".."):
+        return None
+    return name, path
+
+
+def slot_leave_out_problem(parallel: bool, plugins_off: Sequence[str], data_from: Sequence[str]) -> Optional[str]:
+    """Why --plugin-off, --data-from or --no-jalod cannot be done as asked, or None."""
+    if (plugins_off or data_from) and not parallel:
+        return ("--plugin-off, --data-from and --no-jalod change a parallel run's own load order and Data; "
+                "without --parallel they would change the player's")
+    for spec in data_from:
+        if data_from_parts(spec) is None:
+            return f"--data-from: {spec!r} is not NAME=PATH with NAME one entry of Data"
+    return None

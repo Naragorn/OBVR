@@ -15,12 +15,15 @@ void ReadFingerJoints(bool weaponHand, bool valid, const NiMatrix33& handRot, co
                       const NiMatrix33& cameraRot, const NiPoint3& cameraPos) {
 	NiPoint3 at[game::kFingerLinkCount];
 	bool found[game::kFingerLinkCount];
-	if (!valid || !game::FingerJointsWorld(weaponHand, at, found)) {
+	NiPoint3 wrist;
+	if (!valid || !game::FingerJointsWorld(weaponHand, at, found, wrist)) {
 		return;
 	}
 	const NiMatrix33 rot = cameraRot * handRot;
 	const NiPoint3 pos = cameraPos + cameraRot * handOffsetUnits;
 	game::FingerJoints joints;
+	joints.wristValid = true;
+	joints.wrist = game::ToBodyFrame(rot, pos, wrist);
 	for (int k = 0; k < game::kFingerJoints; ++k) {
 		joints.valid[k] = found[k];
 		if (found[k]) {
@@ -32,9 +35,7 @@ void ReadFingerJoints(bool weaponHand, bool valid, const NiMatrix33& handRot, co
 
 }  // namespace
 
-void StepFingerReads(LaserTargetsState& state, bool rightFollows, bool leftFollows, const NiMatrix33& cameraRot,
-                     const NiPoint3& cameraPos, float unitsPerMetre, const vr::HandModeResult& hand) {
-	StepIndexTips(state, rightFollows, leftFollows, cameraRot, cameraPos, unitsPerMetre, hand);
+void StepFingerJoints(const NiMatrix33& cameraRot, const NiPoint3& cameraPos, const vr::HandModeResult& hand) {
 	ReadFingerJoints(true, hand.rightHandValid, hand.weaponHandRotation, hand.weaponHandOffsetUnits, cameraRot,
 	                 cameraPos);
 	ReadFingerJoints(false, hand.leftHandValid, hand.offHandRotation, hand.offHandOffsetUnits, cameraRot, cameraPos);

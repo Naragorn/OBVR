@@ -13,6 +13,7 @@
 #include "render/LayoutProbe.h"
 #include "render/SubmitPolicy.h"
 #include "render/TabletQuad.h"
+#include "render/HandBodyShapes.h"
 #include "render/EyeRecorder.h"
 #include "test/MarkDump.h"
 #include "vr/HandInput.h"
@@ -441,6 +442,7 @@ private:
 	bool m_controllersWanted = false;
 	ControllerModels::WorldView m_worldControllers;
 	TabletQuad m_tablet;
+	HandBodyShapes m_bodyShapes;  // [Debug] ShowHandBodies
 
 	// The single-sample copy a multisampled back buffer is submitted through
 	// on the mono path; see FrameResolve.

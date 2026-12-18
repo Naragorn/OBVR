@@ -7459,8 +7459,8 @@ void BeforeFirstScenePass() {
 			game::StepHandFingers(true, hands.rightHandBone, rightPose, hands.gripCurlDegrees, &rightCurls, g_twoHands.rightApproach);
 			game::StepHandFingers(false, hands.leftHandBone, leftPose, hands.gripCurlDegrees, &leftCurls,
 			                      twoHand.handleWeight);
-			hands::StepFingerReads(g_laserTargets, rightPose == game::FingerPose::Tracked,
-			                       leftPose == game::FingerPose::Tracked, cameraRot, cameraPos, perMetre, g_hand);
+			hands::StepIndexTips(g_laserTargets, rightPose == game::FingerPose::Tracked,
+			                     leftPose == game::FingerPose::Tracked, cameraRot, cameraPos, perMetre, g_hand);
 			// The eyes, so the fist is not moved onto the bow's line in front of them (vr::FistTargetOffFace).
 			g_bowVisual.eyesValid = g_cyclopeanCameraWorldValid;
 			g_bowVisual.eyes = g_cyclopeanCameraWorldTransform.pos;
@@ -7538,10 +7538,10 @@ void BeforeFirstScenePass() {
 			}
 			game::NoteHandAdjustFrame(rightCommitted, leftCommitted,
 			                          g_hand.rightGripDown || g_hand.leftGripDown, g_deltaSeconds);
-			// The body's arms onto the hands just pinned, and the first-person
-			// arm laid onto the body's (game/BodyIk.h) - after everything that
-			// places a hand, before anything reads a forearm.
+			// The body's arms onto the hands just pinned, the first-person arm laid onto the body's (game/BodyIk.h)
+			// - after everything that places a hand, before anything reads a forearm or a finger's joint.
 			bodyArmsFollowing = StepBodyArmsAfterPins(true, cameraPos);
+			hands::StepFingerJoints(cameraRot, cameraPos, g_hand);
 			bodyArmsStepped = true;
 			// The body's arm closes the bare hand's wrist: no flat lid over it.
 			// The lid seals the opening with the depth test off
