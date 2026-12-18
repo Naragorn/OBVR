@@ -1135,6 +1135,17 @@ stopp elementen ingame, sodass die hände sich darauf zubewegen und damit animie
   back on the wall when the palm was turned away and on the floor with the fingers pointing down
   (+1.00); the drawn palm (the bone as drawn, its way by the curl) agrees in sign at every mark
   (-0.63 / +0.63: the curl's way leans as found). The artifact updated.
+- **Only as far as the controller leans (round 3).** Nadi: "alle diese bewegungen sollten adaptiv
+  sein dh der controller muss auch leicht in deren richtung zeigen damit es passiert. nicht dass
+  dann die ingame hand drastisch anders ausrichtet als die controller". The brace's weight is now
+  multiplied by `AlignShare` of the angle between the nearer side of the hand (as the controller
+  holds it) and the surface's normal: full within 25 degrees, eased to nothing at 40. A hand held
+  edge-on or fingers first no longer turns onto a surface. Found on the way: the first scenario's
+  "palm down" (`rot 0 0 180`) was edge-on (85 degrees) - the brace had turned it 85 degrees; the
+  aligned rotations were read in exploring runs (palm down `0 0 -90`, back down `0 0 90`, the
+  edge `0 180 -90`, the wall with the head at yaw -45 `90 -45 -90` and `90 -45 90`). Measured
+  (hand-brace.txt, light): palm on floor, table, edge and wall -1.00 and back on floor and wall
+  +1.00, each from 7 degrees or less off; fingers first (85 degrees) and the fist do not brace.
 - **Not checked:** the headset (the feel of a hand that leaves the controller's pose), real
   finger sensors, the left hand on its own (it never braced in these runs: kept away), a
   left-handed player's mirror, moving surfaces (doors swinging), slopes and uneven ground. Found

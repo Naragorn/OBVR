@@ -32,7 +32,8 @@ struct HandBraceSide {
 	UInt8 tipsRay = 0;
 	float palmRayHeight = 0.0f;
 	game::BraceSide side = game::BraceSide::Palm;  // which side goes onto it, chosen as the brace begins
-	float facing = 0.0f;  // the braced palm's way against the surface's normal: -1 flat on it, for the mark's line
+	float facing = 0.0f;
+	float alignDeg = 0.0f;  // the controller's hand against the surface, degrees (game::AlignAngle), for the log  // the braced palm's way against the surface's normal: -1 flat on it, for the mark's line
 	float tipsRayHeight = 0.0f;
 };
 

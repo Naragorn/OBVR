@@ -145,6 +145,36 @@ inline NiMatrix33 TurnTowards(const NiPoint3& from, const NiPoint3& to, float sh
 // hand when the palm faces away; a hand held edge-on goes the palm's way.
 enum class BraceSide : UInt8 { Palm, Back };
 
+// And only as far as the controller already leans that way (Nadi, the same
+// evening: "der controller muss auch leicht in deren richtung zeigen damit es
+// passiert. nicht dass dann die ingame hand drastisch anders ausrichtet als
+// die controller"): the angle between the side's way and the way into the
+// surface, as the controller holds the hand. Within kBraceFullAlign the hand
+// braces fully; from there it braces less, to nothing at kBraceMostAlign -
+// eased, so a hand turned through the limit does not snap.
+inline constexpr float kBraceFullAlign = 0.44f;  // 25 degrees
+inline constexpr float kBraceMostAlign = 0.70f;  // 40 degrees
+
+// The angle from the nearer side of the hand (`palm` unit) to the surface's
+// normal (unit), 0 to pi/2.
+inline float AlignAngle(const NiPoint3& palm, const NiPoint3& normal) {
+	float c = Dot3(palm, normal);
+	c = c < 0.0f ? -c : c;
+	c = c > 1.0f ? 1.0f : c;
+	return std::acos(c);
+}
+
+inline float AlignShare(float angle) {
+	if (!(angle < kBraceMostAlign)) {
+		return 0.0f;
+	}
+	if (angle <= kBraceFullAlign) {
+		return 1.0f;
+	}
+	const float t = (kBraceMostAlign - angle) / (kBraceMostAlign - kBraceFullAlign);
+	return t * t * (3.0f - 2.0f * t);
+}
+
 inline BraceSide SideFacing(const NiPoint3& palm, const NiPoint3& normal) {
 	return -Dot3(palm, normal) >= 0.0f ? BraceSide::Palm : BraceSide::Back;
 }

@@ -2,9 +2,10 @@
 # Nadi, 2026-12-18): a table (MiddleTable01) put down 55 units ahead, then
 # - kneeling (eyes at 0.75 m, looking steeply down), the right hand palm down lowered onto the floor:
 #   it turns flat and settles on it ("floor");
-# - the same with the fingers pointing down: the hand turns its palm onto the
-#   floor ("fingers_first");
+# - the same with the fingers pointing down: the controller is far off the
+#   floor's way, the hand does not brace ("fingers_first");
 # - a fist lowered there: no brace ("fist");
+# - the back of the hand down: it braces with its back ("floor_back");
 # - higher (eyes at 1.1 m), palm down onto the table ("table"), then the
 #   fingers pointing back at the player over its near edge, the hand drawn
 #   towards that edge: the fingers close round it ("edge");
@@ -33,7 +34,8 @@ expect HandScript: finished
 expect Hands: the weapon hand braces its palm on a surface
 expect Hands: the weapon hand braces its back on a surface
 expect Brace: at the mark floor_on - the weapon hand braces
-expect Brace: at the mark fingers_first_on - the weapon hand braces
+expect Brace: at the mark fingers_first_on - the weapon hand free
+expect Brace: at the mark floor_back_on - the weapon hand braces
 expect Brace: at the mark fist_on - the weapon hand a fist
 expect Brace: at the mark table_on - the weapon hand braces
 expect Brace: at the mark wall_on - the weapon hand braces
@@ -49,7 +51,7 @@ head pos 0 0.75 0
 head pitch -72
 wait 3
 
-right rot 0 0 180
+right rot 0 0 -90
 right curl 0
 right pos 0.220 -0.450 -0.350
 wait 1.2
@@ -223,7 +225,7 @@ wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 wait 0.5
-right rot 0 0 180
+right rot 0 0 -90
 right curl 1
 right pos 0.220 -0.450 -0.350
 wait 1.2
@@ -310,10 +312,97 @@ wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 wait 0.5
+right rot 0 0 90
+right curl 0
+right pos 0.220 -0.450 -0.350
+wait 1.2
+mark floor_back
+right pos 0.220 -0.450 -0.350
+wait 0.1
+right pos 0.220 -0.460 -0.350
+wait 0.1
+right pos 0.220 -0.470 -0.350
+wait 0.1
+right pos 0.220 -0.480 -0.350
+wait 0.1
+right pos 0.220 -0.490 -0.350
+wait 0.1
+right pos 0.220 -0.500 -0.350
+wait 0.1
+right pos 0.220 -0.510 -0.350
+wait 0.1
+right pos 0.220 -0.520 -0.350
+wait 0.1
+right pos 0.220 -0.530 -0.350
+wait 0.1
+right pos 0.220 -0.540 -0.350
+wait 0.1
+right pos 0.220 -0.550 -0.350
+wait 0.1
+right pos 0.220 -0.560 -0.350
+wait 0.1
+right pos 0.220 -0.570 -0.350
+wait 0.1
+right pos 0.220 -0.580 -0.350
+wait 0.1
+right pos 0.220 -0.590 -0.350
+wait 0.1
+right pos 0.220 -0.600 -0.350
+wait 0.1
+right pos 0.220 -0.610 -0.350
+wait 0.1
+right pos 0.220 -0.620 -0.350
+wait 0.1
+right pos 0.220 -0.630 -0.350
+wait 0.1
+right pos 0.220 -0.640 -0.350
+wait 0.1
+right pos 0.220 -0.650 -0.350
+wait 0.1
+right pos 0.220 -0.660 -0.350
+wait 0.1
+right pos 0.220 -0.670 -0.350
+wait 0.1
+right pos 0.220 -0.680 -0.350
+wait 0.1
+right pos 0.220 -0.690 -0.350
+wait 0.1
+right pos 0.220 -0.700 -0.350
+wait 0.1
+wait 1
+mark floor_back_on
+wait 0.3
+right pos 0.220 -0.700 -0.350
+wait 0.1
+right pos 0.220 -0.679 -0.350
+wait 0.1
+right pos 0.220 -0.658 -0.350
+wait 0.1
+right pos 0.220 -0.637 -0.350
+wait 0.1
+right pos 0.220 -0.617 -0.350
+wait 0.1
+right pos 0.220 -0.596 -0.350
+wait 0.1
+right pos 0.220 -0.575 -0.350
+wait 0.1
+right pos 0.220 -0.554 -0.350
+wait 0.1
+right pos 0.220 -0.533 -0.350
+wait 0.1
+right pos 0.220 -0.512 -0.350
+wait 0.1
+right pos 0.220 -0.492 -0.350
+wait 0.1
+right pos 0.220 -0.471 -0.350
+wait 0.1
+right pos 0.220 -0.450 -0.350
+wait 0.1
+wait 0.5
 right curl 0
 head pos 0 1.1 0
 head pitch -50
-right rot 0 0 180
+right rot 0 0 -90
 right pos 0.050 -0.480 -0.680
 wait 1.2
 mark table
@@ -384,7 +473,7 @@ right pos 0.050 -0.500 -0.680
 wait 0.1
 right pos 0.050 -0.480 -0.680
 wait 0.1
-right rot 0 180 180
+right rot 0 180 -90
 right pos 0.050 -0.560 -0.420
 wait 0.8
 right pos 0.050 -0.640 -0.420
@@ -417,7 +506,7 @@ wait 1
 mark wall_go
 wait 3
 head yaw -45
-right rot 0 0 -90
+right rot 90 -45 -90
 right pos 0.057 -0.300 -0.481
 wait 1
 mark wall
@@ -466,7 +555,7 @@ wait 0.12
 wait 1
 mark wall_on
 wait 0.3
-right rot 0 0 90
+right rot 90 -45 90
 right pos 0.057 -0.300 -0.481
 wait 1
 mark wall_back

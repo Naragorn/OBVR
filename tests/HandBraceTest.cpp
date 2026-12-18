@@ -79,6 +79,18 @@ void TestTurn() {
 	      "the palm turned a little away from a wall ahead: the back");
 }
 
+void TestAlign() {
+	std::printf("Only as far as the controller leans\n");
+	const NiPoint3 up{0.0f, 0.0f, 1.0f};
+	Check(Near(AlignAngle(NiPoint3{0.0f, 0.0f, -1.0f}, up), 0.0f) && Near(AlignAngle(up, up), 0.0f),
+	      "palm or back flat to it: 0 degrees");
+	Check(Near(AlignAngle(NiPoint3{1.0f, 0.0f, 0.0f}, up), 1.5708f), "edge-on: 90 degrees");
+	Check(AlignShare(0.30f) == 1.0f, "17 degrees off: fully");
+	Check(AlignShare(kBraceMostAlign) == 0.0f && AlignShare(1.5f) == 0.0f, "40 degrees or more: not at all");
+	const float mid = AlignShare(0.5f * (kBraceFullAlign + kBraceMostAlign));
+	Check(Near(mid, 0.5f), "halfway between 25 and 40: half, eased");
+}
+
 void TestPose() {
 	std::printf("The braced pose\n");
 	// A hand whose palm faces ahead (+y), its middle 3 units ahead of the grip, 6 units over a floor at z 0.
@@ -159,6 +171,7 @@ void TestCurls() {
 int main() {
 	TestWeight();
 	TestTurn();
+	TestAlign();
 	TestPose();
 	TestEdge();
 	TestCurls();

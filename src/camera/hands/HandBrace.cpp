@@ -91,6 +91,7 @@ const char* WhyNot(const Config& config, bool inPlace, bool cameraValid, bool ha
 // close on.
 game::HeldShapeInHand SlabFor(game::HavokBladeWorld& world, HandBraceSide& s, const NiPoint3& palm,
                               const NiPoint3& forward, UInt32& rays) {
+	s.alignDeg = -1.0f;  // none met this frame, for the log
 	const NiPoint3 onSurface = palm - s.normal * game::Dot3(palm - s.point, s.normal);
 	NiPoint3 along;
 	if (!game::FingersAlongSurface(forward, s.normal, along)) {
@@ -164,7 +165,10 @@ float SeekSurface(game::HavokBladeWorld& world, HandBraceSide& s, const NiPoint3
 		s.height = best->height;
 		s.layer = best->layer;
 		s.surface = true;
-		return game::BraceTargetWeight(true, best->height - game::kPalmRestUnits);
+		// Only as far as the controller already turns the hand onto it (game::AlignShare).
+		const float align = game::AlignAngle(facing, best->normal);
+		s.alignDeg = align * 57.29578f;
+		return game::BraceTargetWeight(true, best->height - game::kPalmRestUnits) * game::AlignShare(align);
 	}
 	return 0.0f;
 }
@@ -263,13 +267,14 @@ void StepHandBrace(HandBraceState& state, const Config& config, bool inPlace, co
 		if (marked) {
 			OBVR_LOG("Brace: at the mark %s - the %s hand %s, weight %.2f, %.1f units off, the edge %.1f, %u rays; "
 			         "the palm's ray %u (%.1f), the fingers' %u (%.1f); the surface at %.1f %.1f %.1f, the %s on it, the palm's "
-			         "way against it %.2f (drawn %.2f)",
+			         "way against it %.2f (drawn %.2f), the controller %.0f degrees off it",
 			         test::HandScriptMarkName(), SideName(side), why != nullptr ? why : (on ? "braces" : "free"),
 			         static_cast<double>(s.weight), static_cast<double>(s.height), static_cast<double>(s.edgeUnits),
 			         state.rays, s.palmRay, static_cast<double>(s.palmRayHeight), s.tipsRay,
 			         static_cast<double>(s.tipsRayHeight), static_cast<double>(s.point.x), static_cast<double>(s.point.y),
 			         static_cast<double>(s.point.z), s.side == game::BraceSide::Palm ? "palm" : "back of the hand",
-			         static_cast<double>(s.facing), static_cast<double>(DrawnFacing(weaponHand, s.normal)));
+			         static_cast<double>(s.facing), static_cast<double>(DrawnFacing(weaponHand, s.normal)),
+			         static_cast<double>(s.alignDeg));
 		}
 	}
 }
