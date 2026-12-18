@@ -89,6 +89,37 @@ void __stdcall ReportedExitProcess(UInt32 code) {
 	Real()(code);
 }
 
+// Whether Oblivion.exe carries the 4GB patch: IMAGE_FILE_LARGE_ADDRESS_AWARE
+// (0x0020) in the PE file header's Characteristics, which sits 22 bytes past
+// the PE signature (e_lfanew at +0x3C). Without it the game has 2 GB, and a
+// player's LOD set that fits flat ran out in VR (2026-12-18: slowLODGen, no
+// 4GB patch, the log ending at a door's load).
+void ReportAddressSpace() {
+	UInt32 peOffset = 0;
+	UInt16 characteristics = 0;
+	const bool read =
+		ReadOwnMemory(reinterpret_cast<const void*>(kOblivionBase + 0x3C), &peOffset, sizeof(peOffset)) &&
+		peOffset < 0x1000 &&
+		ReadOwnMemory(reinterpret_cast<const void*>(kOblivionBase + peOffset + 22), &characteristics,
+		              sizeof(characteristics));
+	UInt32 freeMb = 0;
+	UInt32 largestMb = 0;
+	FreeAddressSpace(freeMb, largestMb);
+	if (!read) {
+		OBVR_LOG("Memory: Oblivion.exe's header not readable - whether it has the 4GB patch is unknown; "
+		         "%u MB of address space free, the largest block %u MB",
+		         freeMb, largestMb);
+		return;
+	}
+	const bool largeAddressAware = (characteristics & 0x0020) != 0;
+	OBVR_LOG("Memory: Oblivion.exe %s (characteristics %04X) - %u MB of address space free at the first frame, "
+	         "the largest block %u MB%s",
+	         largeAddressAware ? "has the 4GB patch (large address aware)" : "has NO 4GB patch - the game gets 2 GB",
+	         characteristics, freeMb, largestMb,
+	         largeAddressAware ? "" : "; VR's eye pictures and big LOD or texture packs can run it out - a silent "
+	                                  "quit at a load is the sign");
+}
+
 }  // namespace
 
 void InstallOnce() {
@@ -97,6 +128,7 @@ void InstallOnce() {
 		return;
 	}
 	installed = true;
+	ReportAddressSpace();
 	void* previous = nullptr;
 	if (platform::ReplaceImport(kOblivionBase, "KERNEL32.dll", "ExitProcess",
 	                            reinterpret_cast<void*>(&ReportedExitProcess), &previous) &&
