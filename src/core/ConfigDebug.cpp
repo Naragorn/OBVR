@@ -88,6 +88,7 @@ void ReadLetGoAndThrowStep(Config& config, const char* path) {
 	wr.releaseSeconds = ReadFloat("Hands", "WeaponReleaseSeconds", wr.releaseSeconds, path);
 	wr.throwStrength = ReadFloat("Hands", "WeaponThrowStrength", wr.throwStrength, path);
 	wr.sheatheAtOnce = ReadBool("Hands", "SheatheAtOnce", wr.sheatheAtOnce, path);
+	config.hands.brace.enabled = ReadBool("Hands", "BraceOnSurfaces", config.hands.brace.enabled, path);
 	game::ThrowHitSettings& th = config.hands.throwHit;
 	th.enabled = ReadBool("Hands", "ThrowHits", th.enabled, path);
 	th.bounceBack.enabled = ReadBool("Hands", "BounceBack", th.bounceBack.enabled, path);

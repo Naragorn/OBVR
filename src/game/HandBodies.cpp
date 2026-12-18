@@ -693,6 +693,11 @@ UInt32 HandBodyShapesNow(HandBodyShape* out, UInt32 most) {
 	return n;
 }
 
+bool HandPalmInController(bool weaponHand, NiPoint3& centre, NiPoint3& normal) {
+	const FingerBodies& f = g_bodies.fingers[weaponHand ? 0 : 1];
+	return FingerJointsFresh(f.stepsSinceRead) && PalmMiddle(f.joints, centre) && PalmNormalFromJoints(f.joints, normal);
+}
+
 void SetFingerJoints(bool weaponHand, const FingerJoints& joints) {
 	FingerBodies& f = g_bodies.fingers[weaponHand ? 0 : 1];
 	f.joints = joints;

@@ -3,8 +3,8 @@
 # function_sizes_test allows it.
 # Smaller passes; larger fails. Rewrite with: function_sizes_test --print > tests/function-sizes.txt
 # file<TAB>function or (file globals) or (file lines)<TAB>lines or count
-src/camera/CameraHook.cpp	(file lines)	12247
-src/camera/CameraHook.cpp	StepShoves	112
+src/camera/CameraHook.cpp	(file lines)	12246
+src/camera/CameraHook.cpp	StepShoves	109
 src/camera/CameraHook.cpp	StepGrapple	274
 src/camera/CameraHook.cpp	StepEnemyHealthBars	166
 src/camera/CameraHook.cpp	StepWeaponContact	532
@@ -206,7 +206,7 @@ src/vr/HandMode.cpp	(file lines)	1305
 src/vr/HandMode.cpp	HandMode::Update	654
 src/vr/HandMode.cpp	HandMode::SteerSettingsMenu	114
 src/vr/HandMode.cpp	HandMode::PointAtMenu	219
-src/vr/HandMode.h	(file lines)	1182
+src/vr/HandMode.h	(file lines)	1181
 src/vr/Holster.h	StepHolster	207
 src/vr/OpenVRBackend.cpp	(file lines)	1355
 src/vr/OpenVRBackend.cpp	OpenVRBackend::ReadHand	116

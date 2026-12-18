@@ -24,6 +24,11 @@ void ReadFingerJoints(bool weaponHand, bool valid, const NiMatrix33& handRot, co
 	game::FingerJoints joints;
 	joints.wristValid = true;
 	joints.wrist = game::ToBodyFrame(rot, pos, wrist);
+	NiPoint3 palm;
+	if (game::PalmNormalWorld(weaponHand, palm)) {
+		joints.palmValid = true;
+		joints.palmNormal = game::ToBodyFrame(rot, NiPoint3{0.0f, 0.0f, 0.0f}, palm);
+	}
 	for (int k = 0; k < game::kFingerJoints; ++k) {
 		joints.valid[k] = found[k];
 		if (found[k]) {

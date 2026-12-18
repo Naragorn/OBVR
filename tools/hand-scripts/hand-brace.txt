@@ -1,0 +1,469 @@
+# The free hands brace on surfaces (game/HandBraceLogic.h, camera/hands/HandBrace.h;
+# Nadi, 2026-12-18): a table (MiddleTable01) put down 55 units ahead, then
+# - kneeling (eyes at 0.75 m, looking steeply down), the right hand palm down lowered onto the floor:
+#   it turns flat and settles on it ("floor");
+# - the same with the fingers pointing down: the hand turns its palm onto the
+#   floor ("fingers_first");
+# - a fist lowered there: no brace ("fist");
+# - higher (eyes at 1.1 m), palm down onto the table ("table"), then the
+#   fingers pointing back at the player over its near edge, the hand drawn
+#   towards that edge: the fingers close round it ("edge");
+# - the player moved beside the +x wall, the head turned to it, the hand
+#   brought to it ("wall").
+# The places were read in exploring runs of 2026-12-18: the table's top at
+# about -230.4, its near face at y -1643.9; the floor at -258.5; the wall 41
+# units right of x 335. "Brace: at the mark" lines say what each hand does
+# and where the surface is; with --record each mark is filmed.
+# [Debug] ShowHandBodies 1 draws the Havok capsules over the hands.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/hand-brace.txt --headless --no-steamvr --parallel --record 7 --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands BodyCollision=1
+ini Hands FingerTracking=1
+ini Hands Fists=0
+ini Hands BraceOnSurfaces=1
+ini Debug ShowHandBodies=0
+# Only the first-person arms for the films: the body's lap and belt hid the hand on the floor.
+ini Body Visible=0
+console player.placeatme 000008EC 1 55 0
+console-at wall_go player.setpos x 335
+
+expect HandScript: finished
+expect Hands: the weapon hand braces on a surface
+expect Brace: at the mark floor_on - the weapon hand braces
+expect Brace: at the mark fingers_first_on - the weapon hand braces
+expect Brace: at the mark fist_on - the weapon hand a fist
+expect Brace: at the mark table_on - the weapon hand braces
+expect Brace: at the mark wall_on - the weapon hand braces
+reject HandScript: WARNING
+
+right index 1
+left index 1
+wait 12
+left pos -0.30 -0.10 -0.10
+right pos 0.20 -0.30 -0.30
+head pos 0 0.75 0
+head pitch -72
+wait 3
+
+right rot 0 0 180
+right curl 0
+right pos 0.220 -0.450 -0.350
+wait 1.2
+mark floor
+right pos 0.220 -0.450 -0.350
+wait 0.1
+right pos 0.220 -0.460 -0.350
+wait 0.1
+right pos 0.220 -0.470 -0.350
+wait 0.1
+right pos 0.220 -0.480 -0.350
+wait 0.1
+right pos 0.220 -0.490 -0.350
+wait 0.1
+right pos 0.220 -0.500 -0.350
+wait 0.1
+right pos 0.220 -0.510 -0.350
+wait 0.1
+right pos 0.220 -0.520 -0.350
+wait 0.1
+right pos 0.220 -0.530 -0.350
+wait 0.1
+right pos 0.220 -0.540 -0.350
+wait 0.1
+right pos 0.220 -0.550 -0.350
+wait 0.1
+right pos 0.220 -0.560 -0.350
+wait 0.1
+right pos 0.220 -0.570 -0.350
+wait 0.1
+right pos 0.220 -0.580 -0.350
+wait 0.1
+right pos 0.220 -0.590 -0.350
+wait 0.1
+right pos 0.220 -0.600 -0.350
+wait 0.1
+right pos 0.220 -0.610 -0.350
+wait 0.1
+right pos 0.220 -0.620 -0.350
+wait 0.1
+right pos 0.220 -0.630 -0.350
+wait 0.1
+right pos 0.220 -0.640 -0.350
+wait 0.1
+right pos 0.220 -0.650 -0.350
+wait 0.1
+right pos 0.220 -0.660 -0.350
+wait 0.1
+right pos 0.220 -0.670 -0.350
+wait 0.1
+right pos 0.220 -0.680 -0.350
+wait 0.1
+right pos 0.220 -0.690 -0.350
+wait 0.1
+right pos 0.220 -0.700 -0.350
+wait 0.1
+wait 1
+mark floor_on
+wait 0.3
+right pos 0.220 -0.700 -0.350
+wait 0.1
+right pos 0.220 -0.679 -0.350
+wait 0.1
+right pos 0.220 -0.658 -0.350
+wait 0.1
+right pos 0.220 -0.637 -0.350
+wait 0.1
+right pos 0.220 -0.617 -0.350
+wait 0.1
+right pos 0.220 -0.596 -0.350
+wait 0.1
+right pos 0.220 -0.575 -0.350
+wait 0.1
+right pos 0.220 -0.554 -0.350
+wait 0.1
+right pos 0.220 -0.533 -0.350
+wait 0.1
+right pos 0.220 -0.512 -0.350
+wait 0.1
+right pos 0.220 -0.492 -0.350
+wait 0.1
+right pos 0.220 -0.471 -0.350
+wait 0.1
+right pos 0.220 -0.450 -0.350
+wait 0.1
+wait 0.5
+right rot -90 0 0
+right curl 0
+right pos 0.220 -0.450 -0.350
+wait 1.2
+mark fingers_first
+right pos 0.220 -0.450 -0.350
+wait 0.1
+right pos 0.220 -0.460 -0.350
+wait 0.1
+right pos 0.220 -0.470 -0.350
+wait 0.1
+right pos 0.220 -0.480 -0.350
+wait 0.1
+right pos 0.220 -0.490 -0.350
+wait 0.1
+right pos 0.220 -0.500 -0.350
+wait 0.1
+right pos 0.220 -0.510 -0.350
+wait 0.1
+right pos 0.220 -0.520 -0.350
+wait 0.1
+right pos 0.220 -0.530 -0.350
+wait 0.1
+right pos 0.220 -0.540 -0.350
+wait 0.1
+right pos 0.220 -0.550 -0.350
+wait 0.1
+right pos 0.220 -0.560 -0.350
+wait 0.1
+right pos 0.220 -0.570 -0.350
+wait 0.1
+right pos 0.220 -0.580 -0.350
+wait 0.1
+right pos 0.220 -0.590 -0.350
+wait 0.1
+right pos 0.220 -0.600 -0.350
+wait 0.1
+right pos 0.220 -0.610 -0.350
+wait 0.1
+right pos 0.220 -0.620 -0.350
+wait 0.1
+right pos 0.220 -0.630 -0.350
+wait 0.1
+right pos 0.220 -0.640 -0.350
+wait 0.1
+right pos 0.220 -0.650 -0.350
+wait 0.1
+right pos 0.220 -0.660 -0.350
+wait 0.1
+right pos 0.220 -0.670 -0.350
+wait 0.1
+right pos 0.220 -0.680 -0.350
+wait 0.1
+right pos 0.220 -0.690 -0.350
+wait 0.1
+right pos 0.220 -0.700 -0.350
+wait 0.1
+wait 1
+mark fingers_first_on
+wait 0.3
+right pos 0.220 -0.700 -0.350
+wait 0.1
+right pos 0.220 -0.679 -0.350
+wait 0.1
+right pos 0.220 -0.658 -0.350
+wait 0.1
+right pos 0.220 -0.637 -0.350
+wait 0.1
+right pos 0.220 -0.617 -0.350
+wait 0.1
+right pos 0.220 -0.596 -0.350
+wait 0.1
+right pos 0.220 -0.575 -0.350
+wait 0.1
+right pos 0.220 -0.554 -0.350
+wait 0.1
+right pos 0.220 -0.533 -0.350
+wait 0.1
+right pos 0.220 -0.512 -0.350
+wait 0.1
+right pos 0.220 -0.492 -0.350
+wait 0.1
+right pos 0.220 -0.471 -0.350
+wait 0.1
+right pos 0.220 -0.450 -0.350
+wait 0.1
+wait 0.5
+right rot 0 0 180
+right curl 1
+right pos 0.220 -0.450 -0.350
+wait 1.2
+mark fist
+right pos 0.220 -0.450 -0.350
+wait 0.1
+right pos 0.220 -0.460 -0.350
+wait 0.1
+right pos 0.220 -0.470 -0.350
+wait 0.1
+right pos 0.220 -0.480 -0.350
+wait 0.1
+right pos 0.220 -0.490 -0.350
+wait 0.1
+right pos 0.220 -0.500 -0.350
+wait 0.1
+right pos 0.220 -0.510 -0.350
+wait 0.1
+right pos 0.220 -0.520 -0.350
+wait 0.1
+right pos 0.220 -0.530 -0.350
+wait 0.1
+right pos 0.220 -0.540 -0.350
+wait 0.1
+right pos 0.220 -0.550 -0.350
+wait 0.1
+right pos 0.220 -0.560 -0.350
+wait 0.1
+right pos 0.220 -0.570 -0.350
+wait 0.1
+right pos 0.220 -0.580 -0.350
+wait 0.1
+right pos 0.220 -0.590 -0.350
+wait 0.1
+right pos 0.220 -0.600 -0.350
+wait 0.1
+right pos 0.220 -0.610 -0.350
+wait 0.1
+right pos 0.220 -0.620 -0.350
+wait 0.1
+right pos 0.220 -0.630 -0.350
+wait 0.1
+right pos 0.220 -0.640 -0.350
+wait 0.1
+right pos 0.220 -0.650 -0.350
+wait 0.1
+right pos 0.220 -0.660 -0.350
+wait 0.1
+right pos 0.220 -0.670 -0.350
+wait 0.1
+right pos 0.220 -0.680 -0.350
+wait 0.1
+right pos 0.220 -0.690 -0.350
+wait 0.1
+right pos 0.220 -0.700 -0.350
+wait 0.1
+wait 1
+mark fist_on
+wait 0.3
+right pos 0.220 -0.700 -0.350
+wait 0.1
+right pos 0.220 -0.679 -0.350
+wait 0.1
+right pos 0.220 -0.658 -0.350
+wait 0.1
+right pos 0.220 -0.637 -0.350
+wait 0.1
+right pos 0.220 -0.617 -0.350
+wait 0.1
+right pos 0.220 -0.596 -0.350
+wait 0.1
+right pos 0.220 -0.575 -0.350
+wait 0.1
+right pos 0.220 -0.554 -0.350
+wait 0.1
+right pos 0.220 -0.533 -0.350
+wait 0.1
+right pos 0.220 -0.512 -0.350
+wait 0.1
+right pos 0.220 -0.492 -0.350
+wait 0.1
+right pos 0.220 -0.471 -0.350
+wait 0.1
+right pos 0.220 -0.450 -0.350
+wait 0.1
+wait 0.5
+right curl 0
+head pos 0 1.1 0
+head pitch -50
+right rot 0 0 180
+right pos 0.050 -0.480 -0.680
+wait 1.2
+mark table
+right pos 0.050 -0.480 -0.680
+wait 0.12
+right pos 0.050 -0.490 -0.680
+wait 0.12
+right pos 0.050 -0.500 -0.680
+wait 0.12
+right pos 0.050 -0.510 -0.680
+wait 0.12
+right pos 0.050 -0.520 -0.680
+wait 0.12
+right pos 0.050 -0.530 -0.680
+wait 0.12
+right pos 0.050 -0.540 -0.680
+wait 0.12
+right pos 0.050 -0.550 -0.680
+wait 0.12
+right pos 0.050 -0.560 -0.680
+wait 0.12
+right pos 0.050 -0.570 -0.680
+wait 0.12
+right pos 0.050 -0.580 -0.680
+wait 0.12
+right pos 0.050 -0.590 -0.680
+wait 0.12
+right pos 0.050 -0.600 -0.680
+wait 0.12
+right pos 0.050 -0.610 -0.680
+wait 0.12
+right pos 0.050 -0.620 -0.680
+wait 0.12
+right pos 0.050 -0.630 -0.680
+wait 0.12
+right pos 0.050 -0.640 -0.680
+wait 0.12
+right pos 0.050 -0.650 -0.680
+wait 0.12
+right pos 0.050 -0.660 -0.680
+wait 0.12
+right pos 0.050 -0.670 -0.680
+wait 0.12
+right pos 0.050 -0.680 -0.680
+wait 0.12
+wait 1
+mark table_on
+wait 0.3
+right pos 0.050 -0.680 -0.680
+wait 0.1
+right pos 0.050 -0.660 -0.680
+wait 0.1
+right pos 0.050 -0.640 -0.680
+wait 0.1
+right pos 0.050 -0.620 -0.680
+wait 0.1
+right pos 0.050 -0.600 -0.680
+wait 0.1
+right pos 0.050 -0.580 -0.680
+wait 0.1
+right pos 0.050 -0.560 -0.680
+wait 0.1
+right pos 0.050 -0.540 -0.680
+wait 0.1
+right pos 0.050 -0.520 -0.680
+wait 0.1
+right pos 0.050 -0.500 -0.680
+wait 0.1
+right pos 0.050 -0.480 -0.680
+wait 0.1
+right rot 0 180 180
+right pos 0.050 -0.560 -0.420
+wait 0.8
+right pos 0.050 -0.640 -0.420
+wait 1
+mark edge
+right pos 0.050 -0.640 -0.420
+wait 0.15
+right pos 0.050 -0.640 -0.410
+wait 0.15
+right pos 0.050 -0.640 -0.400
+wait 0.15
+right pos 0.050 -0.640 -0.390
+wait 0.15
+right pos 0.050 -0.640 -0.380
+wait 0.15
+right pos 0.050 -0.640 -0.370
+wait 0.15
+right pos 0.050 -0.640 -0.360
+wait 0.15
+wait 1
+mark edge_on
+wait 0.5
+right pos 0.050 -0.500 -0.300
+wait 0.8
+right rot 0 0 0
+right pos 0.20 -0.30 -0.30
+head pos 0 1.6 0
+head pitch -10
+wait 1
+mark wall_go
+wait 3
+head yaw -45
+right rot 0 0 -90
+right pos 0.057 -0.300 -0.481
+wait 1
+mark wall
+right pos 0.057 -0.300 -0.481
+wait 0.12
+right pos 0.064 -0.300 -0.488
+wait 0.12
+right pos 0.071 -0.300 -0.495
+wait 0.12
+right pos 0.078 -0.300 -0.502
+wait 0.12
+right pos 0.085 -0.300 -0.509
+wait 0.12
+right pos 0.092 -0.300 -0.516
+wait 0.12
+right pos 0.099 -0.300 -0.523
+wait 0.12
+right pos 0.106 -0.300 -0.530
+wait 0.12
+right pos 0.113 -0.300 -0.537
+wait 0.12
+right pos 0.120 -0.300 -0.544
+wait 0.12
+right pos 0.127 -0.300 -0.552
+wait 0.12
+right pos 0.134 -0.300 -0.559
+wait 0.12
+right pos 0.141 -0.300 -0.566
+wait 0.12
+right pos 0.148 -0.300 -0.573
+wait 0.12
+right pos 0.156 -0.300 -0.580
+wait 0.12
+right pos 0.163 -0.300 -0.587
+wait 0.12
+right pos 0.170 -0.300 -0.594
+wait 0.12
+right pos 0.177 -0.300 -0.601
+wait 0.12
+right pos 0.184 -0.300 -0.608
+wait 0.12
+right pos 0.191 -0.300 -0.615
+wait 0.12
+right pos 0.198 -0.300 -0.622
+wait 0.12
+wait 1
+mark wall_on
+wait 0.3
+right pos 0.071 -0.300 -0.495
+wait 1
+mark done
+wait 1

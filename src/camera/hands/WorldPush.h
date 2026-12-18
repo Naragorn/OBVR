@@ -15,6 +15,7 @@
 // bodies' step and the shoves read the fists as g_worldPush.<side>BodyFist.
 // Harness: body-soft-push.txt, fist.txt, hand-shield-contact*.txt.
 
+#include "camera/hands/HandBrace.h"
 #include "camera/hands/HandStep.h"
 #include "game/HandBodies.h"
 #include "game/WeaponHandBodyLogic.h"
@@ -37,6 +38,8 @@ struct WorldPushState {
 	// line when it changes.
 	game::WeaponHandWhy weaponHandWhy = game::WeaponHandWhy::NothingDrawn;
 	UInt32 weaponHandLines = 40;
+	// The empty hands braced on surfaces (camera/hands/HandBrace.h), stepped before the hands' contact.
+	HandBraceState brace;
 };
 
 // What the pushing reads of the rest of the frame.

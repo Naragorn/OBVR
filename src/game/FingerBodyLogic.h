@@ -56,7 +56,44 @@ struct FingerJoints {
 	NiPoint3 at[kFingerJoints];
 	bool wristValid = false;  // the hand bone's origin, the wrist
 	NiPoint3 wrist;
+	bool palmValid = false;  // the way the palm faces (unit; game::PalmNormalWorld)
+	NiPoint3 palmNormal;
 };
+
+// The way the palm faces, from the drawn skeleton: across the knuckles (the
+// index finger's base to the little finger's) and along the hand (the wrist
+// to the middle finger's base) span the palm's plane; its normal, on the side
+// `curlHint` is on (the way the fingers close, game::PalmNormalWorld). The
+// curl's way alone leans: the fingers' first links turn and spread as they
+// close (read 2026-12-18: 45 degrees off the palm's plane on this skeleton,
+// a brace turned the hand on its side).
+inline bool PalmNormalFromJoints(const FingerJoints& joints, NiPoint3& out) {
+	if (!joints.wristValid || !joints.palmValid || !joints.valid[3] || !joints.valid[6] || !joints.valid[12]) {
+		return false;
+	}
+	const NiPoint3 across = joints.at[3] - joints.at[12];
+	const NiPoint3 along = joints.at[6] - joints.wrist;
+	NiPoint3 n{across.y * along.z - across.z * along.y, across.z * along.x - across.x * along.z,
+	           across.x * along.y - across.y * along.x};
+	const float l2 = n.LengthSquared();
+	if (!(l2 > 1e-6f)) {
+		return false;
+	}
+	n = n * (1.0f / math::Sqrt(l2));
+	const NiPoint3& hint = joints.palmNormal;
+	out = n.x * hint.x + n.y * hint.y + n.z * hint.z < 0.0f ? n * -1.0f : n;
+	return true;
+}
+
+// The palm's middle: halfway from the wrist to the middle finger's base (the
+// middle palm capsule's line). False when either was not read.
+inline bool PalmMiddle(const FingerJoints& joints, NiPoint3& out) {
+	if (!joints.wristValid || !joints.valid[6]) {
+		return false;
+	}
+	out = (joints.wrist + joints.at[6]) * 0.5f;
+	return true;
+}
 
 // The palm as B&S's flat box is approached with three thin capsules from the
 // wrist to the index, the middle and the little finger's bases, on the hand

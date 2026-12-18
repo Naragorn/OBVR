@@ -81,6 +81,11 @@ HandBodyReport StepHandBodies(const HandBodyFrame& frame);
 // (the right bones) or the other's.
 void SetFingerJoints(bool weaponHand, const FingerJoints& joints);
 
+// The palm's middle and the way it faces, in the frame of the controller the
+// hand was pinned to (the joints last given): for the brace
+// (game/HandBraceLogic.h). False when they are stale or were not read.
+bool HandPalmInController(bool weaponHand, NiPoint3& centre, NiPoint3& normal);
+
 // For a debug drawing ([Debug] ShowHandBodies, render/HandBodyShapes.h):
 // every body standing in a world, its capsule where Havok has it now, in
 // the world's game units; at most `most`, how many written.

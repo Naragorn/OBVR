@@ -23,6 +23,7 @@
 #include "game/ShoveLogic.h"
 #include "game/ShieldBashLogic.h"
 #include "game/PommelLogic.h"
+#include "game/HandBraceLogic.h"
 #include "vr/MenuPress.h"  // and vr/HandInput.h through it
 #include "vr/OpenVRTypes.h"
 #include "vr/Quaternion.h"
@@ -251,13 +252,11 @@ struct HandSettings {
 	// The physics step in Hz, 0 the game's own 60, below 0 the headset's own
 	// display rate (game/HandBodyLogic.h, ResolvePhysicsRate).
 	float physicsRate = -10.0f;
-	// The player's own capsule radius, times the game's (game/PlayerCapsule.h):
-	// smaller, the body pushes people and bumps into things less. 0.5 the
-	// tester's (2026-09-29: "body radius geht nun gut ... als default").
+	// The player's own capsule radius, times the game's (game/PlayerCapsule.h): smaller, the body pushes
+	// people and bumps into things less. 0.5 the tester's (2026-09-29: "body radius geht nun gut ... als default").
 	float bodyRadiusScale = 0.5f;
-	// The hands and the weapon push people (character controllers); off, they
-	// pass through the living (game::HandBodyPushesActors).
-	bool pushPeople = false;
+	bool pushPeople = false;  // the hands and the weapon push people; off, they pass through the living
+	game::BraceSettings brace;  // [Hands] BraceOnSurfaces: empty hands brace on walls, floors, tables
 	// One stagger and one knockdown speed for every blunt blow, and vanilla's
 	// knockdown chance (game/ImpactLogic.h); ApplyImpact hands the speeds on.
 	game::ImpactSettings impact;

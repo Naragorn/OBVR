@@ -894,8 +894,7 @@ void StepShoves(const Config& config, float dt) {
 	const hands::TorchBlowLinks torchLinks{g_hand, g_shoveCooldown, &HitPulse, g_handRolesSwapped};
 	hands::SettleTorchBlows(g_torchBlow, settings, torchLinks, dt);
 	const bool weaponDrawn = game::ReadPlayerWeaponState() == game::WeaponState::Drawn;
-	// A blade or a blunt weapon in the weapon hand (not the fists, a bow or a
-	// staff): the off hand is free to strike.
+	// A blade or a blunt weapon in the weapon hand (not the fists, a bow or a staff): the off hand is free to strike.
 	SInt32 weaponType = -1;
 	const bool meleeWeaponDrawn =
 		weaponDrawn && game::MeleeInHand(&weaponType) && weaponType >= 0 && weaponType <= 3;
@@ -923,8 +922,7 @@ void StepShoves(const Config& config, float dt) {
 		if (!hand.valid) {
 			continue;
 		}
-		// The off hand with a shield on its arm bashes rather than punching or
-		// slapping (StepShieldBash).
+		// The off hand with a shield on its arm bashes rather than punching or slapping (StepShieldBash).
 		if (!right && game::PlayerWearsShield()) {
 			StepShieldBash(config);
 			continue;
@@ -934,8 +932,7 @@ void StepShoves(const Config& config, float dt) {
 		}
 		const NiPoint3 at = camPos + camRot * (right ? g_hand.rightHandOffsetUnits : g_hand.leftHandOffsetUnits);
 		NiPoint3 centre{0.0f, 0.0f, 0.0f};
-		// SteamVR's velocity, relative to the head's frame in the game's axes
-		// (m/s): into the world by the camera's rotation.
+		// SteamVR's velocity, relative to the head's frame (m/s): into the world by the camera's rotation.
 		const NiPoint3 velocity = camRot * (right ? g_hand.rightVelocity : g_hand.leftVelocity);
 		void* const actor = ShoveTargetAt(config, right, at, velocity, hand, game::WeaponTakesHands(weaponDrawn, weaponType), &centre);
 		if (actor == nullptr) {
@@ -4626,6 +4623,8 @@ void StepHintsInPlay(const Config& config, const hands::HandStep& step, const vr
 void StepContactsTimed(const Config& config, bool inPlace, float dt) {
 	const long long started = ReadPerformanceCounter();
 	const bool bladeHasWeaponHand = StepWeaponContact(config, inPlace, dt);
+	hands::StepHandBrace(g_worldPush.brace, config, inPlace, g_cyclopeanCameraWorldTransform, g_cyclopeanCameraWorldValid,
+	                     g_hand, dt, g_worldPush.rightBodyFist, g_worldPush.leftBodyFist);
 	StepHandContacts(config, inPlace, bladeHasWeaponHand, dt);
 	game::NoteContactFrame(ReadPerformanceCounter() - started, test::HandScriptMarkedThisFrame());
 }

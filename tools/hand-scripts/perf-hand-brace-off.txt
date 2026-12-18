@@ -1,0 +1,280 @@
+# What bracing the hands costs (camera/hands/HandBrace.h): kneeling, the right
+# hand palm down resting on the floor and moved about on it, the left hand
+# held near the floor, for 20 s under OBVR's profiler. This is the A side, [Hands]
+# BraceOnSurfaces=0; the B side is perf-hand-brace.txt. Exclusive by the
+# profiler; run without --light. Read with
+#   python3 tools/perf-phases.py <run> settle moving done
+
+ini Hands Enabled=1
+ini Hands BodyCollision=1
+ini Hands FingerTracking=1
+ini Hands Fists=0
+ini Hands BraceOnSurfaces=0
+ini Body Visible=0
+ini Tablet Enabled=0
+ini Performance Enabled=1
+ini Performance StartAfterSeconds=0
+ini Performance CaptureSeconds=45
+ini Performance MaxRecords=262144
+
+expect HandScript: finished
+expect Performance: export
+reject Performance: export partial
+reject HandScript: WARNING
+reject CRASH
+
+right index 1
+left index 1
+wait 10
+head pos 0 0.75 0
+head pitch -60
+right rot 0 0 180
+left rot 0 0 180
+right pos 0.20 -0.66 -0.35
+left pos -0.20 -0.60 -0.35
+wait 2
+mark settle
+wait 4
+mark moving
+right pos 0.200 -0.66 -0.300
+left pos -0.200 -0.60 -0.400
+wait 0.25
+right pos 0.216 -0.66 -0.301
+left pos -0.184 -0.60 -0.399
+wait 0.25
+right pos 0.231 -0.66 -0.304
+left pos -0.169 -0.60 -0.396
+wait 0.25
+right pos 0.244 -0.66 -0.309
+left pos -0.156 -0.60 -0.391
+wait 0.25
+right pos 0.253 -0.66 -0.315
+left pos -0.147 -0.60 -0.385
+wait 0.25
+right pos 0.259 -0.66 -0.323
+left pos -0.141 -0.60 -0.377
+wait 0.25
+right pos 0.260 -0.66 -0.332
+left pos -0.140 -0.60 -0.368
+wait 0.25
+right pos 0.256 -0.66 -0.342
+left pos -0.144 -0.60 -0.358
+wait 0.25
+right pos 0.249 -0.66 -0.351
+left pos -0.151 -0.60 -0.349
+wait 0.25
+right pos 0.237 -0.66 -0.361
+left pos -0.163 -0.60 -0.339
+wait 0.25
+right pos 0.223 -0.66 -0.371
+left pos -0.177 -0.60 -0.329
+wait 0.25
+right pos 0.207 -0.66 -0.379
+left pos -0.193 -0.60 -0.321
+wait 0.25
+right pos 0.191 -0.66 -0.387
+left pos -0.209 -0.60 -0.313
+wait 0.25
+right pos 0.175 -0.66 -0.393
+left pos -0.225 -0.60 -0.307
+wait 0.25
+right pos 0.161 -0.66 -0.397
+left pos -0.239 -0.60 -0.303
+wait 0.25
+right pos 0.150 -0.66 -0.399
+left pos -0.250 -0.60 -0.301
+wait 0.25
+right pos 0.143 -0.66 -0.400
+left pos -0.257 -0.60 -0.300
+wait 0.25
+right pos 0.140 -0.66 -0.398
+left pos -0.260 -0.60 -0.302
+wait 0.25
+right pos 0.142 -0.66 -0.395
+left pos -0.258 -0.60 -0.305
+wait 0.25
+right pos 0.148 -0.66 -0.390
+left pos -0.252 -0.60 -0.310
+wait 0.25
+right pos 0.158 -0.66 -0.383
+left pos -0.242 -0.60 -0.317
+wait 0.25
+right pos 0.171 -0.66 -0.375
+left pos -0.229 -0.60 -0.325
+wait 0.25
+right pos 0.186 -0.66 -0.365
+left pos -0.214 -0.60 -0.335
+wait 0.25
+right pos 0.203 -0.66 -0.356
+left pos -0.197 -0.60 -0.344
+wait 0.25
+right pos 0.219 -0.66 -0.346
+left pos -0.181 -0.60 -0.354
+wait 0.25
+right pos 0.233 -0.66 -0.336
+left pos -0.167 -0.60 -0.364
+wait 0.25
+right pos 0.246 -0.66 -0.327
+left pos -0.154 -0.60 -0.373
+wait 0.25
+right pos 0.255 -0.66 -0.318
+left pos -0.145 -0.60 -0.382
+wait 0.25
+right pos 0.259 -0.66 -0.311
+left pos -0.141 -0.60 -0.389
+wait 0.25
+right pos 0.260 -0.66 -0.306
+left pos -0.140 -0.60 -0.394
+wait 0.25
+right pos 0.255 -0.66 -0.302
+left pos -0.145 -0.60 -0.398
+wait 0.25
+right pos 0.247 -0.66 -0.300
+left pos -0.153 -0.60 -0.400
+wait 0.25
+right pos 0.235 -0.66 -0.300
+left pos -0.165 -0.60 -0.400
+wait 0.25
+right pos 0.221 -0.66 -0.302
+left pos -0.179 -0.60 -0.398
+wait 0.25
+right pos 0.204 -0.66 -0.307
+left pos -0.196 -0.60 -0.393
+wait 0.25
+right pos 0.188 -0.66 -0.312
+left pos -0.212 -0.60 -0.388
+wait 0.25
+right pos 0.173 -0.66 -0.320
+left pos -0.227 -0.60 -0.380
+wait 0.25
+right pos 0.159 -0.66 -0.328
+left pos -0.241 -0.60 -0.372
+wait 0.25
+right pos 0.149 -0.66 -0.337
+left pos -0.251 -0.60 -0.363
+wait 0.25
+right pos 0.142 -0.66 -0.347
+left pos -0.258 -0.60 -0.353
+wait 0.25
+right pos 0.140 -0.66 -0.357
+left pos -0.260 -0.60 -0.343
+wait 0.25
+right pos 0.142 -0.66 -0.367
+left pos -0.258 -0.60 -0.333
+wait 0.25
+right pos 0.149 -0.66 -0.376
+left pos -0.251 -0.60 -0.324
+wait 0.25
+right pos 0.159 -0.66 -0.384
+left pos -0.241 -0.60 -0.316
+wait 0.25
+right pos 0.173 -0.66 -0.391
+left pos -0.227 -0.60 -0.309
+wait 0.25
+right pos 0.189 -0.66 -0.396
+left pos -0.211 -0.60 -0.304
+wait 0.25
+right pos 0.205 -0.66 -0.399
+left pos -0.195 -0.60 -0.301
+wait 0.25
+right pos 0.221 -0.66 -0.400
+left pos -0.179 -0.60 -0.300
+wait 0.25
+right pos 0.236 -0.66 -0.399
+left pos -0.164 -0.60 -0.301
+wait 0.25
+right pos 0.247 -0.66 -0.397
+left pos -0.153 -0.60 -0.303
+wait 0.25
+right pos 0.256 -0.66 -0.392
+left pos -0.144 -0.60 -0.308
+wait 0.25
+right pos 0.260 -0.66 -0.386
+left pos -0.140 -0.60 -0.314
+wait 0.25
+right pos 0.259 -0.66 -0.378
+left pos -0.141 -0.60 -0.322
+wait 0.25
+right pos 0.254 -0.66 -0.369
+left pos -0.146 -0.60 -0.331
+wait 0.25
+right pos 0.245 -0.66 -0.360
+left pos -0.155 -0.60 -0.340
+wait 0.25
+right pos 0.233 -0.66 -0.350
+left pos -0.167 -0.60 -0.350
+wait 0.25
+right pos 0.218 -0.66 -0.340
+left pos -0.182 -0.60 -0.360
+wait 0.25
+right pos 0.202 -0.66 -0.330
+left pos -0.198 -0.60 -0.370
+wait 0.25
+right pos 0.186 -0.66 -0.322
+left pos -0.214 -0.60 -0.378
+wait 0.25
+right pos 0.170 -0.66 -0.314
+left pos -0.230 -0.60 -0.386
+wait 0.25
+right pos 0.157 -0.66 -0.308
+left pos -0.243 -0.60 -0.392
+wait 0.25
+right pos 0.147 -0.66 -0.303
+left pos -0.253 -0.60 -0.397
+wait 0.25
+right pos 0.142 -0.66 -0.301
+left pos -0.258 -0.60 -0.399
+wait 0.25
+right pos 0.140 -0.66 -0.300
+left pos -0.260 -0.60 -0.400
+wait 0.25
+right pos 0.143 -0.66 -0.301
+left pos -0.257 -0.60 -0.399
+wait 0.25
+right pos 0.150 -0.66 -0.305
+left pos -0.250 -0.60 -0.395
+wait 0.25
+right pos 0.161 -0.66 -0.310
+left pos -0.239 -0.60 -0.390
+wait 0.25
+right pos 0.175 -0.66 -0.316
+left pos -0.225 -0.60 -0.384
+wait 0.25
+right pos 0.191 -0.66 -0.324
+left pos -0.209 -0.60 -0.376
+wait 0.25
+right pos 0.208 -0.66 -0.333
+left pos -0.192 -0.60 -0.367
+wait 0.25
+right pos 0.223 -0.66 -0.343
+left pos -0.177 -0.60 -0.357
+wait 0.25
+right pos 0.238 -0.66 -0.353
+left pos -0.162 -0.60 -0.347
+wait 0.25
+right pos 0.249 -0.66 -0.363
+left pos -0.151 -0.60 -0.337
+wait 0.25
+right pos 0.256 -0.66 -0.372
+left pos -0.144 -0.60 -0.328
+wait 0.25
+right pos 0.260 -0.66 -0.381
+left pos -0.140 -0.60 -0.319
+wait 0.25
+right pos 0.259 -0.66 -0.388
+left pos -0.141 -0.60 -0.312
+wait 0.25
+right pos 0.253 -0.66 -0.394
+left pos -0.147 -0.60 -0.306
+wait 0.25
+right pos 0.244 -0.66 -0.398
+left pos -0.156 -0.60 -0.302
+wait 0.25
+right pos 0.231 -0.66 -0.400
+left pos -0.169 -0.60 -0.300
+wait 0.25
+right pos 0.216 -0.66 -0.400
+left pos -0.184 -0.60 -0.300
+wait 0.25
+mark done
+wait 8

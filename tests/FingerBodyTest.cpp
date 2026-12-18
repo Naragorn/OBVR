@@ -165,6 +165,30 @@ void TestPalmEdges() {
 	      "an edge's capsule is the palm's thickness round");
 }
 
+void TestPalmNormal() {
+	std::printf("The palm's way\n");
+	FingerJoints j = StraightIndex();
+	j.valid[6] = j.valid[12] = true;
+	j.at[3] = NiPoint3{2.0f, 5.0f, 0.0f};    // the index finger's base
+	j.at[6] = NiPoint3{0.0f, 5.0f, 0.0f};    // the middle finger's
+	j.at[12] = NiPoint3{-3.0f, 4.0f, 0.0f};  // the little finger's
+	j.wristValid = true;
+	j.wrist = NiPoint3{0.0f, -4.0f, 0.0f};
+	j.palmValid = true;
+	j.palmNormal = NiPoint3{0.3f, 0.6f, -0.74f};  // the fingers close down and forward
+	NiPoint3 n;
+	Check(PalmNormalFromJoints(j, n) && NearPoint(n, NiPoint3{0.0f, 0.0f, -1.0f}),
+	      "the palm's plane's normal, on the side the fingers close to (a lean in the hint does not count)");
+	j.palmNormal = NiPoint3{0.0f, 0.2f, 0.9f};
+	Check(PalmNormalFromJoints(j, n) && NearPoint(n, NiPoint3{0.0f, 0.0f, 1.0f}), "the other side when they close up");
+	FingerJoints noLittle = j;
+	noLittle.valid[12] = false;
+	Check(!PalmNormalFromJoints(noLittle, n), "the little finger not read: no way");
+	FingerJoints noHint = j;
+	noHint.palmValid = false;
+	Check(!PalmNormalFromJoints(noHint, n), "no curl read: no side");
+}
+
 void TestRebuildAndAge() {
 	std::printf("A rebuild, and the joints' age\n");
 	Check(!FingerLengthMoved(3.0f, 3.4f) && FingerLengthMoved(3.0f, 3.6f) && FingerLengthMoved(3.0f, 2.4f),
@@ -182,6 +206,7 @@ int main() {
 	TestPose();
 	TestPalm();
 	TestPalmEdges();
+	TestPalmNormal();
 	TestRebuildAndAge();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);

@@ -1079,3 +1079,51 @@ are not held back by what they touch. Only the player's hands have them (`SetFin
 passes through an object t units thick once a physics step carries it further than t + 1.4,
 `PassThroughTravelUnits`); jitter of real finger sensors nudging things; a link body made anew for
 another skeleton leaks its old body, as the hands' do (the release path is not read).
+
+
+## The hands brace on surfaces (built 2026-12-18)
+
+Nadi, 2026-12-18: "können wir aus der engine auch halte animation bauen an wänden und anderen
+stopp elementen ingame, sodass die hände sich darauf zubewegen und damit animieren?", then
+"bau beiden stufen". Oblivion has no such animation; the pose is worked out each frame
+(`game/HandBraceLogic.h`, pure; `camera/hands/HandBrace.cpp`; `[Hands] BraceOnSurfaces`, on).
+
+- **When:** an empty hand (its fingers follow the controller: `game::FingersFollowController`),
+  not a fist, no bow drawn, the tablet not open; only fixed bodies (walls, the ground, tables,
+  doors: `ContactKind::Fixed`), never people or loose things.
+- **Where:** three rays a hand a frame from the palm's middle (the wrist to the middle finger's
+  base), each starting 3 units behind it (Havok's rays do not see a surface from within): the way
+  the palm faces, the way the fingers point (10 units further: the fingertips, measured), and
+  straight down. The nearest surface the palm can turn onto (within 100 degrees) wins; while the
+  palm is at or in the surface it braced on and no ray meets it, that one is kept.
+- **Stage 1, the palm:** within 8 cm the hand turns its palm onto the surface, about the palm's
+  middle, eased in at 5 a second and out at 4; it settles onto it (at most 3 units) or is lifted
+  out of it (at most 6) to rest with the palm's middle 2.6 units off - just past the hands'
+  contact margin (the hand body's radius, 2.5), since the contact runs after the brace and held
+  the braced hand back where it met the surface when the rest was 1.3 (the first films). The
+  palm's way is the plane through the wrist, the index and the little finger's bases
+  (`PalmNormalFromJoints`), on the side the fingers close to (`game::PalmNormalWorld`); the
+  fingers' curl alone leaned 45 degrees off it on this skeleton, and the brace stood the hand on
+  its side.
+- **Stage 2, the fingers:** the surface as a slab under the hand; four probes along the fingers
+  (3, 6, 9, 12 units) find an edge where they stop meeting it; each finger closes from open until
+  it touches the slab (`FingerTouchLogic.h`'s `TouchCurl`, in `game::StepHandFingers` for the
+  tracked pose), drawn there by the brace's weight: flat on a wall or a floor, round a table's
+  edge.
+- **The order:** stepped in `StepContactsTimed` before the hands' contact (CameraHook), written
+  into the hand mode's drawn pose (weapon hand, off hand) that the contact, the Havok bodies and
+  the pins read.
+- **Measured 2026-12-18** (`hand-brace.txt`, headless, no SteamVR, `[Body] Visible=0`): PASS
+  20261218-193246-slot1 (films) and the light run after it - the palm on the surface -1.00 (its
+  way against the surface's normal, flat) on the floor, fingers first onto the floor, on the
+  table, at the table's edge (the edge found 4.5 units along the fingers) and on the wall; the
+  fist did not brace. Cost (`perf-hand-brace.txt` / `-off.txt`, exclusive, one run each, the
+  right hand braced on the floor and moved about): 1.20 ms of work a frame against 1.15 off
+  (20261218-193616-slot1, -193458-slot1) - within a run's noise. Films in the artifact
+  https://claude.ai/artifact/RD21H74Pvymzz7rp4J14VP (real time and 1/10, the hand alone or with
+  its capsules).
+- **Not checked:** the headset (the feel of a hand that leaves the controller's pose), real
+  finger sensors, the left hand on its own (it never braced in these runs: kept away), a
+  left-handed player's mirror, moving surfaces (doors swinging), slopes and uneven ground. Found
+  on the way: a hand reached past the body's arm (`[Body] Visible=1`, out of reach) is drawn short
+  of the first-person hand, as the finger films found - the brace follows the first-person hand.

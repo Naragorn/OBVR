@@ -371,6 +371,22 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 bool FingerJointsWorld(bool rightHand, NiPoint3 (&at)[kFingerLinkCount], bool (&found)[kFingerLinkCount],
                        NiPoint3& wrist);
 
+struct HeldShapeInHand;  // game/ShapeGripLogic.h
+
+// The hand braced on a surface (game/HandBraceLogic.h): the slab in the
+// world its fingers close on while it follows the controller, and how much
+// it braces (0 to 1); off, the controller's curls as they are.
+void SetBraceSlab(bool rightHand, bool on, const HeldShapeInHand& slabWorld, float weight);
+
+// The way the drawn palm faces, in the world, from the hand bone's turn and
+// the fingers' own curl (read once a first-person tree). False before the
+// fingers are found.
+bool PalmNormalWorld(bool rightHand, NiPoint3& out);
+
+// Whether the hand's fingers followed the controller the last time they were
+// posed (FingerPose::Tracked): an empty hand.
+bool FingersFollowController(bool rightHand);
+
 // NiAVObject's AppCulled flag: the node and everything under it not drawn.
 inline constexpr UInt16 kNiAppCulledFlag = 0x0001;
 

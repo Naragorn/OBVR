@@ -11,6 +11,7 @@
 #include "game/GameAddresses.h"
 #include "game/GameCamera.h"
 #include "game/GameTypes.h"
+#include "game/HandBraceLogic.h"
 #include "game/HeldObject.h"
 #include "game/SpellOrb.h"
 #include "test/HandScriptRuntime.h"
@@ -43,6 +44,16 @@ struct Fingers {
 	UInt32 touchSerial = 0;
 	bool touchRead = false;
 	FitCurls touch;
+	// The surface the hand braces on (game/HandBraceLogic.h, SetBraceSlab):
+	// a slab in the world and how much the hand braces, for the fingers to
+	// close on; and the palm's normal in the hand bone's frame, read once a
+	// tree from the fingers' own curl (PalmNormalWorld).
+	bool braceOn = false;
+	float braceWeight = 0.0f;
+	HeldShapeInHand braceSlab;
+	bool palmRead = false;
+	bool palmTried = false;
+	NiPoint3 palmNormal{0.0f, 0.0f, 0.0f};
 };
 
 Fingers g_fingers[2];
@@ -274,7 +285,78 @@ void TouchFittedCurls(Fingers& f, bool rightHand, FitCurls& aim, FitCurls& onWay
 	}
 }
 
+// A finger's points are held this far off the slab: about half a finger's
+// thickness, so it rests on the surface rather than in it.
+constexpr float kBraceTouchMarginUnits = 0.6f;
+
+// The tracked curls braced on the slab (SetBraceSlab): each finger closed
+// from open until it touches it, drawn towards that by the brace's weight.
+// False, nothing written, while the hand does not brace or its chains do not
+// read.
+bool BraceCurls(const Fingers& f, bool rightHand, const FingerCurls& in, FingerCurls& out) {
+	if (!f.braceOn || !(f.braceWeight > 0.0f) || !LooksLikeObject(f.hand)) {
+		return false;
+	}
+	FingerChain chains[5];
+	if (!ChainsOf(f, chains)) {
+		return false;
+	}
+	const NiTransform& bone = f.hand->worldTransform;
+	const HeldShapeInHand slab = SlabInHandBone(f.braceSlab, bone.rot, bone.pos, bone.scale);
+	out = in;
+	out.thumbJoints = false;  // the thumb by its curl, as the fingers
+	for (int i = 0; i < 5; ++i) {
+		const float touch = TouchCurl(rightHand, i, chains[i], slab, kBraceTouchMarginUnits, -1.0f);
+		out.curl[i] = BracedCurl(in.curl[i], touch, touch >= 0.0f, f.braceWeight);
+	}
+	return true;
+}
+
 }  // namespace
+
+void SetBraceSlab(bool rightHand, bool on, const HeldShapeInHand& slabWorld, float weight) {
+	Fingers& f = g_fingers[rightHand ? 0 : 1];
+	f.braceOn = on;
+	f.braceWeight = on ? weight : 0.0f;
+	if (on) {
+		f.braceSlab = slabWorld;
+	}
+}
+
+bool PalmNormalWorld(bool rightHand, NiPoint3& out) {
+	Fingers& f = g_fingers[rightHand ? 0 : 1];
+	if (!f.found || f.root != FirstPersonArmsNode() || !LooksLikeObject(f.hand)) {
+		return false;
+	}
+	if (!f.palmTried) {
+		// The middle finger's tip open and closed: the way it closes, across
+		// the finger, is the way the palm faces.
+		f.palmTried = true;
+		FingerChain chains[5];
+		if (ChainsOf(f, chains)) {
+			NiPoint3 open[6];
+			NiPoint3 closed[6];
+			FingerPointsAt(rightHand, 2, chains[2], 0.0f, open);
+			FingerPointsAt(rightHand, 2, chains[2], 1.0f, closed);
+			const NiPoint3 along = Unit3(open[5], NiPoint3{1.0f, 0.0f, 0.0f});
+			const NiPoint3 move = closed[5] - open[5];
+			f.palmNormal = Unit3(move - along * Dot3(move, along), NiPoint3{0.0f, 0.0f, 0.0f});
+			f.palmRead = f.palmNormal.LengthSquared() > 0.5f;
+			OBVR_LOG("Hands: the %s palm faces %.2f %.2f %.2f in its hand bone's frame (from the middle finger's "
+			         "curl)%s",
+			         rightHand ? "right" : "left", static_cast<double>(f.palmNormal.x),
+			         static_cast<double>(f.palmNormal.y), static_cast<double>(f.palmNormal.z),
+			         f.palmRead ? "" : " - not read, the hand does not brace");
+		}
+	}
+	if (!f.palmRead) {
+		return false;
+	}
+	out = Unit3(f.hand->worldTransform.rot * f.palmNormal, NiPoint3{0.0f, 0.0f, 1.0f});
+	return true;
+}
+
+bool FingersFollowController(bool rightHand) { return g_fingers[rightHand ? 0 : 1].pose == FingerPose::Tracked; }
 
 void ForgetHandGrip() {
 	g_fingers[0] = Fingers{};
@@ -324,6 +406,8 @@ void StepHandFingers(bool rightHand, const char* handBoneName, FingerPose pose, 
 		FingerCurlsOfFit(fit.curl, fitted.curl);
 		FingerCurlsOfFit(aim.curl, aimed.curl);
 	}
+	FingerCurls braced;  // an empty hand braced on a surface (game/HandBraceLogic.h)
+	curls = pose == FingerPose::Tracked && curls != nullptr && BraceCurls(f, rightHand, *curls, braced) ? &braced : curls;
 	// Before the bases are taken: whether last frame's writes were kept.
 	const bool littleDue = curls != nullptr && f.pose == FingerPose::Tracked &&
 	                       LittleFingerCheckDue(f.littleReported, pose, curls->curl[kLittleFinger]);
