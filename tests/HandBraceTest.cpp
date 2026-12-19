@@ -102,6 +102,23 @@ void TestKeep() {
 	Check(!KeepsSurface(1.0f, true, true, 0.1f), "off it and another met: the other");
 }
 
+void TestMissed() {
+	std::printf("A finger that misses goes with its neighbours\n");
+	float post[5] = {-1.0f, -1.0f, 0.8f, 0.7f, 0.6f};
+	MissedGoWithNeighbours(post);
+	Check(Near(post[1], 0.8f) && Near(post[2], 0.8f) && Near(post[4], 0.6f), "the index finger with the middle one");
+	Check(post[0] < 0.0f, "the thumb left to itself");
+	float far[5] = {0.2f, -1.0f, -1.0f, -1.0f, 0.5f};
+	MissedGoWithNeighbours(far);
+	Check(Near(far[1], 0.5f) && Near(far[2], 0.5f) && Near(far[3], 0.5f), "from the far end as well, never the thumb's");
+	float none[5] = {-1.0f, -1.0f, -1.0f, -1.0f, -1.0f};
+	MissedGoWithNeighbours(none);
+	Check(none[1] < 0.0f && none[4] < 0.0f, "none touches: all the controller's");
+	float flat[5] = {0.0f, 0.0f, 0.1f, 0.0f, 0.0f};
+	MissedGoWithNeighbours(flat);
+	Check(Near(flat[1], 0.0f) && Near(flat[2], 0.1f), "all touch: as they are");
+}
+
 void TestPose() {
 	std::printf("The braced pose\n");
 	// A hand whose palm faces ahead (+y), its middle 3 units ahead of the grip, 6 units over a floor at z 0.
@@ -184,6 +201,7 @@ int main() {
 	TestTurn();
 	TestAlign();
 	TestKeep();
+	TestMissed();
 	TestPose();
 	TestEdge();
 	TestCurls();

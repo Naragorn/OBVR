@@ -316,9 +316,27 @@ inline HeldShapeInHand SlabInHandBone(const HeldShapeInHand& world, const NiMatr
 	return s;
 }
 
+// The fingers that close to the fist without touching the slab (`touch` below
+// 0; thumb first) go with the nearest finger that does touch: round a shelf's
+// narrow post the index finger's tip passes just short of it, and it stood
+// out straight beside three closed ones (Nadi, 2026-12-19: "fix den
+// zeigefinger am regal"). None of the four touches: all stay missed, the
+// controller's. The thumb closes across the palm and is left to itself.
+inline void MissedGoWithNeighbours(float (&touch)[5]) {
+	const float met[5] = {touch[0], touch[1], touch[2], touch[3], touch[4]};
+	for (int i = 1; i < 5; ++i) {
+		for (int off = 1; met[i] < 0.0f && touch[i] < 0.0f && off < 4; ++off) {
+			if (i + off < 5 && met[i + off] >= 0.0f) {
+				touch[i] = met[i + off];
+			} else if (i - off >= 1 && met[i - off] >= 0.0f) {
+				touch[i] = met[i - off];
+			}
+		}
+	}
+}
+
 // A finger's curl braced: the controller's, drawn towards the curl that
-// touches the slab by the brace's weight. A finger that closes to the fist
-// without touching keeps the controller's.
+// touches the slab by the brace's weight; untouched, the controller's.
 inline float BracedCurl(float controllerCurl, float touchCurl, bool touched, float weight) {
 	if (!touched || !(weight > 0.0f)) {
 		return controllerCurl;

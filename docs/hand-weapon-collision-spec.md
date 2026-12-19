@@ -1170,8 +1170,11 @@ stopp elementen ingame, sodass die hände sich darauf zubewegen und damit animie
 - **On containers** (a chest, a barrel, a cupboard that can be opened) the hand does not come to
   brace: `ReachOpens` (on) opens them at 10 cm.
 - **Seen on objects** (tools/gen-brace-objects.py, one script each): the run list is in
-  hand-script-harness.md. Open: on a shelf's narrow post the index finger stays straight while the
-  others close round it (2026-12-19).
+  hand-script-harness.md. On a shelf's narrow post the index finger
+  stood straight while the others closed: its tip passes short of the slab on the way to the fist,
+  and a finger that misses kept the controller's curl. It goes with the nearest finger that touches
+  now (`MissedGoWithNeighbours`; brace-shelf 20261219-112220-slot3: touches -1 / 0.47 / 0.28 / 0.00,
+  index to little finger, the index finger drawn at the middle one's 0.47).
 - **Not checked:** the headset (the feel of a hand that leaves the controller's pose), real
   finger sensors, the left hand on its own (it never braced in these runs: kept away), a
   left-handed player's mirror, moving surfaces (doors swinging), slopes and uneven ground. Found

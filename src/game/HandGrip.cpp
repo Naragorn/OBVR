@@ -305,9 +305,20 @@ bool BraceCurls(const Fingers& f, bool rightHand, const FingerCurls& in, FingerC
 	const HeldShapeInHand slab = SlabInHandBone(f.braceSlab, bone.rot, bone.pos, bone.scale);
 	out = in;
 	out.thumbJoints = false;  // the thumb by its curl, as the fingers
+	float touch[5];
 	for (int i = 0; i < 5; ++i) {
-		const float touch = TouchCurl(rightHand, i, chains[i], slab, kBraceTouchMarginUnits, -1.0f);
-		out.curl[i] = BracedCurl(in.curl[i], touch, touch >= 0.0f, f.braceWeight);
+		touch[i] = TouchCurl(rightHand, i, chains[i], slab, kBraceTouchMarginUnits, -1.0f);
+	}
+	if (test::HandScriptMarkedThisFrame()) {
+		OBVR_LOG("Brace: at the mark %s - the %s fingers meet the surface at curls %.2f %.2f %.2f %.2f %.2f (thumb "
+		         "first, -1: not at all)",
+		         test::HandScriptMarkName(), rightHand ? "right" : "left", static_cast<double>(touch[0]),
+		         static_cast<double>(touch[1]), static_cast<double>(touch[2]), static_cast<double>(touch[3]),
+		         static_cast<double>(touch[4]));
+	}
+	MissedGoWithNeighbours(touch);
+	for (int i = 0; i < 5; ++i) {
+		out.curl[i] = BracedCurl(in.curl[i], touch[i], touch[i] >= 0.0f, f.braceWeight);
 	}
 	return true;
 }
