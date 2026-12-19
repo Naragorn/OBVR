@@ -24,6 +24,10 @@ bool RequestConsoleLine(const char* line);
 // idle (game/Shove.h). 0 runs it as no one.
 bool RequestConsoleLineAs(UInt32 ref, const char* line);
 
+// A function of OBVR's own run in a line's place: from the same task on the game's loop, in order with the lines
+// (the hand script's fast travel, game/FastTravel.h). Refused as a line is.
+bool RequestOnGameLoop(void (*run)(UInt32), UInt32 value);
+
 // Runs the line at once, on the calling thread, as the native menus do
 // (game/NativeMenuPrototype.cpp Run) - for a caller on the game's thread
 // while xOBSE's tasks stand still: the message box a load raises ("This save

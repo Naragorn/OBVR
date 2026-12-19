@@ -322,6 +322,7 @@ add_library(OBVR SHARED
 	src/game/KeptOnBody.cpp
 	src/game/OwnedNode.cpp
 	src/game/ConsoleLine.cpp
+	src/game/FastTravel.cpp
 	src/game/SelfCheck.cpp
 	src/game/TeleportNoise.cpp
 	src/game/ArmDrawTrace.cpp

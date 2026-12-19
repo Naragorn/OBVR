@@ -15,8 +15,13 @@ bool g_ready = false;
 
 constexpr unsigned kSlots = 4;
 constexpr unsigned kLineChars = 96;
-char g_lines[kSlots][kLineChars];
-UInt32 g_refs[kSlots];
+using GameLoopFn = void (*)(UInt32);
+struct Request {
+	char line[kLineChars];
+	UInt32 ref;       // the line's calling reference, or the call's value
+	GameLoopFn call;  // RequestOnGameLoop: run in the line's place, null for a line
+};
+Request g_requests[kSlots];
 unsigned g_count = 0;
 volatile long g_lock = 0;
 
@@ -28,29 +33,47 @@ void Lock() {
 
 void Unlock() { _InterlockedExchange(&g_lock, 0); }
 
+// One more for the next tick: a line of `length` characters, or `call`. False when the queue is full.
+bool Queue(const char* line, size_t length, UInt32 ref, GameLoopFn call) {
+	bool queued = false;
+	Lock();
+	if (g_count < kSlots) {
+		Request& request = g_requests[g_count++];
+		std::memcpy(request.line, line, length + 1);
+		request.ref = ref;
+		request.call = call;
+		queued = true;
+	}
+	Unlock();
+	return queued;
+}
+
 // The xOBSE task: every frame, on the game's loop.
 void Tick() {
-	char lines[kSlots][kLineChars];
-	UInt32 refs[kSlots];
+	Request requests[kSlots];
 	unsigned count = 0;
 	Lock();
 	count = g_count;
 	for (unsigned i = 0; i < count; ++i) {
-		std::memcpy(lines[i], g_lines[i], kLineChars);
-		refs[i] = g_refs[i];
+		requests[i] = g_requests[i];
 	}
 	g_count = 0;
 	Unlock();
 	for (unsigned i = 0; i < count; ++i) {
+		const Request& request = requests[i];
+		if (request.call != nullptr) {
+			request.call(request.ref);
+			continue;
+		}
 		// Its answer is not whether the line took: "player.playgroup unequip 1"
 		// answers false and plays the group all the same (harness 2026-09-30,
 		// the player's action going to 12, ScriptAnimation). What the line did
 		// is to be read from the game.
-		const bool answer = g_console->RunScriptLine2(lines[i], reinterpret_cast<void*>(refs[i]), true);
+		const bool answer = g_console->RunScriptLine2(request.line, reinterpret_cast<void*>(request.ref), true);
 		static unsigned s_logLeft = 24;
 		if (s_logLeft > 0) {
 			--s_logLeft;
-			OBVR_LOG("Console line: \"%s\" run (the interface answered %d)", lines[i], answer ? 1 : 0);
+			OBVR_LOG("Console line: \"%s\" run (the interface answered %d)", request.line, answer ? 1 : 0);
 		}
 	}
 }
@@ -95,16 +118,11 @@ bool RequestConsoleLineAs(UInt32 ref, const char* line) {
 	if (length >= kLineChars) {
 		return false;
 	}
-	bool queued = false;
-	Lock();
-	if (g_count < kSlots) {
-		std::memcpy(g_lines[g_count], line, length + 1);
-		g_refs[g_count] = ref;
-		++g_count;
-		queued = true;
-	}
-	Unlock();
-	return queued;
+	return Queue(line, length, ref, nullptr);
+}
+
+bool RequestOnGameLoop(void (*run)(UInt32), UInt32 value) {
+	return g_ready && run != nullptr && Queue("", 0, value, run);
 }
 
 }  // namespace obvr::game

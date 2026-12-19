@@ -19,6 +19,7 @@
 // Pure, covered by hand_script_test.
 
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <string>
 #include <vector>
@@ -108,6 +109,24 @@ inline bool SplitScriptConsoleRef(const std::string& line, UInt32& formId, std::
 	}
 	formId = value;
 	command = line.substr(9);
+	return true;
+}
+
+// "fast-travel <marker>", a line of OBVR's own among the console's (game/FastTravel.h): the map marker's form ID, one
+// to eight hex digits. False for any other line; `marker` is 0 when the line is a fast travel without such an ID.
+inline bool SplitScriptFastTravel(const std::string& line, UInt32& marker) {
+	static const std::string kWord = "fast-travel";
+	if (line.compare(0, kWord.size(), kWord) != 0 || (line.size() > kWord.size() && line[kWord.size()] != ' ')) {
+		return false;
+	}
+	marker = 0;
+	const size_t start = line.find_first_not_of(' ', kWord.size());
+	const size_t end = line.find_last_not_of(' ');
+	if (start == std::string::npos || end - start >= 8 ||
+	    line.find_first_not_of("0123456789abcdefABCDEF", start) <= end) {
+		return true;
+	}
+	marker = static_cast<UInt32>(std::strtoul(line.c_str() + start, nullptr, 16));
 	return true;
 }
 

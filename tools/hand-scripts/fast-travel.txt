@@ -1,0 +1,44 @@
+# Fast travel without the map (game/FastTravel.h, the `fast-travel <marker>` line): four travels through the engine's
+# own PlayerCharacter::FastTravel - Weynon Priory, the Imperial City Waterfront, Anvil Lighthouse, Castle Skingrad
+# (the map markers' form IDs from Oblivion.esm) - and one refused line, a form that is no marker. Asked for by OBNG
+# on 2026-12-19 (a player's game ends at every fast travel). Read: each travel's "to the map marker" and "has
+# returned" pair, the player's place at the marks, no crash. The travel runs with the map menu never opened.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/fast-travel.txt --run-timeout 400 --headless --no-steamvr --parallel --light
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+console-at ready tgm
+console-at ready player.moveto 0001E6ED
+console-at wrong fast-travel 0002008C
+console-at waterfront fast-travel 00047388
+console-at anvil fast-travel 0005402D
+console-at skingrad fast-travel 00098352
+console-at priory fast-travel 0001E6ED
+
+expect HandScript: finished
+count 4 Fast travel: to the map marker
+expect Fast travel: WARNING - 0002008C is no map marker of this game
+expect Fast travel: the game's travel to 00047388 has returned
+expect Fast travel: the game's travel to 0005402D has returned
+expect Fast travel: the game's travel to 00098352 has returned
+expect Fast travel: the game's travel to 0001E6ED has returned
+reject the game does not let the player travel now
+
+wait 6
+mark ready
+wait 14
+mark wrong
+wait 2
+mark waterfront
+wait 30
+mark at_waterfront
+mark anvil
+wait 30
+mark at_anvil
+mark skingrad
+wait 30
+mark at_skingrad
+mark priory
+wait 30
+mark at_priory
+wait 2

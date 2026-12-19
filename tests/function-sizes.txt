@@ -74,7 +74,7 @@ src/game/CombatRing.cpp	StepCombatRing	272
 src/game/CombatRing.cpp	(file globals)	11
 src/game/CombatRingLogic.h	StepCombatRing	123
 src/game/CompassHeading.cpp	(file globals)	2
-src/game/ConsoleLine.cpp	(file globals)	6
+src/game/ConsoleLine.cpp	(file globals)	5
 src/game/ControlWords.cpp	(file globals)	4
 src/game/DeathBody.cpp	(file globals)	4
 src/game/DialogZoom.cpp	(file globals)	8

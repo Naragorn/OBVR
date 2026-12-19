@@ -511,6 +511,21 @@ void TestPose() {
 	      "the neck under every pose: one point");
 }
 
+void TestFastTravelLine() {
+	std::printf("The fast-travel line among the console's\n");
+	UInt32 marker = 1;
+	Check(SplitScriptFastTravel("fast-travel 0001E6ED", marker) && marker == 0x0001E6ED, "a fast travel: the marker");
+	Check(SplitScriptFastTravel("fast-travel  1e6ed ", marker) && marker == 0x0001E6ED,
+	      "short, in small letters, with spaces round it");
+	marker = 1;
+	Check(SplitScriptFastTravel("fast-travel", marker) && marker == 0, "a fast travel to nowhere: no marker");
+	Check(SplitScriptFastTravel("fast-travel Weynon", marker) && marker == 0, "a name is no marker");
+	Check(SplitScriptFastTravel("fast-travel 00001E6ED", marker) && marker == 0, "nor are nine digits");
+	Check(SplitScriptFastTravel("fast-travel 1E6ED 47388", marker) && marker == 0, "nor are two");
+	Check(!SplitScriptFastTravel("fast-traveller 1E6ED", marker), "a longer word is the console's");
+	Check(!SplitScriptFastTravel("coc MemorialCave", marker), "any other line is the console's");
+}
+
 void TestConsoleLines() {
 	std::printf("The console lines OBVR runs itself\n");
 	{
@@ -827,6 +842,7 @@ int main() {
 	TestStepping();
 	TestPose();
 	TestConsoleLines();
+	TestFastTravelLine();
 	TestSaveLoad();
 	TestLoadBox();
 	if (g_failures != 0) {

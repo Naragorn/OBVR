@@ -8,6 +8,7 @@
 #include "core/Config.h"
 #include "core/Log.h"
 #include "game/ConsoleLine.h"
+#include "game/FastTravel.h"
 #include "game/KeyScanCodes.h"
 #include "game/MeleeHits.h"
 #include "game/MenuPause.h"
@@ -144,8 +145,13 @@ bool ResolveScriptPlugin(const std::string& plugin, UInt32& base, bool& light) {
 
 // A script's console line to the game: one with a reference before it
 // (SplitScriptConsoleRef) is run as that reference when its form is loaded,
-// any other as written.
+// "fast-travel <marker>" is OBVR's own (game/FastTravel.h), any other goes as
+// written.
 bool HandConsoleLine(const std::string& line) {
+	UInt32 marker = 0;
+	if (SplitScriptFastTravel(line, marker)) {
+		return game::RequestOnGameLoop(&game::FastTravelTo, marker);
+	}
 	UInt32 formId = 0;
 	std::string command;
 	if (SplitScriptConsoleRef(line, formId, command)) {
