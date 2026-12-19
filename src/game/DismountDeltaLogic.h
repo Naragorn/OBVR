@@ -19,7 +19,8 @@ namespace obvr::game {
 // So the delta itself is dropped where the engine takes it: the calls of GetDelta go through OBVR, and for the
 // player's mount, while the player dismounts and a moment after, a delta longer than kDismountDeltaMaxUnits is
 // handed on as none. A standing horse's own delta is nothing; a gallop's is 6.6 units a frame at 90 Hz. What piles
-// the delta up and what hands it out is not read: this keeps the horse where it stands, it does not empty the pile.
+// the delta up is OBNG's [Route] ActorFarWhole up to 0.1.1 (riding-reins-spec.md section 9.9; fixed there in 0.1.2):
+// this stays for players with an older OBNG, it keeps the horse where it stands and does not empty the pile.
 //
 // Plain values; game/DismountDelta.cpp reads the game and patches the calls.
 

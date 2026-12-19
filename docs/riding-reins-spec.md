@@ -774,6 +774,24 @@ reiten, und dementsprechend ausschalten dann jeweils".
   1.8 s. [D] A flick that ends 7 cm or more ahead of a hand drawn back within 0.6 s is lost: the trigger still spurs.
 - Open: the headset for all of it; the hands' light flicker Nadi saw off the horse (not looked into yet).
 
+### 9.9 The dismount's leap: the cause was OBNG's far-actor route (found 2026-12-19 by the OBNG session)
+
+Section 9.7 left open what piles the ride's motion up and hands it out. It is OBNG, `[Route] ActorFarWhole=1` (on in
+its player INI): it takes Actor::Update (0x00603CA0) and sums the animation's steps for an actor whose own update is
+left out. A ridden horse is updated through its rider, so OBNG saw no update of it for the whole ride, and gave its
+first one after the dismount up to half a second and every step of the ride.
+
+- [M] horse-dismount-moving.txt, 2026-12-19 19:25, OBVR.dll aed39d4d in all runs, read from their logs:
+  - ActorFarWhole=1, OBNG as it was: OBVR's guard (9.7) drops one step of 1390.9 units at 0x0063C872.
+  - ActorFarWhole=0, the same OBNG: no step for the guard to drop.
+  - ActorFarWhole=1, OBNG with its fix: none either; with more logging (19:30) OBNG names the horse (0002008C),
+    1567 frames without an update and 1392.7 units owed until then.
+  One run each. The horse itself did not leap in any of them, because the guard caught it.
+- [D] This is the leap of Nadi's rides (2700 to 6350 units: the longer the ride, the farther), and why zeroing the
+  engine's accumulation did not help: the sum was kept in OBNG's own table.
+- The fix is in OBNG's coming 0.1.2. **The guard stays:** OBNG up to 0.1.1 has the fault, and one compare a call is
+  what it costs. Headset open with the fixed OBNG.
+
 ## 10. Mounted combat: a rein in one hand, the sword in the other (asked 2026-12-18, not built)
 
 Nadi, 2026-12-18: "horse combat, also rein in einer hand (egal welche), schwert in der
