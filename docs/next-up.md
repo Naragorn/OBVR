@@ -4,6 +4,31 @@ Agreed with the tester on 2026-09-25 as the next things to build in Full VR.
 Each entry says what is wanted, what is known, and what has to be found out
 first. Nothing here is started.
 
+## Open bugs, 2026-12-19: Nadi's Windows headset run (to fix 2026-12-20)
+
+Run 22:51-23:13, OBVR a0dbee9d (MSVC build, e3883e08), OBNG 0.1.3. **No OBVR.log of it exists** (bug 4);
+OBNG.log, the INIs and the .log0 files are in `OBVR-run-logs/2026-12-19-play`. Nothing below is reproduced
+yet; causes marked as guesses are starting points, not findings.
+
+1. **Enemies' weapons spin through 360 degrees in a fight, like a helicopter's rotor** - when the blow is
+   blocked, and also when it is not. Not known: which weapons, whether the arm turns along or only the weapon
+   in the hand. Guesses, to be split by one switch at a time: `[Hands] LivingPhysics` (a blade in someone's arm
+   hands that arm to Havok; on since 2026-12-10), the stagger's mirrored animations, OBNG's animation routes.
+   First step: a harness fight with the enemy's `Weapon` node's turn against its hand bone logged a frame.
+2. **At the end of the run the off hand could no longer take the two-hander's grip.** Worked before in the same
+   run. Guess: a state left behind (an off hand still counted as holding, braced on a surface - new since
+   2026-12-18 - or roles swapped). First step: log why a closed off-hand grip near the grip is refused, then
+   the two-hand hold after a brace, a grab, a torch, a role swap and a load.
+3. **Many objects have invisible borders: the hand stops or takes hold before it reaches the mesh, although there
+   is still room to the mesh.** Not known: which objects, and whether it is the push, the grab or the brace.
+   Guess: the hand meets the object's Havok collision shape (often a coarse box or hull, larger than the mesh),
+   now also with every finger (2026-12-18) and with the brace. First step: log the collision shape's distance
+   beside the mesh's nearest point (`NearestVertexOf`) for a handful of common objects.
+4. **The log of a second start is lost.** Read from the files: Oblivion was started twice at 22:51; the first
+   process held `OBVR.log` (opened with FILE_SHARE_READ only), so `log::Open` of the second failed and the run
+   that was played logged nothing (OBSE's own log went to `obse.log0` the same way). Fix: fall back to a second
+   name (`OBVR.log0`) when the file cannot be opened. First of the four: without it the others stay blind.
+
 ## 1. Block only at 90 degrees to the attacker's blade
 
 **Wanted.** A block with the weapon counts only when the player's blade meets
