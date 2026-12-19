@@ -116,9 +116,30 @@ game::HeldShapeInHand SlabFor(game::HavokBladeWorld& world, HandBraceSide& s, co
 	return game::SlabInWorld(onSurface, s.normal, along, s.edgeUnits);
 }
 
-// The nearest surface the hand can brace on, by three rays from the palm's
-// middle - the way the palm faces, the way the fingers point and straight
-// down - or the one it braces on while the palm is in it; kept in `s`. The
+// The surface braced on, asked for again beside the palm, when it holds over
+// what the rays met (game::KeepsSurface).
+bool KeptSurface(game::HavokBladeWorld& world, const HandBraceSide& s, const NiPoint3& palm, const Found* met,
+                 Found& out, UInt32& rays) {
+	const float height = game::Dot3(palm - s.point, s.normal);
+	const NiPoint3 at = palm - s.normal * height;
+	const game::BladeRayHit hit = world.Cast(at + s.normal * game::kEdgeProbeAbove, at - s.normal * game::kEdgeProbeBelow);
+	++rays;
+	const bool there = hit.layer != game::kContactLayerBiped &&
+	                   game::ProbeMetSurface(hit.hit, hit.kind == game::ContactKind::Fixed, hit.point, at, s.normal);
+	if (!game::KeepsSurface(height, there, met != nullptr, met != nullptr ? game::Dot3(met->normal, s.normal) : 0.0f)) {
+		return false;
+	}
+	out.hit = true;
+	out.point = hit.point;
+	out.normal = s.normal;
+	out.height = game::Dot3(palm - hit.point, s.normal);
+	out.layer = s.layer;
+	return true;
+}
+
+// The nearest surface the hand can brace on, by four rays from the palm's
+// middle - the way the palm faces, the way its back does, the way the fingers
+// point and straight down - or the one it braces on while the palm is in it; kept in `s`. The
 // weight the hand wants, 0 when none.
 float SeekSurface(game::HavokBladeWorld& world, HandBraceSide& s, const NiPoint3& palm, const NiPoint3& facing,
                   const NiPoint3& forward, UInt32& rays) {
@@ -145,19 +166,11 @@ float SeekSurface(game::HavokBladeWorld& world, HandBraceSide& s, const NiPoint3
 	for (const Found* f : {&byPalm, &byBack, &byTips, &byDown}) {
 		best = f->hit && (best == nullptr || f->height < best->height) ? f : best;
 	}
-	// None met, but the palm is at or in the surface it braced on (a controller pushed on into a
-	// floor): Havok's rays do not see a surface from within it, so the kept one holds.
+	// The palm at or in the surface it braced on (a controller pushed on into a floor): Havok's rays do
+	// not see it from within, so the kept one holds while a probe from above still meets it there.
 	Found kept;
-	if (best == nullptr && s.surface) {
-		const float height = game::Dot3(palm - s.point, s.normal);
-		if (height < game::kPalmRestUnits && height > -game::kBraceReachUnits) {
-			kept.hit = true;
-			kept.point = s.point;
-			kept.normal = s.normal;
-			kept.height = height;
-			kept.layer = s.layer;
-			best = &kept;
-		}
+	if (s.surface && KeptSurface(world, s, palm, best, kept, rays)) {
+		best = &kept;
 	}
 	if (best != nullptr) {
 		// A surface met: kept, its normal eased so one ray's jitter does not shake the hand.

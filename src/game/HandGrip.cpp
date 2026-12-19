@@ -329,19 +329,11 @@ bool PalmNormalWorld(bool rightHand, NiPoint3& out) {
 		return false;
 	}
 	if (!f.palmTried) {
-		// The middle finger's tip open and closed: the way it closes, across
-		// the finger, is the way the palm faces.
+		// The way the middle finger sets out as it closes (PalmWayFromCurl).
 		f.palmTried = true;
 		FingerChain chains[5];
 		if (ChainsOf(f, chains)) {
-			NiPoint3 open[6];
-			NiPoint3 closed[6];
-			FingerPointsAt(rightHand, 2, chains[2], 0.0f, open);
-			FingerPointsAt(rightHand, 2, chains[2], 1.0f, closed);
-			const NiPoint3 along = Unit3(open[5], NiPoint3{1.0f, 0.0f, 0.0f});
-			const NiPoint3 move = closed[5] - open[5];
-			f.palmNormal = Unit3(move - along * Dot3(move, along), NiPoint3{0.0f, 0.0f, 0.0f});
-			f.palmRead = f.palmNormal.LengthSquared() > 0.5f;
+			f.palmRead = PalmWayFromCurl(rightHand, 2, chains[2], f.palmNormal);
 			OBVR_LOG("Hands: the %s palm faces %.2f %.2f %.2f in its hand bone's frame (from the middle finger's "
 			         "curl)%s",
 			         rightHand ? "right" : "left", static_cast<double>(f.palmNormal.x),

@@ -52,6 +52,12 @@ inline constexpr float kPalmRestUnits = 2.6f;
 // and out of one the controller pushed it into.
 inline constexpr float kBraceSettleMostUnits = 3.0f;
 inline constexpr float kBraceLiftMostUnits = 6.0f;
+// How deep in the surface the palm may be before the hand lets go of it: as
+// far as a hand's contact holds (WeaponLetGoMetres, 0.60 m). Nothing stops the
+// player's own hand at a table, and at 8 cm (until 2026-12-19) pressing on
+// turned the hand back with its fingers in the ground. Only while the surface
+// is still there beside the palm (KeepsSurface).
+inline constexpr float kBraceKeepUnits = 42.0f;
 // The edge's probes: from the palm's middle along the fingers, on the
 // surface, this far out; a probe meets the surface when its ray from above
 // hits within kEdgeProbeTolerance of the surface's plane.
@@ -177,6 +183,15 @@ inline float AlignShare(float angle) {
 
 inline BraceSide SideFacing(const NiPoint3& palm, const NiPoint3& normal) {
 	return -Dot3(palm, normal) >= 0.0f ? BraceSide::Palm : BraceSide::Back;
+}
+
+// Whether the surface braced on holds over what the rays met: the palm is in
+// it (`height` over it, units; a ray from within meets its far side or the
+// next thing), not too deep, it is still there beside the palm (`there`), and
+// what was met, if anything, is another surface (`metFacing`, the two
+// normals' product; a bent one met afresh is followed).
+inline bool KeepsSurface(float height, bool there, bool met, float metFacing) {
+	return there && height < kPalmRestUnits && height > -kBraceKeepUnits && (!met || (height < 0.0f && metFacing < 0.8f));
 }
 
 // The hand's pose braced by `weight` on the surface (a point of it and its

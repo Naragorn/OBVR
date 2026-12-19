@@ -1152,8 +1152,26 @@ stopp elementen ingame, sodass die hände sich darauf zubewegen und damit animie
   Not: loose things the hand pushes (dynamic clutter, a dead body's ragdoll), water, triggers, the
   character controllers, and - since 2026-12-18 late - people: a living one's bones are keyframed
   on the BIPED layer (8) and read as fixed, so the brace's rays skip that layer as the enemy
-  health bar's do. Not shown in a run: a scripted hand lowered at a placed NPC's shoulder met no
-  ray in either build (the NPC not under it); the films' surfaces were all layer 1 (STATIC).
+  health bar's do (2026-12-19, brace-person: the hand rests on a monk's back by the contact and
+  does not brace).
+- **Palm and back were taken for each other until 2026-12-19 (round 4, fixed).** `PalmNormalWorld`
+  read the palm's side from the middle finger's tip open and in the fist; closed, the tip has come
+  back round past where it started (y 3.2 open, 4.9 at a quarter of the curl, 1.5 in the fist,
+  computed from the link table), so the way pointed out of the back of the hand. Every "palm" and
+  "back" measured in the rounds above is the other side, the "drawn" check too (it used the same
+  way; its 0.63 was the sign of it), and Nadi's first remark (the back to the wall) was this
+  fault. The fingers closed round an edge only with the back on it. Seen in films enlarged to the
+  hand. Fixed at the source: the way the tip sets out over the first quarter (`PalmWayFromCurl`,
+  finger_touch_test), now 0.95 along the palm's plane's normal. In the scripts palm down is roll
+  +90, the back down -90.
+- **Pressed on into it.** Past 8 cm in, the brace let go and the hand turned back with its fingers
+  in the ground (found 2026-12-19). It holds now to 60 cm, as the contact does, while a probe from
+  above still meets the surface beside the palm (`KeepsSurface`, `KeptSurface`).
+- **On containers** (a chest, a barrel, a cupboard that can be opened) the hand does not come to
+  brace: `ReachOpens` (on) opens them at 10 cm.
+- **Seen on objects** (tools/gen-brace-objects.py, one script each): the run list is in
+  hand-script-harness.md. Open: on a shelf's narrow post the index finger stays straight while the
+  others close round it (2026-12-19).
 - **Not checked:** the headset (the feel of a hand that leaves the controller's pose), real
   finger sensors, the left hand on its own (it never braced in these runs: kept away), a
   left-handed player's mirror, moving surfaces (doors swinging), slopes and uneven ground. Found

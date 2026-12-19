@@ -91,6 +91,17 @@ void TestAlign() {
 	Check(Near(mid, 0.5f), "halfway between 25 and 40: half, eased");
 }
 
+void TestKeep() {
+	std::printf("The surface kept while the palm is in it\n");
+	Check(KeepsSurface(-20.0f, true, false, 0.0f), "29 cm in, nothing met, still beside the palm: kept");
+	Check(!KeepsSurface(-20.0f, false, false, 0.0f), "past its edge: let go");
+	Check(!KeepsSurface(-43.0f, true, false, 0.0f), "past 60 cm: let go");
+	Check(!KeepsSurface(4.0f, true, false, 0.0f), "off it and nothing met: not kept");
+	Check(KeepsSurface(-3.0f, true, true, 0.1f), "in it and another side met from within: kept");
+	Check(!KeepsSurface(-3.0f, true, true, 0.95f), "the same surface met afresh: that one");
+	Check(!KeepsSurface(1.0f, true, true, 0.1f), "off it and another met: the other");
+}
+
 void TestPose() {
 	std::printf("The braced pose\n");
 	// A hand whose palm faces ahead (+y), its middle 3 units ahead of the grip, 6 units over a floor at z 0.
@@ -172,6 +183,7 @@ int main() {
 	TestWeight();
 	TestTurn();
 	TestAlign();
+	TestKeep();
 	TestPose();
 	TestEdge();
 	TestCurls();

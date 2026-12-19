@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 
 #include "game/FingerTouchLogic.h"
 
@@ -61,6 +62,20 @@ void TestSurface() {
 	Check(!TouchesHeld(none, NiPoint3{0.0f, 0.0f, 0.0f}, 0.0f), "a shape of no size touches nothing");
 }
 
+void TestPalmWay() {
+	std::printf("The way the palm faces\n");
+	const FingerChain chain = IndexChain();
+	for (bool right : {true, false}) {
+		for (int finger = 1; finger < 5; ++finger) {
+			NiPoint3 way;
+			Check(PalmWayFromCurl(right, finger, chain, way) && way.y > 0.5f,
+			      "towards the hand bone's +y, the side the fingers close to, for either hand");
+		}
+	}
+	NiPoint3 way;
+	Check(!PalmWayFromCurl(true, 2, FingerChain{}, way), "a finger of no length: no way");
+}
+
 void TestCurl() {
 	const FingerChain chain = IndexChain();
 	const HeldShapeInHand far = Shape(GripKind::Round, NiPoint3{100.0f, 0.0f, 0.0f}, 2.0f, 2.0f, 2.0f);
@@ -89,6 +104,7 @@ void TestCurl() {
 
 int main() {
 	TestSurface();
+	TestPalmWay();
 	TestCurl();
 	if (g_failures != 0) {
 		std::printf("%d check(s) failed\n", g_failures);

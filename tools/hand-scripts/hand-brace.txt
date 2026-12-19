@@ -16,6 +16,8 @@
 # about -230.4, its near face at y -1643.9; the floor at -258.5; the wall 41
 # units right of x 335. "Brace: at the mark" lines say what each hand does
 # and where the surface is; with --record each mark is filmed.
+# Palm down is roll +90, the back down roll -90 (the two were taken for each
+# other until 2026-12-19: game::PalmWayFromCurl).
 # [Debug] ShowHandBodies 1 draws the Havok capsules over the hands.
 # Run with: python3 tools/hand-script-run.py tools/hand-scripts/hand-brace.txt --headless --no-steamvr --parallel --record 7 --plugin build-linux-clangcl/OBVR.dll
 
@@ -51,7 +53,7 @@ head pos 0 0.75 0
 head pitch -50
 wait 3
 
-right rot 0 0 -70
+right rot 0 0 70
 right curl 0
 right pos 0.220 -0.300 -0.350
 wait 1.2
@@ -285,7 +287,7 @@ wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 wait 0.5
-right rot 0 0 -70
+right rot 0 0 70
 right curl 1
 right pos 0.220 -0.300 -0.350
 wait 1.2
@@ -402,7 +404,7 @@ wait 0.1
 right pos 0.220 -0.450 -0.350
 wait 0.1
 wait 0.5
-right rot 0 0 70
+right rot 0 0 -70
 right curl 0
 right pos 0.220 -0.300 -0.350
 wait 1.2
@@ -522,7 +524,7 @@ wait 0.5
 right curl 0
 head pos 0 1.1 0
 head pitch -50
-right rot 0 0 -70
+right rot 0 0 70
 right pos 0.050 -0.330 -0.680
 wait 1.2
 mark table
@@ -623,25 +625,25 @@ right pos 0.050 -0.500 -0.680
 wait 0.1
 right pos 0.050 -0.480 -0.680
 wait 0.1
-right rot 0 180 -70
+right rot 0 180 70
 right pos 0.050 -0.560 -0.420
 wait 0.8
-right pos 0.050 -0.640 -0.420
+right pos 0.050 -0.700 -0.420
 wait 1
 mark edge
-right pos 0.050 -0.640 -0.420
+right pos 0.050 -0.700 -0.420
 wait 0.15
-right pos 0.050 -0.640 -0.410
+right pos 0.050 -0.700 -0.410
 wait 0.15
-right pos 0.050 -0.640 -0.400
+right pos 0.050 -0.700 -0.400
 wait 0.15
-right pos 0.050 -0.640 -0.390
+right pos 0.050 -0.700 -0.390
 wait 0.15
-right pos 0.050 -0.640 -0.380
+right pos 0.050 -0.700 -0.380
 wait 0.15
-right pos 0.050 -0.640 -0.370
+right pos 0.050 -0.700 -0.370
 wait 0.15
-right pos 0.050 -0.640 -0.360
+right pos 0.050 -0.700 -0.360
 wait 0.15
 wait 1
 mark edge_on
@@ -656,7 +658,7 @@ wait 1
 mark wall_go
 wait 3
 head yaw -45
-right rot 90 -25 -90
+right rot 90 -25 90
 right pos 0.057 -0.300 -0.481
 wait 1
 mark wall
@@ -705,7 +707,7 @@ wait 0.12
 wait 1
 mark wall_on
 wait 0.3
-right rot 90 -25 90
+right rot 90 -25 -90
 right pos 0.057 -0.300 -0.481
 wait 1
 mark wall_back
