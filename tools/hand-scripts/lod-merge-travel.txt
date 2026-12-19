@@ -1,0 +1,57 @@
+# OBNG's LodMerge while travelling (Nadi, 2026-12-18: LodLists + LodMerge go
+# into OBNG 0.1.1; checked before they go on). Three teleports far apart throw
+# away and rebuild every distant cell; then four steps of one cell each
+# (player.setpos x, 4096 units) shift the loaded grid every 5 s, so distant
+# cells move in and out while merges are pending or done - the path where a
+# copy leaves a cell after it was picked ("left as they were"). Read from
+# OBNG.log: "LodMerge:" status lines keep counting, no crash, and an eye
+# picture at the end shows the distant view.
+# Needs OBNG.dll and an OBNG.ini with [Route] LodLists=1 LodListsMerged=0
+# LodMerge=1 ([Probe] DistantLod=1 for counts), passed with --plugin.
+# No --light: it turns the distant view down.
+# Flown 2026-12-18/19: the setpos steps 2 and 4 open the loading screen and it
+# stays up while the world runs on (the eye pictures at step3 and end are
+# black) - the same with LodLists and LodMerge off, so it is not theirs.
+# Compare the pictures at jump2, jump3, step1, step2 and step4.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/lod-merge-travel.txt --headless --no-steamvr --parallel --plugin build-linux-clangcl/OBVR.dll --plugin <OBNG.dll> --plugin <OBNG.ini>
+
+ini Hands Enabled=1
+ini Debug EyeDump=1
+console-at ready fw 38EEE
+console-at ready cow Tamriel 7 3
+console-at jump2 CloseAllMenus
+console-at jump2 cow Tamriel -20 10
+console-at jump3 CloseAllMenus
+console-at jump3 cow Tamriel 20 -10
+console-at step1 CloseAllMenus
+console-at step1 player.setpos x 86016
+console-at step2 CloseAllMenus
+console-at step2 player.setpos x 90112
+console-at step3 CloseAllMenus
+console-at step3 player.setpos x 94208
+console-at step4 CloseAllMenus
+console-at step4 player.setpos x 98304
+
+expect HandScript: finished
+reject HandScript: WARNING
+
+wait 12
+mark ready
+wait 25
+mark jump2
+wait 25
+mark jump3
+wait 25
+mark step1
+wait 5
+mark step2
+wait 5
+mark step3
+wait 5
+mark step4
+wait 60
+head pitch 2
+head yaw 0
+wait 2
+mark end
+wait 2
