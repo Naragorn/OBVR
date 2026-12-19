@@ -1085,7 +1085,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Float, "Hands", "WeaponGripReachMetres", hands.weaponGrab.gripReachMetres),
 	OBVR_KEY(Bool, "Hands", "PullToHand", hands.weaponGrab.pullToHand),
 	OBVR_KEY(Bool, "Hands", "TakeDrawsAtOnce", hands.weaponGrab.drawAtOnce),
-	OBVR_STEP(ReadLetGoAndThrow, "Hands", "WeaponHold WeaponReleaseSeconds WeaponThrowStrength SheatheAtOnce ThrowHits BounceBack BounceBackShare BounceBackGuideSeconds"),
+	OBVR_STEP(ReadLetGoAndThrow, "Hands", "WeaponHold WeaponReleaseSeconds WeaponThrowStrength SheatheAtOnce BraceOnSurfaces ThrowHits BounceBack BounceBackShare BounceBackGuideSeconds"),
 	OBVR_KEY(Bool, "Hands", "TorchDrop", hands.torchRelease.enabled),
 	OBVR_KEY(Float, "Hands", "TorchGraceSeconds", hands.torchRelease.graceSeconds),
 	OBVR_STEP(TorchReleaseFollowsWeapon, "", ""),

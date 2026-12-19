@@ -1,5 +1,7 @@
 #include "core/ExitReport.h"
 
+#include <intrin.h>
+
 #include <cstdio>
 
 #include "core/AddressProbeLogic.h"
@@ -8,6 +10,8 @@
 #include "core/Watchdog.h"
 #include "platform/ImportHook.h"
 #include "platform/Win32Min.h"
+
+#pragma intrinsic(_ReturnAddress)
 
 namespace obvr::exitreport {
 namespace {
@@ -84,7 +88,7 @@ void ReportCodeOnStack(UInt32 esp) {
 }
 
 void __stdcall ReportedExitProcess(UInt32 code) {
-	const UInt32 caller = reinterpret_cast<UInt32>(__builtin_return_address(0));
+	const UInt32 caller = reinterpret_cast<UInt32>(_ReturnAddress());
 	char callerName[96];
 	watchdog::NameCodeAddress(caller, callerName, sizeof(callerName));
 	UInt32 freeMb = 0;
