@@ -8491,7 +8491,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 		visibility.sneaking = game::IsPlayerSneaking();
 	}
 
-	// An arrow on the string, or a target spell at the raised casting hand
+	// An arrow on the string, or a target spell with cast held
 	// (vr/SpellAim.h).
 	visibility.aiming = config.fullVrMode && (g_hand.arrowAimValid || g_spellAim.crosshair);
 	// Sneaking in Full VR (vr/SneakIndicator.h): not the crosshair - the
@@ -8762,7 +8762,7 @@ void MaybeSubmitOverlays(bool worldFrame) {
 	// In the hand-tracked mode the aim is the right hand's, so the crosshair
 	// and the tooltip it carries hang ahead of that controller.
 	// On the hand the pick follows, the one the tooltip belongs to.
-	// A target spell at the raised casting hand (vr/SpellAim.h): on that hand's
+	// A target spell with cast held (vr/SpellAim.h): on that hand's
 	// laser, at the depth the laser meets (g_spellAimDepth, the fixed distance
 	// until it is known). Not over a tooltip, which keeps its place
 	// ("tooltips sind davon nicht beeinflusst"), nor with an arrow drawn.
@@ -10805,11 +10805,10 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 	const bool atSource = GetConfig().aimAtSource && game::AimAtSourceInstalled();
 
 	// The spell from the casting hand (vr/SpellAim.h): whether a target spell
-	// at the raised casting hand wants the crosshair, and while a cast is under
+	// with cast held wants the crosshair, and while a cast is under
 	// way the aim - along that hand's laser for a target spell, at the point
 	// just past its palm for a touch spell - and the projectile's start at its
-	// palm: the palm as the hand effect was last put there, or the
-	// controller's place before that has happened. The crosshair's depth is
+	// palm or, before the first hand effect, at the controller. The crosshair's depth is
 	// what the laser meets (AimRayDepth).
 	{
 		const vr::SpellAimSettings& spell = GetConfig().hands.spellAim;
@@ -10819,6 +10818,7 @@ extern "C" void __cdecl OBVR_OnCameraUpdated(NiAVObject* cameraNode) {
 		in.firstPerson = !isThirdPerson;
 		in.menuUp = game::IsMenuMode();
 		in.castingHandValid = readPlayer && g_hand.leftHandValid && perMetre > 0.0f;
+		in.castHeld = g_hand.controls.cast || castHeld;
 		in.castActive = castHeld || g_castWindow.open || g_castBegan || game::SpellChargedInHand();
 		const bool usable = spell.enabled && in.fullVr && in.firstPerson && in.castingHandValid && !in.menuUp;
 		const NiPoint3 eyes = cameraNode->localTransform.pos;

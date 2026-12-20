@@ -399,6 +399,9 @@ void PlaceMenusOnHands(ControlsOutState& state, const Config& config, vr::OpenVR
 		const float share = vr::TabletDrawnShare(hand.tabletRolledUp, hand.tabletShare, vr::TabletUnrollShare(seconds));
 		quad = TabletPieces(hand, frame.tablet, textureWidth, textureHeight, share, config.hands.tablet.mirrorDust);
 		quad.texture = links.hudLayer.CaptureTexture();
+		const auto& holder = hand.tabletHolderRight ? frame.right : frame.left;
+		quad.hidden = frame.headValid && holder.valid &&
+		              !vr::TabletFaceVisible(hand.menuTransform, holder, frame.headPosition);
 		state.tabletDrawnShare = share;
 	}
 	state.tabletQuadFull = quad.valid && state.tabletDrawnShare >= 1.0f;

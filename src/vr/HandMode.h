@@ -395,7 +395,7 @@ struct HandSettings {
 	// follow the laser either way.
 	bool aimWithHand = false;
 	// A spell from the casting hand (vr/SpellAim.h): with a target spell
-	// ready, the crosshair on that hand's ray while it is raised, the spell
+	// ready, the crosshair on that hand's ray while cast is held, the spell
 	// along that ray and the projectile from its palm. Ahead of AimWithHand
 	// for a spell; the bow and the grab keep their own aims.
 	SpellAimSettings spellAim;

@@ -65,10 +65,10 @@ void TestRaised() {
 	Check(!CastingHandRaised(NiPoint3{0.0f, 0.4f, -0.25f}, kAhead, kNaN, ahead), "a height limit that is not a number");
 }
 
-// The crosshair on the casting hand frame by frame, as CameraHook.cpp steps it:
+// The casting hand height frame by frame, as CameraHook.cpp steps it:
 // CastingHandRaised with last frame's verdict (SpellAimVerdict::raised), a
-// target spell ready, no cast. Returns how often the crosshair came or went.
-int CrosshairChanges(const NiPoint3* hand, int frames, bool& onAtEnd, int menuFrame = -1) {
+// target spell ready, no cast. Returns how often the hand changed state.
+int RaiseChanges(const NiPoint3* hand, int frames, bool& onAtEnd, int menuFrame = -1) {
 	SpellAimSettings s;
 	SpellAimVerdict last;
 	int changes = 0;
@@ -81,10 +81,11 @@ int CrosshairChanges(const NiPoint3* hand, int frames, bool& onAtEnd, int menuFr
 		in.reach = SpellReach::Target;
 		in.raised = CastingHandRaised(hand[f], kAhead, s.raiseBelowEyesMetres, s.raiseAheadMetres, last.raised);
 		const SpellAimVerdict v = StepSpellAim(in, s);
-		changes += v.crosshair != last.crosshair ? 1 : 0;
+		Check(!v.crosshair, "hand movement alone never shows the crosshair");
+		changes += v.raised != last.raised ? 1 : 0;
 		last = v;
 	}
-	onAtEnd = last.crosshair;
+	onAtEnd = last.raised;
 	return changes;
 }
 
@@ -98,30 +99,30 @@ void TestRaisedEdge() {
 		low[f] = NiPoint3{0.0f, 0.30f, -0.45f + ((f % 3) == 0 ? 0.01f : (f % 3) == 1 ? -0.01f : 0.005f)};
 	}
 	bool on = false;
-	const int lowChanges = CrosshairChanges(low, 20, on);
+	const int lowChanges = RaiseChanges(low, 20, on);
 	std::printf("    a hand trembling a centimetre round the height's line: %d change(s) in 20 frames\n", lowChanges);
-	Check(lowChanges == 1 && on, "trembling at the height's line: the crosshair comes once and stays");
+	Check(lowChanges == 1 && on, "trembling at the height's line: the raised state stays set");
 	// The same at the line ahead: 15 cm before the eyes.
 	NiPoint3 near[20];
 	for (int f = 0; f < 20; ++f) {
 		near[f] = NiPoint3{0.0f, 0.15f + ((f % 2) == 0 ? 0.008f : -0.008f), -0.20f};
 	}
-	Check(CrosshairChanges(near, 20, on) == 1 && on, "trembling at the line ahead: the same");
+	Check(RaiseChanges(near, 20, on) == 1 && on, "trembling at the line ahead: the same");
 	// Lowered for good: gone once past the let-go, not before.
 	const NiPoint3 lowered[4] = {NiPoint3{0.0f, 0.3f, -0.40f}, NiPoint3{0.0f, 0.3f, -0.49f},
 	                             NiPoint3{0.0f, 0.3f, -0.51f}, NiPoint3{0.0f, 0.3f, -0.48f}};
-	Check(CrosshairChanges(lowered, 2, on) == 1 && on, "lowered 4 cm under the line: still up");
-	Check(CrosshairChanges(lowered, 4, on) == 2 && !on, "6 cm under it: gone, and not back at 3 cm under");
+	Check(RaiseChanges(lowered, 2, on) == 1 && on, "lowered 4 cm under the line: still up");
+	Check(RaiseChanges(lowered, 4, on) == 2 && !on, "6 cm under it: gone, and not back at 3 cm under");
 	// Raised from low: at the line itself, as before.
 	const NiPoint3 raising[3] = {NiPoint3{0.0f, 0.3f, -0.60f}, NiPoint3{0.0f, 0.3f, -0.47f},
 	                             NiPoint3{0.0f, 0.3f, -0.44f}};
-	Check(CrosshairChanges(raising, 3, on) == 1 && on, "raised from low: on at the line, not 2 cm under it");
+	Check(RaiseChanges(raising, 3, on) == 1 && on, "raised from low: on at the line, not 2 cm under it");
 	// A menu frame between: the memory goes with it.
 	NiPoint3 held[6];
 	for (int f = 0; f < 6; ++f) {
 		held[f] = NiPoint3{0.0f, 0.3f, f < 2 ? -0.40f : -0.48f};
 	}
-	Check(CrosshairChanges(held, 6, on, 3) == 2 && !on,
+	Check(RaiseChanges(held, 6, on, 3) == 2 && !on,
 	      "a menu frame while held 3 cm under the line: off with the menu, and up again only at the line");
 }
 
@@ -186,9 +187,12 @@ void TestStep() {
 	on.enabled = true;
 
 	SpellAimVerdict v = StepSpellAim(Ready(), on);
-	Check(v.crosshair && !v.aim && !v.origin, "a target spell, the hand raised, no cast yet: the crosshair only");
+	Check(!v.crosshair && !v.aim && !v.origin, "a raised hand alone is idle");
 
 	SpellAimInput casting = Ready();
+	casting.castHeld = true;
+	v = StepSpellAim(casting, on);
+	Check(v.crosshair && !v.aim && !v.origin, "holding the trigger previews the target before the cast");
 	casting.castActive = true;
 	v = StepSpellAim(casting, on);
 	Check(v.crosshair && v.aim && v.origin, "and casting: the crosshair, the aim and the origin at the hand");
@@ -197,12 +201,18 @@ void TestStep() {
 	v = StepSpellAim(casting, on);
 	Check(v.crosshair && v.aim && v.origin, "a cast with the hand not raised still aims along it and shows where");
 
+	SpellAimInput released = casting;
+	released.castHeld = false;
+	v = StepSpellAim(released, on);
+	Check(!v.crosshair && v.aim && v.origin, "release hides the reticle without redirecting the projectile");
+
 	SpellAimInput lowered = Ready();
 	lowered.raised = false;
 	v = StepSpellAim(lowered, on);
 	Check(!v.crosshair && !v.aim && !v.origin, "the hand down, no cast: nothing");
 
 	SpellAimInput touch = Ready();
+	touch.castHeld = true;
 	touch.reach = SpellReach::Touch;
 	touch.castActive = true;
 	v = StepSpellAim(touch, on);

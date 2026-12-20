@@ -111,6 +111,7 @@ struct MirrorGlassUv {
 };
 
 struct TabletQuadFrame {
+	bool hidden = false;
 	bool valid = false;
 	bool mirrorUp = false;  // the mirror's page is among the pieces
 	TabletQuadPiece pieces[kTabletPieces];

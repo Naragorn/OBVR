@@ -18,9 +18,7 @@ namespace obvr::vr {
 // the spell's hand effect (CameraHook PlaceMagicNodeAtCastingHand). With a
 // spell that reaches a target ready:
 //
-//   * the crosshair: shown on that hand's ray while the hand is raised
-//     (CastingHandRaised) or a cast is under way, and gone when it is let
-//     down again;
+//   * the crosshair: shown on that hand's ray while the cast control is held;
 //   * the aim: while a cast is under way the spell leaves along that hand's
 //     ray (game/AimAtSource.h: the player's rotation swapped for the length
 //     of the engine call that makes the projectile);
@@ -105,6 +103,7 @@ struct SpellAimInput {
 	SpellReach reach = SpellReach::Unknown;
 	// The cast control held or its cast still under way (the cast window).
 	bool castActive = false;
+	bool castHeld = false;  // the projectile can leave after release
 	// CastingHandRaised for the casting hand.
 	bool raised = false;
 };
@@ -133,7 +132,7 @@ inline SpellAimVerdict StepSpellAim(const SpellAimInput& in, const SpellAimSetti
 	const bool target = in.reach == SpellReach::Target;
 	const bool touch = in.reach == SpellReach::Touch;
 	v.raised = in.raised;
-	v.crosshair = target && (in.raised || in.castActive);
+	v.crosshair = target && in.castHeld;
 	v.aim = (target || touch) && in.castActive;
 	v.touchReach = touch && in.castActive;
 	v.origin = in.castActive;

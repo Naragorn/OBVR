@@ -1049,10 +1049,9 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	// A press running holds the point where the trigger was pulled: the
 	// button's on a menu of buttons, and the touch screen's until it turns
 	// into a hold - the drag then starts on the slider's marker, not a
-	// threshold's width beside it - or while it scrolls, the notches going to
-	// the list it began on. While the hold drags nothing is written: the
-	// engine's own cursor leads the drag and the hover with it. The finger's
-	// tip is never eased or held.
+	// threshold's width beside it. After initial map contact only relative
+	// motion drives the drag, as for the laser.
+	const bool mapDrag = f.menuIsDragSurface && m_touch.phase == TabletTouchPhase::Dragging;
 	const bool pressRunning = m_presses.button.pressing || m_presses.touch.phase == LaserPressPhase::Pressed ||
 	                          m_presses.touch.phase == LaserPressPhase::Scrolling;
 	const bool dragging = m_presses.touch.phase == LaserPressPhase::Holding;
@@ -1080,9 +1079,10 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 				py += f.knobSnapDy;
 			}
 		}
-		r.cursorDx = CursorStep(f.cursorX, px, finger ? 1.0f : s.laserGain, finger ? 4096.0f : s.laserMaxStep);
-		r.cursorDy = CursorStep(f.cursorY, py, finger ? 1.0f : s.laserGain, finger ? 4096.0f : s.laserMaxStep);
-		if (s.laserCursorDirect && !dragging) {
+		const bool direct = finger && !mapDrag;
+		r.cursorDx = CursorStep(f.cursorX, px, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
+		r.cursorDy = CursorStep(f.cursorY, py, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
+		if (s.laserCursorDirect && !dragging && !(finger && mapDrag)) {
 			r.cursorWanted = true;
 			r.cursorWantedX = px;
 			r.cursorWantedY = py;

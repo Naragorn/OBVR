@@ -313,6 +313,34 @@ void TestPixels() {
 	      "the whole layer shown: the pixel as it always was");
 }
 
+void TestTabletViewAndMapDrag() {
+	HandSettings s = PlainSettings();
+	HandModeFrame f = TabletFrameUp();
+	MenuPlaceResult place;
+	PlaceMenu(f, s, true, place);
+	const auto visible = [&](float z) {
+		return TabletFaceVisible(place.menuTransform, f.left, NiPoint3{0.0f, 0.2f, z});
+	};
+	Check(visible(0.0f), "the tablet faces the player");
+	Check(!visible(-0.49f) && !visible(-0.50f), "crossing the glass clears both eyes together");
+	Check(!visible(-0.70f) && visible(-0.30f), "the back is hidden until the player returns");
+
+	f.menuIsDragSurface = true;
+	f.dtSeconds = 1.0f / 90.0f;
+	f.right.position = NiPoint3{0.0f, 0.2f, -0.41f};
+	s.laserMaxStep = 12.0f;
+	HandMode mode;
+	HandModeResult r = mode.Update(f, s);
+	Check(r.cursorWanted && r.controls.menuClick, "touch starts the map drag at the fingertip");
+	f.right.position.x += 0.05f;
+	r = mode.Update(f, s);
+	Check(!r.cursorWanted && r.controls.menuClick && r.cursorDx == -12,
+	      "only bounded relative mouse motion pans the map");
+	f.right.position.z = 0.0f;
+	r = mode.Update(f, s);
+	Check(!r.controls.menuClick && r.cursorWanted, "release restores direct pointing");
+}
+
 void TestInHandMode() {
 	std::printf("The tablet in the hand mode\n");
 	const HandSettings s = PlainSettings();
@@ -1199,6 +1227,7 @@ int main() {
 	TestOffHandLost();
 	TestPlace();
 	TestPixels();
+	TestTabletViewAndMapDrag();
 	TestInHandMode();
 	TestTabs();
 	TestMirrorTab();
