@@ -1,0 +1,76 @@
+# Investigate the opponent's spinning sword. One fighter and a fixed sword
+# on each side. Let blows through with empty hands, hold a steady cross
+# guard, then point the sword at the opponent. Do not sweep it in circles.
+# Head tracking can trigger a yield with open hands, so disable that gesture.
+# The final left-hand reach can knock the opponent down. Treat recovery
+# separately from the standing swings. See docs/verification/enemy-weapon-turn.md.
+# The checks below establish combat coverage. A PASS alone says nothing
+# about rotation.
+ini Hands Enabled=1
+ini Hands Yield=0
+ini Hands Holsters=1
+ini Hands WeaponParries=1
+ini Hands ParryStopsAll=1
+ini Hands WeaponStopsAtBodies=1
+ini Hands WeaponBlockByContact=1
+ini Hands BlockByAngle=1
+ini Hands CombatReach=100
+ini Hands LivingPhysics=1
+ini Hands StaggerSides=0
+console-at ready player.additem 00000C0C 1
+console-at ready player.equipitem 00000C0C
+console-at ready tgm
+console-at ready player.placeatme 0001C45B 1 120 0
+console-at placed {actor}.setav health 1000
+console-at placed {actor}.setav confidence 100
+console-at placed {actor}.additem 00000C0C 1
+console-at placed {actor}.equipitem 00000C0C
+console-at placed {actor}.setalert 1
+console-at placed {actor}.startcombat player
+
+expect HandScript: finished
+expect Hands: ready weapon done
+expect Parry: a blow at the player
+expect blow parried - blocked 1.00
+expect - THROUGH,
+reject Yield: activate goes down
+reject HandScript: WARNING
+
+wait 12
+right rot 0 0 0
+right pos 0.20 -0.40 -0.30
+left pos -0.20 -0.45 -0.25
+wait 1
+mark ready
+wait 4
+mark placed
+wait 1
+head face 1
+wait 12
+mark open
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.10 -0.15 -0.40
+right rot 0 90 0
+wait 2
+mark across
+wait 14
+mark tip
+right rot 0 0 0
+right pos 0.00 -0.25 -0.55
+wait 12
+mark touch
+left pos -0.17 -0.23 -0.85
+wait 0.3
+left pos -0.17 -0.23 -1.10
+wait 3
+left pos -0.17 -0.23 -0.45
+wait 1
+left pos -0.17 -0.23 -1.10
+wait 3
+left pos -0.17 -0.23 -0.45
+wait 3
+mark away
+wait 1

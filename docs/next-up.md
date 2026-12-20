@@ -9,7 +9,8 @@ first. Nothing here is started.
 ### Changes for the 2026-12-20 headset retest
 
 The archive on the Games drive confirms OBVR.log ends in the menu at 22:51. OBNG.log continues to 23:13.
-The first three causes below remain hypotheses. Native tests cover the decisions.
+The [Linux combat trace](verification/enemy-weapon-turn.md) reproduced the spinning wrist with the
+earlier contact rule. The grip and brace reports still need confirmation in the headset.
 
 1. During combat, incidental arm and torso contact leaves the arm bones under animation control.
    Intentional holds still use physics. Check both blocked and unblocked swings.
@@ -31,20 +32,17 @@ The deployed DLL (7faecb9d) passed these checks in isolated light slots without 
   20261220-162142-slot2 the hand stayed free there and braced after moving another 6 cm.
   The wall, back of hand, fingers-first and fist checks passed. Loose objects remain untested.
 - `blade-parry` 20261220-161901-slot4 opened the grip and sheathed the sword before the sweep.
-  Keeping it held in 20261220-162142-slot1 produced two fully blocked parries. This scenario
-  does not measure the opponent's weapon rotation.
+  Keeping it held in 20261220-162142-slot1 produced two fully blocked parries.
 
 ### Original report
 
-Run 22:51-23:13, OBVR a0dbee9d (MSVC build, e3883e08), OBNG 0.1.3. **No OBVR.log of it exists** (bug 4);
-OBNG.log, the INIs and the .log0 files are in `OBVR-run-logs/2026-12-19-play`. Nothing below is reproduced
-yet; causes marked as guesses are starting points, not findings.
+Run 22:51-23:13, OBVR a0dbee9d (MSVC build, e3883e08), OBNG 0.1.3. **No OBVR.log of it exists** (bug 4).
+OBNG.log, the INIs and the .log0 files are in `OBVR-run-logs/2026-12-19-play`.
 
 1. **Enemies' weapons spin through 360 degrees in a fight, like a helicopter's rotor** - when the blow is
-   blocked, and also when it is not. Not known: which weapons, whether the arm turns along or only the weapon
-   in the hand. Guesses, to be split by one switch at a time: `[Hands] LivingPhysics` (a blade in someone's arm
-   hands that arm to Havok; on since 2026-12-10), the stagger's mirrored animations, OBNG's animation routes.
-   First step: a harness fight with the enemy's `Weapon` node's turn against its hand bone logged a frame.
+   blocked, and also when it is not. On Linux the hand spun against the forearm with both the Iron
+   Longsword and the Iron Warhammer. The weapon followed the hand. Retest the current combat rule
+   on Windows, especially after contact with the opponent's weapon arm.
 2. **At the end of the run the off hand could no longer take the two-hander's grip.** Worked before in the same
    run. Guess: a state left behind (an off hand still counted as holding, braced on a surface - new since
    2026-12-18 - or roles swapped). First step: log why a closed off-hand grip near the grip is refused, then

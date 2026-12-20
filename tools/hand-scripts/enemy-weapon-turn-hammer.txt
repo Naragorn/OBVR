@@ -1,0 +1,86 @@
+# Rotation of an opponent's weapon. Give the same actor an Iron Warhammer
+# every time. Keep the player's sword still during each guard. The open
+# left hand reaches for the opponent's right arm without taking a hold.
+# Turning to face a moving foe can look like a yield gesture, so leave
+# that gesture off here. See docs/verification/enemy-weapon-turn.md for the rotation trace.
+ini Hands Enabled=1
+ini Hands Yield=0
+ini Hands Shove=0
+ini Hands PushPeople=0
+ini Hands Holsters=1
+ini Hands WeaponParries=1
+ini Hands ParryStopsAll=1
+ini Hands WeaponStopsAtBodies=1
+ini Hands WeaponBlockByContact=1
+ini Hands BlockByAngle=1
+ini Hands CombatReach=85
+ini Hands LivingPhysics=1
+ini Hands StaggerSides=0
+console-at ready player.additem 00000C0C 1
+console-at ready player.equipitem 00000C0C
+console-at ready tgm
+console-at ready player.placeatme 0001C45B 1 120 0
+console-at placed {actor}.setav health 1000
+console-at placed {actor}.setav confidence 100
+console-at placed {actor}.additem 00019172 1
+console-at placed {actor}.equipitem 00019172
+console-at placed {actor}.setalert 1
+console-at placed {actor}.startcombat player
+
+expect HandScript: finished
+expect Hands: ready weapon done
+expect Parry: a blow at the player
+expect for the weapon by contact 1
+expect at the weapon by contact (no block held, the block forced for the weapon)
+expect - blocked
+expect - THROUGH,
+reject Yield: activate goes down
+reject HandScript: WARNING
+
+wait 12
+right rot 0 0 0
+right pos 0.20 -0.40 -0.30
+left pos -0.20 -0.45 -0.25
+wait 1
+mark ready
+wait 4
+mark placed
+wait 1
+head face 1
+wait 6
+mark open
+left pos -0.17 -0.27 -0.87
+wait 1
+left pos -0.17 -0.27 -1.15
+wait 3
+left pos -0.17 -0.27 -0.30
+wait 4
+mark draw
+right pos -0.18 -0.62 -0.02
+wait 0.3
+right grip 1
+wait 0.2
+right pos 0.10 -0.15 -0.40
+right rot 0 90 0
+wait 2
+mark across
+wait 8
+left pos -0.17 -0.27 -0.87
+wait 1
+left pos -0.17 -0.27 -1.15
+wait 4
+left pos -0.17 -0.27 -0.30
+wait 4
+mark point
+right rot 0 0 0
+right pos 0.00 -0.25 -0.55
+wait 8
+mark touch
+left pos -0.17 -0.23 -0.85
+wait 1
+left pos -0.17 -0.23 -1.15
+wait 3
+left pos -0.17 -0.23 -0.45
+wait 3
+mark away
+wait 1
