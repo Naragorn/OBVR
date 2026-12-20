@@ -4,7 +4,24 @@ Agreed with the tester on 2026-09-25 as the next things to build in Full VR.
 Each entry says what is wanted, what is known, and what has to be found out
 first. Nothing here is started.
 
-## Open bugs, 2026-12-19: Nadi's Windows headset run (to fix 2026-12-20)
+## Windows headset run of 2026-12-19
+
+### Changes for the 2026-12-20 headset retest
+
+The archive on the Games drive confirms OBVR.log ends in the menu at 22:51. OBNG.log continues to 23:13.
+The first three causes below remain hypotheses. Native tests cover the decisions. No harness run.
+
+1. During combat, incidental arm and torso contact leaves the arm bones under animation control.
+   Intentional holds still use physics. Check both blocked and unblocked swings.
+2. When the player's own blade stops the off hand, a fresh grip can also take the handle at
+   the controller position before contact. Walls, other actors and shields get no retry.
+3. Fitted hands use palm half-thickness plus clearance at walls. Bracing starts at 3 cm instead
+   of 8 cm and rests closer. Object collision meshes and the configured grab range are unchanged.
+4. If the primary log cannot open, the process tries OBVR.log0 through OBVR.log9 in order.
+5. The reins start braking past 4 cm back and reach full braking at 9 cm (previously 7 and 15).
+   Release is at 2.5 cm. The dwell, post-spur grace period and maximum braking rate are unchanged.
+
+### Original report
 
 Run 22:51-23:13, OBVR a0dbee9d (MSVC build, e3883e08), OBNG 0.1.3. **No OBVR.log of it exists** (bug 4);
 OBNG.log, the INIs and the .log0 files are in `OBVR-run-logs/2026-12-19-play`. Nothing below is reproduced

@@ -591,6 +591,15 @@ void TestHeldLower() {
 }
 
 int main() {
+	const NiPoint3 raw{0, -6, 0}, stopped{0, 4, 0}, axis{0, 1, 0}, origin{0, 0, 0};
+	float axial = 4, lateral = 0;
+	TwoHandSettings settings;
+	Check(TakeAtController(settings, true, true, {}, raw, origin, axis, axial, lateral) && axial == -6,
+	      "a hand stopped by the blade can close on the handle");
+	Check(!TakeAtController(settings, true, false, {}, raw, origin, axis, axial, lateral) &&
+	      !TakeAtController(settings, false, true, {}, raw, origin, axis, axial, lateral) &&
+	      !TakeAtController(settings, true, true, {}, stopped, origin, axis, axial, lateral) && axial == -6,
+	      "no fresh grip, no weapon or outside the handle: no second take");
 	TestPlace();
 	TestTake();
 	TestHandle();

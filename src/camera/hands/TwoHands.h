@@ -108,6 +108,8 @@ struct TwoHandState {
 	vr::VanillaGrip vanillaGrip = vr::GameGripFromFiles();
 	// The left grip belongs to the weapon's handle (StepTwoHands): the hands'
 	// frame and the lead leave it alone.
+	bool stoppedByBlade = false;
+	NiPoint3 controllerOffset{};  // off hand before contact stops it
 	bool leftGripOnHandle = false;
 	WeaponRest weaponRest;
 	// The mirror seen last frame: at a switch (the weapon handed to the other

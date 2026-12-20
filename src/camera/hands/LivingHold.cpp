@@ -286,7 +286,7 @@ void StepLivingTouch(bool enabled, const game::GivePusher* pushers, UInt32 count
 			if (touched && game::ActorKnockState(a) == 0) {
 				const NiAVObject* const root = RootOf(c.actor, c.a);
 				if (root != nullptr) {
-					game::SoftenLivingBones(c.actor, root, game::TouchGainsFor(c.part, skeleton), false);
+					game::SoftenLivingBones(c.actor, root, game::TouchGainsFor(c.part, skeleton, game::ActorInCombat(a)), false);
 				}
 			}
 		}

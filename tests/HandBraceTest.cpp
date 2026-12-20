@@ -42,7 +42,7 @@ bool Orthonormal(const NiMatrix33& m) {
 
 void TestWeight() {
 	std::printf("How much it braces\n");
-	Check(BraceTargetWeight(true, kBraceReachUnits + 0.1f) == 0.0f, "past 8 cm: not at all");
+	Check(BraceTargetWeight(true, kBraceReachUnits + 0.1f) == 0.0f, "past 3 cm: not at all");
 	Check(BraceTargetWeight(true, kBraceFullUnits) == 1.0f && BraceTargetWeight(true, -2.0f) == 1.0f,
 	      "within 2 cm, or into it: fully");
 	const float mid = BraceTargetWeight(true, 0.5f * (kBraceReachUnits + kBraceFullUnits));
@@ -197,6 +197,7 @@ void TestCurls() {
 }  // namespace
 
 int main() {
+	Check(BraceTargetWeight(true, 3.0f) == 0 && kPalmRestUnits <= 1.4f, "no early palm snap or visible air cushion");
 	TestWeight();
 	TestTurn();
 	TestAlign();

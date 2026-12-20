@@ -65,8 +65,8 @@ inline constexpr float kReinsSteerDead = 0.04f;
 inline constexpr float kReinsSteerTravel = 0.20f;
 inline constexpr float kReinsLeastTurnShare = 0.1f;
 // The pull: it starts past the dead zone and ends inside the ease.
-inline constexpr float kReinsPullDead = 0.07f;
-inline constexpr float kReinsPullEase = 0.04f;
+inline constexpr float kReinsPullDead = 0.04f;
+inline constexpr float kReinsPullEase = 0.025f;
 // A pull takes a gait only once it has lasted this long: the hand drawn back to whip, or coming back after it,
 // crosses the pull's dead zone for a moment (Nadi's ride of 2026-12-09: "wenn ich die reins aufs pferd haue passiert
 // direkt danach oft ein slow down zu früh" - 22 of 30 spurs with a gait down a few frames before or after).
@@ -92,7 +92,7 @@ inline constexpr float kReinsFlickFullSpeed = 5.0f;
 inline constexpr float kReinsCruiseShare = 0.7f;
 inline constexpr float kReinsSpurFadeSeconds = 8.0f;
 // The pull slows by how far the reins are drawn past the ease: all of kReinsBrakePerSecond at kReinsPullTravel.
-inline constexpr float kReinsPullTravel = 0.15f;
+inline constexpr float kReinsPullTravel = 0.09f;
 // 1.5 until 2026-12-11: drawn back 20 to 50 cm, the gallop stood in half a second, the walk between never felt.
 inline constexpr float kReinsBrakePerSecond = 0.6f;
 inline constexpr float kReinsCoastEasePerSecond = 0.5f;  // let go, after the coast: the effort lost a second

@@ -80,6 +80,16 @@ inline HandShape FreeHandShape(const FreeHandFrame& f) {
 // (HandBodyLogic.h), about a hand's half width.
 inline constexpr float kHandContactMarginUnits = kHandBodyRadiusUnits;
 
+// Never use a controller behind a wall or another actor to take a handle.
+inline bool HandleRetry(UInt32 restingOn) { return restingOn == kStopperOwnBlade; }
+
+// A fitted palm already spans wrist to fingertips. Its capsule radius is
+// the half width, which would leave air under a flat palm.
+inline float HandWallMargin(const BladeSection& palm) {
+	return palm.valid && palm.halfThickness > 0.0f ? palm.halfThickness + kBladeSectionSpareUnits
+	                                               : kHandContactMarginUnits;
+}
+
 // A hand fast enough to go through someone rather than come to rest on
 // them: a fist's swing in progress, or the hand at the shove's speed
 // (ShoveSettings::speed, m/s) - the speed that shoves or slaps them anyway.

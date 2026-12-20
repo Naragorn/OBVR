@@ -256,6 +256,11 @@ void TestTakes() {
 }  // namespace
 
 int main() {
+	const SkeletonBones bones = Bones();
+	Check(TouchGainsFor(BodyPart::RightArm, bones, true).count == 0 &&
+	      TouchGainsFor(BodyPart::LeftArm, bones, true).count == 0, "combat arms keep their animation");
+	Check(TouchGainsFor(BodyPart::Torso, bones, true).count == 2, "a chest touch leaves combat arms alone");
+	Check(TouchGainsFor(BodyPart::RightLeg, bones, true).count == 3, "combat legs still react");
 	TestGains();
 	TestBack();
 	TestHold();

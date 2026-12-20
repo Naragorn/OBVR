@@ -72,6 +72,16 @@ void TestRemove() {
 }  // namespace
 
 int main() {
+	for (int success : {0, 1, 2, -1}) {
+		std::vector<std::string> tried;
+		const bool opened = obvr::log::TryLogPaths("OBVR.log", [&](const char* path) {
+			tried.emplace_back(path);
+			return static_cast<int>(tried.size()) - 1 == success;
+		});
+		Check(opened == (success >= 0) && tried.size() == (success < 0 ? 11u : unsigned(success + 1)) &&
+		      tried.front() == "OBVR.log" && (success == 0 || tried[1] == "OBVR.log0") &&
+		      (success >= 0 || tried.back() == "OBVR.log9"), "stop at the first writable log, or exhaust all names");
+	}
 	std::printf("OBVR log archive test\n\n");
 	TestName();
 	TestIsArchive();

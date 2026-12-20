@@ -15,7 +15,7 @@ namespace obvr::game {
 // animieren", both stages asked for). Oblivion has no such animation; the
 // pose is worked out each frame from what the world's rays meet.
 //
-// Stage 1, the palm: from kBraceReachUnits (8 cm) off a fixed surface the
+// Stage 1, the palm: from kBraceReachUnits (3 cm) off a fixed surface the
 // hand turns towards it and moves the last few centimetres onto it, more the
 // nearer it comes; pulled away it turns back to the controller's pose.
 // Turned about the palm's middle, so the hand stays where the player put it.
@@ -36,18 +36,12 @@ struct BraceSettings {
 	bool enabled = true;  // [Hands] BraceOnSurfaces
 };
 
-inline constexpr float kBraceReachUnits = 5.6f;   // 8 cm: the hand starts to turn
-inline constexpr float kBraceFullUnits = 1.4f;    // 2 cm: fully braced
+inline constexpr float kBraceReachUnits = 2.1f;   // 3 cm: the hand starts to turn
+inline constexpr float kBraceFullUnits = 0.7f;    // 1 cm: fully braced
 inline constexpr float kBraceRisePerSecond = 5.0f;
 inline constexpr float kBraceFallPerSecond = 4.0f;
-// Where the palm's middle (between the wrist and the middle finger's base,
-// the line the hands' contact sweeps) rests off the surface: just past the
-// contact's margin (HandContactLogic.h, the hand body's radius, 2.5 units),
-// so the contact, stepped after the brace, does not hold the braced hand
-// back where it met the surface (the first films of 2026-12-18: the hand
-// stayed on its side, held by the contact before it turned). The palm's skin
-// is about 1.2 units under that line: it rests about 2 cm off.
-inline constexpr float kPalmRestUnits = 2.6f;
+// Palm skin is about 1.2 units from the centre line, plus contact clearance.
+inline constexpr float kPalmRestUnits = 1.3f;
 // The most the palm is moved onto a surface from where the controller has it,
 // and out of one the controller pushed it into.
 inline constexpr float kBraceSettleMostUnits = 3.0f;

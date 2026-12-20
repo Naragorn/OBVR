@@ -373,12 +373,12 @@ void TestPull() {
 	r.Spur(kRight);
 	Check(r.last.gait == vr::ReinsGait::Gallop, "galloping");
 	r.Run(settle);
-	r.Move(kRight, NiPoint3{0.0f, -0.05f, 0.0f});
-	r.Move(kLeft, NiPoint3{0.0f, -0.05f, 0.0f});
+	r.Move(kRight, NiPoint3{0.0f, -0.03f, 0.0f});
+	r.Move(kLeft, NiPoint3{0.0f, -0.03f, 0.0f});
 	vr::ReinsVerdict v = r.Run(0.5f);
-	Check(v.gait == vr::ReinsGait::Gallop && !r.state.pulling, "5 cm back is inside the dead zone, however long");
-	r.Move(kRight, NiPoint3{0.0f, -0.07f, 0.0f});
-	r.Move(kLeft, NiPoint3{0.0f, -0.07f, 0.0f});
+	Check(v.gait == vr::ReinsGait::Gallop && !r.state.pulling, "3 cm back is inside the dead zone, however long");
+	r.Move(kRight, NiPoint3{0.0f, -0.09f, 0.0f});
+	r.Move(kLeft, NiPoint3{0.0f, -0.09f, 0.0f});
 	v = r.Step();
 	Check(!r.state.pulling && v.gait == vr::ReinsGait::Gallop, "12 cm back, the first frame: nothing yet");
 	v = r.Run(vr::kReinsPullDwellSeconds * 0.5f);
@@ -422,7 +422,7 @@ void TestPull() {
 
 	std::printf("the pull slows by how far it is drawn\n");
 	float left[2] = {0.0f, 0.0f};
-	const float drawn[2] = {0.08f, 0.15f};
+	const float drawn[2] = {0.05f, 0.09f};
 	for (int i = 0; i < 2; ++i) {
 		Rider p;
 		p.TakeBoth();
@@ -434,7 +434,7 @@ void TestPull() {
 		p.Move(kLeft, NiPoint3{0.0f, -drawn[i], 0.0f});
 		left[i] = p.Run(dwell + 1.0f).effort;
 	}
-	Check(left[0] > left[1] + 0.2f && left[1] > 0.0f, "8 cm back for a moment takes less off a full gallop than 15 cm");
+	Check(left[0] > left[1] + 0.2f && left[1] > 0.0f && left[1] < 0.4f && left[0] < 0.85f, "5 cm brakes gently, 9 cm fully");
 
 	std::printf("the pull's ease\n");
 	Rider ease;
@@ -445,7 +445,7 @@ void TestPull() {
 	ease.Move(kRight, NiPoint3{0.0f, -0.10f, 0.0f});
 	ease.Run(dwell);
 	Check(ease.state.pulling, "one hand holds both reins: drawn back it pulls");
-	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.06f, 0.0f});
+	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.033f, 0.0f});
 	ease.Step();
 	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.10f, 0.0f});
 	ease.Step();

@@ -335,6 +335,21 @@ inline bool TwoHandTakes(const TwoHandSettings& s, bool twoHandedDrawn, bool lef
 	return handle.valid ? axial >= handle.low - s.overhangUnits : axial >= -s.behindUnits;
 }
 
+// Contact can stop the empty hand at the blade before the handle is tested.
+// Retry only on the closing edge, with the same handle limits.
+inline bool TakeAtController(const TwoHandSettings& settings, bool drawn, bool closed, const HandleSpan& handle,
+                             const NiPoint3& controller, const NiPoint3& origin, const NiPoint3& axis,
+                             float& axial, float& lateral) {
+	float along, away;
+	AxialLateral(controller, origin, axis, along, away);
+	if (!TwoHandTakes(settings, drawn, closed, along, away, handle)) {
+		return false;
+	}
+	axial = along;
+	lateral = away;
+	return true;
+}
+
 inline float ClampedTo(float value, float low, float high) {
 	return value < low ? low : (value > high ? high : value);
 }

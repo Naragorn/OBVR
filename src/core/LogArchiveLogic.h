@@ -17,6 +17,23 @@
 namespace obvr::log {
 
 inline constexpr const char* kArchiveFolder = "OBVR-logs";
+// A second process can start while the first still owns the primary log.
+template <class Open>
+bool TryLogPaths(const char* primary, Open open) {
+	if (open(primary)) {
+		return true;
+	}
+	std::string alternate(primary);
+	alternate += '0';
+	for (char digit = '0'; digit <= '9'; ++digit) {
+		alternate.back() = digit;
+		if (open(alternate.c_str())) {
+			return true;
+		}
+	}
+	return false;
+}
+
 inline constexpr unsigned kArchiveKeep = 30;
 
 // "OBVR-2026-10-29_12-49-03.log": sortable, so the name's order is the time's.

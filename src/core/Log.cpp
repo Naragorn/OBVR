@@ -101,8 +101,11 @@ void Open(const char* fileName) {
 		MoveFileExA(path, previous, 0x1);
 	}
 
-	g_file = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, nullptr,
-	                     CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+	TryLogPaths(path, [](const char* candidate) {
+		g_file = CreateFileA(candidate, GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+		                     CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+		return g_file != InvalidHandle();
+	});
 }
 
 void Close() {

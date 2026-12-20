@@ -3582,6 +3582,7 @@ HandShapeSpans MeasureHandShape(game::HandShape shape, int side, const NiMatrix3
 			measured.a = fit.a;
 			measured.b = fit.b;
 			handSection = fit.section;
+			margin = game::HandWallMargin(handSection);
 		}
 	} else {
 		const NiAVObject* const node = game::FindFirstPersonNode("Bip01 L ForearmTwist");
@@ -5104,17 +5105,16 @@ void UpdateHandMode(const Config& config, bool menuIsUp) {
 	// The swings before the contacts' step: the grunt, the swish, the lag measured
 	// (camera/hands/Swings.h).
 	hands::StepSwingSounds(g_swings, handStep, handShared);
-	// The drawn weapon held where it meets a wall (game/BladeContactLogic.h),
-	// before the strike, the push and the Havok body read the drawn pose; then
-	// the free hand and the shield the same way (game/HandContactLogic.h). The
-	// controllers' own places kept first: a door is pushed by them, not by the
-	// hand its leaf stopped.
+	// Resolve weapon, hand and shield contacts before strikes and pushes.
+	// Keep the controllers' own places for door pushes and the grip test.
 	const NiPoint3 controllersAt[2] = {g_hand.rightHandOffsetUnits, g_hand.leftHandOffsetUnits};
 	{
 		const bool contactsInPlace = active && !menuIsUp && frame.inWorld && frame.firstPerson &&
 		                             !frame.adjustingHands && !config.hands.adjustHands;
 		StepTorchShaft(contactsInPlace);
 		StepContactsTimed(config, contactsInPlace, dt);
+		g_twoHands.stoppedByBlade = game::HandleRetry(OffHandRestActor());
+		g_twoHands.controllerOffset = controllersAt[1];
 		StepOneHandTwoHander(config, contactsInPlace, menuIsUp, frame.twoHanderSwung, dt);
 	}
 

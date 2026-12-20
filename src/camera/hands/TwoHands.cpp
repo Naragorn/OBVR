@@ -274,8 +274,6 @@ TwoHandPins StepTwoHands(TwoHandState& s, const TwoHandEnv& env, const vr::HandS
 	// normaler griff Stärke ... nicht nur auf 100 Prozent mit press so wie
 	// B&S"). With [Hands] GripByPull 0 or no pull read, the click as before.
 	const bool leftGrip = env.hand.leftHold;
-	// Its closing as the hand mode keeps it, with the hand across a roles
-	// switch (HandModeResult::leftHoldClosed).
 	const bool closedNow = env.hand.leftHoldClosed;
 	s.leftGripOnHandle = false;
 	// A two-hander, or a one-hander when both hands may hold those too
@@ -368,7 +366,9 @@ TwoHandPins StepTwoHands(TwoHandState& s, const TwoHandEnv& env, const vr::HandS
 	}
 
 	if (!s.twoHand.active) {
-		if (vr::TwoHandTakes(hands.twoHand, twoHanded, closedNow, axial, lateral, handle)) {
+		if (vr::TwoHandTakes(hands.twoHand, twoHanded, closedNow, axial, lateral, handle) ||
+		    (closedNow && s.stoppedByBlade && vr::TakeAtController(hands.twoHand, twoHanded, closedNow, handle,
+		                                       cameraPos + cameraRot * s.controllerOffset, lineOrigin, lineAxis, axial, lateral))) {
 			const float held = vr::LeftHandAxial(handle, axial, s.vanillaGrip.Below());
 			vr::StartTwoHand(s.twoHand, axial, held);
 			// From where the approach had shaped the hand, the rest of the way.

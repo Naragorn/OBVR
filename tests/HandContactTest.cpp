@@ -484,6 +484,15 @@ void TestShieldOnFloor() {
 }  // namespace
 
 int main() {
+	Check(HandleRetry(kStopperOwnBlade) && !HandleRetry(0) && !HandleRetry(kStopperOwnShield) &&
+	      !HandleRetry(0x1000), "only our own blade can yield to a grip");
+	BladeSection palm;
+	palm.halfThickness = 1.2f;
+	Check(HandWallMargin(palm) == kHandContactMarginUnits, "unread hand keeps its capsule");
+	palm.valid = true;
+	Check(Near(HandWallMargin(palm), 1.3f, 0.001f), "fitted palm rests on its skin");
+	palm.halfThickness = 0.0f;
+	Check(HandWallMargin(palm) == kHandContactMarginUnits, "degenerate fit keeps its capsule");
 	TestWhichHand();
 	TestSwinging();
 	TestJacobi();
