@@ -1,0 +1,147 @@
+# Check a short brake during the old post-spur grace period.
+# Repeat with one hand, then give the reins back. No backing on the same pull.
+# The two pulls after a spur start 0.15 s after a flick and 0.2 s after a trigger.
+# A moving reference for 0.6 s would swallow both. Check the straps in the eye
+# pictures at held-both, gentle (2.5 cm), firm (4.5 cm), stopped (7 cm) and released.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/reins-short-brake.txt --headless --no-steamvr --parallel --clothed --plugin build-linux-clangcl/OBVR.dll --plugin-set OblivionWalkers.ini:Dungeons:MessengerHours=0
+
+ini Hands Enabled=1
+ini Debug EyeDump=1
+ini Debug EyeDumpDivisor=4
+ini Hands Reins=1
+ini Hands ReinsLength=1.6
+ini Hands ReachOpens=0
+console-at ready player.moveto 0002008C
+console-at ready SetNumericINISetting "fAutoVanityModeDelay:Camera" 100000
+console-at priory tai
+console-at priory 0002008B.disable
+console-at priory 0002008A.disable
+console-at priory player.setpos x -54701
+console-at stall-y player.setpos y 89109
+console-at stall-horse 0002008C.moveto player 0 100 0
+console-at stall-angle 0002008C.setangle z 315
+console-at stall-angle player.setangle z 0
+console-at aimed tai
+console-at mounted 0002008C.setpos x -54581
+console-at mounted 0002008C.setpos y 89160
+console-at mounted 0002008C.setangle z 315
+console-at mounted player.setangle z 315
+console-at settled 0002008C.setpos x -54581
+console-at settled 0002008C.setpos y 89160
+console-at settled 0002008C.setangle z 315
+console-at settled player.setangle z 315
+
+expect HandScript: finished
+expect the player has mounted
+expect Reins drawn: at the mark held-both - the reins in both hands
+expect Reins drawn: at the mark gentle - the reins in both hands
+expect Reins drawn: at the mark firm - the reins in both hands
+expect Reins drawn: at the mark stopped - the reins in both hands
+expect Reins drawn: at the mark released - the reins in both hands
+expect Reins drawn: at the mark one-stopped - both reins in the right hand
+expect Reins drawn: at the mark let-go - the reins lying on the neck
+count 2 Reins: the reins drawn back, the horse stands
+count 2 Reins: the reins drawn back, the horse stands - the gait stand at pace 1.00 (effort 0.00), steer +0.00, the pull 0.07 m
+count 2 Reins: spurred on by the trigger
+count 1 Reins: spurred on by a flick
+count 1 Reins: the reins drawn back, the gallop down to a walk
+reject Reins: the reins drawn back at a stand, the horse backs
+reject Reins drawn: NOT drawn
+reject the straps hidden
+reject Dialogue focus
+reject HandScript: WARNING
+moved held-both stopped 70
+still stopped held-stop 20
+moved released one-stopped 20
+still one-stopped let-go 20
+
+wait 12
+mark ready
+wait 8
+mark priory
+wait 1.5
+mark stall-y
+wait 1.5
+mark stall-horse
+wait 1.5
+mark stall-angle
+wait 3
+head yaw 0
+head pitch -20
+right pos 0.15 -0.35 -0.35
+right rot 30 0 0
+wait 2
+mark aimed
+right a 1
+wait 0.3
+right a 0
+wait 3
+mark pressed
+head pitch 0
+wait 12
+mark mounted
+wait 4
+mark settled
+wait 3
+mark seated
+# The head down onto the neck, the hands in front of the belly, open: the
+# straps lie on the neck from the bit to the saddle's front.
+head pitch -45
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+right rot 0 0 0
+left rot 0 0 0
+wait 2
+mark lying
+# Both grips closed: a strap to each hand.
+right grip 1
+left grip 1
+right curl 0.9
+left curl 0.9
+wait 2
+mark held-both
+# A walk, then a flick to a gallop. Start braking within 0.6 s of the flick.
+right trigger 1
+wait 0.15
+right trigger 0
+wait 0.55
+right pos 0.12 -0.52 -0.35
+wait 0.1
+right pos 0.12 -0.40 -0.35
+wait 0.15
+right pos 0.12 -0.40 -0.325
+left pos -0.12 -0.40 -0.325
+wait 0.5
+mark gentle
+wait 0.3
+right pos 0.12 -0.40 -0.305
+left pos -0.12 -0.40 -0.305
+wait 0.4
+mark firm
+wait 0.35
+right pos 0.12 -0.40 -0.28
+left pos -0.12 -0.40 -0.28
+wait 1.6
+mark stopped
+wait 1.5
+mark held-stop
+right pos 0.12 -0.40 -0.35
+left pos -0.12 -0.40 -0.35
+wait 1
+mark released
+left grip 0
+left curl 0
+wait 0.5
+right trigger 1
+wait 0.1
+right trigger 0
+wait 0.1
+right pos 0.12 -0.40 -0.28
+wait 1.5
+mark one-stopped
+wait 1.5
+right grip 0
+right curl 0
+wait 1
+mark let-go
+wait 1

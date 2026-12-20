@@ -9,7 +9,7 @@ first. Nothing here is started.
 ### Changes for the 2026-12-20 headset retest
 
 The archive on the Games drive confirms OBVR.log ends in the menu at 22:51. OBNG.log continues to 23:13.
-The first three causes below remain hypotheses. Native tests cover the decisions. No harness run.
+The first three causes below remain hypotheses. Native tests cover the decisions.
 
 1. During combat, incidental arm and torso contact leaves the arm bones under animation control.
    Intentional holds still use physics. Check both blocked and unblocked swings.
@@ -18,8 +18,21 @@ The first three causes below remain hypotheses. Native tests cover the decisions
 3. Fitted hands use palm half-thickness plus clearance at walls. Bracing starts at 3 cm instead
    of 8 cm and rests closer. Object collision meshes and the configured grab range are unchanged.
 4. If the primary log cannot open, the process tries OBVR.log0 through OBVR.log9 in order.
-5. The reins start braking past 4 cm back and reach full braking at 9 cm (previously 7 and 15).
-   Release is at 2.5 cm. The dwell, post-spur grace period and maximum braking rate are unchanged.
+5. After the second adjustment (7faecb9d), the reins start braking past 2 cm and reach full braking
+   at 6.5 cm. See [Riding by the reins](riding-reins-spec.md) for the short pull and feedback checks.
+
+### Linux harness follow-up, 2026-12-20
+
+The deployed DLL (7faecb9d) passed these checks in isolated light slots without SteamVR.
+
+- `two-hand-grip` 20261220-161901-slot2 took, slid and released the grip. The script widens
+  the grip range and does not reproduce the end of a long session.
+- `hand-brace` 20261220-161901-slot3 missed the old floor and table endpoints. In
+  20261220-162142-slot2 the hand stayed free there and braced after moving another 6 cm.
+  The wall, back of hand, fingers-first and fist checks passed. Loose objects remain untested.
+- `blade-parry` 20261220-161901-slot4 opened the grip and sheathed the sword before the sweep.
+  Keeping it held in 20261220-162142-slot1 produced two fully blocked parries. This scenario
+  does not measure the opponent's weapon rotation.
 
 ### Original report
 

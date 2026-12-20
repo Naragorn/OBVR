@@ -35,10 +35,12 @@ console-at wall_go player.setpos x 335
 expect HandScript: finished
 expect Hands: the weapon hand braces its palm on a surface
 expect Hands: the weapon hand braces its back on a surface
+expect Brace: at the mark floor_near - the weapon hand free
 expect Brace: at the mark floor_on - the weapon hand braces
 expect Brace: at the mark fingers_first_on - the weapon hand free
 expect Brace: at the mark floor_back_on - the weapon hand braces
 expect Brace: at the mark fist_on - the weapon hand a fist
+expect Brace: at the mark table_near - the weapon hand free
 expect Brace: at the mark table_on - the weapon hand braces
 expect Brace: at the mark wall_on - the weapon hand braces
 expect Brace: at the mark wall_back_on - the weapon hand braces
@@ -139,6 +141,22 @@ wait 0.1
 right pos 0.220 -0.690 -0.350
 wait 0.1
 right pos 0.220 -0.700 -0.350
+wait 0.1
+# With the shorter brace reach the old endpoint must stay free.
+wait 0.5
+mark floor_near
+wait 0.5
+right pos 0.220 -0.710 -0.350
+wait 0.1
+right pos 0.220 -0.720 -0.350
+wait 0.1
+right pos 0.220 -0.730 -0.350
+wait 0.1
+right pos 0.220 -0.740 -0.350
+wait 0.1
+right pos 0.220 -0.750 -0.350
+wait 0.1
+right pos 0.220 -0.760 -0.350
 wait 0.1
 wait 1
 mark floor_on
@@ -600,6 +618,22 @@ right pos 0.050 -0.670 -0.680
 wait 0.12
 right pos 0.050 -0.680 -0.680
 wait 0.12
+# With the shorter brace reach the old endpoint must stay free.
+wait 0.5
+mark table_near
+wait 0.5
+right pos 0.050 -0.690 -0.680
+wait 0.1
+right pos 0.050 -0.700 -0.680
+wait 0.1
+right pos 0.050 -0.710 -0.680
+wait 0.1
+right pos 0.050 -0.720 -0.680
+wait 0.1
+right pos 0.050 -0.730 -0.680
+wait 0.1
+right pos 0.050 -0.740 -0.680
+wait 0.1
 wait 1
 mark table_on
 wait 0.3

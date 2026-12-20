@@ -16,8 +16,36 @@ pace factor varying within each. A continuous pull stops without backing.
 A spur discounts only the pull already present when it lands. Giving the reins
 back clears that allowance. The previous 0.6 s moving reference is gone.
 Natural sag is scaled by the remaining slack before horse contact is resolved.
-Brake pulses are spaced by 0.1 s and cease once stopped. Native tests cover
-these decisions. Headset feel and the rendered result await a manual ride.
+Brake pulses target a 0.1 s interval and cease once stopped. Native
+tests cover these decisions. Headset feel awaits a manual ride.
+
+### Linux harness, 2026-12-20
+
+OBVR 7faecb9d, DLL SHA-256 prefix 8bc039e9cb9f4050, isolated slots without
+SteamVR. Run IDs below are under `artifacts/hand-script/<scenario>/`.
+
+- `reins-ride` 20261220-161125-slot1 failed only the slow walk. An 8 cm pull
+  for a second stopped the horse (0 units over the next two seconds).
+  With the partial pull at 3 cm, 20261220-161629-slot2 passed the same
+  limits (20 to 105 units). Pace fell from 0.85 to 0.50 and stayed there
+  after easing, with 73.4 units travelled.
+- `reins-pull-up-back` and `reins-pull-lap` 20261220-161125-slot2 and
+  slot3 each passed all four stops with exactly eight spurs. `reins-hill`
+  20261220-161604-slot1, `reins-off` 20261220-161629-slot3 and `reins-drawn`
+  20261220-161703-slot4 passed. These checks used light mode.
+- `reins-short-brake` 20261220-161810-slot1 used full eyes for the pictures.
+  At 2.5, 4.5 and 7 cm, the right strap's logged sag fell from 24.4 to
+  6.8 to 0 units and returned to 29.7 on release. Both straps went taut.
+  The two-handed pull after a flick and the one-handed pull after a trigger
+  each stopped the horse without backing. A local copy of the mock runtime
+  logged the arguments to its Haptic callback. The 105 Hz pulses had amplitudes
+  0.278, 0.489 and 0.700 on both outputs, then 0.700 on the right alone.
+  These are controller requests. The mock has no physical vibration.
+- Open visual finding. The eye pictures at `stopped` and `released` show the
+  change in strap tension, but the glove fingers still look open. The first
+  probe (20261220-161507-slot4) set grip alone. The repeat above also set
+  both curls to 0.90. Its log reported both fists at `stopped` and the
+  fingers following the controllers. The visible cause remains unverified.
 
 ## Original design and history
 

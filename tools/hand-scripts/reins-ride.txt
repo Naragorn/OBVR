@@ -8,7 +8,7 @@
 #     back in the middle it stands, the left rein drawn back 12 cm alone turns
 #     it back to the left (a ride that turns while it goes is reins-hill.txt's);
 #   - the left stick pushed does nothing: with the reins on they ride alone;
-#   - the right trigger is a walk; both reins drawn back 8 cm for a second
+#   - the right trigger is a walk; both reins drawn back 3 cm for a second
 #     slow it, and eased it walks on at the slower pace (the pace is fluid,
 #     2026-12-09);
 #   - a flick of the right hand (12 cm down within a frame, and back - as hard
@@ -185,10 +185,10 @@ wait 0.2
 right trigger 0
 wait 2
 mark walking
-# Both reins drawn back 8 cm for a second, then eased: a slower walk, kept (half a second until the gentler
-# brake of 2026-12-11).
-right pos 0.12 -0.40 -0.27
-left pos -0.12 -0.40 -0.27
+# Keep a partial brake for a second, then ease. Since 2026-12-20 full
+# braking starts at 6.5 cm and the old 8 cm stops the horse here.
+right pos 0.12 -0.40 -0.32
+left pos -0.12 -0.40 -0.32
 wait 1.0
 right pos 0.12 -0.40 -0.35
 left pos -0.12 -0.40 -0.35
