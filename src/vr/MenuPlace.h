@@ -299,15 +299,6 @@ inline MenuTarget PlaceMenu(const HandModeFrame& f, const HandSettings& s, bool 
 	return target;
 }
 
-// Decide once for both eyes. Keep the centre of the headset at least
-// half a typical eye separation in front so neither eye crosses the paper.
-inline bool TabletFaceVisible(const openvr::HmdMatrix34& place, const HandPose& holder, const NiPoint3& eyes) {
-	const NiPoint3 face = Rotate(holder.orientation, NiPoint3{place.m[0][2], place.m[1][2], place.m[2][2]});
-	const NiPoint3 middle =
-		holder.position + Rotate(holder.orientation, NiPoint3{place.m[0][3], place.m[1][3], place.m[2][3]});
-	return game::DotOf3(face, eyes - middle) > 0.04f;
-}
-
 // How far the page's face looks off the eyes, in degrees - 0 straight at
 // them, 180 its back to them - for the log Nadi tunes the page in the hand by
 // (docs/inventory-tablet-spec.md 24.4): `place` the page in the holding
@@ -557,6 +548,20 @@ inline FingerVerdict StepFingerOnTarget(PokeState& poke, TabletTouchState& touch
 		v.cursorY = touched.pinY;
 	}
 	return v;
+}
+
+// The tile search and the engine cursor can disagree at contact. Preserve
+// that offset throughout the drag so only motion along the glass pans the map.
+inline void PanFromContact(TabletTouchState& touch, const HandModeFrame& f, const HandSettings& s,
+                           float x, float y, bool continuing, HandModeResult& r) {
+	if (!continuing) {
+		touch.mapCursorX = f.cursorX;
+		touch.mapCursorY = f.cursorY;
+	}
+	const float wantedX = touch.mapCursorX + (x - touch.startPixelX);
+	const float wantedY = touch.mapCursorY + (y - touch.startPixelY);
+	r.cursorDx = CursorStep(f.cursorX, wantedX, s.laserGain, s.laserMaxStep);
+	r.cursorDy = CursorStep(f.cursorY, wantedY, s.laserGain, s.laserMaxStep);
 }
 
 }  // namespace obvr::vr

@@ -1039,19 +1039,12 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	float pressY = 0.0f;
 	float pressHeight = f.layerPixelsHeight;
 
-	// Where the cursor goes: the beam's pixel with a dead band against the
-	// hand's tremor, placed there before the engine's tile search
-	// (laserCursorDirect) - and the engine's own cursor walked after it by
-	// mouse steps either way (f.cursorX is that one), since a drag - a
-	// slider, a scroll bar's marker, the map - moves with the engine's own
-	// cursor and nothing else (the tester, 2026-10-10: "slider kann man nicht
-	// ziehen. sidebar scrolls auch nicht. die map im Tab menü auch nicht").
-	// A press running holds the point where the trigger was pulled: the
-	// button's on a menu of buttons, and the touch screen's until it turns
-	// into a hold - the drag then starts on the slider's marker, not a
-	// threshold's width beside it. After initial map contact only relative
-	// motion drives the drag, as for the laser.
-	const bool mapDrag = f.menuIsDragSurface && m_touch.phase == TabletTouchPhase::Dragging;
+	// The tile search can use the exact tip, but a drag follows the engine's
+	// own cursor. On the map approach at laser gain even before the first
+	// tile is picked. Full steps can oscillate across the tip indefinitely.
+	const bool map = f.menuIsDragSurface || (target.tablet && target.tablet->page == game::kMenuIdMap &&
+	                                        !target.tablet->popupUp);
+	const bool mapDrag = map && m_touch.phase == TabletTouchPhase::Dragging;
 	const bool pressRunning = m_presses.button.pressing || m_presses.touch.phase == LaserPressPhase::Pressed ||
 	                          m_presses.touch.phase == LaserPressPhase::Scrolling;
 	const bool dragging = m_presses.touch.phase == LaserPressPhase::Holding;
@@ -1079,9 +1072,13 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 				py += f.knobSnapDy;
 			}
 		}
-		const bool direct = finger && !mapDrag;
-		r.cursorDx = CursorStep(f.cursorX, px, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
-		r.cursorDy = CursorStep(f.cursorY, py, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
+		if (finger && map && m_touch.phase == TabletTouchPhase::Dragging) {
+			PanFromContact(m_touch, f, s, px, py, mapDrag, r);
+		} else {
+			const bool direct = finger && !map;
+			r.cursorDx = CursorStep(f.cursorX, px, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
+			r.cursorDy = CursorStep(f.cursorY, py, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
+		}
 		if (s.laserCursorDirect && !dragging && !(finger && mapDrag)) {
 			r.cursorWanted = true;
 			r.cursorWantedX = px;
@@ -1103,7 +1100,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 			               LaserOffsetLocal(s.laserOffsetRightMetres, s.laserOffsetUpMetres, PhysicalLeftOf(!pointRight, f.rolesSwapped))) +
 			pointing * s.laserOriginMetres;
 		const FingerVerdict finger = StepFingerOnTarget(m_poke, m_touch, f, s, target, pointing,
-		                                                f.cursorOnScrollKnob || f.menuIsDragSurface);
+		                                                f.cursorOnScrollKnob || map);
 		touchWheel = finger.wheel;
 		touchPage = finger.pageStep;
 		r.tabletTouch = finger.report;

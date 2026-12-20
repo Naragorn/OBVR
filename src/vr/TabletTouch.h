@@ -237,6 +237,8 @@ struct TabletTouchState {
 	float startY = 0.0f;
 	float startPixelX = 0.0f;
 	float startPixelY = 0.0f;
+	float mapCursorX = 0.0f;  // engine cursor at contact, independent of the tile picked by the tip
+	float mapCursorY = 0.0f;
 	float seconds = 0.0f;
 	float travel = 0.0f;        // the furthest from the start, along either axis
 	bool clickPending = false;  // the tap's click went down; up next frame

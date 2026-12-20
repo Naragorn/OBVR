@@ -313,32 +313,40 @@ void TestPixels() {
 	      "the whole layer shown: the pixel as it always was");
 }
 
-void TestTabletViewAndMapDrag() {
+void TestTabletMapDrag() {
 	HandSettings s = PlainSettings();
 	HandModeFrame f = TabletFrameUp();
-	MenuPlaceResult place;
-	PlaceMenu(f, s, true, place);
-	const auto visible = [&](float z) {
-		return TabletFaceVisible(place.menuTransform, f.left, NiPoint3{0.0f, 0.2f, z});
-	};
-	Check(visible(0.0f), "the tablet faces the player");
-	Check(!visible(-0.49f) && !visible(-0.50f), "crossing the glass clears both eyes together");
-	Check(!visible(-0.70f) && visible(-0.30f), "the back is hidden until the player returns");
-
-	f.menuIsDragSurface = true;
+	f.tablet.page = game::kMenuIdMap;
 	f.dtSeconds = 1.0f / 90.0f;
 	f.right.position = NiPoint3{0.0f, 0.2f, -0.41f};
 	s.laserMaxStep = 12.0f;
 	HandMode mode;
 	HandModeResult r = mode.Update(f, s);
-	Check(r.cursorWanted && r.controls.menuClick, "touch starts the map drag at the fingertip");
+	Check(r.cursorWanted && r.controls.menuClick && !r.cursorDx && !r.cursorDy,
+	      "contact picks the tile without panning from the old engine cursor");
+	r = mode.Update(f, s);
+	Check(!r.cursorWanted && r.controls.menuClick && !r.cursorDx && !r.cursorDy,
+	      "stationary contact never chases the gap to the engine cursor");
 	f.right.position.x += 0.05f;
 	r = mode.Update(f, s);
-	Check(!r.cursorWanted && r.controls.menuClick && r.cursorDx == -12,
+	Check(!r.cursorWanted && r.controls.menuClick && r.cursorDx == 12 && !r.cursorDy,
 	      "only bounded relative mouse motion pans the map");
+	f.cursorX += 100.0f;
+	r = mode.Update(f, s);
+	Check(!r.cursorDx && !r.cursorDy, "the engine caught up with the drag");
+	f.right.position.x -= 0.01f;
+	r = mode.Update(f, s);
+	Check(r.cursorDx < 0 && !r.cursorDy, "reversing the finger reverses the pan");
 	f.right.position.z = 0.0f;
 	r = mode.Update(f, s);
 	Check(!r.controls.menuClick && r.cursorWanted, "release restores direct pointing");
+	f.right.position.z = -0.385f;
+	r = mode.Update(f, s);
+	Check(r.pokeHover && !r.controls.menuClick && r.cursorWanted && r.cursorDx == -12,
+	      "map hover uses bounded steps even before the cursor first reaches a Map tile");
+	f.right.position.z = -0.41f;
+	r = mode.Update(f, s);
+	Check(r.controls.menuClick && !r.cursorDx && !r.cursorDy, "a second contact starts a fresh drag");
 }
 
 void TestInHandMode() {
@@ -1227,7 +1235,7 @@ int main() {
 	TestOffHandLost();
 	TestPlace();
 	TestPixels();
-	TestTabletViewAndMapDrag();
+	TestTabletMapDrag();
 	TestInHandMode();
 	TestTabs();
 	TestMirrorTab();

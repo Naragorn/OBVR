@@ -11,7 +11,7 @@ src/camera/CameraHook.cpp	StepWeaponContact	532
 src/camera/CameraHook.cpp	StepHandContacts	386
 src/camera/CameraHook.cpp	StepReachOpen	162
 src/camera/CameraHook.cpp	StepOneHandTwoHander	109
-src/camera/CameraHook.cpp	UpdateHandMode	544
+src/camera/CameraHook.cpp	UpdateHandMode	543
 src/camera/CameraHook.cpp	OnFrameEnd	585
 src/camera/CameraHook.cpp	BeforeFirstScenePass	504
 src/camera/CameraHook.cpp	MaybeSubmitOverlays	851
@@ -202,10 +202,10 @@ src/ui/MenuPainter.cpp	PaintMenu#2	163
 src/ui/NativeControlsCard.h	ControlsCardFor	126
 src/vr/HandInput.h	(file lines)	2033
 src/vr/HandInput.h	StepLaserPress	106
-src/vr/HandMode.cpp	(file lines)	1305
+src/vr/HandMode.cpp	(file lines)	1302
 src/vr/HandMode.cpp	HandMode::Update	654
 src/vr/HandMode.cpp	HandMode::SteerSettingsMenu	114
-src/vr/HandMode.cpp	HandMode::PointAtMenu	219
+src/vr/HandMode.cpp	HandMode::PointAtMenu	216
 src/vr/HandMode.h	(file lines)	1181
 src/vr/Holster.h	StepHolster	207
 src/vr/OpenVRBackend.cpp	(file lines)	1355

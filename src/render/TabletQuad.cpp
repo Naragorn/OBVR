@@ -508,11 +508,6 @@ bool TabletQuad::DrawEye(void* device, const ControllerModels::WorldView& view, 
 	    !view.hands[1].valid) {
 		return false;
 	}
-	// Intentional omission counts as handled so the fallback overlay stays off.
-	if (m_frame.hidden) {
-		m_eyes |= leftEye ? 1u : 2u;
-		return true;
-	}
 	// The projection the eye's picture was drawn with, as the controllers
 	// take it - or, when the last perspective one set is no longer the world
 	// camera's, the one this frame's first eye was drawn with. In menus the

@@ -1,0 +1,85 @@
+# Approach the open map, press, slide across the glass, then lift.
+# On the OBVRHarness save compare the pan at hover and down (unchanged),
+# then three equal 4 cm steps (only x changes) and release (unchanged).
+# The drawn palm sets the axes. Move parallel to the page's right edge axis.
+ini Hands Enabled=1
+ini Tablet Enabled=1
+# The page in the hand as it was aimed at: a quarter turn alone (the defaults of
+# 2026-11-27 lean, tilt and move it).
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+ini Tablet DrawnFinger=0
+ini Tablet Unroll=vertical
+ini Tablet Figure=tab
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Hands LaserPitchDegrees=0
+ini Hands LaserYawDegrees=0
+ini Hands LaserOffsetRightMetres=0
+ini Hands LaserOffsetUpMetres=0
+ini Hands PokeTipForward=0.08
+expect HandScript: finished
+expect Tablet: the Inventory page read
+expect Tablet: the Map page read
+expect Tablet: at the mark the finger is over "map_world_map"
+count 1 Hands: click sent to the Map menu
+count 6 HandScript: the map's drag point
+reject HandScript: WARNING
+
+wait 12
+left pos -0.12 -0.32 -0.32
+left rot 0 0 0
+right pos 0.15 -0.25 -0.15
+right rot 0 0 0
+wait 1.5
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark inventory
+key 0x73 1
+wait 0.2
+key 0x73 0
+wait 2.5
+mark map
+right pos -0.0945 -0.2755 -0.2670
+wait 0.15
+mark hover
+right pos -0.0957 -0.3042 -0.2699
+wait 0.12
+mark down
+right pos -0.0857 -0.3047 -0.2693
+wait 0.075
+right pos -0.0758 -0.3052 -0.2686
+wait 0.075
+right pos -0.0658 -0.3056 -0.2680
+wait 0.075
+right pos -0.0558 -0.3061 -0.2673
+wait 0.075
+mark early
+right pos -0.0459 -0.3066 -0.2667
+wait 0.075
+right pos -0.0359 -0.3070 -0.2660
+wait 0.075
+right pos -0.0259 -0.3075 -0.2654
+wait 0.075
+right pos -0.0160 -0.3080 -0.2647
+wait 0.075
+mark middle
+right pos -0.0060 -0.3084 -0.2640
+wait 0.075
+right pos 0.0040 -0.3089 -0.2634
+wait 0.075
+right pos 0.0139 -0.3094 -0.2627
+wait 0.075
+right pos 0.0239 -0.3098 -0.2621
+wait 0.075
+mark dragged
+right pos 0.0273 -0.2267 -0.2537
+wait 0.4
+mark lifted
