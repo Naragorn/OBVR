@@ -246,6 +246,7 @@ struct ReinsStrapIn {
 	NiPoint3 from{0.0f, 0.0f, 0.0f};   // the bit's ring
 	NiPoint3 to{0.0f, 0.0f, 0.0f};     // the hand's palm, or the rest at the saddle's front
 	float length = 0.0f;               // units
+	float tension = 0.0f;              // share of the natural sag taken up
 	bool lying = false;                // no hand on it: laid straight onto the horse, never hanging
 	NiPoint3 right{1.0f, 0.0f, 0.0f};  // the horse's right, for a frame where up gives none
 };
@@ -297,8 +298,9 @@ inline bool ShapeReinsStrap(const ReinsStrapIn& in, const ReinsCapsule* capsules
 	}
 	const NiPoint3 chord = in.to - in.from;
 	s.span = rd::Length(chord);
-	s.taut = in.lying || s.span >= in.length;
-	s.sag = s.taut ? 0.0f : rd::SolveSag(chord, in.length);
+	const float tension = rd::Number(in.tension) && in.tension > 0.0f ? in.tension : 0.0f;
+	s.taut = in.lying || s.span >= in.length || tension >= 1.0f;
+	s.sag = s.taut ? 0.0f : rd::SolveSag(chord, in.length) * (1.0f - tension);
 	if (s.taut) {
 		for (int i = 0; i < kReinsStrapBones; ++i) {
 			s.point[i] = in.from + chord * (static_cast<float>(i) / (kReinsStrapBones - 1));

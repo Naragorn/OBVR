@@ -42,6 +42,7 @@ struct ReinsDrawnInput {
 	bool riding = false;             // the reins ride this frame (vr::ReinsRiding: Full VR, in the world, on a horse)
 	bool holds[2] = {false, false};  // the reins' hands (0 the right role's) hold a rein
 	bool rolesSwapped = false;       // the hands' roles swapped
+	float tension = 0.0f;
 	float lengthUnits = 0.0f;        // each strap, bit to hand
 	float unitsPerMetre = 0.0f;
 	float dt = 0.0f;

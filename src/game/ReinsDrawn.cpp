@@ -268,6 +268,7 @@ bool ShapeStraps(DrawnState& s, const ReinsDrawnInput& in, const NiTransform& ho
 		                       : vr::ReinsHandEnd(palm[ends.end[side] == vr::ReinsStrapEnd::Role0 ? 0 : 1], horseRight,
 		                                          right, ends.oneHand);
 		strap.length = in.lengthUnits;
+		strap.tension = in.tension;
 		strap.right = horseRight;
 		if (!vr::ShapeReinsStrap(strap, capsules, vr::kReinsCapsules, shape[side])) {
 			return false;

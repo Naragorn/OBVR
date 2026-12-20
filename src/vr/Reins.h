@@ -65,15 +65,13 @@ inline constexpr float kReinsSteerDead = 0.04f;
 inline constexpr float kReinsSteerTravel = 0.20f;
 inline constexpr float kReinsLeastTurnShare = 0.1f;
 // The pull: it starts past the dead zone and ends inside the ease.
-inline constexpr float kReinsPullDead = 0.04f;
-inline constexpr float kReinsPullEase = 0.025f;
+inline constexpr float kReinsPullDead = 0.02f;
+inline constexpr float kReinsPullEase = 0.01f;
 // A pull takes a gait only once it has lasted this long: the hand drawn back to whip, or coming back after it,
 // crosses the pull's dead zone for a moment (Nadi's ride of 2026-12-09: "wenn ich die reins aufs pferd haue passiert
 // direkt danach oft ein slow down zu früh" - 22 of 30 spurs with a gait down a few frames before or after).
 inline constexpr float kReinsPullDwellSeconds = 0.25f;
-// After a spur the reins are given for this long: the hands' rests go back and forth with them, so nothing reads as a
-// pull (the rival's notes: a spur is "always heard, even with the reins held back (which are then given)").
-inline constexpr float kReinsSpurGiveSeconds = 0.6f;
+inline constexpr float kReinsPulseInterval = 0.10f;
 // The pace, a share of the full gallop's effort: up to kReinsWalkTop the game's walk at a pace from
 // kReinsWalkPaceLeast to its own, over it the game's gallop from kReinsGallopPaceLeast (slower, a gallop's stride
 // reads as a slowed-down sprint - the rival's notes) to its own; back to the walk only under kReinsGallopBelow.
@@ -92,7 +90,7 @@ inline constexpr float kReinsFlickFullSpeed = 5.0f;
 inline constexpr float kReinsCruiseShare = 0.7f;
 inline constexpr float kReinsSpurFadeSeconds = 8.0f;
 // The pull slows by how far the reins are drawn past the ease: all of kReinsBrakePerSecond at kReinsPullTravel.
-inline constexpr float kReinsPullTravel = 0.09f;
+inline constexpr float kReinsPullTravel = 0.065f;
 // 1.5 until 2026-12-11: drawn back 20 to 50 cm, the gallop stood in half a second, the walk between never felt.
 inline constexpr float kReinsBrakePerSecond = 0.6f;
 inline constexpr float kReinsCoastEasePerSecond = 0.5f;  // let go, after the coast: the effort lost a second
@@ -145,6 +143,7 @@ struct ReinsInput {
 enum class ReinsFlick : UInt8 { Ready, Falling, Spent };
 
 struct ReinsHandState {
+	float given = 0.0f;  // pull already present at the spur, unwound on release
 	bool holding = false;
 	bool gripWas = false;
 	bool triggerWas = false;
@@ -170,7 +169,8 @@ struct ReinsState {
 	bool pulling = false;
 	bool pullRaw = false;        // the reins are back past the dead zone, counted or not yet
 	float pullDwell = 0.0f;      // for how long
-	float spurGive = 0.0f;       // seconds left of the reins given after a spur
+	float tension = 0.0f;  // common brake demand, also takes up the straps
+	float pulseWait = 0.0f;
 	bool pullFromStand = false;  // the pull began at a stand: held, it backs
 	float pullSeconds = 0.0f;
 	bool backing = false;
@@ -188,6 +188,7 @@ struct ReinsVerdict {
 	float effort = 0.0f;     // the pace as a share of the full gallop, for the log
 	float turnShare = 1.0f;  // of the game's turn of the horse; 1 while the reins do not steer
 	float steer = 0.0f;      // -1 full left .. 1 full right, for the log
+	float pulse = 0.0f;      // amplitude this step, zero between pulses
 	float pull = 0.0f;       // metres the reins are drawn back, for the log
 	ReinsGait gait = ReinsGait::Stand;
 	bool tookNow[2] = {false, false};
@@ -242,7 +243,10 @@ inline bool StepFlick(ReinsHandState& s, const NiPoint3& at, float dt, float& st
 			s.fallPeak = down > s.fallPeak ? down : s.fallPeak;
 			if (down < kReinsFlickStopSpeed) {
 				const float drop = s.fallFrom - at.z;
-				flicked = drop >= kReinsFlickDrop && s.fallFromY - at.y < drop * kReinsFlickMostBack &&
+				// A short brake can now end well inside the old 7 cm return threshold.
+				const bool returning = s.rest.y - s.fallFromY > kReinsPullDead &&
+				                       at.y - s.fallFromY > kReinsGiveBackJitter && at.y >= s.rest.y - kReinsPullEase;
+				flicked = !returning && drop >= kReinsFlickDrop && s.fallFromY - at.y < drop * kReinsFlickMostBack &&
 				          s.fallPeak >= kReinsFlickPeakSpeed && at.y - s.backY < kReinsGiveBackAhead;
 				const float k = (s.fallPeak - kReinsFlickPeakSpeed) / (kReinsFlickFullSpeed - kReinsFlickPeakSpeed);
 				strength = k < 0.0f ? 0.0f : (k > 1.0f ? 1.0f : k);
@@ -294,7 +298,7 @@ inline void Forget(ReinsState& s, const ReinsInput& in, ReinsVerdict& v) {
 	s.effort = s.cruise = s.fadePerSecond = 0.0f;
 	s.coast = 0.0f;
 	s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
-	s.pullSeconds = s.pullDwell = s.spurGive = 0.0f;
+	s.pullSeconds = s.pullDwell = s.tension = s.pulseWait = 0.0f;
 }
 
 // What the hands on the reins did this frame.
@@ -304,6 +308,7 @@ struct ReinsHands {
 	float side[2] = {0.0f, 0.0f};  // each one's way to the right of its rest
 	float back[2] = {0.0f, 0.0f};  // and back from it (the steering's)
 	float pull[2] = {0.0f, 0.0f};  // and drawn, back and down (ReinsPullOf)
+	bool falling = false;
 	bool spur = false;             // a flick or a trigger of one of them
 	float spurStrength = 0.0f;     // the hardest of this frame's, 0 (the trigger, a light flick) .. 1
 	float spurSpeed = 0.0f;        // its fall's fastest, m/s (0: the trigger)
@@ -326,6 +331,7 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsInput& in, float dt, Reins
 		} else if (!hs.holding && h.grip && !hs.gripWas && InReach(h.fromHead)) {
 			hs.holding = true;
 			hs.rest = h.at;
+			hs.given = 0.0f;
 			hs.flick = ReinsFlick::Ready;
 			v.tookNow[i] = true;
 		}
@@ -342,13 +348,14 @@ inline ReinsHands StepHands(ReinsState& s, const ReinsInput& in, float dt, Reins
 		hs.triggerWas = triggerNow;
 		if (hs.holding) {
 			FollowRest(hs, h.at, dt);
-			if (s.spurGive > 0.0f) {
-				hs.rest.y = h.at.y;  // given after a spur: no pull, the steering kept
-				hs.rest.z = h.at.z;
-			}
 			hands.side[i] = h.at.x - hs.rest.x;
 			hands.back[i] = hs.rest.y - h.at.y;
-			hands.pull[i] = ReinsPullOf(hs.rest, h.at);
+			const float pull = ReinsPullOf(hs.rest, h.at);
+			if (pull < hs.given) {
+				hs.given = pull > 0.0f ? pull : 0.0f;
+			}
+			hands.falling = hands.falling || hs.flick == ReinsFlick::Falling;
+			hands.pull[i] = pull - hs.given;
 			hands.counted[i] = true;
 			++hands.held;
 		}
@@ -482,11 +489,15 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		steerWay = hands.side[i];
 		v.pull = hands.pull[i];
 	}
-	// A spur first, always heard: the reins are given (no pull counts for a moment), the effort up.
-	s.spurGive = s.spurGive > dt ? s.spurGive - dt : 0.0f;
+	// Discount only the displacement already present when the spur lands.
+	// Keep the neutral point so the next movement can brake immediately.
 	const ReinsGait gaitWas = s.gait;
 	if (hands.spur) {
-		s.spurGive = kReinsSpurGiveSeconds;
+		for (int i = 0; i < 2; ++i) {
+			if (hands.pull[i] > 0.0f) {
+				s.hand[i].given += hands.pull[i];
+			}
+		}
 		s.pulling = s.pullRaw = s.pullFromStand = s.backing = false;
 		s.pullDwell = s.pullSeconds = 0.0f;
 		v.pull = 0.0f;
@@ -495,18 +506,30 @@ inline ReinsVerdict StepReins(ReinsState& s, const ReinsSettings& settings, cons
 		reins_detail::Spur(s, hands.spurStrength);
 	}
 	// The pull: back past the dead zone, and counted once it has lasted (kReinsPullDwellSeconds).
-	const bool raw = hands.held > 0 && s.spurGive <= 0.0f && v.pull > (s.pullRaw ? kReinsPullEase : kReinsPullDead);
+	// A fast fall may be a spur. Defer a new brake until it ends, but never
+	// split a continuous stop into a second pull that would start backing.
+	const bool raw = hands.held > 0 && (s.pullRaw || !hands.falling) &&
+	                 v.pull > (s.pullRaw ? kReinsPullEase : kReinsPullDead);
 	s.pullDwell = raw ? (s.pullRaw ? s.pullDwell + dt : 0.0f) : 0.0f;
 	s.pullRaw = raw;
 	const float drawn = (v.pull - kReinsPullEase) / (kReinsPullTravel - kReinsPullEase);
-	reins_detail::StepPull(s, raw && (s.pulling || s.pullDwell >= kReinsPullDwellSeconds),
-	                       drawn < 0.0f ? 0.0f : (drawn > 1.0f ? 1.0f : drawn), dt, v);
+	s.tension = raw ? (drawn > 1.0f ? 1.0f : drawn) : 0.0f;
+	reins_detail::StepPull(s, raw && (s.pulling || s.pullDwell >= kReinsPullDwellSeconds), s.tension, dt, v);
 	reins_detail::StepEffort(s, settings, hands.held, dt, v);
 	s.gait = reins_detail::GaitFor(s.gait, s.effort);
 	v.slowedNow = s.pulling && gaitWas == ReinsGait::Gallop && s.gait == ReinsGait::Walk;
 	v.gait = s.gait;
 	v.effort = s.effort;
 	v.pace = reins_detail::PaceFor(s.gait, s.effort);
+	// Feel the first contact during the dwell. Leave the gait-change pulses distinct.
+	if (!raw || v.stoppedNow || v.slowedNow || (s.pulling && !s.pullFromStand && s.effort == 0.0f)) {
+		s.pulseWait = 0.0f;
+	} else if (s.pulseWait <= dt) {
+		v.pulse = 0.12f + 0.58f * s.tension;
+		s.pulseWait = kReinsPulseInterval;
+	} else {
+		s.pulseWait -= dt;
+	}
 	v.back = s.backing;
 	v.forward = s.gait != ReinsGait::Stand && !s.backing;
 	v.run = s.gait == ReinsGait::Gallop && v.forward;

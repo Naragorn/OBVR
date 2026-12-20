@@ -176,6 +176,9 @@ void StepReins(ReinsRideState& state, const HandStep& step, const HandShared& sh
 	state.turnsSinceMark += game::TakeHorseTurns(turned);
 	state.turnedSinceMark += turned;
 	for (int i = 0; i < 2; ++i) {
+		if (v.pulse > 0.0f && state.reins.hand[i].holding && in.hand[i].tracked) {
+			Buzz(step, i == 0, rolesSwapped, 0.065f, 105.0f, v.pulse);
+		}
 		if (v.tookNow[i]) {
 			Buzz(step, i == 0, rolesSwapped, 0.02f, 160.0f, 0.35f);
 		}
@@ -209,6 +212,7 @@ void DrawReins(const ReinsRideState& state, const Config& config, bool rolesSwap
 	in.holds[1] = state.reins.hand[1].holding;
 	in.rolesSwapped = rolesSwapped;
 	in.unitsPerMetre = config.tracker.unitsPerMetre;
+	in.tension = state.reins.tension;
 	in.lengthUnits = vr::ReinsLengthUnits(config.reins.lengthMetres, in.unitsPerMetre);
 	in.dt = dt;
 	game::StepReinsDrawn(in);

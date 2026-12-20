@@ -378,7 +378,23 @@ void TestBindPose() {
 
 }  // namespace
 
+void TestTension() {
+	auto in = Strap({0, 0, 0}, {100, 0, 0}, 120.0f);
+	vr::ReinsStrap s;
+	vr::ShapeReinsStrap(in, nullptr, 0, s);
+	const float sag = s.sag;
+	in.tension = 0.5f;
+	Check(vr::ShapeReinsStrap(in, nullptr, 0, s) && !s.taut && Near(s.sag, sag * 0.5f, 0.01f),
+	      "partial brake takes up half the sag");
+	in.tension = 1;
+	Check(vr::ShapeReinsStrap(in, nullptr, 0, s) && s.taut && s.sag == 0 && s.point[6].z == 0,
+	      "full brake draws a straight strap");
+	in.tension = kNaN;
+	Check(vr::ShapeReinsStrap(in, nullptr, 0, s) && s.sag == sag, "invalid tension leaves natural slack");
+}
+
 int main() {
+	TestTension();
 	TestTaut();
 	TestSlack();
 	TestFolded();

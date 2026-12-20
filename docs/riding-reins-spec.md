@@ -1,5 +1,26 @@
 # Riding by the reins
 
+## Current brake and feedback, 2026-12-20
+
+The Linux ride on e8714f68 recorded seven stops under pull. At five of them the
+combined back and downward travel was 32 to 48 cm, despite full braking at 9 cm.
+These are samples at the stop, not the distance needed to start braking.
+
+The new thresholds supersede the earlier design below. Hold the grips and draw
+both hands back (one if riding one-handed). The lesser pull controls both straps.
+Past 2 cm the straps tighten and the held controllers pulse. After 0.25 s the same
+tension reduces effort, reaching full braking at 6.5 cm. Ease to 1 cm to keep
+the current pace. The gait still switches between gallop and walk, with the
+pace factor varying within each. A continuous pull stops without backing.
+
+A spur discounts only the pull already present when it lands. Giving the reins
+back clears that allowance. The previous 0.6 s moving reference is gone.
+Natural sag is scaled by the remaining slack before horse contact is resolved.
+Brake pulses are spaced by 0.1 s and cease once stopped. Native tests cover
+these decisions. Headset feel and the rendered result await a manual ride.
+
+## Original design and history
+
 Nadi, 2026-12-03: "Bauen wir das reiten am pferd mit den reins nach so wie das andere mods
 für skyrim vr und so weiter auf in chasm vr oblivion. Dann ein harness dass das und das
 reiten in alle Richtungen und hoch und runter testet."

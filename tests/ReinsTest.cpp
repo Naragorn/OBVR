@@ -238,7 +238,7 @@ void TestSpurByFlick() {
 	lap.TakeBoth();
 	lap.Spur(kRight);
 	lap.Spur(kRight);
-	lap.Run(vr::kReinsSpurGiveSeconds + 0.1f);
+	lap.Run(0.7f);
 	const float before = lap.last.effort;
 	Check(!Flick(lap, kRight, 0.12f, 0.08f).spurNow, "a hand lowered 12 cm at 1.5 m/s: no flick");
 	Check(!Flick(lap, kLeft, 0.12f, 0.08f).spurNow, "the other hand lowered the same: no flick");
@@ -253,7 +253,7 @@ void TestSpurByFlick() {
 	up.Spur(kRight);
 	up.Spur(kRight);
 	up.Spur(kRight);
-	up.Run(vr::kReinsSpurGiveSeconds + 0.1f);
+	up.Run(0.7f);
 	const float galloping = up.last.effort;
 	bool spurred = false;
 	bool stood = false;
@@ -290,7 +290,7 @@ void TestSpurByFlick() {
 	Rider raise;
 	raise.TakeBoth();
 	raise.Spur(kRight);
-	raise.Run(vr::kReinsSpurGiveSeconds + 0.1f);
+	raise.Run(0.7f);
 	const float riding = raise.last.effort;
 	raise.Move(kRight, NiPoint3{0.0f, 0.0f, 0.15f});
 	raise.Move(kLeft, NiPoint3{0.0f, 0.0f, 0.15f});
@@ -365,7 +365,7 @@ void TestSteer() {
 
 void TestPull() {
 	std::printf("the reins drawn back\n");
-	const float settle = vr::kReinsSpurGiveSeconds + 0.1f;  // a spur's give over
+	const float settle = 0.7f;
 	const float dwell = vr::kReinsPullDwellSeconds + 0.05f;  // a pull counted
 	Rider r;
 	r.TakeBoth();
@@ -373,12 +373,12 @@ void TestPull() {
 	r.Spur(kRight);
 	Check(r.last.gait == vr::ReinsGait::Gallop, "galloping");
 	r.Run(settle);
-	r.Move(kRight, NiPoint3{0.0f, -0.03f, 0.0f});
-	r.Move(kLeft, NiPoint3{0.0f, -0.03f, 0.0f});
+	r.Move(kRight, NiPoint3{0.0f, -0.01f, 0.0f});
+	r.Move(kLeft, NiPoint3{0.0f, -0.01f, 0.0f});
 	vr::ReinsVerdict v = r.Run(0.5f);
-	Check(v.gait == vr::ReinsGait::Gallop && !r.state.pulling, "3 cm back is inside the dead zone, however long");
-	r.Move(kRight, NiPoint3{0.0f, -0.09f, 0.0f});
-	r.Move(kLeft, NiPoint3{0.0f, -0.09f, 0.0f});
+	Check(v.gait == vr::ReinsGait::Gallop && !r.state.pulling, "1 cm back is inside the dead zone, however long");
+	r.Move(kRight, NiPoint3{0.0f, -0.11f, 0.0f});
+	r.Move(kLeft, NiPoint3{0.0f, -0.11f, 0.0f});
 	v = r.Step();
 	Check(!r.state.pulling && v.gait == vr::ReinsGait::Gallop, "12 cm back, the first frame: nothing yet");
 	v = r.Run(vr::kReinsPullDwellSeconds * 0.5f);
@@ -422,7 +422,7 @@ void TestPull() {
 
 	std::printf("the pull slows by how far it is drawn\n");
 	float left[2] = {0.0f, 0.0f};
-	const float drawn[2] = {0.05f, 0.09f};
+	const float drawn[2] = {0.025f, 0.067f};
 	for (int i = 0; i < 2; ++i) {
 		Rider p;
 		p.TakeBoth();
@@ -434,7 +434,7 @@ void TestPull() {
 		p.Move(kLeft, NiPoint3{0.0f, -drawn[i], 0.0f});
 		left[i] = p.Run(dwell + 1.0f).effort;
 	}
-	Check(left[0] > left[1] + 0.2f && left[1] > 0.0f && left[1] < 0.4f && left[0] < 0.85f, "5 cm brakes gently, 9 cm fully");
+	Check(left[0] > left[1] + 0.2f && left[1] > 0.0f && left[1] < 0.4f && left[0] < 0.85f, "2.5 cm brakes gently, 6.7 cm fully");
 
 	std::printf("the pull's ease\n");
 	Rider ease;
@@ -445,7 +445,7 @@ void TestPull() {
 	ease.Move(kRight, NiPoint3{0.0f, -0.10f, 0.0f});
 	ease.Run(dwell);
 	Check(ease.state.pulling, "one hand holds both reins: drawn back it pulls");
-	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.033f, 0.0f});
+	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.015f, 0.0f});
 	ease.Step();
 	ease.Put(kRight, Home(kRight) + NiPoint3{0.0f, -0.10f, 0.0f});
 	ease.Step();
@@ -515,7 +515,7 @@ void TestWhip() {
 	Rider r;
 	r.TakeBoth();
 	r.Spur(kRight);
-	r.Run(vr::kReinsSpurGiveSeconds + 0.1f);
+	r.Run(0.7f);
 	Check(r.last.gait == vr::ReinsGait::Walk, "walking");
 	// The wind-up: both hands 10 cm back for 0.15 s, then home again.
 	r.Move(kRight, NiPoint3{0.0f, -0.10f, 0.0f});
@@ -531,9 +531,9 @@ void TestWhip() {
 	r.Move(kRight, NiPoint3{0.0f, -0.12f, 0.0f});
 	r.Move(kLeft, NiPoint3{0.0f, -0.12f, 0.0f});
 	v = r.Run(2.0f);
-	Check(v.gait == vr::ReinsGait::Gallop && v.run, "the hands 12 cm back right after the spur, and kept there: no gait lost");
-	Check(v.pull < 0.02f, "the reins were given: their rest is where the hands came to");
-	// Steering is kept through the give: the right hand 10 cm to the right before the spur.
+	Check(v.gait == vr::ReinsGait::Stand && !v.back, "a sustained pull immediately after a spur stops the horse");
+	Check(Near(v.pull, 0.12f, 0.001f), "the spur does not move the neutral point");
+	// Steering is kept through the spur: the right hand 10 cm to the right before the spur.
 	Rider steer;
 	steer.TakeBoth();
 	steer.Move(kRight, NiPoint3{0.10f, 0.0f, 0.0f});
@@ -722,7 +722,75 @@ void TestTurnShare() {
 
 }  // namespace
 
+void TestBrakeFeedback() {
+	Rider r;
+	r.TakeBoth();
+	r.Spur(kLeft);
+	r.Spur(kRight);
+	Rider coast = r;
+	r.Move(kLeft, {0, -0.025f, 0});
+	Check(r.Step().pulse == 0 && r.state.tension == 0, "steering alone gives no brake signal");
+	r.Move(kRight, {0, -0.025f, 0});
+	const float light = r.Step().pulse;
+	Check(light > 0 && r.state.tension > 0 && !r.state.pulling, "feel contact before braking");
+	Check(r.Step().pulse == 0, "no pulse every frame");
+	r.Run(0.3f);
+	Check(r.state.pulling && r.last.effort < coast.Run(0.3f + 3 * kDt).effort - 0.005f, "a small sustained pull slows the horse");
+	for (int i = 0; i < 2; ++i) {
+		r.Move(i, {0, -0.02f, 0});
+	}
+	float medium = 0;
+	for (int i = 0; i < 12; ++i) {
+		medium += r.Step().pulse;
+	}
+	Check(medium > light && r.state.tension > 0.5f && r.state.tension < 1, "more pull, stronger feedback");
+	for (int i = 0; i < 2; ++i) {
+		r.Move(i, {0, -0.025f, 0});
+	}
+	r.Step();
+	Check(r.state.tension == 1, "full tension at seven centimetres");
+	r.in.live = false;
+	Check(r.Step().pulse == 0, "silent in menus");
+	r.in.live = true;
+	r.Run(2);
+	Check(r.last.pulse == 0 && !r.last.back && r.state.tension == 1, "quiet once stopped, still taut");
+	for (int i = 0; i < 2; ++i) {
+		r.Move(i, {0, 0, -0.02f});
+	}
+	r.Step();
+	Check(!r.Run(1.5f).back, "a small dip while stopped cannot start a second pull");
+	r.in.riding = false;
+	r.Step();
+	Check(r.state.tension == 0, "dismount clears tension");
+
+	Rider release;
+	release.Take(kLeft);
+	release.Spur(kLeft);
+	release.Move(kLeft, {0, -0.05f, 0.1f});
+	release.Run(0.4f);
+	Check(!Flick(release, kLeft, 0.1f, 0.033f, -0.05f).spurNow, "returning from a short brake is no spur");
+
+	Rider f;
+	f.Take(kLeft);
+	for (int i = 0; i < 4; ++i) {
+		f.Move(kLeft, {0, 0, -0.0375f});
+		Check(f.Step().pulse == 0 && f.state.tension == 0, "no brake feedback during a downward snap");
+	}
+	Check(f.Step().spurNow, "a downward snap spurs");
+	Check(f.Run(0.4f).forward && !f.state.pulling && f.state.tension == 0, "the snap alone never brakes");
+	f.Move(kLeft, {0, -0.07f, 0});
+	Check(f.Step().pulse > light && f.state.tension == 1, "a fresh pull after the snap is felt immediately");
+	f.Put(kLeft, Home(kLeft));
+	f.Step();
+	Check(f.state.tension == 0 && !f.state.pulling, "release restores slack");
+	f.Move(kLeft, {0, -0.07f, 0});
+	Check(f.Step().pulse > light, "fresh pull after release");
+	f.in.hand[kLeft].tracked = false;
+	Check(f.Step().pulse == 0 && f.state.tension == 0, "tracking loss clears feedback");
+}
+
 int main() {
+	TestBrakeFeedback();
 	TestTake();
 	TestZone();
 	TestSpurByTrigger();
