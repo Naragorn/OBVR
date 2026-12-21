@@ -13,13 +13,29 @@ for the old file visible until 0.3.0 is downloadable.
 
 | Field | What to use |
 | --- | --- |
-| Page | Keep **OBVR - TES4 Oblivion (2006) in VR**, under **Gameplay Effects and Changes**. Keep the existing author, tags, AI disclosure and media. |
+| Page | Keep **OBVR - TES4 Oblivion (2006) in VR**, under **Gameplay Effects and Changes**, with the existing author and gallery. |
 | Mod and file version | `0.3.0` |
 | Short description | First text in [Nexus copy](release-0.3.0-texts.md#nexus) |
 | Full description | Paste all of [nexus-description.bbcode](nexus-description.bbcode) in BBCode view. |
 | Main file | `OBVR 0.3.0` with the [verified archive](release-0.3.0-texts.md#package-checks) named `OBVR-0.3.0.zip`. Use the same zip as GitHub. |
 | Main file description, changelog and pinned post | Copy each field separately from [Nexus copy](release-0.3.0-texts.md#nexus). Omit the field headings. |
 | Mirror | [GitHub Releases](https://github.com/Naragorn/OBVR/releases) |
+
+## Banner and formatting
+
+The first line embeds the [illustrated banner](nexus/obvr-full-vr.jpg) from a
+fixed GitHub commit. The image is 2172 × 724. It belongs in the description,
+separate from gameplay screenshots and the mod archive. The description still
+works if the reader blocks images. If Nexus hides the image in preview, upload
+the JPEG to the mod's media and replace only the URL between `[img]` and `[/img]`.
+
+The gold headings and turquoise labels are ordinary BBCode. The Download,
+Discord and GitHub links sit below the title. Keep all three as text links.
+
+Select **AI Media** for the illustration and page copy under the
+[Nexus disclosure guidelines](https://help.nexusmods.com/article/180-ai-policy-changes-2026).
+Keep the separate disclosure for the mod itself accurate. The note in the
+credits covers only the text and illustration prepared here.
 
 ## Requirements
 
@@ -51,8 +67,8 @@ cover the additions to the old description.
 ## Final checks
 
 - [ ] Check the archive against `OBVR-0.3.0.sha256`. Keep the zip unchanged.
-- [ ] Preview the description. Check the Files link, lists, and the two separate
-      lines inside the dxvk.conf block. Compare the rendered version against the BBCode.
+- [ ] Preview the description at desktop and mobile widths. Check the banner,
+      headings, links, lists and the two separate lines inside the dxvk.conf block.
 - [ ] Check the requirements, credits and download instructions for each platform.
 - [ ] Make 0.3.0 the main download. Move 0.2.1 to old files once the replacement is visible.
 - [ ] Check the public Files tab before announcing availability. Apply the summary,
