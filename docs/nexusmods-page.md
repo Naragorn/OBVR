@@ -21,21 +21,16 @@ for the old file visible until 0.3.0 is downloadable.
 | Main file description, changelog and pinned post | Copy each field separately from [Nexus copy](release-0.3.0-texts.md#nexus). Omit the field headings. |
 | Mirror | [GitHub Releases](https://github.com/Naragorn/OBVR/releases) |
 
-## Banner and formatting
+## Formatting
 
-The first line embeds the [illustrated banner](nexus/obvr-full-vr.jpg) from a
-fixed GitHub commit. The image is 2172 × 724. It belongs in the description,
-separate from gameplay screenshots and the mod archive. The description still
-works if the reader blocks images. If Nexus hides the image in preview, upload
-the JPEG to the mod's media and replace only the URL between `[img]` and `[/img]`.
+The description uses only text and BBCode. The centered OBVR title, gold
+headings and turquoise labels need no media uploads. Keep the Download,
+Discord and GitHub links together below the title.
 
-The gold headings and turquoise labels are ordinary BBCode. The Download,
-Discord and GitHub links sit below the title. Keep all three as text links.
-
-Select **AI Media** for the illustration and page copy under the
+Select **AI Media** for the page copy under the
 [Nexus disclosure guidelines](https://help.nexusmods.com/article/180-ai-policy-changes-2026).
 Keep the separate disclosure for the mod itself accurate. The note in the
-credits covers only the text and illustration prepared here.
+credits covers only the text prepared here.
 
 ## Requirements
 
@@ -67,7 +62,7 @@ cover the additions to the old description.
 ## Final checks
 
 - [ ] Check the archive against `OBVR-0.3.0.sha256`. Keep the zip unchanged.
-- [ ] Preview the description at desktop and mobile widths. Check the banner,
+- [ ] Preview the description at desktop and mobile widths. Check the title,
       headings, links, lists and the two separate lines inside the dxvk.conf block.
 - [ ] Check the requirements, credits and download instructions for each platform.
 - [ ] Make 0.3.0 the main download. Move 0.2.1 to old files once the replacement is visible.
