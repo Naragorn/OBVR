@@ -41,7 +41,7 @@ print('Controls card: IDs 9600-9602, five lines, sixteen drawings with their DDS
 assert sorted(int(x.text) for x in onboarding.iter('id'))==[9101,9102]
 assert onboarding.find('.//text[@name="title"]/string').text.strip()=='Welcome to Cyrodiil'
 motion = onboarding.find('.//rect[@name="motion"]/text[@name="description"]/string')
-assert motion.text.strip() == 'Swing your sword. Raise your shield.', 'Full VR describes how to play'
+assert motion.text.strip() == 'Play with your hands.', 'Full VR describes how to play in one line'
 assert 'Decide later' not in (base/'generic/OBVR_Onboarding.xml').read_text()
 expected=[9201,9202,9203,9204,9205,9299]+list(range(9300,9321))
 assert sorted(int(x.text) for x in settings.iter('id'))==sorted(expected)
