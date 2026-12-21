@@ -4,7 +4,8 @@
 
 Unpublished. Use the release branch `codex/release-0.3.0` for the eventual tag.
 Keep the work on hand physics, combat, reins and the tablet after `73f4c6e2` on
-`main` for a later version. The December 15 archive below is superseded.
+`main` for a later version. Use the inventory practice candidate below for the next headset test.
+The earlier frozen archive predates this change.
 
 The GitHub, Discord and Nexus texts below are drafts for publication.
 Nadi handles Discord and Nexus. See the [Nexus page and upload checklist](nexusmods-page.md)
@@ -16,6 +17,7 @@ and [package checks](#package-checks) before publishing.
 >
 > Pick **Full VR** on first launch to play standing with motion controllers.
 > The in-game guide helps you set up your reach and shows you where to draw your weapons.
+> Practice opening and closing your inventory right after placing the gold ring, or choose Skip.
 > Prefer sitting down with a gamepad or mouse and keyboard? Pick **Vanilla VR**.
 >
 > - Draw a sword from your hip, block with a shield and take a two-handed grip on a heavy weapon.
@@ -116,7 +118,43 @@ and `LICENSE`. Use `--obng-dir artifacts/companions/OBNG`. Keep the five other
 plugins as pinned in `tools/release-companions.json`. Keep the matching OBVR
 and OBNG maps for crash reports.
 
-### Frozen package
+### Inventory practice candidate, 2026-12-21
+
+Guide revision 5 offers the updated guide once to returning players. In Full VR
+the saved ring stays fixed. The practice page runs the two-grip scroll on its own
+state, shows sample items on the parchment and never sends an inventory key.
+Keep holding both grips until closed, or choose Skip to go to the sword hand.
+
+Local candidate in `artifacts/release-0.3.0/practice-package`. ZIP integrity and
+all 82 paths checked against the previous frozen package. Only OBVR.dll changed.
+
+| Output | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0.zip | `abc7fb5c037e1b3e2e2149ceb89ef008a39e6e7a119e0a469087af6efadf37bb` |
+| OBVR.dll | `e16c1aded47f4309af34851ae00662ef8de85b256d1476cb3f84cb6c63add2f9` |
+| OBVR-0.3.0.map | `a248d66c8064dca7bd4b69e7a8e5fec6caf1fdbfb482f80787e50c64ebaab335` |
+
+Linux build and 403 tests passed both normally and with ASan and UBSan.
+Isolated Proton harness slots used OBNG 0.1.5 and the stand-in runtime.
+Logs are under `artifacts/release-0.3.0/practice-runs`.
+
+- The first run exposed a rejected vertical bar in the sample list. Added a
+  menu encoding test for each step and replaced the separators with commas.
+  `guide-end-main-menu` passed on retry (145402-slot1), including early
+  release, retry, full opening, closing and automatic advance. Checked all
+  five LayerDump states at full resolution. No game inventory key was sent.
+- `guide-end-laser-clicks` passed on the first build (145159-slot2). Full
+  resolution preserves the calibrated laser aim for the centered Skip button.
+  The final DLL also passed a shortened run (145530-slot2) ending at the
+  sword-hand choice. Before the Skip mark, place the hands at (+/-0.05,
+  -0.33, -0.17), wait 0.6 seconds, squeeze both grips for a second and
+  return the right hand to its laser position. The pull prompt appeared
+  and button 9501 advanced the guide with the grips still held.
+- `first-start-seated` and `tablet-scroll` passed with `--light` (145402, slots
+  3 and 2). Save scenarios used ShowAtStart=0, GuideRevision=5 and StartGuide=0.
+- Still needs a headset check for the ring overlay, controller feel and laser.
+
+### Previous frozen package (before inventory practice)
 
 The only changes in OBVR itself are the words on the Full VR welcome screen in
 `assets/menus/generic/OBVR_Onboarding.xml` and its fallback in `src/ui/Onboarding.cpp`.
@@ -129,7 +167,7 @@ The first-start choices, defaults, guide revision and game logic are unchanged.
 | OBVR.dll | `7703fb74d6bcc235f3da65e645b20b2a7e2d271afe70114985e475254170cd45` |
 | OBVR-0.3.0.map | `016aeaf32e02fa67e782ae12ecc98e387c776cbd4f74147712af2a404d9406e8` |
 
-Use the Linux `dist/OBVR-0.3.0.zip` above for both uploads. Check with
+Keep this previous build for comparison only. Check with
 `sha256sum -c OBVR-0.3.0.sha256` in `dist`. The old December 15 package is in
 `dist/archive/2026-12-15/`. A new build or repack can change the hashes.
 
@@ -194,7 +232,7 @@ resolution for its aim and the layer dumps.
   directly against every original expect and reject line. Talk was clicked
   on `button_2`, Dialog opened, and the camera stayed in first person.
 
-Before publishing, check a real headset with this zip, especially clicking through
+Before publishing, check a real headset with the current candidate, especially clicking through
 the guide at normal speed, a dialogue, a quest pop-up on arrival and fast travel.
 The stand-in tests do not cover the compositor or physical controllers. Long play,
 an end-to-end MO2 install and a Windows play session with this package remain untested.

@@ -10,6 +10,7 @@
 #include <cstdio>
 
 #include "vr/TabletScroll.h"
+#include "vr/InventoryPractice.h"
 
 using namespace obvr;
 using namespace obvr::vr;
@@ -755,9 +756,45 @@ void TestRolledUp() {
 	Check(!r.rolledUp, "closed by the B: not rolled up (the B's close is its own)");
 }
 
+void TestPractice() {
+	using P = PracticeStep;
+	InventoryPractice s;
+	auto step = [&](float distance, bool left, bool right) {
+		auto f = Hands(distance, left, right);
+		f.allowed = f.handsEmpty = false;
+		f.menuMode = true;
+		return StepPractice(s, f);
+	};
+	Check(step(.1f, true, true) == P::Retry, "grips carried over from placement need releasing");
+	Check(step(.1f, false, false) == P::Ready, "empty hands ready");
+	Check(step(.5f, true, true) == P::Retry, "too far apart");
+	step(.1f, false, false);
+	auto outside = Hands(.1f, true, true);
+	outside.ring.x = 1;
+	Check(StepPractice(s, outside) == P::Retry, "use the saved ring");
+	step(.1f, false, false);
+	Check(step(.1f, true, false) == P::Ready && step(.1f, true, true) == P::Pull, "both grips needed");
+	Check(step(.24f, true, true) == P::Pull && step(.1f, true, true) == P::Retry, "short pull cannot finish");
+	step(.1f, false, false);
+	step(.1f, true, true);
+	Check(step(.6f, true, true) == P::Open && step(.6f, true, false) == P::Retry, "release cannot fake a close");
+	step(.1f, false, false);
+	step(.1f, true, true);
+	auto lost = Hands(.1f, true, true);
+	lost.tracked = false;
+	Check(StepPractice(s, lost) == P::Retry && step(.1f, true, true) == P::Retry, "tracking loss needs a fresh grip");
+	step(.1f, false, false);
+	step(.1f, true, true);
+	Check(step(.6f, true, true) == P::Open && step(.24f, true, true) == P::Open, "fully open, then closing");
+	step(.1f, true, true);
+	for (int i = 0; i < 20; ++i) step(.1f, true, true);
+	Check(step(.1f, false, false) == P::Done, "closed and ready to advance");
+}
+
 }  // namespace
 
 int main() {
+	TestPractice();
 	TestRolledUp();
 	TestOpen();
 	TestShort();

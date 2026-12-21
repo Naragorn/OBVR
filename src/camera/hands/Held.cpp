@@ -18,6 +18,8 @@
 #include "render/GameDevice.h"
 #include "test/HandScriptRuntime.h"
 #include "vr/PlaceNear.h"
+#include "vr/MenuPlace.h"
+#include "game/GuidePractice.h"
 #include "vr/PotionBelt.h"
 
 namespace obvr::camera::hands {
@@ -346,7 +348,8 @@ void UpdateStowPlacing(HeldState& state, Config& config, vr::OpenVRBackend& back
 	in.dtSeconds = deltaSeconds;
 	vr::StowSettings& stow = config.hands.stow;
 	const vr::StowPlaceVerdict v = vr::StepStowPlace(state.stowPlace, in, stow);
-	game::NoteStowPlaceActive(v.active);
+	auto* practice = game::ActivePractice();
+	game::NoteStowPlaceActive(v.active || practice);
 	if (in.command == vr::StowPlaceCommand::Start) {
 		OBVR_LOG("Stow place: started - the ring at %.2f right, %.2f forward, %.2f up",
 		         static_cast<double>(stow.centreRight), static_cast<double>(stow.centreForward),
@@ -385,7 +388,7 @@ void UpdateStowPlacing(HeldState& state, Config& config, vr::OpenVRBackend& back
 			std::snprintf(value, sizeof(value), "%.2f", static_cast<double>(entry.value));
 			saved = SaveSetting("Hands", entry.key, value) && saved;
 		}
-		OBVR_LOG("Stow place: kept at %.2f right, %.2f forward, %.2f up, %.2f m across - the circle hidden again%s",
+		OBVR_LOG("Stow place: kept at %.2f right, %.2f forward, %.2f up, %.2f m across - placement finished%s",
 		         static_cast<double>(v.spot.x), static_cast<double>(v.spot.y),
 		         static_cast<double>(v.spot.z), static_cast<double>(2.0f * v.radius), saved ? "" : " - COULD NOT SAVE the INI");
 	} else if (v.restore) {
@@ -393,9 +396,16 @@ void UpdateStowPlacing(HeldState& state, Config& config, vr::OpenVRBackend& back
 		         static_cast<double>(v.spot.x), static_cast<double>(v.spot.y),
 		         static_cast<double>(v.spot.z));
 	}
-	if (v.active && frame.headValid) {
-		if (state.stowSpotView.lit != v.dragging) {
-			state.stowSpotView.lit = v.dragging;
+	const bool wasPracticing = state.practicing;
+	state.practicing = practice != nullptr;
+	bool lit = v.dragging;
+	if (practice) {
+		const auto step = vr::StepPractice(*practice, vr::ScrollFrameOf(frame, config.hands, {}));
+		lit = step == vr::PracticeStep::Pull || step == vr::PracticeStep::Open;
+	}
+	if ((v.active || practice) && frame.headValid) {
+		if (state.stowSpotView.lit != lit) {
+			state.stowSpotView.lit = lit;
 			++state.stowSpotRevision;
 		}
 		const NiPoint3 at = vr::StowSpotInTracking(frame.head, frame.headPosition, stow);
@@ -403,7 +413,7 @@ void UpdateStowPlacing(HeldState& state, Config& config, vr::OpenVRBackend& back
 		state.stowSpotLayer.Show(backend, render::GetGameDevice(), StowSpotPose(at, frame.headPosition),
 		                     2.0f * stow.radius, 1.0f, state.stowSpotRevision, ui::PaintStowSpotFor, &state.stowSpotView);
 		state.stowNearAlpha = 0.0f;
-	} else if (v.save || v.restore) {
+	} else if (v.save || v.restore || wasPracticing) {
 		state.stowSpotLayer.Hide(backend);
 	}
 }

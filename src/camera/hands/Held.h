@@ -50,6 +50,7 @@ struct HeldState {
 	// Placing the stow spot: stepped every frame of the hand mode, the
 	// window's commands taken as they come.
 	vr::StowPlaceState stowPlace;
+	bool practicing = false;
 	bool eatWasAtMouth = false;
 	UInt32 eatPoisonRef = 0;
 	UInt32 eatLinesLeft = 40;

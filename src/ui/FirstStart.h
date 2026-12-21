@@ -92,7 +92,7 @@ inline constexpr const char* kStowWindowMessage =
 // chain begins with a page that says what comes, one button; and when its comfort page is closed a last page
 // stands where the tutorial will be offered, its one button to the main menu. A hand script's chain in the world
 // (the scenarios' "action first-start") has neither: it begins with the choice and ends with the comfort page.
-enum class FirstStartPage { Welcome, Mode, Measure, Places, Stow, Seated, WhichHand, RunBy, Controls, Comfort, Tutorial, Done };
+enum class FirstStartPage { Welcome, Mode, Measure, Places, Stow, Practice, Seated, WhichHand, RunBy, Controls, Comfort, Tutorial, Done };
 
 // The chain's first page, and the page after its comfort page is closed.
 inline FirstStartPage FirstStartFirstPage(bool inWorld) { return inWorld ? FirstStartPage::Mode : FirstStartPage::Welcome; }
@@ -126,6 +126,8 @@ inline FirstStartPage FirstStartNext(FirstStartPage page) {
 	case FirstStartPage::Places:
 		return FirstStartPage::Stow;
 	case FirstStartPage::Stow:
+		return FirstStartPage::Practice;
+	case FirstStartPage::Practice:
 		return FirstStartPage::WhichHand;
 	case FirstStartPage::Seated:
 		return FirstStartPage::Done;  // kept seated: Full VR is off, the guide ends
@@ -306,6 +308,15 @@ inline FirstStartText FirstStartTextFor(FirstStartPage page, const char* measure
 		t.reset = "Reset";
 		t.resetShown = true;
 		break;
+	case FirstStartPage::Practice:
+		t.title = "Try your inventory";
+		t.message = "Bring your empty hands together in the gold ring.\n"
+		            "Squeeze both grips at once and hold them.\n\n"
+		            "Pull your hands apart to open your inventory.\n"
+		            "Bring them back together to close it.";
+		t.primary = "Skip";
+		t.secondary = " ";
+		break;
 	case FirstStartPage::Seated:
 		t.title = "Vanilla VR";
 		t.message = FirstStartMessage(FirstStartPage::Seated);
@@ -347,11 +358,12 @@ enum class FirstStartChoice {
 };
 
 // The buttons: the adjust-hands window's on Measure and Which hand, the
-// controls card's on Controls. No Skip any more (2026-10-28); the card's
+// controls card's on Controls. Only practice offers Skip; the card's
 // Close is Next too, its Next and Back turn its page.
 inline FirstStartChoice ChooseFirstStart(FirstStartPage page, int button) {
 	switch (page) {
 	case FirstStartPage::Welcome:
+	case FirstStartPage::Practice:
 	case FirstStartPage::Tutorial:
 		return button == kAdjustHandsPrimary ? FirstStartChoice::Next : FirstStartChoice::None;
 	case FirstStartPage::Mode:
@@ -436,6 +448,7 @@ inline const char* FirstStartWindow(FirstStartPage page) {
 	case FirstStartPage::Measure:
 	case FirstStartPage::Places:
 	case FirstStartPage::Stow:
+	case FirstStartPage::Practice:
 	case FirstStartPage::Seated:
 	case FirstStartPage::WhichHand:
 	case FirstStartPage::RunBy:

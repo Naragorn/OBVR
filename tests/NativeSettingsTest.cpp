@@ -4,6 +4,7 @@
 #include <initializer_list>
 #include <string>
 #include "ui/FirstStart.h"
+#include "ui/PracticeMessage.h"
 #include "ui/GuideRevision.h"
 #include "ui/NativeControlsCard.h"
 #include "ui/NativeHandAdjust.h"
@@ -398,7 +399,8 @@ void TestFirstStart() {
  Check(FirstStartNext(FirstStartPage::Mode)==FirstStartPage::Measure &&
        FirstStartNext(FirstStartPage::Measure)==FirstStartPage::Places &&
        FirstStartNext(FirstStartPage::Places)==FirstStartPage::Stow &&
-       FirstStartNext(FirstStartPage::Stow)==FirstStartPage::WhichHand &&
+       FirstStartNext(FirstStartPage::Stow)==FirstStartPage::Practice &&
+       FirstStartNext(FirstStartPage::Practice)==FirstStartPage::WhichHand &&
        FirstStartNext(FirstStartPage::Seated)==FirstStartPage::Done &&
        FirstStartNext(FirstStartPage::WhichHand)==FirstStartPage::RunBy &&
        FirstStartNext(FirstStartPage::RunBy)==FirstStartPage::Controls &&
@@ -436,6 +438,17 @@ void TestFirstStart() {
  // The stow spot after the weapon places (Nadi, 2026-11-13): the same kind
  // of page - Look down, the gold ring on the body, a grip moves it - with
  // Done and Reset; Reset puts it back and stays, no Skip.
+ using Step=obvr::vr::PracticeStep;
+ char command[1024];
+ for (Step step : {Step::Ready,Step::Retry,Step::Pull,Step::Open,Step::Done}) {
+  Check(NativeTextCommand("user1",PracticeMessage(step),command,sizeof(command)),"practice feedback reaches the menu");
+ }
+ Check(ChooseFirstStart(FirstStartPage::Practice,kAdjustHandsPrimary)==FirstStartChoice::Next &&
+       ChooseFirstStart(FirstStartPage::Practice,kAdjustHandsSecondary)==FirstStartChoice::None &&
+       ChooseFirstStart(FirstStartPage::Practice,kAdjustHandsReset)==FirstStartChoice::None &&
+       FirstStartPlacingOf(FirstStartPage::Practice)==FirstStartPlacing::None &&
+       std::strcmp(FirstStartTextFor(FirstStartPage::Practice).primary,"Skip")==0,
+       "practice has a single skip button and never moves the ring");
  Check(ChooseFirstStart(FirstStartPage::Stow,kAdjustHandsPrimary)==FirstStartChoice::PlacesKeep &&
        ChooseFirstStart(FirstStartPage::Stow,kAdjustHandsReset)==FirstStartChoice::PlacesReset &&
        ChooseFirstStart(FirstStartPage::Stow,kAdjustHandsSecondary)==FirstStartChoice::None &&
@@ -696,8 +709,8 @@ void TestGuideRevision() {
   p=end+1;
  }
  if(!rest.empty()) { same=false; std::printf("    offered, not pinned: %s\n",rest.c_str()); }
- Check(same && kGuideRevision==4,
-       "the guide's rows are the ones pinned at revision 4 - a change raises kGuideRevision and pins them anew");
+ Check(same && kGuideRevision==5,
+       "the guide's rows are the ones pinned at revision 5 - a change raises kGuideRevision and pins them anew");
 }
 
 void TestRidingView() {

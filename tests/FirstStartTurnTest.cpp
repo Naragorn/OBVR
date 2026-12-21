@@ -35,8 +35,9 @@ void TestTurns() {
 	      "the T-pose -> weapon places: in place");
 	Check(FirstStartTurnTo(FirstStartPage::Places, FirstStartPage::Stow) == FirstStartTurn::InPlace,
 	      "weapon places -> stow: in place");
-	Check(FirstStartTurnTo(FirstStartPage::Stow, FirstStartPage::WhichHand) == FirstStartTurn::InPlace,
-	      "stow -> which hand: in place");
+	Check(FirstStartTurnTo(FirstStartPage::Stow, FirstStartPage::Practice) == FirstStartTurn::InPlace &&
+	          FirstStartTurnTo(FirstStartPage::Practice, FirstStartPage::WhichHand) == FirstStartTurn::InPlace,
+	      "stow -> practice -> which hand: in place");
 	Check(FirstStartTurnTo(FirstStartPage::WhichHand, FirstStartPage::RunBy) == FirstStartTurn::InPlace,
 	      "which hand -> running: in place");
 	Check(FirstStartTurnTo(FirstStartPage::RunBy, FirstStartPage::Controls) == FirstStartTurn::Reopen,
