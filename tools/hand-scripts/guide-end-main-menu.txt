@@ -25,6 +25,12 @@ expect Inventory practice: Let go of both grips
 expect Inventory practice: Pull your hands apart
 expect Inventory practice: Bring your hands back together
 expect Inventory practice: Inventory closed
+expect Practice page: pulling visible
+expect Practice page: retry hidden
+expect Practice page: practice_open visible 100%
+expect Practice page: practice_closing visible
+expect Practice page: practice_closed hidden
+reject Practice page: unavailable
 expect Native menus: first start - Which is your sword hand?
 reject Tablet: the scroll sends the menu key
 reject a UI update command failed
@@ -88,6 +94,10 @@ left pos -0.3 -0.30 -0.45
 right pos 0.3 -0.30 -0.45
 wait 1.5
 mark practice_open
+left pos -0.115 -0.30 -0.45
+right pos 0.115 -0.30 -0.45
+wait 0.6
+mark practice_closing
 left pos -0.06 -0.30 -0.45
 right pos 0.06 -0.30 -0.45
 wait 0.4

@@ -4540,6 +4540,7 @@ void ResetHandFeatures(const Config& config, bool headset, const hands::HandStep
 	g_rings.quickMenuLayer.Hide(g_headTracker.GetBackendForFrame());
 	g_rings.spellRingLayer.Hide(g_headTracker.GetBackendForFrame());
 	g_held.stowSpotLayer.Hide(g_headTracker.GetBackendForFrame());
+	g_held.practiceLayer.Hide(g_headTracker.GetBackendForFrame());
 	g_holster.signLayer.Hide(g_headTracker.GetBackendForFrame());
 	g_walkersShake.signLayers[0].Hide(g_headTracker.GetBackendForFrame());
 	g_walkersShake.signLayers[1].Hide(g_headTracker.GetBackendForFrame());

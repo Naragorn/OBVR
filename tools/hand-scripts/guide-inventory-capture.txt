@@ -1,0 +1,46 @@
+# Source for inventory-practice.dds. Run in an isolated slot at full
+# resolution. Capture only the left-hand inventory panel of the layer.
+# Confirm the crop and visible items before replacing the DDS.
+ini Onboarding ShowAtStart=0
+ini Onboarding StartGuide=0
+ini Debug LayerDump=1
+ini Hands Enabled=1
+ini Tablet Enabled=1
+# The page in the hand as it was aimed at: a quarter turn alone (the defaults of
+# 2026-11-27 lean, tilt and move it).
+ini Tablet HeldLeanDegrees=0
+ini Tablet HeldRollDegrees=0
+ini Tablet HeldAcrossCm=0
+ini Tablet HeldOutCm=0
+# Opened by the B up-and-down is held from below (the clipboard) - the place the beam and finger are aimed at.
+ini Tablet Unroll=vertical
+# The drawn hand at the controller's origin, not the player's grip: the
+# beam's angles (tablet-sweep.txt) are aimed at a page held there.
+ini Hands LeftHandGripX=0
+ini Hands LeftHandGripY=0
+ini Hands LeftHandGripZ=0
+ini Hands HandGripUpMetres=0
+ini Hands HandGripForwardMetres=0
+ini Tablet InScene=1
+ini Render UnpausedMenus=0
+ini Render MonitorMenusOnly=0
+expect HandScript: finished
+expect Tablet: the Inventory page read
+console player.additem 00025231 1
+console player.additem 00017829 20
+console player.additem 0001C6CD 1
+console player.additem 000733ED 1
+console player.additem 0001C6D1 1
+wait 12
+left pos -0.12 -0.32 -0.32
+left rot 0 0 0
+right pos 0.15 -0.25 -0.15
+right rot 40 25 0
+wait 1.5
+mark world
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark inventory
+wait 1

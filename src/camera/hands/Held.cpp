@@ -18,7 +18,9 @@
 #include "render/GameDevice.h"
 #include "test/HandScriptRuntime.h"
 #include "vr/PlaceNear.h"
-#include "vr/MenuPlace.h"
+#include "game/ItemIcons.h"
+#include "platform/PluginPath.h"
+#include "render/DdsImage.h"
 #include "game/GuidePractice.h"
 #include "vr/PotionBelt.h"
 
@@ -327,6 +329,45 @@ void StepMealAfter(HeldState& state, float deltaSeconds) {
 	}
 }
 
+// Load once on entering practice, before the first pull. The main menu
+// has no world inventory to draw from, so use the captured equipment page.
+static bool PreparePracticePage(HeldState& state, vr::OpenVRBackend& backend) {
+	std::vector<UInt8> bytes;
+	std::vector<render::Pixel> pixels;
+	UInt32 width = 0, height = 0;
+	if (!game::ReadGameFile("Textures\\Menus\\OBVR\\inventory-practice.dds", bytes) ||
+	    !render::DecodeDds(bytes.data(), static_cast<UInt32>(bytes.size()), pixels, width, height) ||
+	    width != vr::kPracticeWidth || height != vr::kPracticeHeight) return false;
+	for (auto& pixel : pixels) pixel = ui::SwapRedAndBlue(pixel);
+	return state.practiceLayer.PrepareStatic(backend, render::GetGameDevice(), pixels);
+}
+
+static bool UpdatePracticePage(HeldState& state, vr::OpenVRBackend& backend, const vr::HandModeFrame& frame,
+                               const vr::HandSettings& settings, vr::InventoryPractice& practice) {
+	if (!state.practicing && !state.practiceReady) {
+		state.practiceReady = PreparePracticePage(state, backend);
+		if (!state.practiceReady) OBVR_LOG("Practice page: unavailable - continuing with instructions only");
+	}
+	vr::StepPractice(practice, vr::ScrollFrameOf(frame, settings, {}));
+	const auto page = vr::PlacePracticePage(practice, frame, settings);
+	const bool shown = page.visible && state.practiceReady &&
+	                   state.practiceLayer.PlaceStatic(backend, page.pose, page.width, page.bounds);
+	if (!shown) state.practiceLayer.Hide(backend);
+	if (test::HandScriptMarkedThisFrame()) {
+		const char* mark = test::HandScriptMarkName();
+		OBVR_LOG("Practice page: %s %s %.0f%%, width %.3f, bounds %.3f %.3f %.3f %.3f", mark,
+		         state.practiceLayer.IsVisible() ? "visible" : "hidden", static_cast<double>(practice.scroll.amount * 100),
+		         static_cast<double>(page.width), static_cast<double>(page.bounds.uMin), static_cast<double>(page.bounds.vMin),
+		         static_cast<double>(page.bounds.uMax), static_cast<double>(page.bounds.vMax));
+		if (shown && practice.scroll.amount >= 1.0f) {
+			char name[96], path[512];
+			std::snprintf(name, sizeof(name), "OBVR-Practice-%s.bmp", mark);
+			if (platform::BuildGamePath(name, path, sizeof(path))) state.practiceLayer.SaveBmp(path);
+		}
+	}
+	return shown;
+}
+
 void UpdateStowPlacing(HeldState& state, Config& config, vr::OpenVRBackend& backend, const vr::HandModeFrame& frame,
                        float deltaSeconds) {
 	vr::StowPlaceInput in;
@@ -397,13 +438,15 @@ void UpdateStowPlacing(HeldState& state, Config& config, vr::OpenVRBackend& back
 		         static_cast<double>(v.spot.z));
 	}
 	const bool wasPracticing = state.practicing;
+	const bool page = practice && UpdatePracticePage(state, backend, frame, config.hands, *practice);
 	state.practicing = practice != nullptr;
-	bool lit = v.dragging;
-	if (practice) {
-		const auto step = vr::StepPractice(*practice, vr::ScrollFrameOf(frame, config.hands, {}));
-		lit = step == vr::PracticeStep::Pull || step == vr::PracticeStep::Open;
+	if (wasPracticing && !practice && state.practiceLayer.IsVisible()) {
+		state.practiceLayer.Hide(backend);
+		OBVR_LOG("Practice page: hidden on leaving the guide step");
 	}
-	if ((v.active || practice) && frame.headValid) {
+	const bool lit = v.dragging || (practice && (practice->step == vr::PracticeStep::Pull ||
+	                                             practice->step == vr::PracticeStep::Open));
+	if ((v.active || practice) && frame.headValid && !page) {
 		if (state.stowSpotView.lit != lit) {
 			state.stowSpotView.lit = lit;
 			++state.stowSpotRevision;

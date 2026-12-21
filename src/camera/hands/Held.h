@@ -21,6 +21,7 @@
 #include "ui/StowSpotPainter.h"
 #include "vr/HandInput.h"
 #include "vr/PlaceNear.h"
+#include "vr/PracticePage.h"
 #include "vr/Stow.h"
 #include "vr/StowPlace.h"
 
@@ -51,6 +52,9 @@ struct HeldState {
 	// window's commands taken as they come.
 	vr::StowPlaceState stowPlace;
 	bool practicing = false;
+	ui::CanvasOverlay practiceLayer{"obvr.inventory.practice", "OBVR Practice Inventory", vr::kPracticeWidth,
+	                                vr::kPracticeHeight};
+	bool practiceReady = false;
 	bool eatWasAtMouth = false;
 	UInt32 eatPoisonRef = 0;
 	UInt32 eatLinesLeft = 40;

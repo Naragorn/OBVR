@@ -4,7 +4,7 @@
 
 Unpublished. Use the release branch `codex/release-0.3.0` for the eventual tag.
 Keep the work on hand physics, combat, reins and the tablet after `73f4c6e2` on
-`main` for a later version. Use the guide candidate below for the next headset test.
+`main` for a later version. Use the visible inventory candidate below for the next headset test.
 The earlier frozen archive predates this change.
 
 The GitHub, Discord and Nexus texts below are drafts for publication.
@@ -118,10 +118,47 @@ and `LICENSE`. Use `--obng-dir artifacts/companions/OBNG`. Keep the five other
 plugins as pinned in `tools/release-companions.json`. Keep the matching OBVR
 and OBNG maps for crash reports.
 
-### Guide candidate, 2026-12-21
+### Visible inventory candidate, 2026-12-21
 
-Use the complete ZIP in `artifacts/release-0.3.0/guide-package` for the
-next headset test. Compared with the previous frozen ZIP, only OBVR.dll
+Use the complete ZIP in `artifacts/release-0.3.0/page-package`. Checked
+all 83 paths, ZIP integrity and the DLL and DDS against the test inputs.
+Compared with the previous guide package, this adds the inventory DDS
+and changes OBVR.dll and the two doctor scripts. Both doctors and the
+plugin now check 51 files.
+
+| Output | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0.zip | `223f13c92d0fed6ab0708860779ede7ec56edacffea307b79147916a6718bcdc` |
+| OBVR.dll | `0844ac772020e6368e510ac1560676d724d74522ec24cdc747a8ac74f34db35a` |
+| OBVR-0.3.0.map | `720ae241cbf7bd653548650f0df085f4987a6c597b894ab921a3bb37658dd415` |
+
+Guide revision 6 offers practice again. The guide uses the same tablet
+placement and centre-out crop as gameplay, with a fixed inventory picture
+on an overlay. It never opens a save or accepts item selections. A missing
+picture leaves the gesture instructions and Skip available.
+
+The source is the inventory layer of an isolated OBVRHarness save
+(`guide-inventory-capture.txt`, full Dream Air resolution for the picture,
+`capture-weapons/20261221-152109-slot1` under `artifacts/release-0.3.0/scroll-runs`).
+From the 2018 by 844 layer, export only the 448 by 480 panel at x=12, y=75
+as uncompressed RGB DDS without mipmaps. The saved practice canvas matched
+that panel pixel for pixel. The first capture without equipment contained
+mod entries and was discarded.
+
+All 403 Linux tests passed normally and with ASan and UBSan after updating
+the asset lists and doctor counts. Both final Linux harness runs passed.
+The light main-menu run exercised retry, opening to 34 cm, partial closing
+and hiding on completion. The laser run used full Dream Air resolution for
+aiming and hid the fully open page on Skip. An earlier light run verified
+the text fallback with the texture missing. The local installation matched
+the package with the player's settings and bindings preserved.
+
+The stand-in records overlay calls,
+not the composited view. Confirm visibility, scale and orientation with a headset.
+
+### Earlier guide candidate, 2026-12-21
+
+Compared with the previous frozen ZIP, only OBVR.dll
 and the AdjustHands, Controls, Onboarding and Settings menu XMLs changed.
 Checked ZIP integrity, all 82 paths and each file's contents.
 

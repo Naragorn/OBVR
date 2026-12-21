@@ -39,6 +39,12 @@ public:
 	bool Show(vr::OpenVRBackend& backend, void* gameDevice, const vr::openvr::HmdMatrix34& pose,
 	          float widthMetres, float alpha, UInt32 revision, PaintFn paint, const void* context);
 
+	// A fixed drawing only needs one upload. Move and uncover it using
+	// texture bounds without resubmitting its pixels as the hands move.
+	bool PrepareStatic(vr::OpenVRBackend& backend, void* device, std::vector<render::Pixel>& pixels);
+	bool PlaceStatic(vr::OpenVRBackend& backend, const vr::openvr::HmdMatrix34& pose, float width,
+	                 const vr::openvr::VRTextureBounds& bounds);
+
 	// Makes the texture and the overlay and hands the texture to the
 	// compositor once, the overlay staying hidden: the first hand-over of a
 	// texture is the one SteamVR's vrclient imports it at, 90 to 110 ms on

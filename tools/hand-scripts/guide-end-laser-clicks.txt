@@ -20,6 +20,8 @@ expect HandScript: finished
 expect Native menus: first start - Inventory practice
 expect Native menus: first start - Which is your sword hand?
 reject Inventory practice: Inventory closed
+expect Practice page: practice_skip visible
+expect Practice page: hidden on leaving the guide step
 expect Native onboarding: Full VR selected and saved
 expect Native menus: first start - You're ready
 expect Native menus: first start - the guide is over, the main menu next
@@ -84,6 +86,16 @@ right trigger 1
 wait 0.2
 right trigger 0
 wait 2
+# Skip with the practice page already unrolled. The next page must hide it.
+left pos -0.05 -0.33 -0.17
+right pos 0.05 -0.33 -0.17
+wait 0.6
+left grip 1
+right grip 1
+wait 0.5
+left pos -0.28 -0.25 -0.35
+right pos 0.15 -0.25 -0.35
+wait 0.6
 mark practice_skip
 right rot 48 5 0
 wait 0.8
@@ -91,6 +103,8 @@ right trigger 1
 wait 0.4
 right trigger 0
 wait 2
+left grip 0
+right grip 0
 mark which_hand
 right rot 48 18 0
 wait 0.8

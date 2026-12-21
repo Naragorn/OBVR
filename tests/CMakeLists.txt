@@ -3346,7 +3346,7 @@ endif()
 add_test(NAME pose_prediction COMMAND pose_prediction_test)
 
 # The tablet as a scroll (vr/TabletScroll.h): pure.
-add_executable(tablet_scroll_test TabletScrollTest.cpp)
+add_executable(tablet_scroll_test TabletScrollTest.cpp ../src/vr/Quaternion.cpp)
 target_include_directories(tablet_scroll_test PRIVATE ../src)
 if(NOT MSVC)
 	target_compile_options(tablet_scroll_test PRIVATE -Wall -Wextra)

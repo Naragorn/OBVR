@@ -168,6 +168,28 @@ render::OverlayWarmResult CanvasOverlay::Warm(vr::OpenVRBackend& backend, void* 
 	return render::OverlayWarmResult::Handed;
 }
 
+bool CanvasOverlay::PrepareStatic(vr::OpenVRBackend& backend, void* device, std::vector<render::Pixel>& pixels) {
+	if (pixels.size() != static_cast<size_t>(m_width) * m_height || !EnsureTexture(device) ||
+	    !EnsureOverlayAndVulkan(backend, device)) return false;
+	m_pixels.swap(pixels);
+	if (!Upload() || !HandOver(backend, device)) return false;
+	m_painted = m_handed = true;
+	return true;
+}
+
+bool CanvasOverlay::PlaceStatic(vr::OpenVRBackend& backend, const vr::openvr::HmdMatrix34& pose, float width,
+                                const vr::openvr::VRTextureBounds& bounds) {
+	if (!m_painted || !m_handed) return false;
+	if (backend.SetOverlayTextureBounds(m_overlay, bounds) != vr::openvr::kOverlayErrorNone ||
+	    backend.SetOverlayWidthInMetres(m_overlay, width) != vr::openvr::kOverlayErrorNone ||
+	    backend.SetOverlayTransformAbsolute(m_overlay, pose) != vr::openvr::kOverlayErrorNone) {
+		Hide(backend);
+		return Stuck("the page could not be placed");
+	}
+	if (!m_visible) m_visible = backend.ShowOverlay(m_overlay) == vr::openvr::kOverlayErrorNone;
+	return m_visible || Stuck("the page could not be shown");
+}
+
 bool CanvasOverlay::Show(vr::OpenVRBackend& backend, void* gameDevice,
                          const vr::openvr::HmdMatrix34& pose, float widthMetres, float alpha,
                          UInt32 revision, PaintFn paint, const void* context) {

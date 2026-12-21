@@ -730,8 +730,8 @@ void TestGuideRevision() {
   p=end+1;
  }
  if(!rest.empty()) { same=false; std::printf("    offered, not pinned: %s\n",rest.c_str()); }
- Check(same && kGuideRevision==5,
-       "the guide's rows are the ones pinned at revision 5 - a change raises kGuideRevision and pins them anew");
+ Check(same && kGuideRevision==6,
+       "the guide's rows are the ones pinned at revision 6 - a change raises kGuideRevision and pins them anew");
 }
 
 void TestRidingView() {
