@@ -1,13 +1,11 @@
 # Repository instructions
 
-## Quality and scope rules
+## Proof and scope
 
-- Prefer root-cause fixes over workarounds.
-- Require hard, reproducible proof and state assumptions explicitly.
-- Exercise every meaningful logic flow in tests, including relevant branch combinations, refusal paths, and fallback paths. Extract decision logic into testable units when needed.
-- Preserve existing behavior unless a change is explicitly intended.
-- Keep changes focused and minimal.
-- Do not hide unexpected failures or claim coverage that was not run.
+- Define the expected player-visible or technical result and a repeatable check before changing behavior. Reproduce defects where possible, distinguish observations from hypotheses and fix the cause. Keep changes focused and preserve unrelated behavior.
+- For testable logic, start with a failing regression or behavior test. Exercise meaningful branches, combinations, refusals and fallbacks. Extract decision logic into small testable units when needed.
+- Recheck the original symptom in the relevant environment. Use the harness for in-game behavior, layer dumps for menu wrapping and eye captures for rendering. Use SteamVR or real hardware for claims that depend on them. State what the stand-in could not verify.
+- Run applicable checks and report unexpected failures and untested paths. For instructions or documentation alone, check the changed text, references and diff.
 - Code, comments, documentation, and Git commit messages must be in English.
 - No giant functions or files. A new function stays at or under 100 lines and a new file at or under 1000 lines; put new logic in its own small unit (a pure logic header plus a thin caller) instead of growing a big one. Functions and files already over those limits are recorded in `tests/function-sizes.txt` and may only shrink: `function_sizes_test` fails when one grows. When it does, split the code, never raise the table; lower the table when code shrinks (`function_sizes_test --print > tests/function-sizes.txt`).
 
@@ -36,7 +34,7 @@
 - Full detail: `docs/hand-script-harness.md`, "Without SteamVR" and "Several runs at once". The short of it, since 2026-11-17:
 - The default for a scenario about the game itself (hands, menus, the laser, combat, movement) - no SteamVR, no deploy, beside any other run:
   `python3 tools/hand-script-run.py tools/hand-scripts/<scenario>.txt --headless --no-steamvr --parallel --light --plugin build-linux-clangcl/OBVR.dll`
-- `--light` is the default (Nadi, 2026-12-14): the stand-in's eyes at 1024x1024, the slot's Oblivion.ini turned down, the game at nice 19 - in the world about 35 W less GPU power and 2 GB less VRAM (docs/hand-script-harness.md, "A light run"). Leave it off only where the turned-down game would defeat the run: eye pictures, films (`--record`), anything about rendering (water, grass, shadows, MSAA, the resolution itself), performance or timing measurements, and a scenario that depends on the full eye size. Say in the report why a run went without it.
+- `--light` is the recommended default (Nadi, 2026-12-14): the stand-in's eyes at 1024x1024, the slot's Oblivion.ini turned down, the game at nice 19 - in the world about 35 W less GPU power and 2 GB less VRAM (docs/hand-script-harness.md, "A light run"). Pass it explicitly (the runner uses an opt-in flag). Leave it off where the turned-down game would defeat the run: eye pictures, films (`--record`), anything about rendering (water, grass, shadows, MSAA, the resolution itself), performance or timing measurements, and a scenario that depends on the full eye size. Say in the report why a run went without it.
 - `--no-steamvr`: SteamVR does not have to run; OBVR loads the stand-in runtime `openvr_mock.dll` (built with `OBVR.dll`). Steam itself still has to run.
 - `--parallel`: the run takes one of four slots under `~/.local/share/obvr-harness` - its own mirror of the game folder and its own Proton prefix. The player's game is not touched, so such a run needs no busy/free with other sessions. `--plugin FILE` (repeatable) puts a build under test into the mirror's plugin folder (`OBVR.dll`, `OBNG.dll`, an INI); files elsewhere in `Data` (menus, textures, an `.esp`) are the player's, linked, and still need a deploy.
 - The stand-in's headset is the Pimax Dream Air by default (4036x3376 an eye, 72 Hz, IPD 63 mm); `--headset beyond` is the Bigscreen Beyond (2568x2568, 75 Hz) the older Linux scenarios were written with; `--hz`, `--eye WIDTHxHEIGHT`, `--ipd MM` over the headset's own.
