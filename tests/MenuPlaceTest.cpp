@@ -313,16 +313,18 @@ void TestPixels() {
 	      "the whole layer shown: the pixel as it always was");
 }
 
-void TestTabletMapDrag() {
+void TestTabletMapDrag(bool direct) {
 	HandSettings s = PlainSettings();
 	HandModeFrame f = TabletFrameUp();
 	f.tablet.page = game::kMenuIdMap;
 	f.dtSeconds = 1.0f / 90.0f;
 	f.right.position = NiPoint3{0.0f, 0.2f, -0.41f};
 	s.laserMaxStep = 12.0f;
+	s.laserCursorDirect = direct;
 	HandMode mode;
 	HandModeResult r = mode.Update(f, s);
-	Check(r.cursorWanted && r.controls.menuClick && !r.cursorDx && !r.cursorDy,
+	Check(r.cursorWanted && Near(r.cursorWantedX, 500.0f) && Near(r.cursorWantedY, 600.0f) &&
+	          r.controls.menuClick && !r.cursorDx && !r.cursorDy,
 	      "contact picks the tile without panning from the old engine cursor");
 	r = mode.Update(f, s);
 	Check(!r.cursorWanted && r.controls.menuClick && !r.cursorDx && !r.cursorDy,
@@ -339,7 +341,7 @@ void TestTabletMapDrag() {
 	Check(r.cursorDx < 0 && !r.cursorDy, "reversing the finger reverses the pan");
 	f.right.position.z = 0.0f;
 	r = mode.Update(f, s);
-	Check(!r.controls.menuClick && r.cursorWanted, "release restores direct pointing");
+	Check(!r.controls.menuClick && r.cursorWanted == direct, "release restores the configured laser mode");
 	f.right.position.z = -0.385f;
 	r = mode.Update(f, s);
 	Check(r.pokeHover && !r.controls.menuClick && r.cursorWanted && r.cursorDx == -12,
@@ -1235,7 +1237,8 @@ int main() {
 	TestOffHandLost();
 	TestPlace();
 	TestPixels();
-	TestTabletMapDrag();
+	TestTabletMapDrag(true);
+	TestTabletMapDrag(false);
 	TestInHandMode();
 	TestTabs();
 	TestMirrorTab();

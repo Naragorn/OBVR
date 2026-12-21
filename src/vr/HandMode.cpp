@@ -1039,7 +1039,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 	float pressY = 0.0f;
 	float pressHeight = f.layerPixelsHeight;
 
-	// The tile search can use the exact tip, but a drag follows the engine's
+	// Map touch picks at the fingertip regardless of laser mode. A drag follows the engine's
 	// own cursor. On the map approach at laser gain even before the first
 	// tile is picked. Full steps can oscillate across the tip indefinitely.
 	const bool map = f.menuIsDragSurface || (target.tablet && target.tablet->page == game::kMenuIdMap &&
@@ -1079,7 +1079,7 @@ void HandMode::PointAtMenu(const HandModeFrame& f, const HandSettings& s, HandMo
 			r.cursorDx = CursorStep(f.cursorX, px, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
 			r.cursorDy = CursorStep(f.cursorY, py, direct ? 1.0f : s.laserGain, direct ? 4096.0f : s.laserMaxStep);
 		}
-		if (s.laserCursorDirect && !dragging && !(finger && mapDrag)) {
+		if (finger && target.tablet && map ? !mapDrag : s.laserCursorDirect && !dragging) {
 			r.cursorWanted = true;
 			r.cursorWantedX = px;
 			r.cursorWantedY = py;
