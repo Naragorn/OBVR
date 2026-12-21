@@ -17,7 +17,7 @@ ini Render MainMenuDome=1
 ini Hands Dismemberment=1
 
 expect HandScript: finished
-expect Native menus: first start - Try your inventory
+expect Native menus: first start - Inventory practice
 expect Native menus: first start - Which is your sword hand?
 reject Inventory practice: Inventory closed
 expect Native onboarding: Full VR selected and saved
@@ -141,7 +141,7 @@ wait 0.2
 right trigger 0
 wait 2.5
 mark ready
-right rot 48 18 0
+right rot 48 5 0
 wait 0.8
 mark on_ready
 right trigger 1

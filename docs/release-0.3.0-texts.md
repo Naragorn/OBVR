@@ -4,7 +4,7 @@
 
 Unpublished. Use the release branch `codex/release-0.3.0` for the eventual tag.
 Keep the work on hand physics, combat, reins and the tablet after `73f4c6e2` on
-`main` for a later version. Use the inventory practice candidate below for the next headset test.
+`main` for a later version. Use the guide candidate below for the next headset test.
 The earlier frozen archive predates this change.
 
 The GitHub, Discord and Nexus texts below are drafts for publication.
@@ -118,7 +118,41 @@ and `LICENSE`. Use `--obng-dir artifacts/companions/OBNG`. Keep the five other
 plugins as pinned in `tools/release-companions.json`. Keep the matching OBVR
 and OBNG maps for crash reports.
 
-### Inventory practice candidate, 2026-12-21
+### Guide candidate, 2026-12-21
+
+Use the complete ZIP in `artifacts/release-0.3.0/guide-package` for the
+next headset test. Compared with the previous frozen ZIP, only OBVR.dll
+and the AdjustHands, Controls, Onboarding and Settings menu XMLs changed.
+Checked ZIP integrity, all 82 paths and each file's contents.
+
+| Output | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0.zip | `e1b32e099cc59d39ae213dc9de2f3e65b4542ac3a7e78f942c6a71bd02e29d81` |
+| OBVR.dll | `2c95cccc538542191893681e6007d40216b93c1c868c643c5f0f1e1063bd226f` |
+| OBVR-0.3.0.map | `06c9239b3c7d441165f6dbf71c2e65a0ffead8547afb3a614a6d2032627fd305` |
+
+Guide revision 5 adds inventory practice after placing the ring. The guide
+shows two short sections on each text page and keeps drawings alongside
+the pose and controls. During practice the lower section explains that
+Traditional inventory on the Comfort page puts the menu in front and
+disables the gesture. The same setting is under Laser & wrist menus in
+the full settings. Skip only advances the guide.
+
+All 403 Linux tests passed normally and with ASan and UBSan. Isolated
+Proton runs under `artifacts/release-0.3.0/release-guide-runs` used full
+Dream Air resolution for text inspection and laser aim, with LayerDump
+and the packaged menus linked into each slot. The main-menu script also
+turned through all five controls drawings. Both main-menu scripts ended
+after five seconds idle in this last layout pass. The earlier full runs
+including 30 seconds idle are in `all-runs`. The seated script used
+ShowAtStart=0 and StartGuide=0 to load a save before calling the guide.
+All three scenarios passed on the packaged DLL (150801 slots 1 and 4,
+150832 slot 2). The first attempt to start the laser test had no free slot.
+The Linux install matched the package after deployment, with both user
+INIs preserved. Physical controllers and the ring overlay still need a
+real headset check.
+
+### Earlier practice prototype, b806c10c
 
 Guide revision 5 offers the updated guide once to returning players. In Full VR
 the saved ring stays fixed. The practice page runs the two-grip scroll on its own

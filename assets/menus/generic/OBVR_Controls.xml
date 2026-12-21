@@ -27,7 +27,7 @@
   <y><copy src="screen()" trait="height"/><sub src="me()" trait="height"/><div>2</div></y>
   <text name="title">
    <font> 1 </font><string><copy src="OBVRControls" trait="user0"/></string>
-   <x> 36 </x><y> 22 </y><depth> 3 </depth>
+   <x><copy>760</copy><sub src="me()" trait="width"/><div>2</div></x><y> 22 </y><depth> 3 </depth>
    <red> 70 </red><green> 45 </green><blue> 25 </blue><alpha>255</alpha>
   </text>
   <image name="pic0">
@@ -112,27 +112,27 @@
   </image>
   <text name="line0">
    <font>3</font><string> </string>
-   <x>36</x><y>388</y><wrapwidth>688</wrapwidth><depth>3</depth>
+   <x><copy>760</copy><sub src="me()" trait="width"/><div>2</div></x><y>388</y><wrapwidth>688</wrapwidth><depth>3</depth>
    <red>60</red><green>45</green><blue>30</blue><alpha>255</alpha>
   </text>
   <text name="line1">
    <font>3</font><string> </string>
-   <x>36</x><y>420</y><wrapwidth>688</wrapwidth><depth>3</depth>
+   <x><copy>760</copy><sub src="me()" trait="width"/><div>2</div></x><y>420</y><wrapwidth>688</wrapwidth><depth>3</depth>
    <red>60</red><green>45</green><blue>30</blue><alpha>255</alpha>
   </text>
   <text name="line2">
    <font>3</font><string> </string>
-   <x>36</x><y>452</y><wrapwidth>688</wrapwidth><depth>3</depth>
+   <x><copy>760</copy><sub src="me()" trait="width"/><div>2</div></x><y>452</y><wrapwidth>688</wrapwidth><depth>3</depth>
    <red>60</red><green>45</green><blue>30</blue><alpha>255</alpha>
   </text>
   <text name="line3">
    <font>3</font><string> </string>
-   <x>36</x><y>484</y><wrapwidth>688</wrapwidth><depth>3</depth>
+   <x><copy>760</copy><sub src="me()" trait="width"/><div>2</div></x><y>484</y><wrapwidth>688</wrapwidth><depth>3</depth>
    <red>60</red><green>45</green><blue>30</blue><alpha>255</alpha>
   </text>
   <text name="line4">
    <font>3</font><string> </string>
-   <x>36</x><y>516</y><wrapwidth>688</wrapwidth><depth>3</depth>
+   <x><copy>760</copy><sub src="me()" trait="width"/><div>2</div></x><y>516</y><wrapwidth>688</wrapwidth><depth>3</depth>
    <red>60</red><green>45</green><blue>30</blue><alpha>255</alpha>
   </text>
   <rect name="primary">
@@ -140,7 +140,7 @@
    <x>36</x><y>560</y><width>200</width><height>45</height><depth>4</depth>
    <include src="OBVR/button_highlight.xml" />
    <text name="label">
-    <font>3</font><string><copy src="OBVRControls" trait="user2"/></string><x>12</x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
+    <font>3</font><string><copy src="OBVRControls" trait="user2"/></string><x><copy>200</copy><sub src="me()" trait="width"/><div>2</div></x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
     <red>70</red><green>45</green><blue>25</blue><alpha>255</alpha>
    </text>
   </rect>
@@ -149,7 +149,7 @@
    <x>524</x><y>560</y><width>200</width><height>45</height><depth>4</depth>
    <include src="OBVR/button_highlight.xml" />
    <text name="label">
-    <font>3</font><string><copy src="OBVRControls" trait="user3"/></string><x>12</x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
+    <font>3</font><string><copy src="OBVRControls" trait="user3"/></string><x><copy>200</copy><sub src="me()" trait="width"/><div>2</div></x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
     <red>70</red><green>45</green><blue>25</blue><alpha>255</alpha>
    </text>
   </rect>

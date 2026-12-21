@@ -363,8 +363,10 @@ void LeaveWeaponPlaces(ui::FirstStartPage page,vr::HolsterPlaceCommand command) 
 // third button shown only where it is a choice.
 bool FillFirstStart(ui::FirstStartPage page) {
  const ui::FirstStartText t=ui::FirstStartTextFor(page,g_chain.measured ? g_chain.measuredWords : nullptr,GetConfig().fullVrMode);
+ const bool sections=!t.logo && !t.picture;
  bool ok=Text("user0",t.title);
- ok=Text("user1",t.message) && ok;
+ ok=(sections ? WriteGuideSections(t.message) : Text("user1",t.message)) && ok;
+ ok=Number("user6",sections ? 255 : 0) && ok;
  ok=Text("user2",t.primary) && ok;
  ok=Text("user3",t.secondary) && ok;
  ok=Text("user4",t.reset) && ok;
@@ -373,10 +375,11 @@ bool FillFirstStart(ui::FirstStartPage page) {
  // The measure page: the T-pose's drawing, the text narrowed beside it.
  ok=Number("parchment\\tpose\\alpha",t.picture ? 255 : 0) && ok;
  ok=Number("parchment\\logo\\alpha",t.logo ? 255 : 0) && ok;  // the welcome page's mark under its title
- const bool single=t.logo || page==ui::FirstStartPage::Practice;
+ const bool single=t.logo || page==ui::FirstStartPage::Practice || page==ui::FirstStartPage::Tutorial;
+ ok=Number("user12",!single && !t.resetShown ? 1 : 0) && ok;
  ok=Number("user5",single ? 1 : 0) && ok;  // and that page laid out round the window's middle (OBVR_AdjustHands.xml)
- ok=Number("parchment\\secondary\\target",ui::kXmlBool[single ? 0 : 1]) && ok;  // its second button, under the first then, takes no click
- ok=Number("parchment\\message\\alpha",t.picture ? 0 : 255) && ok;
+ ok=Number("parchment\\secondary\\target",ui::kXmlBool[single || t.resetShown ? 0 : 1]) && ok;  // its second button, under the first then, takes no click
+ ok=Number("parchment\\message\\alpha",t.picture || sections ? 0 : 255) && ok;
  ok=Number("parchment\\messagenarrow\\alpha",t.picture ? 255 : 0) && ok;
  // A page without a title (the welcome: the mark alone) is named in the log by its page.
  OBVR_LOG("Native menus: first start - %s%s",t.title[0]!=' ' ? t.title : "Welcome (the mark alone)",ok ? "" : " (a UI update command failed)");

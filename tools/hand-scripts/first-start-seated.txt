@@ -14,7 +14,7 @@ count 2 Native menus: first start - Vanilla VR
 count 2 Native menus: first start - How do you want to play?
 count 1 Native menus: first start - Strike a T-pose
 expect Native menus: first start - kept seated: Full VR off and saved, the guide ends
-reject Native menus: first start - Try your inventory
+reject Native menus: first start - Inventory practice
 reject Native menus: first start - Which is your sword hand?
 reject HandScript: WARNING
 

@@ -15,10 +15,19 @@
  <user2> Start </user2>
  <user3> Cancel </user3>
  <user4> </user4>
- <!-- 1: the page is laid out round the window's middle - the title and the first button centred, the second
+ <!-- 1: the page is laid out round the window's middle - the first button centred, the second
       button, which then lies under it, no target (OBVR sets that; moved out of the window instead, at x 2260,
       the main menu took no click after the guide: newgame-after-guide.txt, 2026-11-15 14:45) (the first start's welcome page, ui/FirstStart.h FirstStartText::logo). -->
  <user5> 0 </user5>
+ <!-- Guide sections. Opacity and five lines alongside user1. -->
+ <user6> 0 </user6>
+ <user7> </user7>
+ <user8> </user8>
+ <user9> </user9>
+ <user10> </user10>
+ <user11> </user11>
+ <!-- Two choices use the outside columns. Standalone windows keep three. -->
+ <user12> 0 </user12>
  <rect name="parchment">
   <include src="generic_background.xml" />
   <user0> 720 </user0>
@@ -28,9 +37,45 @@
   <y><copy src="screen()" trait="height"/><sub src="me()" trait="height"/><div>2</div></y>
   <text name="title">
    <font> 1 </font><string><copy src="OBVRAdjustHands" trait="user0"/></string>
-   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div><sub>36</sub><mul src="OBVRAdjustHands" trait="user5"/><add>36</add></x>
+   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div></x>
    <y> 22 </y><depth> 3 </depth>
    <red> 70 </red><green> 45 </green><blue> 25 </blue><alpha>255</alpha>
+  </text>
+  <text name="guide0">
+   <font>1</font><string><copy src="OBVRAdjustHands" trait="user7"/></string>
+   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div></x>
+   <y>88</y><depth>3</depth>
+   <red>133</red><green>66</green><blue>24</blue><alpha><copy src="OBVRAdjustHands" trait="user6"/></alpha>
+  </text>
+  <text name="guide1">
+   <font>3</font><string><copy src="OBVRAdjustHands" trait="user1"/></string>
+   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div></x>
+   <y>139</y><depth>3</depth>
+   <red>55</red><green>34</green><blue>19</blue><alpha><copy src="OBVRAdjustHands" trait="user6"/></alpha>
+  </text>
+  <text name="guide2">
+   <font>3</font><string><copy src="OBVRAdjustHands" trait="user8"/></string>
+   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div></x>
+   <y>170</y><depth>3</depth>
+   <red>55</red><green>34</green><blue>19</blue><alpha><copy src="OBVRAdjustHands" trait="user6"/></alpha>
+  </text>
+  <text name="guide3">
+   <font>1</font><string><copy src="OBVRAdjustHands" trait="user9"/></string>
+   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div></x>
+   <y>230</y><depth>3</depth>
+   <red>110</red><green>65</green><blue>35</blue><alpha><copy src="OBVRAdjustHands" trait="user6"/></alpha>
+  </text>
+  <text name="guide4">
+   <font>3</font><string><copy src="OBVRAdjustHands" trait="user10"/></string>
+   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div></x>
+   <y>274</y><depth>3</depth>
+   <red>77</red><green>52</green><blue>32</blue><alpha><copy src="OBVRAdjustHands" trait="user6"/></alpha>
+  </text>
+  <text name="guide5">
+   <font>3</font><string><copy src="OBVRAdjustHands" trait="user11"/></string>
+   <x><copy>720</copy><sub src="me()" trait="width"/><div>2</div></x>
+   <y>301</y><depth>3</depth>
+   <red>77</red><green>52</green><blue>32</blue><alpha><copy src="OBVRAdjustHands" trait="user6"/></alpha>
   </text>
   <text name="message">
    <font>3</font><string><copy src="OBVRAdjustHands" trait="user1"/></string>
@@ -65,17 +110,17 @@
    <include src="OBVR/button_highlight.xml" />
    <text name="label">
     <font>3</font><string><copy src="OBVRAdjustHands" trait="user2"/></string>
-    <x><copy>200</copy><sub src="me()" trait="width"/><div>2</div><sub>12</sub><mul src="OBVRAdjustHands" trait="user5"/><add>12</add></x>
+    <x><copy>200</copy><sub src="me()" trait="width"/><div>2</div></x>
     <y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
     <red>70</red><green>45</green><blue>25</blue><alpha>255</alpha>
    </text>
   </rect>
   <rect name="secondary">
    <id>9502</id><target>&true;</target><locus>&true;</locus>
-   <x>260</x><y>345</y><width>200</width><height>45</height><depth>4</depth>
+   <x><copy>224</copy><mul src="OBVRAdjustHands" trait="user12"/><add>260</add></x><y>345</y><width>200</width><height>45</height><depth>4</depth>
    <include src="OBVR/button_highlight.xml" />
    <text name="label">
-    <font>3</font><string><copy src="OBVRAdjustHands" trait="user3"/></string><x>12</x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
+    <font>3</font><string><copy src="OBVRAdjustHands" trait="user3"/></string><x><copy>200</copy><sub src="me()" trait="width"/><div>2</div></x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
     <red>70</red><green>45</green><blue>25</blue><alpha>255</alpha>
    </text>
   </rect>
@@ -84,7 +129,7 @@
    <x>484</x><y>345</y><width>200</width><height>45</height><depth>4</depth>
    <include src="OBVR/button_highlight.xml" />
    <text name="label">
-    <font>3</font><string><copy src="OBVRAdjustHands" trait="user4"/></string><x>12</x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
+    <font>3</font><string><copy src="OBVRAdjustHands" trait="user4"/></string><x><copy>200</copy><sub src="me()" trait="width"/><div>2</div></x><y>8</y><wrapwidth>176</wrapwidth><depth>7</depth>
     <red>70</red><green>45</green><blue>25</blue><alpha>255</alpha>
    </text>
   </rect>

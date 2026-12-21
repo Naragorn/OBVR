@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ui/PracticeMessage.h"
+
 #include "core/Types.h"
 #include "ui/NativeControlsCard.h"
 #include "ui/NativeHandAdjust.h"
@@ -24,7 +26,7 @@ inline constexpr const char* kWeaponPlacesWindowMessage =
 	"Reset puts them back where your T-pose had them.";
 
 // The inventory ring's window opened from the settings (game/NativeMenuPrototype
-// kStowWindow): the guide's Stow page in the same words, and what Done does.
+// kStowWindow): includes the gesture when opened outside the guide.
 inline constexpr const char* kStowWindowMessage =
 	"Look down for the gold ring.\n"
 	"Let go of anything inside it\n"
@@ -177,78 +179,93 @@ struct FirstStartText {
 	bool logo = false;
 };
 
-// The longer pages' words, their lines broken where they read well (a line break is xOBSE's %r on the way to the
-// menu, NativeTextCommand; Nadi, 2026-11-15: "achte auch auf ansprechendere zeilenumbrüche"). Lines stay within
-// the window's width at its font (about 58 characters; 32 beside a picture).
+// Two groups of three lines. The first line of each is a heading.
+// Split only on page entry, before changing any visible text.
+inline bool GuideLines(const char* words, char (&lines)[6][80]) {
+	for (int i = 0; i < 6; ++i) {
+		int n = 0;
+		while (*words && *words != '\n') {
+			if (n >= 79) return false;
+			lines[i][n++] = *words++;
+		}
+		if (!n || (i == 5) != (*words == 0)) return false;
+		lines[i][n] = 0;
+		if (i < 5) ++words;
+	}
+	return true;
+}
+
 inline const char* FirstStartMessage(FirstStartPage page) {
 	switch (page) {
 	case FirstStartPage::Mode:
 		return "Full VR\n"
 		       "Stand up and play with your hands.\n"
-		       "Swing swords, draw arrows, grab things for real.\n"
-		       "We'll take a quick measurement first.\n"
-		       "\n"
+		       "We start with a quick measurement of your reach.\n"
 		       "Vanilla VR\n"
 		       "Sit back with a gamepad or mouse and keyboard.\n"
-		       "The headset is your view, the rest plays like the original.\n"
-		       "You can switch later in the settings.";
+		       "You can switch later in settings.";
 	case FirstStartPage::Places:
-		return "Look down. See the gold circles?\n"
-		       "That's where your gear lives:\n"
-		       "one-handers, torches and shields on your hips,\n"
-		       "big weapons, staffs and bows on your back.\n"
-		       "One-handers fit on your back too.\n"
-		       "\n"
-		       "Grab a circle to move it,\n"
-		       "the right stick changes its size.";
+		return "Look down for the gold circles\n"
+		       "Keep shields, torches and one-handed weapons on your hips.\n"
+		       "Bows, staves and large weapons go on your back.\n"
+		       "Adjust your gear\n"
+		       "Grab a circle to move it. Both hips move together.\n"
+		       "Push the right stick up or down to resize it.";
 	case FirstStartPage::Stow:
-		return "Look down for the gold ring.\n"
-		       "Let go of anything inside it\n"
-		       "and it goes straight into your inventory.\n"
-		       "\n"
-		       "Grab with both empty hands in it and pull them apart:\n"
-		       "your inventory opens.\n"
-		       "\n"
-		       "Grab the ring to move it,\n"
-		       "the right stick changes its size.";
+		return "Look down for the gold ring\n"
+		       "Drop an item inside the ring to keep it.\n"
+		       "It goes straight into your inventory.\n"
+		       "Find a comfortable spot\n"
+		       "Grab the ring and move it within easy reach.\n"
+		       "Push the right stick up or down to resize it.";
+	case FirstStartPage::Practice:
+		return "1. Get ready\n"
+		       "Bring both hands together inside the gold ring.\n"
+		       "Squeeze both grips at once and hold.\n"
+		       "Prefer the classic menu?\n"
+		       "In Comfort, turn on Traditional inventory.\n"
+		       "This puts the menu in front of you and turns off the gesture.";
 	case FirstStartPage::Seated:
-		return "Gamepad or mouse and keyboard, just like the original.\n"
-		       "You look around with the headset.\n"
-		       "\n"
-		       "Changed your mind? Switch in the settings anytime.";
+		return "Gamepad or mouse and keyboard\n"
+		       "Play seated with the controls you already know.\n"
+		       "Look around by turning your head.\n"
+		       "Want to play standing?\n"
+		       "You can switch in settings anytime.\n"
+		       "Choose Back to try motion controls now.";
+	case FirstStartPage::WhichHand:
+		return "Your weapon hand\n"
+		       "Choose the hand you use to swing a sword.\n"
+		       "Use it to draw your bowstring, too.\n"
+		       "Your other hand\n"
+		       "Hold your shield or bow in this hand.\n"
+		       "Use it to carry a torch in the dark.";
 	case FirstStartPage::RunBy:
-		return "Push the left stick to walk, all the way to run.\n"
-		       "\n"
-		       "Swing arms: pump your arms like you're really running.\n"
-		       "Left stick: click the stick in.";
+		return "Swing arms\n"
+		       "Push the left stick all the way to run.\n"
+		       "Pump your arms to sprint.\n"
+		       "Left stick\n"
+		       "Push gently to walk or all the way to run.\n"
+		       "Click the left stick to sprint instead.";
 	case FirstStartPage::Tutorial:
-		// Full VR's; Vanilla VR's is FirstStartReadyMessage(false).
-		return "That's it, you're good to go.\n"
-		       "\n"
-		       "Want to change something later?\n"
+		return "Settings\n"
 		       "Click both sticks at once to open the OBVR settings.\n"
-		       "\n"
-		       "VR in the main menu runs this guide again.";
+		       "You can change your choices there.\n"
+		       "Play the guide again\n"
+		       "VR in the main menu runs this guide again.\n"
+		       "You can practice the inventory gesture there.";
 	default:
 		return " ";
 	}
 }
 
-// The last page's words, by the way of playing (Nadi, 2026-11-16: "entf + insert soll im onboarding nur erwähnt
-// werden wenn vanilla vr an ist, wenn full vr dann soll both stick press erwähnt werden"): in Full VR the
-// settings open with both sticks; in Vanilla VR - gamepad or mouse and keyboard - with Insert, and Delete is
-// named for what it does, the recenter. No key's function is changed by this.
 inline const char* FirstStartReadyMessage(bool fullVr) {
-	if (fullVr) {
-		return FirstStartMessage(FirstStartPage::Tutorial);
-	}
-	return "That's it, you're good to go.\n"
-	       "\n"
-	       "Want to change something later?\n"
+	if (fullVr) return FirstStartMessage(FirstStartPage::Tutorial);
+	return "Settings\n"
 	       "Press Insert to open the OBVR settings.\n"
 	       "Delete recenters your view.\n"
-	       "\n"
-	       "VR in the main menu runs this guide again.";
+	       "Play the guide again\n"
+	       "VR in the main menu runs this guide again.\n"
+	       "You can change how you play there.";
 }
 
 // The words of the pages on the adjust-hands window. The measure page says
@@ -281,13 +298,11 @@ inline FirstStartText FirstStartTextFor(FirstStartPage page, const char* measure
 		t.title = measured != nullptr ? "Once more" : "Strike a T-pose";
 		t.message = measured != nullptr
 		                ? measured
-		                : "Stand up straight and look ahead.\n"
-		                  "Stretch your arms out to the sides\n"
-		                  "like a T and pull both triggers.\n"
-		                  "\n"
-		                  "That's how we learn your height,\n"
-		                  "your arm span and which way\n"
-		                  "is forward for you.";
+		                : "Stand tall and look ahead.\n"
+		                  "This sets your forward direction.\n\n"
+		                  "Stretch both arms out wide\n"
+		                  "at shoulder height.\n\n"
+		                  "Pull both triggers together.";
 		t.primary = "Back";
 		t.secondary = "Vanilla VR";
 		t.picture = true;
@@ -309,11 +324,8 @@ inline FirstStartText FirstStartTextFor(FirstStartPage page, const char* measure
 		t.resetShown = true;
 		break;
 	case FirstStartPage::Practice:
-		t.title = "Try your inventory";
-		t.message = "Bring your empty hands together in the gold ring.\n"
-		            "Squeeze both grips at once and hold them.\n\n"
-		            "Pull your hands apart to open your inventory.\n"
-		            "Bring them back together to close it.";
+		t.title = "Inventory practice";
+		t.message = FirstStartMessage(page);
 		t.primary = "Skip";
 		t.secondary = " ";
 		break;
@@ -325,7 +337,7 @@ inline FirstStartText FirstStartTextFor(FirstStartPage page, const char* measure
 		break;
 	case FirstStartPage::WhichHand:
 		t.title = "Which is your sword hand?";
-		t.message = "Pick the hand you fight with.";
+		t.message = FirstStartMessage(page);
 		t.primary = "Right";
 		t.secondary = "Left";
 		break;
