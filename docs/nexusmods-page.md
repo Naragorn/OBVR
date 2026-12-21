@@ -23,9 +23,26 @@ for the old file visible until 0.3.0 is downloadable.
 
 ## Formatting
 
-The description uses only text and BBCode. The centered OBVR title, gold
-headings and turquoise labels need no media uploads. Keep the Download,
-Discord and GitHub links together below the title.
+The description embeds three 1920 × 1080 screenshots from commit `67a232ce`.
+Keep the Download, Discord and GitHub links together below the title.
+If the editor blocks an image, upload its linked JPEG to the gallery and
+replace just the URL inside that image's BBCode.
+
+| Screenshot | Harness run on 2026-12-21 | Eye and mark | Source crop before JPEG export |
+| --- | --- | --- | --- |
+| [Imperial City](nexus/imperial-city.jpg) | imperial 140447-slot2 | Left, bridge | 4032×2268 at 2,158 |
+| [Weynon Priory](nexus/weynon-priory.jpg) | chorrol 140738-slot1 | Left, town | 2016×1134 at 1,260 |
+| [Anvil map](nexus/anvil-map.jpg) | anvil 140632-slot3 | Right, voyage | 4032×2268 at 2,958 |
+
+These are real game renders from the packaged OBVR and OBNG builds. The Linux
+Proton harness used the Dream Air stand-in in isolated slots with other mods
+present and JALOD disabled. Full graphics settings preserved water and vegetation.
+The scripts set weather, time and poses. Only framing, resizing and JPEG encoding
+were applied. The harness recorded the reins in both hands at the town mark.
+Anvil's runner reported an interruption during image conversion. The game log
+records the voyage mark and script completion at 61.46 seconds. All script
+expectations and exclusions were checked against that log. The original right-eye
+BMP was recovered from the slot.
 
 Select **AI Media** for the page copy under the
 [Nexus disclosure guidelines](https://help.nexusmods.com/article/180-ai-policy-changes-2026).
@@ -62,7 +79,7 @@ cover the additions to the old description.
 ## Final checks
 
 - [ ] Check the archive against `OBVR-0.3.0.sha256`. Keep the zip unchanged.
-- [ ] Preview the description at desktop and mobile widths. Check the title,
+- [ ] Preview the description at desktop and mobile widths. Check all three images, the title,
       headings, links, lists and the two separate lines inside the dxvk.conf block.
 - [ ] Check the requirements, credits and download instructions for each platform.
 - [ ] Make 0.3.0 the main download. Move 0.2.1 to old files once the replacement is visible.
