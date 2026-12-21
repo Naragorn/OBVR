@@ -1,52 +1,45 @@
-# OBVR - TES4 Oblivion (2006) in VR
+# OBVR · Full VR for Oblivion (2006)
 
-<img src="obvr.png" alt="An Imperial Legion guard wearing a Quest 3 headset" width="50%">
+**[Download 0.3.0](https://github.com/Naragorn/OBVR/releases/download/v0.3.0/OBVR-0.3.0.zip)** · [Setup](#what-you-need) · [Controls](#controls-in-full-vr) · [Nexus Mods](https://www.nexusmods.com/oblivion/mods/56559) · [Discord](https://discord.gg/8uZC5sxmSZ) · [Support OBVR](#supporting-the-work)
 
-Play the original **The Elder Scrolls IV: Oblivion** in VR. Real 3D, head
-tracking, and your menus in the headset. (Not for the Remastered edition.)
+![The Imperial City seen from Talos Bridge at dusk](docs/nexus/imperial-city.jpg)
 
-- **Download:** [Releases](https://github.com/Naragorn/OBVR/releases). The newest one is at the top.
-- **Status:** 0.3.0.
-- **How you play it:** your choice. Sitting down with mouse and keyboard or a
-  gamepad, or standing with motion controllers ("Full VR"). The first start asks.
+Draw your sword from your hip. Raise your shield to catch a blow. When the fight is over, lift a potion to your lips.
 
-Questions, bug reports and screenshots: our Discord, https://discord.gg/8uZC5sxmSZ
-
-**Want to support OBVR?** See [Supporting the work](#supporting-the-work).
+Play the original **The Elder Scrolls IV: Oblivion** in stereoscopic 3D with head tracking, dialogue and menus in your headset. Both modes come in one download for Windows and Linux. Oblivion Remastered isn't supported.
 
 ## What you get
 
-- **Real 3D.** Each eye gets its own picture.
-- **Head tracking.** Look around and lean in. You still walk with mouse,
-  keyboard or gamepad.
-- **Aim with your head.** Bows, spells and swords go where you look.
-- **A crosshair** that sits on what you aim at.
-- **Menus, HUD and talking in the headset.** The main menu, loading screens and
-  videos play on a big cinema screen.
-- **A short guide and a settings menu** in the headset. Press `Insert`.
-- **Recenter** with the `Delete` key (`Entf` on German keyboards).
-- **Comfort options**, like smooth turning.
-- Works with or without the 4GB patch, and with [Mod Organizer 2](https://github.com/ModOrganizer2/modorganizer).
+Choose how to play on first launch. To switch later, press **Insert** and toggle **Full VR** under **Start & help**.
 
-Don't want the view to follow your head? Turn off `[Head] HeadLook`. Then the
-mouse or the stick turns the view.
+| Mode | Controls | How you play |
+| --- | --- | --- |
+| **Full VR** | Motion controllers | Stand up, reach for weapons and aim with your hands. Tested with Index and Quest controllers. |
+| **Vanilla VR** | Gamepad or mouse and keyboard | Play seated and aim with your head. The crosshair rests on your target. To look around with the mouse or stick instead, turn off **Head look** under **Looking**. |
+
+In either mode, lean in for a closer look, adjust turning for comfort and press **Delete** (**Entf**) to recenter. The main menu, loading screens and videos appear on a cinema screen.
 
 ## Full VR
 
-Stand up and use your hands:
+![Holding the reins in both hands on horseback near Weynon Priory](docs/nexus/weynon-priory.jpg)
 
-- Hold your sword. It hits where the blade touches.
-- Block with your shield or your blade.
-- Grab things and throw them.
-- Hold a big sword with both hands.
-- Kick and shove people. Lead people by the hand.
-- A fast killing blow can cut off a head, a hand, an arm or a leg.
+The guide helps you line up your hands, find your weapons and place the gold ring where you can reach it.
 
-It still has rough edges. Testers on our Discord play it with Index and Quest
-controllers.
+- **Fight.** Block with your blade, grip a greatsword with both hands, draw a bow or cast a spell. Kick or shove an enemy to make space. A fast killing blow can sever a limb.
+- **Explore.** Pick up a book to read it. Hold your map in one hand and tap it with the other.
+- **Loot.** Pass an item between hands, throw it or bring it to the gold ring to keep it.
+- **Ride.** Steer with the reins and pull back to slow down, or use the stick.
+- **Swim.** Close your hands and pull through the water. Arm swimming still feels rough. To use the stick alone, turn off **Swim with your arms** under **Moving**.
 
-The first start asks how you want to play. Then a short guide shows you the
-controls.
+### Open your inventory
+
+![Checking the map on the docks in Anvil](docs/nexus/anvil-map.jpg)
+
+1. Bring both hands together inside the gold ring.
+2. Squeeze both grips and pull your hands apart to open the inventory.
+3. Keep holding both grips and bring your hands back together to close it.
+
+You can practice in the guide or choose **Skip**. Prefer the classic menu? Turn on **Traditional inventory** under **Comfort** to put the menu in front of you and disable the gesture.
 
 ### Controls in Full VR
 
@@ -159,7 +152,7 @@ Good to know:
 ## What you need
 
 - Oblivion **1.2.0.416**. The **Steam version** is tested. GOG and disc should
-  work, but are not tested.
+  work, but are not tested. OBVR works with or without the 4GB patch.
 - [xOBSE](https://github.com/llde/xOBSE/releases/latest) 22.13 or newer.
 - [MenuQue v16b](https://www.nexusmods.com/oblivion/mods/32200) for the menus
   in the headset. VR also works without it, with simpler menus.
@@ -173,6 +166,8 @@ Tested on: Dream Air and Bigscreen Beyond headsets, Index controllers, RTX 4090,
 Windows 11 and CachyOS Linux. Tell us how it works on your setup!
 
 ## Installing
+
+**Upgrading to 0.3.0?** Back up your custom `OBVR.ini` and `OBVR_Controls.ini`, install the entire archive and restore your settings and bindings. Even if you played a release candidate, replace **both `OBNG.dll` and `OBNG.ini`**. The included [OBNG 0.1.5](https://github.com/Naragorn/OBNG/releases/tag/v0.1.5) fixes issues with Mod Organizer 2 and a hang during fast travel.
 
 1. **xOBSE:** copy `obse_1_2_416.dll`, `obse_editor_1_2.dll`,
    `obse_steam_loader.dll`, `obse_loader.exe` and its `Data` folder into your
@@ -190,7 +185,7 @@ Windows 11 and CachyOS Linux. Tell us how it works on your setup!
    the engine's copy into them can run at PCIe speed and cost a millisecond a
    frame with people in view (measured 2026-10-23, docs/performance-spec.md). --->
 3. **OBVR:** download `OBVR-<version>.zip` from
-   [Releases](https://github.com/Naragorn/OBVR/releases). Unpack it into
+   [Releases](https://github.com/Naragorn/OBVR/releases). Install it with Mod Organizer 2 or unpack it into
    Oblivion's `Data` folder. [OBNG](https://github.com/Naragorn/OBNG) comes
    with it (it draws both eyes at once, which is faster), and so do my five
    fixes below (Sep2026LoadingCrashFix, Engine Crash Fixes, FoliageAA, WaterAA,
