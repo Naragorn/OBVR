@@ -57,9 +57,9 @@ constexpr OnboardingRow kWelcome[] = {
 	{OnboardingRowKind::Choice, "Vanilla VR", "Gamepad or mouse and keyboard. The headset is your view.",
 	 "Hands", "Enabled", OnboardingAction::ChooseSeated, kSeatedIcon, kSeatedRows},
 	{OnboardingRowKind::Choice, "Full VR",
-	 "Play with your hands. Beta, so please tell us what breaks.", "Hands",
+	 "Stand up and play with motion controllers.", "Hands",
 	 "Enabled", OnboardingAction::ChooseStanding, kStandingIcon, kStandingRows},
-	{OnboardingRowKind::Text, "Full VR is still in beta, so expect a few rough edges.",
+	{OnboardingRowKind::Text, "You can switch modes later in the settings.",
 	 "", "", "", OnboardingAction::None, nullptr, 0},
 };
 
