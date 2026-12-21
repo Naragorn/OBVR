@@ -1,121 +1,84 @@
-[size=5][b]OBVR - TES4 Oblivion (2006) in VR[/b][/size]
+[size=5][b]Full VR comes to Cyrodiil[/b][/size]
 
-Play the original [b]The Elder Scrolls IV: Oblivion[/b] in real VR. Real 3D, head tracking, your menus and HUD in the headset. (Not for the Remastered edition.)
+Reach down to your hip and draw your sword. Raise your shield to catch a blow. When the fight is over, pull a potion from your belt and lift it to your lips.
 
-[b]Status: early test build (0.2.x).[/b] Sit down, grab your mouse, keyboard or gamepad and you're in Cyrodiil - that part works and is what this release is for. Playing standing with motion controllers (Full VR) is in a closed beta: that build is handed out in the Discord channel only and is not in the download here yet.
+[b]OBVR 0.3.0[/b] brings motion controls to the original [b]The Elder Scrolls IV: Oblivion (2006)[/b]. Both ways to play come in [url=https://www.nexusmods.com/oblivion/mods/56559?tab=files]one download[/url]. You'll get real 3D, head tracking, dialogue and menus in your headset either way. Oblivion Remastered isn't supported.
 
-[b]Join the Discord:[/b] [url=https://discord.gg/8uZC5sxmSZ]join here[/url] - questions, bug reports, screenshots, or just to say hi.
+[size=4][b]How do you want to play?[/b][/size]
 
-[size=4][b]What you get[/b][/size]
+[b]Full VR[/b] lets you stand and play with motion controllers. The guide helps you line up your hands and find your weapons. Index and Quest controllers have been tested.
 [list]
-[*][b]Real 3D.[/b] Each eye gets its own picture, so the world has depth.
-[*][b]Head tracking.[/b] Look around and lean in, the camera follows your head. You still walk with mouse/keyboard or gamepad.
-[*][b]Aim with your head.[/b] Bows, spells and swords go where you look, in first and third person. Walking stays independent of where you look.
-[*][b]One clean crosshair[/b] that sits at the distance of what you're aiming at.
-[*][b]HUD, menus and dialogue in the headset.[/b] Pause menus float in front of the world with Oblivion's own sepia look. Main menu, loading screens and videos play on a big cinema screen.
-[*][b]A welcome walkthrough and a settings menu[/b] inside the headset (Insert key).
-[*][b]Recenter[/b] your view with the Delete key (Entf on German keyboards).
-[*][b]Comfort options[/b] like smooth turning.
-[*]Works with or without the 4GB patch, and with Mod Organizer 2.
+[*]Block with your blade, take a two-handed grip on a greatsword or reach over your shoulder for a bow. Aim spells with your hand.
+[*]Hold your map in one hand and tap it with the other. Pick up a book and read it where you found it.
+[*]Grab an item and bring it to your chest to keep it. Pass it to your other hand or throw it across the room.
+[*]Take the reins to steer your horse. Pull back to slow down or switch to the stick if you prefer.
+[*]Close your hands and pull through the water to swim. This still feels a little rough. You can turn off [i]Swim with your arms[/i] under [i]Moving[/i] and use the stick.
+[/list]
+[b]Vanilla VR[/b] lets you play seated with a gamepad or mouse and keyboard. Look around as you walk and aim with your head. Prefer to look down at loot with the mouse or stick? Turn off [i]Head look[/i] under [i]Looking[/i].
+
+Choose on first launch. To switch later, press [b]Insert[/b] and toggle [b]Full VR[/b] under [b]Start & help[/b]. Choose [i]Show the controls[/i] there for a guide to the buttons.
+
+[size=4][b]Updating from an earlier version?[/b][/size]
+
+Install the whole 0.3.0 archive. If you've changed [b]OBVR.ini[/b] or [b]OBVR_Controls.ini[/b], back them up and keep your custom settings and bindings. If the choice of modes doesn't appear, use [b]Insert[/b] as above.
+
+[b]Played a release candidate?[/b] Replace both [b]OBNG.dll[/b] and [b]OBNG.ini[/b]. The bundled [url=https://github.com/Naragorn/OBNG/releases/tag/v0.1.5]OBNG 0.1.5[/url] fixes issues with Mod Organizer 2 and a hang during fast travel.
+
+Both modes also come with Engine Crash Fixes, FoliageAA, WaterAA, Oblivion Frame Fixes and Sep2026LoadingCrashFix. The 32-bit openvr_api.dll is included too. You can skip those separate downloads.
+
+[size=4][b]Before you install[/b][/size]
+[list]
+[*]Use [b]Oblivion 1.2.0.416[/b] on Windows 10 or 11, or Linux with Proton. We've tested the Steam edition. GOG and disc copies are untested.
+[*]Install [url=https://store.steampowered.com/app/250820/SteamVR/]SteamVR[/url]. For Quest, connect to your PC with Link, Air Link, Virtual Desktop or Steam Link.
+[*]Turn off the [b]Steam Overlay[/b] under Oblivion > Properties > General. Turn it off for any Steam shortcut you use to launch the game, too.
+[*]Disable Oblivion Reloaded, Oblivion Reloaded Combined (ORC), E3 and Enhanced Camera before playing.
 [/list]
 
-[size=4][b]Full VR: standing with motion controllers (beta on Discord)[/b][/size]
-The big one. Swords in your hand, swings that hit where the blade touches, block with your shield or your blade, grab and throw things, hold a two-hander with both hands, shove people, lead NPCs by the hand, your HUD on your wrist, and more. It is built and playable, tested on one setup so far, with rough edges. The beta build is handed out in the [b]Discord channel[/b] linked above; it is not in the download here yet. In the public download Full VR stays off ([i][Hands] Enabled[/i] in OBVR.ini).
-
-[size=4][b]Known issues[/b][/size]
-[list]
-[*]The recenter key does nothing during the intro videos. It works from the main menu on.
-[*]Typing text (like your character's name) still needs the keyboard.
-[*]Oblivion Reloaded, ORC, E3 and Enhanced Camera don't work together with OBVR. See Compatibility below.
-[/list]
-
-[size=4][b]What you need[/b][/size]
-[list]
-[*]Oblivion [b]1.2.0.416[/b] (32-bit). [b]Steam version tested[/b]; GOG and disc with the last patch should work but are untested.
-[*][url=https://github.com/llde/xOBSE/releases/latest]xOBSE[/url] 22.13 or newer.
-[*][url=https://www.nexusmods.com/oblivion/mods/32200]MenuQue v16b[/url], for the in-headset menus. Without it you get simpler fallback menus, VR still works.
-[*][url=https://gitlab.com/Ph42oN/dxvk-gplasync/-/releases]DXVK, the gplasync build[/url]. Not optional. That build keeps drawing while new shaders compile, so fewer hitches in the headset. Take the newest entry on that page, the zip.
-[*][b]SteamVR[/b] and a headset it runs. Meta headsets (Quest via Link, Air Link, Virtual Desktop or Steam Link, Rift) work like any other SteamVR game.
-[*]Windows 10 or 11.
-[/list]
-Tested so far on one setup: Dream Air headset, Valve Index controllers, RTX 4090, Windows 11. Everything else is exactly what your reports are for.
-
-[size=4][b]Installing[/b][/size]
+[size=4][b]Install on Windows or Linux[/b][/size]
 [list=1]
-[*][b]xOBSE:[/b] put obse_1_2_416.dll, obse_editor_1_2.dll, obse_steam_loader.dll, obse_loader.exe and its Data folder into your Oblivion folder.
-[*][b]DXVK:[/b] from the x32 folder of the gplasync archive, copy only d3d9.dll next to Oblivion.exe. Then make a text file called dxvk.conf in the same folder with these two lines in it:
+[*]Install [url=https://github.com/llde/xOBSE/releases/latest]xOBSE[/url] [b]22.13 or newer[/b]. Put obse_loader.exe, obse_1_2_416.dll, obse_editor_1_2.dll, obse_steam_loader.dll and the Data folder alongside Oblivion.exe.
+[*][b]Windows[/b] requires [url=https://gitlab.com/Ph42oN/dxvk-gplasync/-/releases]DXVK gplasync[/url]. Copy only [b]d3d9.dll[/b] from the zip's [b]x32[/b] folder next to Oblivion.exe. [b]Linux[/b] uses Proton's own DXVK. Skip the DLL on Linux.
+[*]On [b]both systems[/b], create [b]dxvk.conf[/b] beside Oblivion.exe with these two lines.
 [code]dxvk.enableMemoryDefrag = False
 d3d9.cachedWriteOnlyBuffers = True[/code]
-The second line keeps the game's vertex buffers in system memory; without it the engine's copy into them can cost a millisecond a frame with people in view.
-[*][b]OBVR:[/b] download the OBVR zip from the Files tab (or from [url=https://github.com/Naragorn/OBVR/releases]GitHub Releases[/url]) and extract it into Oblivion's Data folder.
-[*][b]MenuQue v16b:[/b] merge its Data folder into Oblivion's (or install it as its own mod in MO2).
-[*][b]Only for 0.2.1 and older:[/b] copy the [b]32-bit[/b] openvr_api.dll from Steam/steamapps/common/SteamVR/bin/win32/ into Data/OBSE/Plugins/, next to OBVR.dll. Newer versions bring it along.
-[*][b]Turn off the Steam Overlay for Oblivion.[/b] In your Steam Library, right-click [b]Oblivion > Properties > General[/b] and switch the overlay off. This is required.
-[*]Start SteamVR, then start the game with [b]obse_loader.exe[/b] in your Oblivion folder - not with Steam's Play button.
+[*]Install [b]OBVR-0.3.0.zip[/b] as a mod in [b]Mod Organizer 2[/b] and enable it, or extract it into Oblivion's [b]Data[/b] folder. For a manual install, check that you have [i]Data/OBSE/Plugins/OBVR.dll[/i].
+[*]We recommend [url=https://www.nexusmods.com/oblivion/mods/32200]MenuQue v16b[/url] for the in-game menus. Install it separately in MO2 or merge its Data folder with Oblivion's. Without it, OBVR uses simpler menus.
 [/list]
-[b]Tip - start it from the VR library:[/b] in Steam, [b]Games > Add a Non-Steam Game to My Library...[/b], pick obse_loader.exe from your Oblivion folder. Now it shows up in your library and you can start it right from SteamVR's game list, headset on.
 
-[b]Mod Organizer 2:[/b] just install the OBVR zip as a normal mod. OBVR itself doesn't need Root Builder (xOBSE's own files in the game folder do).
+[b]Windows[/b]
+Run [b]OBVR-doctor.bat[/b] in Data/OBSE/Plugins. With MO2, look in the OBVR mod's own OBSE/Plugins folder. The doctor checks your setup and tells you what to fix.
 
-[b]Uninstalling:[/b] delete dxvk.conf from your Oblivion folder (and d3d9.dll too, if you don't use DXVK for anything else), then OBVR.dll, OBVR.ini, OBVR-LICENSE.txt, OBVR-crosshair.cache, openvr_api.dll, openvr_api-LICENSE.txt and the OBVR_Input folder from Data/OBSE/Plugins/, plus OBVR_Onboarding.xml and OBVR_Settings.xml from Data/Menus/Generic/ and the Data/Menus/Prefabs/OBVR/ folder. OBVR doesn't touch your saves. Want to rule OBVR out quickly? Set [i][Camera] HookEnabled=0[/i] in OBVR.ini.
+Start SteamVR, then launch [b]obse_loader.exe[/b]. If you use MO2, run the loader through MO2.
 
-[size=4][b]Settings[/b][/size]
-Press Insert in the game for the settings menu. Everything else lives in OBVR.ini (in Data/OBSE/Plugins/), each option explained right above it. Changes apply while the game runs, no restart needed.
+[b]Linux with Proton[/b]
+Proton-CachyOS sets up the launcher for you. If your Proton setup doesn't, rename OblivionLauncher.exe to OblivionLauncher.exe.vanilla and copy obse_loader.exe to OblivionLauncher.exe.
 
-A few worth knowing:
+From the game folder, run [i]python3 Data/OBSE/Plugins/obvr-doctor.py[/i] to check a manual install. Start SteamVR, then press [b]Play[/b] in Steam.
+
+[size=4][b]Your first few minutes[/b][/size]
 [list]
-[*][i][Render] Stereo[/i] - [i]dual[/i] real 3D (default), [i]aer[/i] lighter fallback, [i]none[/i] flat.
-[*][i][Render] EyeSeparationScale[/i] - depth boost: above 1.0 the world feels deeper and a bit smaller. Stay below ~1.5.
-[*][i][Render] Menus[/i] - [i]world[/i] menus float in front of you, [i]cinema[/i] on a flat screen.
-[*][i][Head] RecenterKey[/i] - the recenter key, Delete (Entf) by default.
-[*][i][Look] *[/i] - turning, aiming and comfort options.
-[*][i][Hands] Enabled[/i] - Full VR, standing with motion controllers - in closed beta on Discord; off in the public download.
+[*][b]Settings and recentering.[/b] Click both sticks to open settings. Hold both for three seconds to recenter. On a keyboard, use Insert and Delete. Recentering works from the main menu onward.
+[*][b]Drawing a weapon.[/b] Squeeze the grip at your hip for a sword or behind your shoulder for a larger weapon. Release it there to put it away.
+[*][b]Hand placement.[/b] Under [i]Start & help[/i], choose [i]Adjust hands[/i] to line up your grip or [i]Left-handed[/i] to swap hands.
 [/list]
 
-[size=4][b]Found a bug?[/b][/size]
-Tell us on [url=https://discord.gg/8uZC5sxmSZ]Discord[/url], in the Bugs tab here, or open an issue on [url=https://github.com/Naragorn/OBVR/issues]GitHub[/url]. Please include:
+[size=4][b]Troubleshooting[/b][/size]
 [list]
-[*][b]OBVR.log and OBVR.log.prev[/b] from your Oblivion folder. Without them we can rarely fix anything. (They contain your install path, nothing else personal.)
-[*]What you did and what you saw.
-[*]Your headset, graphics card, and other mods you use - other mods are the most common cause of trouble.
-[*]If the game froze instead of crashing: did the monitor still move? Did SteamVR still track?
+[*][b]Game still flat?[/b] Look for OBVR.log next to Oblivion.exe. If it's missing, check xOBSE, how you launched the game and where you installed OBVR.dll. Check that MO2 has the mod enabled. Enhanced Camera's OBSE_EnhancedCamera.dll also prevents VR.
+[*][b]Only your hands are visible?[/b] If you use Trifle, set [i]EnableFirstPersonShadow=0[/i] in Data/OBSE/Plugins/Trifle.ini.
+[*][b]Other mods.[/b] NorthernUI 2.0.3 has been tested. ENB and Nehrim are untested. A player reached character creation in Morroblivion. We'd love to hear how it goes beyond that.
+[*][b]Removing OBVR.[/b] Disable it in MO2. For a manual install, use the zip as your file list. Keep anything shared with other mods and restore any files you backed up.
 [/list]
+Still stuck? Use the Bugs tab, [url=https://discord.gg/8uZC5sxmSZ]Discord[/url] or [url=https://github.com/Naragorn/OBVR/issues]GitHub Issues[/url]. Tell us what happened and which mode you chose. List your headset, controllers, graphics card and other mods.
 
-[size=4][b]Compatibility[/b][/size]
-[list]
-[*][b]Oblivion Reloaded, Oblivion Reloaded Combined, E3:[/b] don't work with OBVR. They change the same parts of the game OBVR needs. Pick one.
-[*][b]Enhanced Camera:[/b] doesn't work with OBVR. The game runs flat while it's installed; remove OBSE_EnhancedCamera.dll to play in VR.
-[*][b]NorthernUI:[/b] works (tested with 2.0.3).
-[*][b]ENB:[/b] not tested.
-[*]Other mods that don't change graphics or the camera should be fine. Tell us either way!
-[/list]
+Please include the doctor's output and both logs from the folder containing Oblivion.exe ([b]OBVR.log[/b] and [b]OBVR.log.prev[/b]). For a crash, include your [url=https://www.nexusmods.com/oblivion/mods/54527]Crash Logger Improved[/url] log if you have one.
 
-[size=4][b]For modders and developers[/b][/size]
-OBVR is open source: [url=https://github.com/Naragorn/OBVR]github.com/Naragorn/OBVR[/url]. The repo holds the deep dive - HANDOFF.md on how OBVR works inside and every dead end on the way, docs/ with the specs for every feature including the standing mode, and docs/vr-modding/ as a knowledge base for bringing flat games into VR. Pull requests are welcome.
+[size=4][b]Credits and support[/b][/size]
 
-[size=4][b]Supporting the work[/b][/size]
-OBVR is free and stays free. If it gets you into Cyrodiil and you want to buy a coffee for the evenings it took: [url=https://www.patreon.com/naragorn]patreon.com/naragorn[/url]
+Thanks to everyone who tested OBVR and sent logs. The guide features Samuel Sheppard's arrangement of Jeremy Soule's [i]King and Country[/i] from [url=https://www.youtube.com/watch?v=tbZFTAjeZpg]Oblivion in Lofi[/url], used with permission.
 
-Patrons get new builds of this and future VR mods early, with testing notes, and on higher tiers a vote on which game gets the VR treatment next. Every build still lands here and on GitHub - early access is a head start, not a lock.
+Thanks to the teams behind [url=https://github.com/llde/xOBSE]xOBSE[/url], [url=https://github.com/ValveSoftware/openvr]OpenVR[/url], [url=https://github.com/richgel999/miniz]miniz[/url], [url=https://github.com/doitsujin/dxvk]DXVK[/url] and [url=https://gitlab.com/Ph42oN/dxvk-gplasync]dxvk-gplasync[/url], and to [url=https://github.com/DavidJCobb/NorthernUI]NorthernUI[/url], [url=https://github.com/llde/TESReloaded]TESReloaded[/url] and [url=https://github.com/Detegr/openRBRVR]openRBRVR[/url] for their examples.
 
-Crypto tips are welcome too:
-[list]
-[*]BTC: bc1q78akvct56ctrgcz0ahzthm3sjayu96tl8fdhc4
-[*]ETH (Ethereum network): 0x94c3Ec9707a1ac383F40Bb55Bff63d37175AC666
-[*]SOL: 5GYdnxLnKByKuptpHtqkcmCx8LTjaMm5BtkoFN4jvCEU
-[/list]
+OBVR is free and open source. [url=https://github.com/Naragorn/OBVR]Source code[/url] · [url=https://github.com/Naragorn/OBVR/blob/main/LICENSE]GNU GPL v3[/url] · Copyright (C) 2026 Naragorn
 
-[size=4][b]License[/b][/size]
-[b]GNU General Public License v3.[/b] Copyright (C) 2026 Naragorn.
-
-In short: use it, change it, share it, build on it. If you pass it on, pass the source on with it under the same license. No closed or paid-for versions. The license text is what counts; this is just the summary.
-
-[size=4][b]Thanks to[/b][/size]
-[list]
-[*][url=https://github.com/llde/xOBSE]xOBSE[/url] - the plugin loader.
-[*][url=https://github.com/ValveSoftware/openvr]OpenVR[/url] - the VR runtime.
-[*][url=https://github.com/doitsujin/dxvk]DXVK[/url] - Direct3D 9 on Vulkan.
-[*][url=https://gitlab.com/Ph42oN/dxvk-gplasync]dxvk-gplasync[/url] - DXVK with async shader compilation, the build OBVR is tested with.
-[*][url=https://github.com/DavidJCobb/NorthernUI]NorthernUI[/url] and [url=https://github.com/llde/TESReloaded]TESReloaded[/url] - reverse-engineering references.
-[*][url=https://github.com/Detegr/openRBRVR]openRBRVR[/url] - the closest relative, another 32-bit game brought into VR.
-[/list]
+If you'd like to support my work, visit [url=https://www.patreon.com/naragorn]Patreon[/url] or [url=https://ko-fi.com/somadb]Ko-fi[/url]. Patrons get early builds and can vote on the next game. You'll find [url=https://github.com/Naragorn/OBVR#supporting-the-work]crypto tip addresses[/url] on GitHub.

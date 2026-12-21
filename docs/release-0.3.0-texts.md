@@ -7,7 +7,8 @@ Keep the work on hand physics, combat, reins and the tablet after `73f4c6e2` on
 `main` for a later version. The December 15 archive below is superseded.
 
 The GitHub, Discord and Nexus texts below are drafts for publication.
-Nadi handles Discord and Nexus. See [the package checks](#package-checks) before publishing.
+Nadi handles Discord and Nexus. See the [Nexus page and upload checklist](nexusmods-page.md)
+and [package checks](#package-checks) before publishing.
 
 ## GitHub release notes
 
@@ -67,22 +68,27 @@ Nadi handles Discord and Nexus. See [the package checks](#package-checks) before
 
 **Short description**
 
-Play the original Oblivion in VR. Swing your sword, block with your shield and ride
-with reins in Full VR, or play seated with a gamepad or mouse and keyboard.
+Play the original Oblivion (2006) in VR. Choose Full VR to swing a sword, draw a bow and cast spells with motion controllers, or play Vanilla VR seated with a gamepad or mouse and keyboard.
+
+**Main file description**
+
+Full VR and Vanilla VR in one download. Install with MO2 or extract into Oblivion's Data folder. Includes OBNG 0.1.5, five fixes and openvr_api.dll. See the Description tab for setup and upgrades.
 
 **Changelog**
 
-- Choose Full VR with motion controllers or seated Vanilla VR on first launch.
-- Draw weapons, cast spells, grab items, swim and ride with your hands.
-- Includes OBNG 0.1.5, Engine Crash Fixes, FoliageAA 1.1, WaterAA,
-  Oblivion Frame Fixes 1.1 and Sep2026LoadingCrashFix.
-- Updating from a release candidate? Replace both OBNG files, including its settings.
-  Keep your own OBVR settings and button bindings if you've changed them.
+- Choose Full VR with motion controllers or seated Vanilla VR. Switch in settings under Start & help.
+- Draw weapons, block, aim spells, drink potions and pick up loot with your hands.
+- Tap your map and inventory, ride with the reins and swim with your arms.
+- Check your setup with the included OBVR doctor.
+- Includes OBNG 0.1.5 with fixes for Mod Organizer 2 and fast travel, plus Engine Crash Fixes, FoliageAA 1.1, WaterAA, Oblivion Frame Fixes 1.1 and Sep2026LoadingCrashFix.
 
-**Upload notes for Nadi**
+**Pinned post**
 
-Use the same `OBVR-0.3.0.zip` as GitHub for the main file and move 0.2.2 to old files.
-List OBNG and the five bundled fixes under third-party content. Each ships with its licence.
+Full VR is now in the Files tab! Download OBVR 0.3.0 here on Nexus and choose Full VR for motion controllers or Vanilla VR to play seated. If you already finished the welcome guide, press Insert and look under Start & help to switch modes.
+
+Coming from a release candidate? Replace both OBNG.dll and OBNG.ini. Keep your own OBVR.ini and OBVR_Controls.ini if you customized them.
+
+Thanks to everyone who tested it. If you run into trouble, look for OBVR.log and OBVR.log.prev next to Oblivion.exe. Please share both logs in the Bugs tab or on Discord. https://discord.gg/8uZC5sxmSZ
 
 ## Package checks
 

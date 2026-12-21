@@ -1,158 +1,90 @@
-# Nexus Mods page for OBVR
+# OBVR 0.3.0 on Nexus Mods
 
-Everything the upload form asks for, ready to paste. Field names follow Nexus Mods'
-own guides (wiki.nexusmods.com "Creating a mod page", help.nexusmods.com "Best
-Practices for Mod Authors"). The description is BBCode, which is what mod pages are
-stored as; the editor has a BBCode view to paste it into. Keep this file and
-`docs/nexus-description.bbcode` in step with `README.md` when the page is updated
-(2026-10-09: both rewritten from the README of 0.2.x; the earlier text here was the
-0.1.3 page).
+Release draft for [the existing Oblivion page](https://www.nexusmods.com/oblivion/mods/56559?tab=description).
+The author publishes it when the public download is ready.
 
-## General
+On 2026-12-21 the [Files tab](https://www.nexusmods.com/oblivion/mods/56559?tab=files)
+listed **OBVR 0.2.1** as its only main file. Its preview lacked `openvr_api.dll`.
+GitHub had 0.2.2. The [pinned post](https://www.nexusmods.com/oblivion/mods/56559?tab=posts)
+still directed motion controller players to Discord. Keep the installation advice
+for the old file visible until 0.3.0 is downloadable.
 
-| Field | Value |
+## Fields for release day
+
+| Field | What to use |
 | --- | --- |
-| Game | Oblivion (the 2006 game, not Remastered) |
-| Name | `OBVR - Oblivion in VR` (Nexus advises against the version in the title) |
-| Category | Utilities (xOBSE and MenuQue live there; "Visuals and Graphics" is the alternative) |
-| Language | English |
-| Version | 0.2.2 (the latest GitHub release, 2026-10-16; main carries 0.3.0, the Full VR beta on Discord) |
-| Author | Naragorn |
-| Classification | not adult |
+| Page | Keep **OBVR - TES4 Oblivion (2006) in VR**, under **Gameplay Effects and Changes**. Keep the existing author, tags, AI disclosure and media. |
+| Mod and file version | `0.3.0` |
+| Short description | First text in [Nexus copy](release-0.3.0-texts.md#nexus) |
+| Full description | Paste all of [nexus-description.bbcode](nexus-description.bbcode) in BBCode view. |
+| Main file | `OBVR 0.3.0` with the [verified archive](release-0.3.0-texts.md#package-checks) named `OBVR-0.3.0.zip`. Use the same zip as GitHub. |
+| Main file description, changelog and pinned post | Copy each field separately from [Nexus copy](release-0.3.0-texts.md#nexus). Omit the field headings. |
+| Mirror | [GitHub Releases](https://github.com/Naragorn/OBVR/releases) |
 
-**Short description** (shown on the mod card; two sentences at most):
+## Requirements
 
-> Play the original Oblivion in real VR: real 3D, head tracking, aim with your head,
-> HUD and menus in the headset, as an xOBSE plugin on SteamVR. Seated play works today,
-> motion controllers are coming; early test build, free and open source.
-
-## Description (BBCode)
-
-The whole description is in **`docs/nexus-description.bbcode`**: the README turned into
-Nexus BBCode, same words, same order, with the README's tables as lists (Nexus BBCode has
-no tables), the Files-tab download next to the GitHub one, and the Bugs tab next to
-Discord and GitHub issues. Paste the file's contents into the editor's BBCode view.
-
-What the BBCode uses, all of it supported by Nexus: `[size=5]`/`[size=4]` with `[b]`
-for the headings, `[list]`/`[list=1]` with `[*]`, `[url=...]`, `[i]`, `[code]` for the
-dxvk.conf line.
-
-## Documentation tab
-
-- **ReadMe**: paste `README.md` as plain text, or its Requirements, Installing,
-  Uninstalling and Found-a-bug sections.
-- **Changelog**: one entry per release, from the GitHub releases:
-
-  > 0.2.2: fixed the picture splitting horizontally in interiors on headsets with a tall
-  > frame (a Varjo Aero report); the 32-bit openvr_api.dll now ships in the archive.
-  >
-  > 0.2.1: fixed the remaining sneak-eye fragment displayed in the Oblivion main menu.
-  >
-  > 0.2.0: rendering fixes and MenuQue settings. Fixed foliage orientation and
-  > visibility issues when looking around. Improved water reflections so they remain
-  > stable during headset movement while preserving animated waves. Moved OBVR's
-  > in-game settings to MenuQue. Disabled Full VR selection and marked it "Under
-  > construction". Fixed the sneak icon appearing in the main menu. Fixed main-menu
-  > recentering not carrying over when loading a save. Fixed water reflections and
-  > stereo player rendering after toggling reflections off and on in-game.
-  >
-  > 0.1.3: the game's antialiasing no longer stops the headset at the first world frame.
-  >
-  > 0.1.2: fixes the first outside report (Quest 3 through Air Link): the cinema picture
-  > for menus and loading screens reached past the eye texture on lenses whose view axis
-  > sits far off centre, the copy was refused, and the headset fell to SteamVR's loading
-  > view for the session as soon as the world appeared. The picture now shrinks to fit
-  > both eyes, and a failed copy shows the plain picture instead of stopping.
-  >
-  > 0.1.1: defaults now match the tested settings. Crosshair on, shown in third person as
-  > well, in both views only while it is of use; EyeSeparationScale 1.0.
-  >
-  > 0.1.0: first public test build.
-
-## Files tab
-
-| Field | Value |
+| Link | Note for players |
 | --- | --- |
-| File name | `OBVR 0.2.2` |
-| File version | 0.2.2 |
-| Latest version | yes |
-| Category | Main Files |
-| Main Vortex file | yes |
-| Description | Extracts into Oblivion's Data folder: OBSE/Plugins/OBVR.dll, OBVR.ini, OBVR_Controls.ini (the Full VR buttons), the GPL license, the SteamVR bindings (OBVR_Input), the 32-bit openvr_api.dll with its license, the MenuQue menus (Menus/Generic/OBVR_*.xml, Menus/Prefabs/OBVR) and the controls card's drawings (Textures/Menus/OBVR). Needs xOBSE, DXVK, MenuQue v16b and SteamVR - see the description. |
-| Archive | the GitHub release zip of the same version (`tools/package-release.ps1` builds it into `dist/`) |
+| [xOBSE](https://www.nexusmods.com/oblivion/mods/37952) | Required. Get [22.13 or newer](https://github.com/llde/xOBSE/releases/latest). |
+| [SteamVR](https://store.steampowered.com/app/250820/SteamVR/) | Required. Start SteamVR before Oblivion. |
+| [DXVK gplasync](https://gitlab.com/Ph42oN/dxvk-gplasync/-/releases) | Required on Windows. Use x32/d3d9.dll. Proton supplies DXVK on Linux. Both need the two lines in dxvk.conf. |
+| [MenuQue v16b](https://www.nexusmods.com/oblivion/mods/32200) | Recommended for the headset menus. Simpler menus work without it. |
 
-The zip is already laid out the way Nexus recommends: the game-relative folder
-structure, no extra parent folder.
+No official DLC is required. Leave OBNG, the five fixes and openvr_api.dll off the
+list of separate downloads. They are in the archive.
 
-## Requirements tab
+## Credits and permissions
 
-| Requirement | URL | Note |
-| --- | --- | --- |
-| Oblivion Script Extender (xOBSE) | https://www.nexusmods.com/oblivion/mods/37952 | 22.13 or newer; pick it from the Nexus list so it links |
-| MenuQue | https://www.nexusmods.com/oblivion/mods/32200 | v16b, for the in-headset menus; without it the fallback menus |
-| DXVK | https://gitlab.com/Ph42oN/dxvk-gplasync/-/releases | the gplasync build, newest entry, its zip; 32-bit d3d9.dll next to Oblivion.exe, from the x32 folder, plus the dxvk.conf line |
-| SteamVR | https://store.steampowered.com/app/250820/SteamVR/ | installed and running; its client library ships with OBVR |
+Keep the existing permissions and donation settings. The following references
+cover the additions to the old description.
 
-Official DLC requirements: none.
+- [OBVR source](https://github.com/Naragorn/OBVR) and [GNU GPL v3](../LICENSE).
+- OpenVR and miniz have their own licence files under `OBSE/Plugins`.
+- OBNG 0.1.5, Engine Crash Fixes, FoliageAA, WaterAA, Oblivion Frame Fixes and
+  Sep2026LoadingCrashFix each ship with a licence in the same folder.
+- Samuel Sheppard arranged Jeremy Soule's *King and Country* for
+  [Oblivion in Lofi](https://www.youtube.com/watch?v=tbZFTAjeZpg).
+  The guide uses the recording with his permission. See `Music/OBVR/README.txt`.
+- Joseph Sardin (BigSoundBank) and A Clock in the Kingdom provided the CC0 sounds
+  credited in `OBSE/Plugins/OBVR_Sounds/README.txt`.
 
-**Mirrors:** GitHub Releases, https://github.com/Naragorn/OBVR/releases.
+## Final checks
 
-## Permissions tab
+- [ ] Check the archive against `OBVR-0.3.0.sha256`. Keep the zip unchanged.
+- [ ] Preview the description. Check the Files link, lists, and the two separate
+      lines inside the dxvk.conf block. Compare the rendered version against the BBCode.
+- [ ] Check the requirements, credits and download instructions for each platform.
+- [ ] Make 0.3.0 the main download. Move 0.2.1 to old files once the replacement is visible.
+- [ ] Check the public Files tab before announcing availability. Apply the summary,
+      full description and changelog, then replace the text of the existing pinned post.
+- [ ] Reopen the public description and confirm both download buttons lead to 0.3.0.
 
-OBVR is GPL-3.0, which is broader than any of the preset options, so tick "specify my
-own permissions" and use this text:
+## Earlier changelog entries
 
-> OBVR is licensed under the GNU General Public License v3.0. You may use, modify,
-> redistribute and build on it under the terms of that license: keep the license and
-> the copyright notice, publish the source of any modified version you distribute
-> under the same license, and say what you changed. No further permission is needed and
-> none will be refused. Source: https://github.com/Naragorn/OBVR
+These GitHub release notes predate Full VR. Keep any existing Nexus history.
 
-- Third-party content: Valve's `openvr_api.dll` (OpenVR, BSD-3-Clause), shipped with
-  its license as `openvr_api-LICENSE.txt`; see `third_party/openvr/README.md`.
-  Everything else is OBVR's own.
-- Credits field: the names from the "Thanks to" section of the description.
-- Donations: on, with the Patreon link.
-
-## Media tab
-
-Nexus recommends 1920 x 1080 screenshots, the first one becomes the thumbnail, the
-first five are visible without scrolling, and a header of about 1300 x 372. Text
-overlays are discouraged. The SteamVR mirror window shows the headset's picture.
-
-Suggested shots, in order:
-
-1. The Imperial City or Weynon Priory from the headset's view, weapon drawn, crosshair
-   at depth (thumbnail).
-2. Third person with the borrowed crosshair.
-3. An in-game menu with the stereo world behind it (inventory or map).
-4. A dialogue, to show the face without the zoom.
-5. The OBVR settings menu in the headset.
-6. The first-start walkthrough.
-7. A side-by-side of both eye textures (the SteamVR mirror in "both eyes" mode) as
-   proof of real stereo.
-
-Promotional image ready to upload from the repository: `obvr.png` (an Imperial Legion
-guard wearing a Quest 3 headset). It is AI-generated and not part of the mod; disclose
-or tag it according to Nexus's current media policy. The in-game 16:9 captures remain
-the primary screenshots.
-
-## Tags
-
-Pick from the list the form offers; the ones that fit OBVR are the VR, camera, user
-interface and utility kind. (The exact tag names on Oblivion Nexus were not checked for
-this file.)
-
-## Publishing checklist
-
-- [ ] Draft created, game Oblivion, category Utilities.
-- [ ] Short description and `docs/nexus-description.bbcode` pasted; preview checked,
-      lists and the code line render.
-- [ ] Files: the 0.2.2 release zip uploaded as Main File, version 0.2.2, main Vortex file.
-- [ ] Requirements: xOBSE and MenuQue linked from the Nexus list, DXVK and SteamVR as
-      external.
-- [ ] Permissions: own text (GPL-3.0), credits, donations with Patreon.
-- [ ] Documentation: readme and changelog.
-- [ ] Media: at least five 16:9 shots and a header.
-- [ ] Mirror: GitHub Releases.
-- [ ] Preview, then publish. Then add the Nexus link to README.md under Installing.
+> 0.2.2: fixed the picture splitting horizontally in interiors on headsets with a tall
+> frame (a Varjo Aero report); the 32-bit openvr_api.dll now ships in the archive.
+>
+> 0.2.1: fixed the remaining sneak-eye fragment displayed in the Oblivion main menu.
+>
+> 0.2.0: rendering fixes and MenuQue settings. Fixed foliage orientation and
+> visibility issues when looking around. Improved water reflections so they remain
+> stable during headset movement while preserving animated waves. Moved OBVR's
+> in-game settings to MenuQue. Disabled Full VR selection and marked it "Under
+> construction". Fixed the sneak icon appearing in the main menu. Fixed main-menu
+> recentering not carrying over when loading a save. Fixed water reflections and
+> stereo player rendering after toggling reflections off and on in-game.
+>
+> 0.1.3: the game's antialiasing no longer stops the headset at the first world frame.
+>
+> 0.1.2: fixes the first outside report (Quest 3 through Air Link): the cinema picture
+> for menus and loading screens reached past the eye texture on lenses whose view axis
+> sits far off centre, the copy was refused, and the headset fell to SteamVR's loading
+> view for the session as soon as the world appeared. The picture now shrinks to fit
+> both eyes, and a failed copy shows the plain picture instead of stopping.
+>
+> 0.1.1: defaults now match the tested settings. Crosshair on, shown in third person as
+> well, in both views only while it is of use; EyeSeparationScale 1.0.
+>
+> 0.1.0: first public test build.
