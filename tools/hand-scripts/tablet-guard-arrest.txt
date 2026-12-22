@@ -1,0 +1,61 @@
+# A guard walks up and forces his conversation while the tablet's inventory is
+# up (Nadi's headset run of 2026-12-21: the inventory lay on the big screen
+# with the guard's dialogue over it, and came back when he was done). The
+# world runs behind the tablet, so a guard gets there - in vanilla the pages
+# pause him. Wanted: the pages gone the moment the dialogue opens
+# (game/DialogOverMenus.h), the dialogue alone in the stack, and nothing of
+# them back after it. The guard is ICMarketGuardPostDay03 (0001C351), brought
+# in beside the player with a bounty on the player; button 3 is the dialogue's goodbye.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/tablet-guard-arrest.txt --headless --no-steamvr --parallel --light --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+ini Tablet Enabled=1
+ini Tablet InScene=1
+ini Render UnpausedMenus=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+ini Debug LayerDump=1
+console-at ready coc ICMarketDistrictAFightingChance
+console-at cell set gamehour to 12
+console-at open player.setcrimegold 500
+console-at wanted 0001C351.moveto player 0 200 0
+console-at talking ClickMenuButton "#3" 1009
+
+expect HandScript: finished
+expect Tablet: in the off hand, drawn into the eyes
+expect behind menu F1-F4 stack entry (0x001) the world keeps running
+expect Dialogue: a conversation opened over the player's menus - they are closed for it
+expect Menu trace: a menu just changed - Dialog (0x3F1)
+expect Menu trace: a menu just closed
+count 1 Tablet: in the off hand, drawn into the eyes
+count 1 behind menu F1-F4 stack entry (0x001) the world keeps running
+reject Dialogue: the menus stay under the conversation
+reject HandScript: WARNING
+
+wait 8
+mark ready
+wait 7
+mark cell
+wait 1
+left pos -0.12 -0.32 -0.32
+left rot 0 0 0
+right pos 0.15 -0.25 -0.15
+right rot 40 32 0
+wait 1
+left b 1
+wait 0.2
+left b 0
+wait 2
+mark open
+wait 1
+mark wanted
+wait 3
+mark w1
+wait 2
+mark talking
+wait 0.1
+mark leaving
+wait 2
+mark after
+wait 1

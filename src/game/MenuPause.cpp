@@ -6,6 +6,7 @@
 #include "core/EntryDetour.h"
 #include "core/Log.h"
 #include "core/Memory.h"
+#include "game/DialogOverMenus.h"
 #include "game/GameAddresses.h"
 #include "game/HeldBookMenu.h"
 #include "game/MenuMode.h"
@@ -383,6 +384,7 @@ void ApplyUnpausedMenus(bool wanted, bool containerWanted, bool lockWanted, bool
 	if ((wanted || containerWanted || lockWanted || tabletWanted) && !g_installTried) {
 		InstallOnce();
 	}
+	ApplyDialogOverMenus(wanted || containerWanted || lockWanted || tabletWanted);
 	const bool installed = g_sitesRedirected != 0;
 	const PauseSwitches now{wanted && installed, containerWanted && installed, lockWanted && installed,
 	                        tabletWanted && installed};

@@ -171,6 +171,29 @@ inline bool BarterInMenuStack(const UInt32* stack, UInt32 count) {
 	return MenuStackHas(stack, count, kMenuIdContainer) && MenuStackHas(stack, count, kMenuIdDialog);
 }
 
+// Whether the menus that are up give way to a conversation opening over them
+// (game/DialogOverMenus.h; Nadi, 2026-12-21: a guard ran up and forced his
+// dialogue while the tablet's inventory was up, and both stood on the big
+// screen). Vanilla never gets there: its pages pause the guard. So only the
+// menus the world runs behind, all of them - F1-F4, a container, a lock, a
+// book, a quantity. Anything else in the stack leaves it as it is: a
+// dialogue already there (its barter is the dialogue's own), a message
+// waiting for its answer, the Esc menu, the console.
+inline bool MenusGiveWayToDialogue(const UInt32* stack, UInt32 count) {
+	bool any = false;
+	for (UInt32 i = 0; stack != nullptr && i < count; ++i) {
+		const UInt32 id = stack[i];
+		if (id == kMenuIdHudMain || id == kMenuIdHudInfo || id == kMenuIdHudReticle || id == kMenuIdHudSubtitle) {
+			continue;
+		}
+		if (!MenuKeepsWorldRunning(id) && id != kMenuIdLockPick) {
+			return false;
+		}
+		any = true;
+	}
+	return any;
+}
+
 // Whether the player's own anim data stands in for the F1-F4 figure's
 // during the player's update (addr::kPlayerMenuAnimDataOffset): the walk is
 // that anim data's root motion, and with the figure's in the player's

@@ -3701,3 +3701,29 @@ dreht dann springt die etwas hin und her je nach drehung statt stabil zu bleiben
   `ReadMenuFigure` returns, now the swept rectangle: in the next session, P of a few pixels
   while the figure is turned confirms the fix; moves of 100 pixels and more say the pivot
   is not the root.
+
+## 41. A conversation closes the open menus (Nadi, 2026-12-21)
+
+A guard ran up and forced his dialogue while the inventory was up: the inventory stood on the
+big screen with the dialogue over it. Wanted: the inventory closes, the dialogue alone.
+
+- **Cause [R log, 2026-12-21]:** the world runs behind the tablet, so an actor can walk up and
+  greet; vanilla pauses him. The dialogue joined the stack over the pages' entry, the tablet
+  was put down for it (`TabletMenusUp`), and the pages were drawn on the dialogue's panel.
+  After the dialogue the tablet came back.
+- **Fix:** `game/DialogOverMenus.cpp` takes the entry of DialogMenu::Create (0x0059ED30, where
+  every conversation's menu is made) and closes the player's menus before the dialogue joins the
+  stack, with the engine's close-all (`game::CloseMenus`). The pages' fade is ended at once
+  (their fade timer dropped, 0x00583CF0), or it would hang on the dialogue's panel.
+- **Which menus:** `MenusGiveWayToDialogue` (game/MenuPausePolicy.h) - only when everything in the
+  stack is a menu the world can run behind: F1-F4, a container, a lock, a book, a quantity. A
+  container under a dialogue would also have read as a merchant's barter. A dialogue already
+  there, a message box, the Esc menu and a loading screen are left alone.
+- Cost: nothing per frame but one flag check; the work is done once as a conversation opens.
+- Tests: menu_pause_policy_test TestDialogueOverMenus.
+- Harness, 2026-12-22 (no SteamVR, light): `tablet-guard-arrest.txt` with the DLL from before
+  FAIL twice (081133-slot1, -slot2: inventory and dialogue in one layer picture, the tablet back
+  after the goodbye), a third time the guard never came (080746-slot3); with the fix PASS twice
+  (080746-slot1, 081133-slot3: the dialogue alone, nothing back). `container-guard-arrest.txt`
+  PASS (080746-slot2).
+- Not run: the headset; a book, a quantity box and a lock under a forced dialogue (unit test only).

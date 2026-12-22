@@ -264,6 +264,35 @@ void TestControlsSiteFrameByFrame() {
 	Check(framesApart == 0, "no frame where the world runs and the player stands, or the two read other menus");
 }
 
+// A conversation forced on the player while menus of its own are up.
+void TestDialogueOverMenus() {
+	const UInt32 pages[] = {kMenuIdBigFour};
+	Check(MenusGiveWayToDialogue(pages, 1), "the inventory on the tablet closes for the guard");
+	const UInt32 quantity[] = {kMenuIdBigFour, kMenuIdQuantity};
+	Check(MenusGiveWayToDialogue(quantity, 2), "and with a quantity box over it");
+	const UInt32 book[] = {kMenuIdBook};
+	Check(MenusGiveWayToDialogue(book, 1), "a book held in the hand");
+	const UInt32 chest[] = {kMenuIdContainer};
+	Check(MenusGiveWayToDialogue(chest, 1), "a chest reached into - or its stack would read as a barter");
+	const UInt32 lock[] = {kMenuIdLockPick};
+	Check(MenusGiveWayToDialogue(lock, 1), "a lock being picked");
+	const UInt32 hud[] = {kMenuIdHudMain, kMenuIdBigFour};
+	Check(MenusGiveWayToDialogue(hud, 2), "the HUD's own entry is no obstacle");
+
+	const UInt32 hudOnly[] = {kMenuIdHudMain};
+	Check(!MenusGiveWayToDialogue(hudOnly, 1), "the HUD alone: nothing to close");
+	Check(!MenusGiveWayToDialogue(pages, 0), "no menu up: an ordinary conversation");
+	Check(!MenusGiveWayToDialogue(nullptr, 1), "no stack read: nothing closed");
+	const UInt32 barter[] = {kMenuIdDialog, kMenuIdContainer};
+	Check(!MenusGiveWayToDialogue(barter, 2), "a barter is the dialogue's own");
+	const UInt32 question[] = {kMenuIdBigFour, kMenuIdMessage};
+	Check(!MenusGiveWayToDialogue(question, 2), "a question waiting for its answer stays");
+	const UInt32 pause[] = {kMenuIdPause};
+	Check(!MenusGiveWayToDialogue(pause, 1), "the Esc menu stays");
+	const UInt32 loading[] = {kMenuIdLoading};
+	Check(!MenusGiveWayToDialogue(loading, 1), "a loading screen stays");
+}
+
 }  // namespace
 
 int main() {
@@ -278,6 +307,7 @@ int main() {
 	TestForeignHookThunk();
 	TestStableMenuId();
 	TestControlsSiteFrameByFrame();
+	TestDialogueOverMenus();
 
 	if (g_failures != 0) {
 		std::printf("%d check(s) FAILED\n", g_failures);

@@ -1,0 +1,64 @@
+# The same with a chest's menu open instead of the tablet's (tablet-guard-arrest.txt):
+# the container under the dialogue would read as a merchant's barter
+# (MenuPausePolicy.h, BarterInMenuStack). The chest is reached into as in
+# reach-open.txt.
+# Run with: python3 tools/hand-script-run.py tools/hand-scripts/container-guard-arrest.txt --headless --no-steamvr --parallel --light --plugin build-linux-clangcl/OBVR.dll
+
+ini Hands Enabled=1
+ini Hands ReachOpens=1
+ini Look ContainerInWorld=1
+ini Tablet Enabled=1
+ini Tablet InScene=1
+ini Render UnpausedMenus=0
+ini Render MonitorMenusOnly=0
+ini Debug EyeDump=1
+ini Debug LayerDump=1
+console-at ready coc ICMarketDistrictAFightingChance
+console-at cell set gamehour to 12
+console-at cell player.placeatme 000086C4 1 60 0
+console-at open player.setcrimegold 500
+console-at wanted 0001C351.moveto player 0 200 0
+console-at talking ClickMenuButton "#3" 1009
+
+expect HandScript: finished
+expect its menu opened
+expect behind menu Container (0x3F0) the world keeps running
+expect Dialogue: a conversation opened over the player's menus - they are closed for it
+expect Menu trace: a menu just changed - Dialog (0x3F1)
+expect Menu trace: a menu just closed
+reject Barter: a merchant's barter opened
+reject Dialogue: the menus stay under the conversation
+reject HandScript: WARNING
+
+wait 8
+mark ready
+wait 7
+mark cell
+wait 2
+head pitch -45
+right pos 0.05 -1.00 -0.70
+wait 0.5
+right pos 0.05 -1.20 -0.70
+wait 0.5
+right pos 0.05 -1.40 -0.70
+wait 0.5
+right pos 0.05 -1.58 -0.70
+wait 0.5
+right pos 0.05 -1.76 -0.70
+wait 0.5
+right pos 0.05 -1.76 -0.85
+wait 0.5
+right pos 0.05 -1.76 -1.00
+wait 1
+mark open
+wait 1
+mark wanted
+wait 3
+mark w1
+wait 2
+mark talking
+wait 0.1
+mark leaving
+wait 2
+mark after
+wait 1

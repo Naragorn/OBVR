@@ -170,6 +170,7 @@ add_library(OBVR SHARED
 	src/render/EyeRecorder.cpp
 	src/render/UiScreenSize.cpp
 	src/game/AimAtSource.cpp
+	src/game/DialogOverMenus.cpp
 	src/game/DialogZoom.cpp
 	src/game/FrameClock.cpp
 	src/game/ScriptClock.cpp
