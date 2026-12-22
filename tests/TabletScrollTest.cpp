@@ -10,6 +10,8 @@
 #include <cstdio>
 
 #include "vr/TabletScroll.h"
+#include "vr/InventoryPractice.h"
+#include "vr/PracticePage.h"
 
 using namespace obvr;
 using namespace obvr::vr;
@@ -755,9 +757,90 @@ void TestRolledUp() {
 	Check(!r.rolledUp, "closed by the B: not rolled up (the B's close is its own)");
 }
 
+void TestPracticePage() {
+	HandModeFrame f;
+	f.left.valid = f.right.valid = f.headValid = true;
+	f.left.position = {-0.14f, -0.3f, -0.45f};
+	f.right.position = {0.14f, -0.3f, -0.45f};
+	HandSettings settings;
+	settings.handGripUpMetres = settings.handGripForwardMetres = 0;
+	settings.tablet.widthMetres = 0.4f;
+	settings.tablet.tiltDegrees = 0;
+	InventoryPractice s;
+	for (auto step : {PracticeStep::Ready, PracticeStep::Retry, PracticeStep::Done}) {
+		s.step = step;
+		s.scroll.amount = 1;
+		Check(!PlacePracticePage(s, f, settings).visible, "no stale page on entry, retry or completion");
+	}
+	s.step = PracticeStep::Pull;
+	s.scroll.amount = 0;
+	Check(PlacePracticePage(s, f, settings).visible, "the first grip shows a sliver of paper");
+	s.scroll.amount = 0.5f;
+	auto p = PlacePracticePage(s, f, settings);
+	Check(p.visible && Near(p.width, 0.2f) && Near(p.bounds.uMin, .25f) && Near(p.bounds.uMax, .75f) &&
+	          Near(p.bounds.vMin, 0) && Near(p.bounds.vMax, 1), "half open uncovers the middle without squeezing the page");
+	Check(Near(p.pose.m[0][3], 0) && Near(p.pose.m[1][3], -.3f) && Near(p.pose.m[2][3], -.45f) &&
+	          Near(p.pose.m[2][2], 1), "absolute pose between the palms, facing the player");
+	f.rolesSwapped = true;
+	const auto left = f.left;
+	f.left = f.right;
+	f.right = left;
+	s.step = PracticeStep::Open;
+	s.scroll.amount = 1;
+	p = PlacePracticePage(s, f, settings);
+	Check(p.visible && Near(p.width, .4f) && Near(p.bounds.uMin, 0) && Near(p.bounds.uMax, 1) &&
+	          Near(p.pose.m[0][0], 1), "full page stays readable with roles swapped");
+	s.scroll.amount = .5f;
+	settings.tablet.unroll = TabletUnroll::Vertical;
+	f.left.position = {0, -.1f, -.4f};
+	f.right.position = {0, -.4f, -.4f};
+	p = PlacePracticePage(s, f, settings);
+	Check(p.visible && Near(p.width, .4f) && Near(p.bounds.vMin, .25f) && Near(p.bounds.vMax, .75f) &&
+	          Near(p.pose.m[1][3], -.25f), "vertical close crops top and bottom");
+	f.headValid = false;
+	Check(!PlacePracticePage(s, f, settings).visible, "tracking loss hides the paper immediately");
+}
+
+void TestPractice() {
+	using P = PracticeStep;
+	InventoryPractice s;
+	auto step = [&](float distance, bool left, bool right) {
+		auto f = Hands(distance, left, right);
+		f.allowed = f.handsEmpty = false;
+		f.menuMode = true;
+		return StepPractice(s, f);
+	};
+	Check(step(.1f, true, true) == P::Retry, "grips carried over from placement need releasing");
+	Check(step(.1f, false, false) == P::Ready, "empty hands ready");
+	Check(step(.5f, true, true) == P::Retry, "too far apart");
+	step(.1f, false, false);
+	auto outside = Hands(.1f, true, true);
+	outside.ring.x = 1;
+	Check(StepPractice(s, outside) == P::Retry, "use the saved ring");
+	step(.1f, false, false);
+	Check(step(.1f, true, false) == P::Ready && step(.1f, true, true) == P::Pull, "both grips needed");
+	Check(step(.24f, true, true) == P::Pull && step(.1f, true, true) == P::Retry, "short pull cannot finish");
+	step(.1f, false, false);
+	step(.1f, true, true);
+	Check(step(.6f, true, true) == P::Open && step(.6f, true, false) == P::Retry, "release cannot fake a close");
+	step(.1f, false, false);
+	step(.1f, true, true);
+	auto lost = Hands(.1f, true, true);
+	lost.tracked = false;
+	Check(StepPractice(s, lost) == P::Retry && step(.1f, true, true) == P::Retry, "tracking loss needs a fresh grip");
+	step(.1f, false, false);
+	step(.1f, true, true);
+	Check(step(.6f, true, true) == P::Open && step(.24f, true, true) == P::Open, "fully open, then closing");
+	step(.1f, true, true);
+	for (int i = 0; i < 20; ++i) step(.1f, true, true);
+	Check(step(.1f, false, false) == P::Done, "closed and ready to advance");
+}
+
 }  // namespace
 
 int main() {
+	TestPracticePage();
+	TestPractice();
 	TestRolledUp();
 	TestOpen();
 	TestShort();

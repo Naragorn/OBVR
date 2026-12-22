@@ -38,7 +38,7 @@ expect Native menus: controls card - Drawing weapons 2/5
 expect Native menus: the first start's guide ends with the comfort page
 expect it went through, the guide is off from the next start (Onboarding.StartGuide=0 saved)
 expect Native onboarding: comfort page open - rows: Snap turning, Left-handed, Sneak indicator, Stick turn speed, Walk direction
-count 7 Native menus: first start - page done
+count 8 Native menus: first start - page done
 reject a UI update command failed
 reject the page was closed from outside
 reject missing, the page is skipped
@@ -67,6 +67,9 @@ mark weapon_places
 action menu-primary
 wait 1.5
 mark stow_spot
+action menu-primary
+wait 1.5
+mark practice_skip
 action menu-primary
 wait 1.5
 mark which_hand

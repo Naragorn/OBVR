@@ -1,85 +1,319 @@
-# OBVR 0.3.0 - the release texts
+# OBVR 0.3.0 - Full VR
 
-Nadi 2026-12-13: "lass gleich v0.3 mit obng releasen auf nexus git und discord" - no release
-candidate, 0.3.0 goes out in full, OBNG bundled. Written from the beta posts
-(docs/discord-hand-tracking-beta.md, beta 5 to 10), the fixes test's post
-(dist/OBVR-0.3.0-fixes-test-discord.txt) and the commits since beta 10 (bafb6025..main).
-The GitHub release is published from here; the Discord post and the Nexus upload are Nadi's.
+## Release preparation, 2026-12-21
+
+Unpublished. Use the release branch `codex/release-0.3.0` for the eventual tag.
+Keep the work on hand physics, combat, reins and the tablet after `73f4c6e2` on
+`main` for a later version. Use the visible inventory candidate below for the next headset test.
+The earlier frozen archive predates this change.
+
+The GitHub, Discord and Nexus texts below are drafts for publication.
+Nadi handles Discord and Nexus. See the [Nexus page and upload checklist](nexusmods-page.md)
+and [package checks](#package-checks) before publishing.
 
 ## GitHub release notes
 
-> **OBVR 0.3.0 - Full VR is here**
+> **OBVR 0.3.0 brings Full VR to the original Oblivion.**
 >
-> The biggest update so far. Everything the Discord testers have been playing since October is
-> now in the normal download.
+> Pick **Full VR** on first launch to play standing with motion controllers.
+> The in-game guide helps you set up your reach and shows you where to draw your weapons.
+> Practice opening and closing your inventory right after placing the gold ring, or choose Skip.
+> Prefer sitting down with a gamepad or mouse and keyboard? Pick **Vanilla VR**.
 >
-> **Play standing, with your hands.** The first start asks how you want to play: seated with
-> mouse, keyboard or gamepad as before, or Full VR with motion controllers. A short guide in the
-> headset walks you through the controls.
-> - Swords hit where the blade touches. Block with whatever is in the way: shield, blade, torch,
->   bow or your forearms.
-> - Grab, throw and drink. Weapons, shields and potions hang at your hips and shoulders.
-> - Charged spells, two-handed grips, kicks, shoves, and a fast blow can take off a head or a limb.
-> - Grab people by the arm or the collar, choke them, or pull them to the ground.
-> - Ride with real reins: grab them, flick to go faster, pull back to stop.
-> - Swim with your arms: close your hands in the water and pull yourself forward.
-> - Your inventory, magic, map and stats sit in your off hand like a scroll. Books are read in
->   your hand. The last tab is a mirror with a camera.
+> - Draw a sword from your hip, block with a shield and take a two-handed grip on a heavy weapon.
+> - Aim spells with your hand, draw a bow and pass items between hands.
+> - Grab a potion and bring it to your mouth to drink. Bring loot to your chest to keep it.
+> - Open your inventory and map in your off hand. Pick up a book and read it in your hand.
+> - Ride with reins or steer with the stick. In the water, close your hands and pull to swim.
 >
-> **Smoother.** OBNG now comes in the zip. It draws both eyes at once and cuts many of the
-> game's hitches. Five small fixes of mine come along too: Sep2026LoadingCrashFix (the crash
-> before the loading screen since the September 2026 Windows update), Engine Crash Fixes (crashes
-> in the game itself), FoliageAA (shimmering leaves), WaterAA (flickering water) and Oblivion
-> Frame Fixes (smoother frames). Each also has its own release, for flat players too.
+> **Both modes include [OBNG 0.1.5](https://github.com/Naragorn/OBNG/releases/tag/v0.1.5)**
+> for smoother play, plus Engine Crash Fixes, FoliageAA, WaterAA, Oblivion Frame Fixes
+> and Sep2026LoadingCrashFix. They come in the same download.
 >
-> **Seated players** get the speed-ups and fixes as well. Nothing changes in how you play.
+> **Installing or updating**
 >
-> **Install:** unzip into Oblivion's `Data` folder (or install it as a mod in Mod Organizer 2)
-> and run `OBVR-doctor.bat` in `Data/OBSE/Plugins`. Coming from 0.2.x: overwrite everything.
-> To keep your own settings, leave out `OBVR.ini`: your old one keeps working, and new settings
-> take their defaults. Full instructions in the
-> [README](https://github.com/Naragorn/OBVR#installing).
+> 1. Follow the [setup guide](https://github.com/Naragorn/OBVR/blob/v0.3.0/README.md#what-you-need)
+>    for the original game. Turn off the Steam Overlay for Oblivion.
+> 2. Install `OBVR-0.3.0.zip` in Mod Organizer 2 or extract it into the game's `Data` folder.
+>    If you're updating, keep your own `OBVR.ini` and `OBVR_Controls.ini` if you customized them.
+>    Replace both `OBNG.dll` and `OBNG.ini`, even if you played a release candidate.
+> 3. Run `OBVR-doctor.bat` in `Data/OBSE/Plugins` on Windows or
+>    `python3 obvr-doctor.py` from that folder on Linux.
 >
-> **Known:** Full VR still has rough edges. Tested with Index and Quest controllers; others may
-> work. Swimming with your arms is new and still rough; you can turn it off in the VR options
-> ("Swim with your arms", on the Moving page). If a crash happens, `OBVR.log` next to
-> `OBVR.dll` says where - please send it.
+> Index and Quest controllers have been tested. Swimming with your arms still has rough edges.
+> You can turn off **Swim with your arms** under **Moving** and use the stick.
 >
-> Bugs, questions and screenshots: https://discord.gg/8uZC5sxmSZ or the issues here.
-> Thanks to everyone on the Discord who tested the betas and sent logs.
+> If something goes wrong, please share `OBVR.log` and `OBVR.log.prev` from the folder
+> containing `Oblivion.exe` on [Discord](https://discord.gg/8uZC5sxmSZ) or in
+> [a bug report](https://github.com/Naragorn/OBVR/issues).
+> Thanks to everyone who tested the betas and sent logs.
 
 ## The Discord post
 
-> **OBVR 0.3.0 is out** - the full release, no more betas.
-> https://github.com/Naragorn/OBVR/releases/tag/v0.3.0 (zip attached here too)
+> **OBVR 0.3.0 is out!**
+> https://github.com/Naragorn/OBVR/releases/tag/v0.3.0
 >
-> Thank you all for testing. Everything from the betas is in, OBNG and my five fixes are in the
-> zip, and seated players get it all through the update notice.
+> Choose **Full VR** to draw your sword, pull a bowstring and ride with the reins.
+> Choose **Vanilla VR** to keep playing seated. Both modes get OBNG 0.1.5 and all five fixes.
 >
-> New since the last test build:
-> - **Riding with reins** has its own page in the start guide. Pulling the reins up and back
->   again and again no longer spurs the horse on, so you can stop it.
-> - The start guide's music: Samuel Sheppard's "King and Country" from his Oblivion in Lofi.
-> - Grab people: by the arm, the collar or the neck.
+> **Played a release candidate?** This download includes OBNG fixes for fast travel and
+> Mod Organizer 2. Replace both `OBNG.dll` and `OBNG.ini` when you update.
+> Keep your own `OBVR.ini` and `OBVR_Controls.ini` if you've customized them.
 >
-> Install: unzip over `Data` and overwrite. To keep your own settings, leave out
-> `OBVR.ini`. The start guide comes back once.
->
-> Found something? Send me your `OBVR.log` (next to `OBVR.dll`).
+> Install the zip with Mod Organizer 2 or unpack it into Oblivion's `Data` folder.
+> If you run into trouble, please send `OBVR.log` and `OBVR.log.prev` from the same
+> folder as `Oblivion.exe`. Thanks for all the testing and feedback!
 
 ## Nexus
 
-- **Version:** 0.3.0.
-- **Short description:** Play the original Oblivion in VR: real 3D, head tracking, your menus in
-  the headset, and Full VR with motion controllers - swords, shields, spells and reins in your
-  hands. Free and open source.
-- **Changelog entry:** 0.3.0: Full VR with motion controllers in the download (the first start
-  asks how you want to play); OBNG bundled (both eyes in one pass, fewer hitches); Engine Crash
-  Fixes, FoliageAA 1.1, WaterAA, Oblivion Frame Fixes 1.1 and Sep2026LoadingCrashFix bundled.
-- **Files tab:** `OBVR 0.3.0`, version 0.3.0, Main File, the GitHub release zip. Mark 0.2.2 as
-  old.
-- **Permissions, third-party content:** add OBNG and the five fixes (each GPL-3.0, its licence
-  beside its DLL in the zip).
+**Version** 0.3.0
+
+**Short description**
+
+Play the original Oblivion (2006) in VR. Choose Full VR to swing a sword, draw a bow and cast spells with motion controllers, or play Vanilla VR seated with a gamepad or mouse and keyboard.
+
+**Main file description**
+
+Full VR and Vanilla VR in one download. Install with MO2 or extract into Oblivion's Data folder. Includes OBNG 0.1.5, five fixes and openvr_api.dll. See the Description tab for setup and upgrades.
+
+**Changelog**
+
+- Choose Full VR with motion controllers or seated Vanilla VR. Switch in settings under Start & help.
+- Draw weapons, block, aim spells, drink potions and pick up loot with your hands.
+- Tap your map and inventory, ride with the reins and swim with your arms.
+- Check your setup with the included OBVR doctor.
+- Includes OBNG 0.1.5 with fixes for Mod Organizer 2 and fast travel, plus Engine Crash Fixes, FoliageAA 1.1, WaterAA, Oblivion Frame Fixes 1.1 and Sep2026LoadingCrashFix.
+
+**Pinned post**
+
+Full VR is now in the Files tab! Download OBVR 0.3.0 here on Nexus and choose Full VR for motion controllers or Vanilla VR to play seated. If you already finished the welcome guide, press Insert and look under Start & help to switch modes.
+
+Coming from a release candidate? Replace both OBNG.dll and OBNG.ini. Keep your own OBVR.ini and OBVR_Controls.ini if you customized them.
+
+Thanks to everyone who tested it. If you run into trouble, look for OBVR.log and OBVR.log.prev next to Oblivion.exe. Please share both logs in the Bugs tab or on Discord. https://discord.gg/8uZC5sxmSZ
+
+## Package checks
+
+The release starts from RC3 (`73f4c6e2`). RC3's OBVR sources and game assets match
+`5a184ca8`, including the fixes for [#4](https://github.com/Naragorn/OBVR/issues/4),
+[#5](https://github.com/Naragorn/OBVR/issues/5) and [#6](https://github.com/Naragorn/OBVR/issues/6).
+The tester confirmed #6 on a later build. #5 is still awaiting a headset check.
+
+RC2 and RC3 differ only in Engine Crash Fixes (DLL, INI and README). Keep RC3's
+build of that plugin. Take OBNG from the published [0.1.5 release](https://github.com/Naragorn/OBNG/releases/tag/v0.1.5)
+(`62f3728`), including its player INI. This brings the [MO2 fix](https://github.com/Naragorn/OBNG/releases/tag/v0.1.1)
+and the [fast travel fix](https://github.com/Naragorn/OBNG/releases/tag/v0.1.4).
+The earlier INI turns the menu cache on. The published one leaves it off.
+
+| Input | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0-rc3.zip | `326bb6d13511e042873909b3336a2b113db99d299d9722f4b2bc355f0bdc9abe` |
+| OBNG-0.1.5.zip | `5252f584e8ca58d5785c561dbd788e7f476ed62328dada0dfe6c81547ed7aad3` |
+| OBNG.dll | `75457489b06cf933f537aab0b4f0765647473f6bbbfd833a11e8cc364967e9e3` |
+| OBNG.ini | `57f2f10b94718d7c0f6c90f78bb1a0467d3cc5d6c7bc0d78d582a46d820641d0` |
+
+For the Linux packer, stage the three OBNG files from the published zip in
+`artifacts/companions/OBNG` as `build-plugin/OBNG.dll`, `plugin/OBNG-player.ini`
+and `LICENSE`. Use `--obng-dir artifacts/companions/OBNG`. Keep the five other
+plugins as pinned in `tools/release-companions.json`. Keep the matching OBVR
+and OBNG maps for crash reports.
+
+### Visible inventory candidate, 2026-12-21
+
+Use the complete ZIP in `artifacts/release-0.3.0/page-package`. Checked
+all 83 paths, ZIP integrity and the DLL and DDS against the test inputs.
+Compared with the previous guide package, this adds the inventory DDS
+and changes OBVR.dll and the two doctor scripts. Both doctors and the
+plugin now check 51 files.
+
+| Output | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0.zip | `223f13c92d0fed6ab0708860779ede7ec56edacffea307b79147916a6718bcdc` |
+| OBVR.dll | `0844ac772020e6368e510ac1560676d724d74522ec24cdc747a8ac74f34db35a` |
+| OBVR-0.3.0.map | `720ae241cbf7bd653548650f0df085f4987a6c597b894ab921a3bb37658dd415` |
+
+Guide revision 6 offers practice again. The guide uses the same tablet
+placement and centre-out crop as gameplay, with a fixed inventory picture
+on an overlay. It never opens a save or accepts item selections. A missing
+picture leaves the gesture instructions and Skip available.
+
+The source is the inventory layer of an isolated OBVRHarness save
+(`guide-inventory-capture.txt`, full Dream Air resolution for the picture,
+`capture-weapons/20261221-152109-slot1` under `artifacts/release-0.3.0/scroll-runs`).
+From the 2018 by 844 layer, export only the 448 by 480 panel at x=12, y=75
+as uncompressed RGB DDS without mipmaps. The saved practice canvas matched
+that panel pixel for pixel. The first capture without equipment contained
+mod entries and was discarded.
+
+All 403 Linux tests passed normally and with ASan and UBSan after updating
+the asset lists and doctor counts. Both final Linux harness runs passed.
+The light main-menu run exercised retry, opening to 34 cm, partial closing
+and hiding on completion. The laser run used full Dream Air resolution for
+aiming and hid the fully open page on Skip. An earlier light run verified
+the text fallback with the texture missing. The local installation matched
+the package with the player's settings and bindings preserved.
+
+The stand-in records overlay calls,
+not the composited view. Confirm visibility, scale and orientation with a headset.
+
+### Earlier guide candidate, 2026-12-21
+
+Compared with the previous frozen ZIP, only OBVR.dll
+and the AdjustHands, Controls, Onboarding and Settings menu XMLs changed.
+Checked ZIP integrity, all 82 paths and each file's contents.
+
+| Output | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0.zip | `e1b32e099cc59d39ae213dc9de2f3e65b4542ac3a7e78f942c6a71bd02e29d81` |
+| OBVR.dll | `2c95cccc538542191893681e6007d40216b93c1c868c643c5f0f1e1063bd226f` |
+| OBVR-0.3.0.map | `06c9239b3c7d441165f6dbf71c2e65a0ffead8547afb3a614a6d2032627fd305` |
+
+Guide revision 5 adds inventory practice after placing the ring. The guide
+shows two short sections on each text page and keeps drawings alongside
+the pose and controls. During practice the lower section explains that
+Traditional inventory on the Comfort page puts the menu in front and
+disables the gesture. The same setting is under Laser & wrist menus in
+the full settings. Skip only advances the guide.
+
+All 403 Linux tests passed normally and with ASan and UBSan. Isolated
+Proton runs under `artifacts/release-0.3.0/release-guide-runs` used full
+Dream Air resolution for text inspection and laser aim, with LayerDump
+and the packaged menus linked into each slot. The main-menu script also
+turned through all five controls drawings. Both main-menu scripts ended
+after five seconds idle in this last layout pass. The earlier full runs
+including 30 seconds idle are in `all-runs`. The seated script used
+ShowAtStart=0 and StartGuide=0 to load a save before calling the guide.
+All three scenarios passed on the packaged DLL (150801 slots 1 and 4,
+150832 slot 2). The first attempt to start the laser test had no free slot.
+The Linux install matched the package after deployment, with both user
+INIs preserved. Physical controllers and the ring overlay still need a
+real headset check.
+
+### Earlier practice prototype, b806c10c
+
+Guide revision 5 offers the updated guide once to returning players. In Full VR
+the saved ring stays fixed. The practice page runs the two-grip scroll on its own
+state, shows sample items on the parchment and never sends an inventory key.
+Keep holding both grips until closed, or choose Skip to go to the sword hand.
+
+Local candidate in `artifacts/release-0.3.0/practice-package`. ZIP integrity and
+all 82 paths checked against the previous frozen package. Only OBVR.dll changed.
+
+| Output | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0.zip | `abc7fb5c037e1b3e2e2149ceb89ef008a39e6e7a119e0a469087af6efadf37bb` |
+| OBVR.dll | `e16c1aded47f4309af34851ae00662ef8de85b256d1476cb3f84cb6c63add2f9` |
+| OBVR-0.3.0.map | `a248d66c8064dca7bd4b69e7a8e5fec6caf1fdbfb482f80787e50c64ebaab335` |
+
+Linux build and 403 tests passed both normally and with ASan and UBSan.
+Isolated Proton harness slots used OBNG 0.1.5 and the stand-in runtime.
+Logs are under `artifacts/release-0.3.0/practice-runs`.
+
+- The first run exposed a rejected vertical bar in the sample list. Added a
+  menu encoding test for each step and replaced the separators with commas.
+  `guide-end-main-menu` passed on retry (145402-slot1), including early
+  release, retry, full opening, closing and automatic advance. Checked all
+  five LayerDump states at full resolution. No game inventory key was sent.
+- `guide-end-laser-clicks` passed on the first build (145159-slot2). Full
+  resolution preserves the calibrated laser aim for the centered Skip button.
+  The final DLL also passed a shortened run (145530-slot2) ending at the
+  sword-hand choice. Before the Skip mark, place the hands at (+/-0.05,
+  -0.33, -0.17), wait 0.6 seconds, squeeze both grips for a second and
+  return the right hand to its laser position. The pull prompt appeared
+  and button 9501 advanced the guide with the grips still held.
+- `first-start-seated` and `tablet-scroll` passed with `--light` (145402, slots
+  3 and 2). Save scenarios used ShowAtStart=0, GuideRevision=5 and StartGuide=0.
+- Still needs a headset check for the ring overlay, controller feel and laser.
+
+### Previous frozen package (before inventory practice)
+
+The only changes in OBVR itself are the words on the Full VR welcome screen in
+`assets/menus/generic/OBVR_Onboarding.xml` and its fallback in `src/ui/Onboarding.cpp`.
+The new tests failed on the old beta wording and passed after the text changed.
+The first-start choices, defaults, guide revision and game logic are unchanged.
+
+| Output | SHA-256 |
+| --- | --- |
+| OBVR-0.3.0.zip | `dde5a43c6c13b277ed398a491313426604a72915cc7677bd1a0c1163cad02af2` |
+| OBVR.dll | `7703fb74d6bcc235f3da65e645b20b2a7e2d271afe70114985e475254170cd45` |
+| OBVR-0.3.0.map | `016aeaf32e02fa67e782ae12ecc98e387c776cbd4f74147712af2a404d9406e8` |
+
+Keep this previous build for comparison only. Check with
+`sha256sum -c OBVR-0.3.0.sha256` in `dist`. The old December 15 package is in
+`dist/archive/2026-12-15/`. A new build or repack can change the hashes.
+
+- Linux clang-cl release build with `tools/build-linux.sh --test --no-deploy`.
+  All 403 tests passed both normally and with ASan and UBSan.
+  [Windows CI](https://github.com/Naragorn/OBVR/actions/runs/50772177403)
+  built and tested the DLL source at `598d02ac`. The final wording in the XML
+  and its test at `8bea82f4` were checked on Linux. The DLL stayed byte-identical.
+- `python3 tools/package-release.py --out-dir dist-final --obng-dir artifacts/companions/OBNG`
+  produced 19,691,752 bytes and 82 files. All eight DLLs are x86. Checked ZIP integrity,
+  unique names, exact extracted bytes and DLL pins. Compared with RC3, 78 files are
+  byte-identical. Only OBVR.dll, OBVR_Onboarding.xml, OBNG.dll and OBNG.ini differ.
+- The packaged doctor on a clean extraction with local dependencies linked in
+  found all 50 expected OBVR files, xOBSE, MenuQue and the OBNG stereo settings.
+  It reported the local Steam Overlay enabled for Oblivion. No Steam settings changed.
+
+### Game checks, 2026-12-21
+
+Linux Proton with the stand-in runtime, the runner at `a905a7ff`, the release
+branch's scenarios and the packaged DLLs and INIs. All runs used isolated
+slots with `--headless --parallel --no-steamvr --no-jalod`, plus `--data-from`
+for a copy of the installed Menus folder with the zip's menus overlaid.
+Other mods were still present. Logs are under `artifacts/release-0.3.0/final-runs`.
+Use `--light` except for the laser guide, which needs the full Dream Air
+resolution for its aim and the layer dumps.
+
+- The fresh INI shows the mode picker before the console can load a save.
+  A preliminary save scenario stalled there and the scripted guide actions
+  hit the wrong page. For tests after the choice, set
+  `ini Onboarding ShowAtStart=0` in the test script only. Leave it on for the laser guide.
+- `guide-end-laser-clicks` with `--save continue` selected Full VR but missed the
+  welcome click in the first layout check (`103620-slot1`). The earlier XML also left
+  one word of the next sentence on the first line. The final XML reads
+  “Play with your hands.” on one line in the walkthrough layer dump.
+  `guide-laser-check` (`104557-slot4`) passed through the guide to the main menu
+  and stayed there for 30 seconds. It used the same scenario with LayerDump and
+  NativeMenuTrace enabled, 7 seconds instead of 3 before the welcome mark and
+  0.4 seconds instead of 0.2 for single right-trigger presses. The first miss
+  is unexplained.
+- `handover-held-at-chest` passed (`105317-slot3`). No second take or crash.
+- `bound-weapon-let-go` passed (`111115-slot3`). Dropping the bound weapon was
+  refused and the subsequent hit registered.
+- `first-start-seated` passed (`110125-slot3`), including Back and saving Vanilla VR.
+- `swim-arms` passed (`110157-slot1`). Horizontal distances in game units were
+  0.0 at rest, 0.0 with hands open, 755.5 crawl, 619.9 breaststroke and 664.8 stick.
+- `steamvr-quit` passed (`110747-slot1`). The script simulated a quit event.
+  The game acknowledged it once and exited. This does not test the real dashboard.
+- `load-popup-black` passed (`105706-slot3`). The box appeared over Loading.
+  At frame 1014 the log reported the load's black lifting. A compositor and a
+  real headset are still needed to check the visible result.
+- `menu-facing` failed its total of two placements (`105241-slot1`).
+  The log shows one extra Generic window explicitly identified by the harness
+  as another plugin's box. Checking the same log by menu ID found one Pause
+  at 0 degrees, the glide and settle, then one journal placement at 98 degrees.
+- `dialog-talk` failed to activate the sleeper (`105703-slot1`), as it had on
+  RC2 and RC3. The scenario aims with the head. Full VR picks with the hand
+  (`src/camera/CameraHook.cpp`, `SetWorldPickHandRay`). Repeated as
+  `dialog-talk-hand` (`110605-slot2`) with `right pos 0.12 -0.35 -0.35` after
+  `head pitch -29`, and `right rot 18 0 0`, `right rot 15 0 0`, `right rot 12 0 0`
+  after the three head pitches respectively. The wrapper ended with SIGTERM.
+  The game finished the script at 57.91 seconds. Checked the saved slot log
+  directly against every original expect and reject line. Talk was clicked
+  on `button_2`, Dialog opened, and the camera stayed in first person.
+
+Before publishing, check a real headset with the current candidate, especially clicking through
+the guide at normal speed, a dialogue, a quest pop-up on arrival and fast travel.
+The stand-in tests do not cover the compositor or physical controllers. Long play,
+an end-to-end MO2 install and a Windows play session with this package remain untested.
+The later harness-only `fast-travel` command is absent from RC3. No newer game
+code was pulled in to run that scenario.
+
+## Earlier packages and tester posts
+
+The records below describe earlier downloads and their test runs. Use the installation and
+log instructions above for 0.3.0.
 
 ## What goes in the zip (Nadi 2026-12-13)
 

@@ -28,6 +28,7 @@
 #include "game/EngineMovie.h"
 #include "game/FirstStartSettings.h"
 #include "game/GuideTrack.h"
+#include "game/GuidePractice.h"
 #include "test/HandScriptRuntime.h"
 #include "test/PoseRecorder.h"
 #include "vr/HandInput.h"
@@ -53,6 +54,7 @@ bool g_cardOpen=false;
 // The first start's chain (ui/FirstStart.h): which page, whether its window
 // is up, whether the recenter has fired, which page of the card.
 struct FirstStartChain {
+ GuidePractice practice;
  bool active=false;
  bool windowUp=false;
  ui::FirstStartPage page=ui::FirstStartPage::Welcome;
@@ -361,8 +363,10 @@ void LeaveWeaponPlaces(ui::FirstStartPage page,vr::HolsterPlaceCommand command) 
 // third button shown only where it is a choice.
 bool FillFirstStart(ui::FirstStartPage page) {
  const ui::FirstStartText t=ui::FirstStartTextFor(page,g_chain.measured ? g_chain.measuredWords : nullptr,GetConfig().fullVrMode);
+ const bool sections=!t.logo && !t.picture;
  bool ok=Text("user0",t.title);
- ok=Text("user1",t.message) && ok;
+ ok=(sections ? WriteGuideSections(t.message) : Text("user1",t.message)) && ok;
+ ok=Number("user6",sections ? 255 : 0) && ok;
  ok=Text("user2",t.primary) && ok;
  ok=Text("user3",t.secondary) && ok;
  ok=Text("user4",t.reset) && ok;
@@ -371,9 +375,11 @@ bool FillFirstStart(ui::FirstStartPage page) {
  // The measure page: the T-pose's drawing, the text narrowed beside it.
  ok=Number("parchment\\tpose\\alpha",t.picture ? 255 : 0) && ok;
  ok=Number("parchment\\logo\\alpha",t.logo ? 255 : 0) && ok;  // the welcome page's mark under its title
- ok=Number("user5",t.logo ? 1 : 0) && ok;  // and that page laid out round the window's middle (OBVR_AdjustHands.xml)
- ok=Number("parchment\\secondary\\target",ui::kXmlBool[t.logo ? 0 : 1]) && ok;  // its second button, under the first then, takes no click
- ok=Number("parchment\\message\\alpha",t.picture ? 0 : 255) && ok;
+ const bool single=t.logo || page==ui::FirstStartPage::Practice || page==ui::FirstStartPage::Tutorial;
+ ok=Number("user12",!single && !t.resetShown ? 1 : 0) && ok;
+ ok=Number("user5",single ? 1 : 0) && ok;  // and that page laid out round the window's middle (OBVR_AdjustHands.xml)
+ ok=Number("parchment\\secondary\\target",ui::kXmlBool[single || t.resetShown ? 0 : 1]) && ok;  // its second button, under the first then, takes no click
+ ok=Number("parchment\\message\\alpha",t.picture || sections ? 0 : 255) && ok;
  ok=Number("parchment\\messagenarrow\\alpha",t.picture ? 255 : 0) && ok;
  // A page without a title (the welcome: the mark alone) is named in the log by its page.
  OBVR_LOG("Native menus: first start - %s%s",t.title[0]!=' ' ? t.title : "Welcome (the mark alone)",ok ? "" : " (a UI update command failed)");
@@ -731,14 +737,13 @@ void Tick() {
      OBVR_LOG("Native menus: first start - the page was closed from outside, the guide ends");
      return;
     }
-    // The measure page: the frame watches the T-pose while it is up. A
-    // measurement goes on as Next does; a refusal leaves its words on it.
-    ui::FirstStartChoice measuredChoice=ui::FirstStartChoice::None;
+    ui::FirstStartChoice automatic=g_chain.page==ui::FirstStartPage::Practice
+                                  ? g_chain.practice.Tick() : ui::FirstStartChoice::None;
     if (g_chain.page==ui::FirstStartPage::Measure) {
      game::SetBodyMeasureWanted(true);
      bool measuredOk=false;
      if (game::TakeBodyMeasured(g_chain.measuredWords,sizeof(g_chain.measuredWords),measuredOk)) {
-      measuredChoice=ui::ChooseFirstStartMeasured(measuredOk);
+      automatic=ui::ChooseFirstStartMeasured(measuredOk);
       if (measuredOk) {
        OBVR_LOG("Native menus: first start - measured, on to the next page");
       } else {
@@ -753,8 +758,8 @@ void Tick() {
     if (test::TakeHandScriptAction("menu-primary")) button=card ? ui::kControlsCardPrimary : ui::kAdjustHandsPrimary;
     if (test::TakeHandScriptAction("menu-secondary")) button=card ? ui::kControlsCardSecondary : ui::kAdjustHandsSecondary;
     if (test::TakeHandScriptAction("menu-reset")) button=ui::kAdjustHandsReset;
-    const ui::FirstStartChoice choice=measuredChoice!=ui::FirstStartChoice::None ? measuredChoice
-                                                                                 : ui::ChooseFirstStart(g_chain.page,button);
+    const ui::FirstStartChoice choice=automatic!=ui::FirstStartChoice::None ? automatic
+                                                                        : ui::ChooseFirstStart(g_chain.page,button);
     if (choice==ui::FirstStartChoice::None) return;
     // The weapon places: Reset moves the circles and stays, Done keeps them.
     if (choice==ui::FirstStartChoice::PlacesReset) { LeaveWeaponPlaces(g_chain.page,vr::HolsterPlaceCommand::Reset); return; }
@@ -971,6 +976,9 @@ bool ForeignGenericMenuUp() {
 
 // Pure: the comfort page's end is decided where it closes (FinishSettings, the skip; ui::GuideSettingsStageStays).
 bool StartGuideShowing() { return g_chain.active || g_chain.comfortUp; }
+vr::InventoryPractice* ActivePractice() {
+ return g_chain.active && g_chain.windowUp && g_chain.page==ui::FirstStartPage::Practice ? &g_chain.practice.gesture : nullptr;
+}
 bool NativeWindowTakesEscape() {
  const bool walkthrough=g_showOnboarding && g_onboarding.State()==ui::NativeState::Open;
  return g_ourRoot && !walkthrough && native::TopMenu()==kMenuIdGeneric && native::GenericRoot()==g_ourRoot;

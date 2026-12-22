@@ -95,5 +95,11 @@ head pitch 0
 wait 0.5
 action menu-primary
 wait 1.5
+mark stow_spot
+action menu-primary
+wait 1.5
+mark practice_skip
+action menu-primary
+wait 1.5
 mark which_hand
 wait 1

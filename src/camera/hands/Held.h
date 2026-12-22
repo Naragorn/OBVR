@@ -21,6 +21,7 @@
 #include "ui/StowSpotPainter.h"
 #include "vr/HandInput.h"
 #include "vr/PlaceNear.h"
+#include "vr/PracticePage.h"
 #include "vr/Stow.h"
 #include "vr/StowPlace.h"
 
@@ -50,6 +51,10 @@ struct HeldState {
 	// Placing the stow spot: stepped every frame of the hand mode, the
 	// window's commands taken as they come.
 	vr::StowPlaceState stowPlace;
+	bool practicing = false;
+	ui::CanvasOverlay practiceLayer{"obvr.inventory.practice", "OBVR Practice Inventory", vr::kPracticeWidth,
+	                                vr::kPracticeHeight};
+	bool practiceReady = false;
 	bool eatWasAtMouth = false;
 	UInt32 eatPoisonRef = 0;
 	UInt32 eatLinesLeft = 40;
@@ -83,6 +88,8 @@ void StepHeldObject(HeldState& state, const HandStep& step, const HandShared& sh
 // A second after a meal: what the player's health and fatigue became.
 void StepMealAfter(HeldState& state, float deltaSeconds);
 
+// The inventory ring and the guide's practice page, both hidden: the hand features end.
+void HideStowLayers(HeldState& state, vr::OpenVRBackend& backend);
 // Placing the stow spot (vr/StowPlace.h): while its window is open the ring
 // shows at the spot, lit while a grip drags it. `deltaSeconds`: the frame's
 // (g_deltaSeconds).

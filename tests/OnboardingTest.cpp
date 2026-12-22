@@ -95,10 +95,11 @@ void TestChoice() {
 	      "then the seated choice, with its picture");
 	Check(items[3].kind == ItemKind::Action && items[3].icon != nullptr,
 	      "and the standing one, with its picture");
-	Check(items[4].kind == ItemKind::Text && std::strstr(items[4].label, "beta") != nullptr,
-	      "and a line saying standing is in beta");
-	Check(std::strstr(items[3].help, "Beta") != nullptr,
-	      "the standing choice's help says so too");
+	Check(items[4].kind == ItemKind::Text &&
+	          std::strcmp(items[4].label, "You can switch modes later in the settings.") == 0,
+	      "the last line explains how to change modes");
+	Check(std::strcmp(items[3].help, "Stand up and play with motion controllers.") == 0,
+	      "the Full VR choice explains what to use");
 	Check(items[2].chosen && !items[3].chosen, "seated is marked as current while hands are off");
 	Check(menu.State().selected == 2, "the highlight starts on the seated choice");
 	Check(std::strcmp(categories[0], "Welcome") == 0, "rows carry the page title");

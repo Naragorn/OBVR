@@ -15,6 +15,25 @@
 start main-menu
 ini Hands Enabled=1
 ini Onboarding StartGuide=1
+ini Onboarding ShowAtStart=0
+ini Debug LayerDump=1
+ini Hands StowForward=0.45
+ini Hands StowUp=-0.30
+ini Hands StowRight=0
+expect Native menus: first start - Inventory practice
+expect Inventory practice: Let go of both grips
+expect Inventory practice: Pull your hands apart
+expect Inventory practice: Bring your hands back together
+expect Inventory practice: Inventory closed
+expect Practice page: pulling visible
+expect Practice page: retry hidden
+expect Practice page: practice_open visible 100%
+expect Practice page: practice_closing visible
+expect Practice page: practice_closed hidden
+reject Practice page: unavailable
+expect Native menus: first start - Which is your sword hand?
+reject Tablet: the scroll sends the menu key
+reject a UI update command failed
 ini Render MainMenuDome=1
 ini Hands Dismemberment=1
 
@@ -53,6 +72,39 @@ wait 1.5
 mark stow_spot
 action menu-primary
 wait 1.5
+mark practice
+left rot 0 0 0
+right rot 0 0 0
+left pos -0.06 -0.30 -0.45
+right pos 0.06 -0.30 -0.45
+wait 1
+left grip 1
+right grip 1
+wait 1
+mark pulling
+left grip 0
+wait 1
+mark retry
+right grip 0
+wait 1
+left grip 1
+right grip 1
+wait 0.7
+left pos -0.3 -0.30 -0.45
+right pos 0.3 -0.30 -0.45
+wait 1.5
+mark practice_open
+left pos -0.115 -0.30 -0.45
+right pos 0.115 -0.30 -0.45
+wait 0.6
+mark practice_closing
+left pos -0.06 -0.30 -0.45
+right pos 0.06 -0.30 -0.45
+wait 0.4
+mark practice_closed
+left grip 0
+right grip 0
+wait 2
 mark which_hand
 action menu-primary
 wait 1.5

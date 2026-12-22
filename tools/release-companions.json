@@ -11,7 +11,7 @@
     "every key of it present in its section, or the archive is refused.",
     "Since 0.3.0 (Nadi 2026-12-13: 'neuestes' of each, Engine Crash Fixes added, Frame Fixes 1.1): every DLL is the one both of Nadi's games run, which is each repository's newest build; staged with its INI, licence and README in OBVR/artifacts/companions/<name>/ (untracked), because WaterAA's and the Loading Crash Fix's played DLLs exist outside their Linux repositories only."
   ],
-  "obng_sha256": "9ad066d13b4beb70b758d6142ceb50c870edd94549568d80dbff0e18de8bfc56",
+  "obng_sha256": "75457489b06cf933f537aab0b4f0765647473f6bbbfd833a11e8cc364967e9e3",
   "companions": [
     {
       "name": "FoliageAA",

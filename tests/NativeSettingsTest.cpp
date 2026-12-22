@@ -4,6 +4,7 @@
 #include <initializer_list>
 #include <string>
 #include "ui/FirstStart.h"
+#include "ui/PracticeMessage.h"
 #include "ui/GuideRevision.h"
 #include "ui/NativeControlsCard.h"
 #include "ui/NativeHandAdjust.h"
@@ -398,7 +399,8 @@ void TestFirstStart() {
  Check(FirstStartNext(FirstStartPage::Mode)==FirstStartPage::Measure &&
        FirstStartNext(FirstStartPage::Measure)==FirstStartPage::Places &&
        FirstStartNext(FirstStartPage::Places)==FirstStartPage::Stow &&
-       FirstStartNext(FirstStartPage::Stow)==FirstStartPage::WhichHand &&
+       FirstStartNext(FirstStartPage::Stow)==FirstStartPage::Practice &&
+       FirstStartNext(FirstStartPage::Practice)==FirstStartPage::WhichHand &&
        FirstStartNext(FirstStartPage::Seated)==FirstStartPage::Done &&
        FirstStartNext(FirstStartPage::WhichHand)==FirstStartPage::RunBy &&
        FirstStartNext(FirstStartPage::RunBy)==FirstStartPage::Controls &&
@@ -436,6 +438,38 @@ void TestFirstStart() {
  // The stow spot after the weapon places (Nadi, 2026-11-13): the same kind
  // of page - Look down, the gold ring on the body, a grip moves it - with
  // Done and Reset; Reset puts it back and stays, no Skip.
+ using Page=FirstStartPage;
+ for (Page page : {Page::Mode,Page::Places,Page::Stow,Page::Practice,Page::Seated,Page::WhichHand,Page::RunBy,Page::Tutorial}) {
+  for (bool full : {false,true}) {
+   const char* words=FirstStartTextFor(page,nullptr,full).message;
+   char lines[6][80]{};
+   Check(GuideLines(words,lines),"two complete guide sections");
+   if (page==Page::Practice) {
+    Check(std::strstr(lines[4],"Comfort") && std::strstr(lines[4],"Traditional inventory") &&
+          std::strstr(lines[5],"gesture"),"practice explains how to turn the gesture off");
+   }
+  }
+ }
+ char invalid[6][80]{};
+ Check(!GuideLines("missing",invalid) && !GuideLines("1\n2\n3\n4\n5\n6\n7",invalid) &&
+       !GuideLines("1\n2\n\n4\n5\n6",invalid) && !GuideLines("12345678901234567890123456789012345678901234567890123456789012345678901234567890\n2\n3\n4\n5\n6",invalid),
+       "refuse missing, extra, empty or oversized lines");
+ using Step=obvr::vr::PracticeStep;
+ char command[1024];
+ for (Step step : {Step::Ready,Step::Retry,Step::Pull,Step::Open,Step::Done}) {
+  const auto words=PracticeMessage(step);
+  Check(NativeTextCommand("user1",words.action,command,sizeof(command)) &&
+        NativeTextCommand("user7",words.heading,command,sizeof(command)) &&
+        NativeTextCommand("user8",words.hint,command,sizeof(command)),"all three practice lines reach the menu");
+  Check(!std::strchr(words.action,'\n') && !std::strchr(words.hint,'\n'),"one line per instruction");
+
+ }
+ Check(ChooseFirstStart(FirstStartPage::Practice,kAdjustHandsPrimary)==FirstStartChoice::Next &&
+       ChooseFirstStart(FirstStartPage::Practice,kAdjustHandsSecondary)==FirstStartChoice::None &&
+       ChooseFirstStart(FirstStartPage::Practice,kAdjustHandsReset)==FirstStartChoice::None &&
+       FirstStartPlacingOf(FirstStartPage::Practice)==FirstStartPlacing::None &&
+       std::strcmp(FirstStartTextFor(FirstStartPage::Practice).primary,"Skip")==0,
+       "practice has a single skip button and never moves the ring");
  Check(ChooseFirstStart(FirstStartPage::Stow,kAdjustHandsPrimary)==FirstStartChoice::PlacesKeep &&
        ChooseFirstStart(FirstStartPage::Stow,kAdjustHandsReset)==FirstStartChoice::PlacesReset &&
        ChooseFirstStart(FirstStartPage::Stow,kAdjustHandsSecondary)==FirstStartChoice::None &&
@@ -450,9 +484,9 @@ void TestFirstStart() {
         std::strstr(stow.message,"Grab the ring")!=nullptr && std::strstr(stow.message,"inventory")!=nullptr &&
         !std::strstr(stow.message,"pack"),
         "the inventory ring: Look down, the ring, what it is for, grab to move; Done and Reset");
-  Check(std::strncmp(obvr::ui::kStowWindowMessage,stow.message,std::strlen(stow.message))==0 &&
+  Check(std::strstr(obvr::ui::kStowWindowMessage,"Grab the ring") && std::strstr(obvr::ui::kStowWindowMessage,"pull them apart") &&
         std::strstr(obvr::ui::kStowWindowMessage,"Done keeps it there")!=nullptr,
-        "the inventory ring's window from the settings: the guide page's words, then what Done does");
+        "the inventory ring's window from the settings: move, pull and keep the ring");
   Check(FirstStartWindow(FirstStartPage::Stow)!=nullptr &&
         std::strcmp(FirstStartWindow(FirstStartPage::Stow),FirstStartWindow(FirstStartPage::Places))==0,
         "the stow spot: on the adjust-hands window");
@@ -553,8 +587,8 @@ void TestFirstStart() {
         "Vanilla VR: Insert for the settings and Delete for the recenter, no sticks");
   Check(std::strstr(readyFull.message,"VR in the main menu runs this guide again.")!=nullptr &&
         std::strstr(readyVanilla.message,"VR in the main menu runs this guide again.")!=nullptr &&
-        std::strstr(readyFull.message,"That's it, you're good to go.")==readyFull.message &&
-        std::strstr(readyVanilla.message,"That's it, you're good to go.")==readyVanilla.message,
+        std::strstr(readyFull.message,"Settings")==readyFull.message &&
+        std::strstr(readyVanilla.message,"Settings")==readyVanilla.message,
         "both begin the same and say how the guide comes again");
   Check(std::strstr(readyFull.message,"Hit New")==nullptr && std::strstr(readyVanilla.message,"Hit New")==nullptr,
         "neither tells the player to hit New (taken out, Nadi 2026-11-16)");
@@ -627,8 +661,8 @@ void TestFirstStart() {
  const FirstStartText hand=FirstStartTextFor(FirstStartPage::WhichHand);
   Check(std::strstr(hand.title,"sword hand")!=nullptr && std::strcmp(hand.primary,"Right")==0 &&
        std::strcmp(hand.secondary,"Left")==0 && !hand.resetShown &&
-       std::strcmp(hand.message,"Pick the hand you fight with.")==0,
-       "which hand: Right and Left, no Skip, one sentence (2026-11-15)");
+       std::strstr(hand.message,"sword") && std::strstr(hand.message,"shield"),
+       "which hand: Right and Left, no Skip, explains both hands");
  Check(std::strcmp(FirstStartTextFor(FirstStartPage::WhichHand,"measured").title,hand.title)==0,"a measurement changes only its own page");
  Check(FirstStartWindow(FirstStartPage::Measure)!=nullptr &&
        std::strcmp(FirstStartWindow(FirstStartPage::Measure),FirstStartWindow(FirstStartPage::WhichHand))==0 &&
@@ -696,8 +730,8 @@ void TestGuideRevision() {
   p=end+1;
  }
  if(!rest.empty()) { same=false; std::printf("    offered, not pinned: %s\n",rest.c_str()); }
- Check(same && kGuideRevision==4,
-       "the guide's rows are the ones pinned at revision 4 - a change raises kGuideRevision and pins them anew");
+ Check(same && kGuideRevision==6,
+       "the guide's rows are the ones pinned at revision 6 - a change raises kGuideRevision and pins them anew");
 }
 
 void TestRidingView() {

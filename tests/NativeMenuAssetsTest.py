@@ -40,6 +40,8 @@ for txt in controls.iter('text'):
 print('Controls card: IDs 9600-9602, five lines, sixteen drawings with their DDS, steady colours verified')
 assert sorted(int(x.text) for x in onboarding.iter('id'))==[9101,9102]
 assert onboarding.find('.//text[@name="title"]/string').text.strip()=='Welcome to Cyrodiil'
+motion = onboarding.find('.//rect[@name="motion"]/text[@name="description"]/string')
+assert motion.text.strip() == 'Play with your hands.', 'Full VR describes how to play in one line'
 assert 'Decide later' not in (base/'generic/OBVR_Onboarding.xml').read_text()
 expected=[9201,9202,9203,9204,9205,9299]+list(range(9300,9321))
 assert sorted(int(x.text) for x in settings.iter('id'))==sorted(expected)
@@ -136,15 +138,29 @@ assert logo is not None and logo.findtext('filename').strip()=='Menus\\OBVR\\log
 assert logo.findtext('alpha').strip()=='0', 'the mark starts hidden'
 assert int(logo.findtext('x'))+int(logo.findtext('width'))//2==360, 'in the window\'s middle (720 wide)'
 assert int(logo.findtext('y'))+int(logo.findtext('height'))<=345, 'above the buttons'
-# The welcome page laid out round the middle: user5 moves the title, the first button and its label to the
-# centre and the second button out of the window; 0 leaves them where every other page has them.
+# The welcome page laid out round the middle: user5 moves the first button and its label to the
+# centre over the disabled second button; 0 leaves them where every other page has them.
 assert adjust.findtext('user5').strip()=='0'
+assert adjust.findtext('user6', '').strip()=='0', 'guide sections start hidden'
+for index, trait in enumerate(['user7','user1','user8','user9','user10','user11']):
+    tile=adjust.find(f'.//text[@name="guide{index}"]')
+    assert tile is not None, f'missing guide line {index}'
+    assert tile.find('string/copy').get('trait')==trait
+    assert tile.find('alpha/copy').get('trait')=='user6'
+    assert tile.find('x/sub').get('trait')=='width'
+    assert int(tile.findtext('font'))==(1 if index in (0,3) else 3)
+for root in [adjust,controls,onboarding,settings]:
+    assert root.find('.//text[@name="title"]/x/sub').get('trait')=='width'
 def _ops(tile):
     return [(e.tag,(e.text or '').strip(),e.attrib.get('trait')) for e in tile]
-assert _ops(adjust.find('.//text[@name="title"]/x'))==[('copy','720',None),('sub','','width'),('div','2',None),('sub','36',None),('mul','','user5'),('add','36',None)]
+assert _ops(adjust.find('.//text[@name="title"]/x'))==[('copy','720',None),('sub','','width'),('div','2',None)]
 assert _ops(adjust.find('.//rect[@name="primary"]/x'))==[('copy','224',None),('mul','','user5'),('add','36',None)]
-assert _ops(adjust.find('.//rect[@name="primary"]/text[@name="label"]/x'))==[('copy','200',None),('sub','','width'),('div','2',None),('sub','12',None),('mul','','user5'),('add','12',None)]
-assert adjust.findtext('.//rect[@name="secondary"]/x').strip()=='260', 'the second button stays inside the window'
+assert _ops(adjust.find('.//rect[@name="primary"]/text[@name="label"]/x'))==[('copy','200',None),('sub','','width'),('div','2',None)]
+assert adjust.findtext('user12','').strip()=='0', 'standalone windows keep three columns'
+assert _ops(adjust.find('.//rect[@name="secondary"]/x'))==[('copy','224',None),('mul','','user12'),('add','260',None)]
+for name in ['classic','motion']:
+    assert onboarding.find(f'.//rect[@name="{name}"]/text[@name="detail"]/string') is not None
+
 assert (ROOT/'assets/textures/Menus/OBVR/logo.dds').read_bytes()[:4]==b'DDS '
 narrow=adjust.find('.//text[@name="messagenarrow"]')
 assert narrow is not None and narrow.find('string/copy').attrib=={'src':'OBVRAdjustHands','trait':'user1'}
@@ -168,7 +184,7 @@ print('Adjust-hands XML: buttons 9501-9503, closing ID 9500, words bound to user
 CHAR=12.5
 runtime={('OBVR_Settings.xml','close'):['Close','Continue'],('OBVR_Settings.xml','back'):['Back'],
          ('OBVR_Controls.xml','primary'):['Next','Start over'],('OBVR_Controls.xml','secondary'):['Close'],
-         ('OBVR_AdjustHands.xml','primary'):['Next','Right','Keep','Start','Keep seated'],
+         ('OBVR_AdjustHands.xml','primary'):['Next','Right','Keep','Start','Keep seated','Skip'],
          ('OBVR_AdjustHands.xml','secondary'):['Skip','Left','Try again','Later','Cancel',"I'm seated",'Back'],
          ('OBVR_AdjustHands.xml','reset'):['Skip','Reset']}
 for path in sorted((base/'generic').glob('OBVR_*.xml')):

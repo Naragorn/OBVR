@@ -22,7 +22,8 @@
 //
 // Revision 1 is the guide of beta 9 and before (no GuideRevision written); 3 adds reins or stick on a horse
 // to the comfort page (2026-12-09); 4 moves it to a riding page of its own after the combat page, with the
-// saddle's bob (2026-12-11).
+// saddle's bob (2026-12-11). Revision 5 adds inventory practice after placing the ring.
+// Revision 6 brings the guide back for players who practiced before they could see the page.
 //
 // Pure, covered by native_settings_test.
 
@@ -30,7 +31,7 @@
 
 namespace obvr::ui {
 
-inline constexpr UInt32 kGuideRevision = 4;
+inline constexpr UInt32 kGuideRevision = 6;
 
 // Whether the guide comes back for a player whose OBVR.ini names `seen`
 // (0: none written yet) - and so whether `current` is to be written there.
