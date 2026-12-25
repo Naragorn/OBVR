@@ -1,0 +1,181 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: One GPU machine per Claude session for the Oblivion harness, deleted when the session ends.
+Parameters:
+  BucketName: {Type: String, Description: "Your private S3 bucket (same region). Game files go under oblivion/games/"}
+  AlarmEmail: {Type: String, Description: "Address for the budget alarm"}
+  MonthlyBudgetUSD: {Type: Number, Default: 40}
+  InstanceType: {Type: String, Default: g4dn.xlarge, AllowedValues: [g4dn.xlarge, g4dn.2xlarge, g6.xlarge, g5.xlarge]}
+  MaxMachines: {Type: Number, Default: 10, MinValue: 1, MaxValue: 10, Description: "Machines at once; the xlarge types need 4 vCPUs of quota each"}
+  MaxHours: {Type: Number, Default: 4, MinValue: 1, MaxValue: 12}
+  IdleMinutes: {Type: Number, Default: 20, MinValue: 10, MaxValue: 120}
+  BaseImage: {Type: "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>", Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id}
+Resources:
+  MachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: "sts:AssumeRole"}]}
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"]
+      Policies:
+        - PolicyName: files
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "s3:GetObject", Resource: [!Sub "arn:${AWS::Partition}:s3:::${BucketName}/oblivion/games/*", !Sub "arn:${AWS::Partition}:s3:::${BucketName}/oblivion/sessions/*"]}
+              - {Effect: Allow, Action: "s3:PutObject", Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}/oblivion/sessions/*"}
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}", Condition: {StringLike: {"s3:prefix": "oblivion/*"}}}
+  MachineProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: {Roles: [!Ref MachineRole]}
+  NoInbound:
+    Type: AWS::EC2::SecurityGroup
+    Properties: {GroupDescription: "Harness machines: nothing comes in"}
+  Machine:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref BaseImage
+        InstanceType: !Ref InstanceType
+        IamInstanceProfile: {Arn: !GetAtt MachineProfile.Arn}
+        SecurityGroupIds: [!GetAtt NoInbound.GroupId]
+        InstanceInitiatedShutdownBehavior: terminate
+        MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+        BlockDeviceMappings:
+          - {DeviceName: /dev/sda1, Ebs: {VolumeSize: 60, VolumeType: gp3, Throughput: 250, Encrypted: true, DeleteOnTermination: true}}
+        UserData:
+          Fn::Base64: !Sub |
+            #cloud-boothook
+            #!/bin/bash
+            # Last safety net: the machine deletes itself even if the Lambda fails.
+            systemd-run --on-active=${MaxHours}h --unit=harness-deadline /sbin/shutdown -h now || true
+  ControlRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: "sts:AssumeRole"}]}
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: control
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: ["ec2:DescribeInstances", "ec2:DescribeImages", "ssm:ListCommands"], Resource: "*"}
+              - {Effect: Allow, Action: "ec2:RunInstances", Resource: "*", Condition: {ArnLikeIfExists: {"ec2:LaunchTemplate": !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:launch-template/${Machine}"}}}
+              - {Effect: Allow, Action: "ec2:CreateTags", Resource: "*", Condition: {StringEquals: {"ec2:CreateAction": [RunInstances, CreateImage]}}}
+              - {Effect: Allow, Action: ["ec2:CreateTags", "ec2:TerminateInstances"], Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*", Condition: {StringEquals: {"aws:ResourceTag/Project": !Ref "AWS::StackName"}}}
+              - {Effect: Allow, Action: "ec2:CreateImage", Resource: "*"}
+              - {Effect: Allow, Action: "iam:PassRole", Resource: !GetAtt MachineRole.Arn}
+  Control:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.13
+      Handler: index.handler
+      Timeout: 60
+      MemorySize: 256
+      Role: !GetAtt ControlRole.Arn
+      Environment:
+        Variables: {PROJECT: !Ref "AWS::StackName", TEMPLATE: !Ref Machine, MAX_HOURS: !Ref MaxHours, IDLE_MINUTES: !Ref IdleMinutes, MAX_MACHINES: !Ref MaxMachines}
+      Code:
+        ZipFile: |
+          import boto3, os, re, time
+          E = os.environ
+          ec2, ssm = boto3.client("ec2"), boto3.client("ssm")
+          P = E["PROJECT"]
+          MINE = {"Name": "tag:Project", "Values": [P]}
+
+          def machines(session=None):
+              f = [MINE, {"Name": "instance-state-name", "Values": ["pending", "running", "stopping", "stopped"]}]
+              if session:
+                  f.append({"Name": "tag:Session", "Values": [session]})
+              pages = ec2.get_paginator("describe_instances").paginate(Filters=f)
+              return [i for p in pages for r in p["Reservations"] for i in r["Instances"]]
+
+          def tags(i):
+              return {t["Key"]: t["Value"] for t in i.get("Tags", [])}
+
+          def commands(iid, key, value):
+              return bool(ssm.list_commands(InstanceId=iid, Filters=[{"key": key, "value": value}])["Commands"])
+
+          def in_use(iid, since):
+              """A command runs now (then the idle clock restarts), or one was sent since."""
+              if any(commands(iid, "Status", s) for s in ("Pending", "InProgress")):
+                  ec2.create_tags(Resources=[iid], Tags=[{"Key": "LastUsed", "Value": str(int(time.time()))}])
+                  return True
+              return commands(iid, "InvokedAfter", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since)))
+
+          def reap():
+              now, gone = time.time(), []
+              idle = int(E["IDLE_MINUTES"]) * 60
+              for i in machines():
+                  born = i["LaunchTime"].timestamp()
+                  quiet = now - max(born, int(tags(i).get("LastUsed", 0))) > idle
+                  if now - born > int(E["MAX_HOURS"]) * 3600 or (not in_use(i["InstanceId"], now - idle) and quiet):
+                      gone.append(i["InstanceId"])
+              if gone:
+                  ec2.terminate_instances(InstanceIds=gone)
+              return {"terminated": gone}
+
+          def start(s, base):
+              have = machines(s)
+              if have:
+                  return {"instance": have[0]["InstanceId"], "state": have[0]["State"]["Name"]}
+              if len(machines()) >= int(E["MAX_MACHINES"]):
+                  return {"error": "machine limit reached"}
+              a = {}
+              im = ec2.describe_images(Owners=["self"], Filters=[MINE, {"Name": "state", "Values": ["available"]}])["Images"]
+              if im and not base:
+                  a["ImageId"] = max(im, key=lambda x: x["CreationDate"])["ImageId"]
+              t = [{"Key": k, "Value": v} for k, v in (("Project", P), ("Session", s), ("Name", f"{P}-{s}"))]
+              i = ec2.run_instances(MinCount=1, MaxCount=1, LaunchTemplate={"LaunchTemplateId": E["TEMPLATE"], "Version": "$Latest"},
+                                    TagSpecifications=[{"ResourceType": r, "Tags": t} for r in ("instance", "volume")], **a)["Instances"][0]
+              return {"instance": i["InstanceId"], "image": i["ImageId"], "state": "pending"}
+
+          def handler(q, context):
+              if q.get("source") == "aws.events":
+                  return reap()
+              a, s = q.get("action"), str(q.get("session", ""))
+              if a == "list":
+                  return [{"session": tags(i).get("Session"), "instance": i["InstanceId"], "state": i["State"]["Name"]} for i in machines()]
+              if not re.fullmatch(r"[A-Za-z0-9_-]{4,64}", s):
+                  return {"error": "bad session"}
+              if a == "start":
+                  return start(s, q.get("base"))
+              ids = [i["InstanceId"] for i in machines(s)]
+              if not ids:
+                  return {"error": "no machine for this session"}
+              if a == "stop":
+                  ec2.terminate_instances(InstanceIds=ids)
+                  return {"terminated": ids}
+              if a == "image":
+                  t = [{"ResourceType": r, "Tags": [{"Key": "Project", "Value": P}]} for r in ("image", "snapshot")]
+                  return {"image": ec2.create_image(InstanceId=ids[0], Name=f"{P}-{int(time.time())}", TagSpecifications=t)["ImageId"]}
+              return {"error": "unknown action"}
+  ClaudeUser:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: harness
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "lambda:InvokeFunction", Resource: !GetAtt Control.Arn}
+              - {Effect: Allow, Action: "ssm:SendCommand", Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*", Condition: {StringEquals: {"ssm:resourceTag/Project": !Ref "AWS::StackName"}}}
+              - {Effect: Allow, Action: "ssm:SendCommand", Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}::document/AWS-RunShellScript"}
+              - {Effect: Allow, Action: ["ssm:GetCommandInvocation", "ssm:ListCommands", "ssm:ListCommandInvocations", "ssm:DescribeInstanceInformation"], Resource: "*"}
+              - {Effect: Allow, Action: "s3:GetObject", Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}/oblivion/*"}
+              - {Effect: Allow, Action: "s3:PutObject", Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}/oblivion/sessions/*"}
+              - {Effect: Allow, Action: "s3:ListBucket", Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}", Condition: {StringLike: {"s3:prefix": "oblivion/*"}}}
+  Reaper:
+    Type: AWS::Events::Rule
+    Properties: {ScheduleExpression: "rate(5 minutes)", Targets: [{Id: reap, Arn: !GetAtt Control.Arn}]}
+  ReaperPermission:
+    Type: AWS::Lambda::Permission
+    Properties: {FunctionName: !Ref Control, Action: "lambda:InvokeFunction", Principal: events.amazonaws.com, SourceArn: !GetAtt Reaper.Arn}
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget: {BudgetType: COST, TimeUnit: MONTHLY, BudgetLimit: {Amount: !Ref MonthlyBudgetUSD, Unit: USD}}
+      NotificationsWithSubscribers:
+        - {Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50}, Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]}
+        - {Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 90}, Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]}
+Outputs:
+  LambdaName: {Value: !Ref Control}
+  ClaudeUserName: {Value: !Ref ClaudeUser, Description: "Create an access key for this user in IAM; enter it in the Claude environment, never in the chat"}
