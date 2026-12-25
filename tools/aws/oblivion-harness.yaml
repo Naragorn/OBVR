@@ -26,9 +26,36 @@ Resources:
   MachineProfile:
     Type: AWS::IAM::InstanceProfile
     Properties: {Roles: [!Ref MachineRole]}
+  Network:
+    Type: AWS::EC2::VPC
+    Properties: {CidrBlock: 10.77.0.0/16, EnableDnsSupport: true, EnableDnsHostnames: true, Tags: [{Key: Name, Value: !Ref "AWS::StackName"}]}
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Network, InternetGatewayId: !Ref Gateway}
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Network}
+  OutboundRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties: {RouteTableId: !Ref Routes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Gateway}
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Network, CidrBlock: 10.77.0.0/24, AvailabilityZone: !Select [0, !GetAZs ""], MapPublicIpOnLaunch: true}
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Network, CidrBlock: 10.77.1.0/24, AvailabilityZone: !Select [1, !GetAZs ""], MapPublicIpOnLaunch: true}
+  SubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref SubnetA, RouteTableId: !Ref Routes}
+  SubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref SubnetB, RouteTableId: !Ref Routes}
   NoInbound:
     Type: AWS::EC2::SecurityGroup
-    Properties: {GroupDescription: "Harness machines: nothing comes in"}
+    Properties: {GroupDescription: "Harness machines: nothing comes in", VpcId: !Ref Network}
   Machine:
     Type: AWS::EC2::LaunchTemplate
     Properties:
@@ -72,10 +99,11 @@ Resources:
       MemorySize: 256
       Role: !GetAtt ControlRole.Arn
       Environment:
-        Variables: {PROJECT: !Ref "AWS::StackName", TEMPLATE: !Ref Machine, MAX_HOURS: !Ref MaxHours, IDLE_MINUTES: !Ref IdleMinutes, MAX_MACHINES: !Ref MaxMachines}
+        Variables: {PROJECT: !Ref "AWS::StackName", TEMPLATE: !Ref Machine, SUBNETS: !Sub "${SubnetA},${SubnetB}", MAX_HOURS: !Ref MaxHours, IDLE_MINUTES: !Ref IdleMinutes, MAX_MACHINES: !Ref MaxMachines}
       Code:
         ZipFile: |
           import boto3, os, re, time
+          from botocore.exceptions import ClientError
           E = os.environ
           ec2, ssm = boto3.client("ec2"), boto3.client("ssm")
           P = E["PROJECT"]
@@ -124,8 +152,16 @@ Resources:
               if im and not base:
                   a["ImageId"] = max(im, key=lambda x: x["CreationDate"])["ImageId"]
               t = [{"Key": k, "Value": v} for k, v in (("Project", P), ("Session", s), ("Name", f"{P}-{s}"))]
-              i = ec2.run_instances(MinCount=1, MaxCount=1, LaunchTemplate={"LaunchTemplateId": E["TEMPLATE"], "Version": "$Latest"},
-                                    TagSpecifications=[{"ResourceType": r, "Tags": t} for r in ("instance", "volume")], **a)["Instances"][0]
+              for n in E["SUBNETS"].split(","):
+                  try:
+                      i = ec2.run_instances(MinCount=1, MaxCount=1, SubnetId=n, LaunchTemplate={"LaunchTemplateId": E["TEMPLATE"], "Version": "$Latest"},
+                                            TagSpecifications=[{"ResourceType": r, "Tags": t} for r in ("instance", "volume")], **a)["Instances"][0]
+                      break
+                  except ClientError as e:  # this zone has none of these machines: try the next
+                      if e.response["Error"]["Code"] not in ("InsufficientInstanceCapacity", "Unsupported"):
+                          raise
+              else:
+                  return {"error": "no machine of this type free in any zone, try again later"}
               return {"instance": i["InstanceId"], "image": i["ImageId"], "state": "pending"}
 
           def handler(q, context):
