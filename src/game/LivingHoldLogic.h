@@ -108,11 +108,12 @@ inline LimbGainSet HoldGainsFor(BodyPart part, const SkeletonBones& b) {
 // The bones a touch softens. The head is not among them: the head tracking
 // turns a head back within frames (Chasm's playtests 2 to 6), so the head
 // gives by the prototype's spring, written after it.
-inline LimbGainSet TouchGainsFor(BodyPart part, const SkeletonBones& b) {
+inline LimbGainSet TouchGainsFor(BodyPart part, const SkeletonBones& b, bool fighting = false) {
 	LimbGainSet s;
 	const int arm = ArmOf(part);
 	const int leg = LegOf(part);
-	if (arm >= 0) {
+	// Keep the attack and block animation in charge of the weapon, even on a chest hit.
+	if (arm >= 0 && !fighting) {
 		s.Add(b.upperArm[arm], kTouchLooseHeir, kTouchLooseVelocity);
 		s.Add(b.forearm[arm], kTouchLooseHeir, kTouchLooseVelocity);
 		s.Add(b.hand[arm], kTouchLooseHeir, kTouchLooseVelocity);
@@ -123,7 +124,7 @@ inline LimbGainSet TouchGainsFor(BodyPart part, const SkeletonBones& b) {
 	} else if (part == BodyPart::Torso) {
 		s.Add(b.spine1, kTouchFirmHeir, kTouchFirmVelocity);
 		s.Add(b.spine2, kTouchFirmHeir, kTouchFirmVelocity);
-		for (int side = 0; side < 2; ++side) {
+		for (int side = 0; !fighting && side < 2; ++side) {
 			s.Add(b.upperArm[side], kTouchLooseHeir, kTouchLooseVelocity);
 			s.Add(b.forearm[side], kTouchLooseHeir, kTouchLooseVelocity);
 		}
