@@ -6,7 +6,7 @@ Play the original **The Elder Scrolls IV: Oblivion** in VR. Real 3D, head
 tracking, and your menus in the headset. (Not for the Remastered edition.)
 
 - **Download:** [Releases](https://github.com/Naragorn/OBVR/releases). The newest one is at the top.
-- **Status:** 0.3.0.
+- **Status:** 0.3.1.
 - **How you play it:** your choice. Sitting down with mouse and keyboard or a
   gamepad, or standing with motion controllers ("Full VR"). The first start asks.
 
