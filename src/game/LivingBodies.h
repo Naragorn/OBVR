@@ -21,7 +21,8 @@ inline constexpr UInt32 kLivingBodiesMost = 6;
 SkeletonBones BladeSkeletonBones();
 
 // Checks the force-add function's first bytes once; false (and nothing
-// done) when they differ.
+// done) when they differ. The first time they are right, the engine's release
+// of a weapon body goes through OBVR too (game/WeaponBodyRelease.h).
 bool VerifyLivingBodies();
 
 // `actor` (its skeleton `root`) given these gains: its bodies counted into
