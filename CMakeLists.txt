@@ -305,6 +305,7 @@ add_library(OBVR SHARED
 	src/game/BoneMirrorRead.cpp
 	src/game/TakeItem.cpp
 	src/game/WeaponDrawSpeed.cpp
+	src/game/WeaponBodyRelease.cpp
 	src/game/WeaponHang.cpp
 	src/game/FlameTrace.cpp
 	src/game/BowDrawSound.cpp

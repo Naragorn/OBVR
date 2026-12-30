@@ -1,0 +1,337 @@
+# Nobody left hanging in the air by the weapon hand (docs/verification/hanging-corpses.md).
+# Fort Cedrian has water, and only a cell with water shows it: the engine's water listener holds a
+# reference to every body in the Havok world. Six archers one after another: an Iron Longsword
+# (00000C0C) drawn, touched by the open left hand (OBVR counts their bodies into the world), the
+# sword taken off and the archer killed 0.25 s later. The touch does not land on each of them; one
+# is enough. Without the fix the weapon body stays in the air and the hand hangs from it (4 of 15
+# corpses on 2026-12-30); the line expected below is the fix taking it out.
+ini Hands Enabled=1
+ini Hands Yield=0
+ini Hands LivingPhysics=1
+ini Hands OffHandGrabs=0
+ini Hands Shove=0
+ini Hands PushPeople=0
+ini Render MonitorMenusOnly=0
+console-at ready tgm
+console-at ready coc FortCedrian01
+console-at foe1 player.placeatme 0000B508 1 60 0
+console-at set1 {actor}.setav health 1000
+console-at set1 {actor}.additem 00000C0C 1
+console-at set1 {actor}.equipitem 00000C0C
+console-at set1 {actor}.startcombat player
+console-at near1 player.moveto {actor} 0 48 0
+console-at out1 {actor}.unequipitem 00000C0C
+console-at kill1 {actor}.kill
+console-at gone1 {actor}.disable
+console-at foe2 player.placeatme 0000B508 1 60 0
+console-at set2 {actor}.setav health 1000
+console-at set2 {actor}.additem 00000C0C 1
+console-at set2 {actor}.equipitem 00000C0C
+console-at set2 {actor}.startcombat player
+console-at near2 player.moveto {actor} 0 48 0
+console-at out2 {actor}.unequipitem 00000C0C
+console-at kill2 {actor}.kill
+console-at gone2 {actor}.disable
+console-at foe3 player.placeatme 0000B508 1 60 0
+console-at set3 {actor}.setav health 1000
+console-at set3 {actor}.additem 00000C0C 1
+console-at set3 {actor}.equipitem 00000C0C
+console-at set3 {actor}.startcombat player
+console-at near3 player.moveto {actor} 0 48 0
+console-at out3 {actor}.unequipitem 00000C0C
+console-at kill3 {actor}.kill
+console-at gone3 {actor}.disable
+console-at foe4 player.placeatme 0000B508 1 60 0
+console-at set4 {actor}.setav health 1000
+console-at set4 {actor}.additem 00000C0C 1
+console-at set4 {actor}.equipitem 00000C0C
+console-at set4 {actor}.startcombat player
+console-at near4 player.moveto {actor} 0 48 0
+console-at out4 {actor}.unequipitem 00000C0C
+console-at kill4 {actor}.kill
+console-at gone4 {actor}.disable
+console-at foe5 player.placeatme 0000B508 1 60 0
+console-at set5 {actor}.setav health 1000
+console-at set5 {actor}.additem 00000C0C 1
+console-at set5 {actor}.equipitem 00000C0C
+console-at set5 {actor}.startcombat player
+console-at near5 player.moveto {actor} 0 48 0
+console-at out5 {actor}.unequipitem 00000C0C
+console-at kill5 {actor}.kill
+console-at gone5 {actor}.disable
+console-at foe6 player.placeatme 0000B508 1 60 0
+console-at set6 {actor}.setav health 1000
+console-at set6 {actor}.additem 00000C0C 1
+console-at set6 {actor}.equipitem 00000C0C
+console-at set6 {actor}.startcombat player
+console-at near6 player.moveto {actor} 0 48 0
+console-at out6 {actor}.unequipitem 00000C0C
+console-at kill6 {actor}.kill
+console-at gone6 {actor}.disable
+
+expect HandScript: finished
+expect touched - the bodies into the world
+expect Weapon body: let go of while in the world - taken out first
+reject Weapon body: the release at
+reject CRASH
+
+wait 8
+right pos 0.30 -0.75 -0.25
+left pos -0.20 -0.45 -0.25
+wait 0.5
+mark ready
+wait 9
+mark foe1
+wait 1
+mark set1
+wait 2.6
+mark near1
+wait 0.3
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+left pos -0.04 -0.36 -0.70
+wait 0.07
+left pos -0.12 -0.36 -0.75
+wait 0.07
+left pos -0.10 -0.36 -0.80
+wait 0.07
+left pos -0.08 -0.36 -0.85
+wait 0.07
+left pos -0.06 -0.36 -0.90
+wait 0.07
+left pos -0.04 -0.36 -0.95
+wait 0.07
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+mark out1
+wait 0.25
+mark kill1
+wait 0.1
+left pos -0.20 -0.45 -0.25
+wait 3.8
+mark gone1
+wait 0.4
+mark foe2
+wait 1
+mark set2
+wait 2.6
+mark near2
+wait 0.3
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+left pos -0.04 -0.36 -0.70
+wait 0.07
+left pos -0.12 -0.36 -0.75
+wait 0.07
+left pos -0.10 -0.36 -0.80
+wait 0.07
+left pos -0.08 -0.36 -0.85
+wait 0.07
+left pos -0.06 -0.36 -0.90
+wait 0.07
+left pos -0.04 -0.36 -0.95
+wait 0.07
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+mark out2
+wait 0.25
+mark kill2
+wait 0.1
+left pos -0.20 -0.45 -0.25
+wait 3.8
+mark gone2
+wait 0.4
+mark foe3
+wait 1
+mark set3
+wait 2.6
+mark near3
+wait 0.3
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+left pos -0.04 -0.36 -0.70
+wait 0.07
+left pos -0.12 -0.36 -0.75
+wait 0.07
+left pos -0.10 -0.36 -0.80
+wait 0.07
+left pos -0.08 -0.36 -0.85
+wait 0.07
+left pos -0.06 -0.36 -0.90
+wait 0.07
+left pos -0.04 -0.36 -0.95
+wait 0.07
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+mark out3
+wait 0.25
+mark kill3
+wait 0.1
+left pos -0.20 -0.45 -0.25
+wait 3.8
+mark gone3
+wait 0.4
+mark foe4
+wait 1
+mark set4
+wait 2.6
+mark near4
+wait 0.3
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+left pos -0.04 -0.36 -0.70
+wait 0.07
+left pos -0.12 -0.36 -0.75
+wait 0.07
+left pos -0.10 -0.36 -0.80
+wait 0.07
+left pos -0.08 -0.36 -0.85
+wait 0.07
+left pos -0.06 -0.36 -0.90
+wait 0.07
+left pos -0.04 -0.36 -0.95
+wait 0.07
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+mark out4
+wait 0.25
+mark kill4
+wait 0.1
+left pos -0.20 -0.45 -0.25
+wait 3.8
+mark gone4
+wait 0.4
+mark foe5
+wait 1
+mark set5
+wait 2.6
+mark near5
+wait 0.3
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+left pos -0.04 -0.36 -0.70
+wait 0.07
+left pos -0.12 -0.36 -0.75
+wait 0.07
+left pos -0.10 -0.36 -0.80
+wait 0.07
+left pos -0.08 -0.36 -0.85
+wait 0.07
+left pos -0.06 -0.36 -0.90
+wait 0.07
+left pos -0.04 -0.36 -0.95
+wait 0.07
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+mark out5
+wait 0.25
+mark kill5
+wait 0.1
+left pos -0.20 -0.45 -0.25
+wait 3.8
+mark gone5
+wait 0.4
+mark foe6
+wait 1
+mark set6
+wait 2.6
+mark near6
+wait 0.3
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+left pos -0.04 -0.36 -0.70
+wait 0.07
+left pos -0.12 -0.36 -0.75
+wait 0.07
+left pos -0.10 -0.36 -0.80
+wait 0.07
+left pos -0.08 -0.36 -0.85
+wait 0.07
+left pos -0.06 -0.36 -0.90
+wait 0.07
+left pos -0.04 -0.36 -0.95
+wait 0.07
+left pos -0.12 -0.36 -0.50
+wait 0.07
+left pos -0.10 -0.36 -0.55
+wait 0.07
+left pos -0.08 -0.36 -0.60
+wait 0.07
+left pos -0.06 -0.36 -0.65
+wait 0.07
+mark out6
+wait 0.25
+mark kill6
+wait 0.1
+left pos -0.20 -0.45 -0.25
+wait 3.8
+mark gone6
+wait 0.4
+wait 1
+mark end

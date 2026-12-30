@@ -4057,6 +4057,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME living_hold COMMAND living_hold_test)
 
+# The weapon body let go of by the engine: when it leaves the Havok world
+# first, so no corpse hangs from it (game/WeaponBodyReleaseLogic.h).
+add_executable(weapon_body_release_test WeaponBodyReleaseTest.cpp)
+target_include_directories(weapon_body_release_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(weapon_body_release_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME weapon_body_release COMMAND weapon_body_release_test)
+
 # The empty-world watch's rule: a world that stops drawing with no menu up,
 # said once a stretch (render/EmptyWorldLogic.h).
 add_executable(empty_world_test EmptyWorldTest.cpp)

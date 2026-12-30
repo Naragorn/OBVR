@@ -9,6 +9,7 @@
 #include "game/GameTypes.h"
 #include "game/GrabPhysics.h"
 #include "game/Shove.h"
+#include "game/WeaponBodyRelease.h"
 
 namespace obvr::game {
 namespace {
@@ -213,6 +214,8 @@ bool VerifyLivingBodies() {
 		if (!Mem().verified) {
 			OBVR_LOG("Living bodies: the force-add function or the Havok lock is not the bytes read - the living stay "
 			         "animated only");
+		} else {
+			InstallWeaponBodyRelease();  // before the first weapon body is counted in: none left behind to hang from
 		}
 	}
 	return Mem().verified;
