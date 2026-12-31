@@ -1,0 +1,29 @@
+# OBVR's news over the main menu (game/NewsNotice.cpp, docs/news.md): the game's message box opens with the text and one OK,
+# OK closes it, and OBVR_News-test.ini keeps the number. The news are a file put beside OBVR.dll:
+#   printf 'OBVR news 1\nThis is a test.\n' > news-test.txt
+#   --plugin news-test.txt
+# For the second start put the slot's OBVR_News-test.ini back with another --plugin: no box then.
+start main-menu
+ini Hands Enabled=1
+ini Hands ReachOpens=0
+ini Render Enabled=0
+ini Render Stereo=none
+ini Render SinglePassStereo=0
+ini Onboarding ShowAtStart=0
+ini Updates CheckForUpdates=1
+ini Debug PretendNews=news-test.txt
+console-at ok ClickMenuButton "#4" 1001
+expect HandScript: finished
+expect News: number 1, the main menu will show it
+expect News: number 1 shown over the main menu
+expect News: number 1 closed
+reject COULD NOT WRITE
+reject CRASH:
+
+wait 14
+mark box
+wait 4
+mark ok
+wait 5
+mark closed
+wait 2

@@ -35,7 +35,10 @@ bool CheckBackend();
 // MenuQue's internal poll of the generic window's last button (-1 for none).
 bool Poll(int* button);
 
-// The generic menu's TileMenu in the game's tile menu array, null for none.
+// A menu's TileMenu in the game's tile menu array by its id (game/MenuType.h),
+// null for none.
+void* MenuRoot(UInt32 id);
+// The generic menu's.
 void* GenericRoot();
 // The id on top of the interface's menu stack, 0 for none.
 UInt32 TopMenu();

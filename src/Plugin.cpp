@@ -8,6 +8,7 @@
 #include "game/HandControls.h"
 #include "game/OsCursor.h"
 #include "game/NativeMenuPrototype.h"
+#include "game/NewsNotice.h"
 #include "game/VRMenuBridge.h"
 #include "game/PlayerBody.h"
 #include "game/QuickKeyPages.h"
@@ -132,6 +133,7 @@ __declspec(dllexport) bool OBSEPlugin_Load(const obvr::obse::Interface* obse) {
 	obvr::game::InstallOsCursorAnswer();
 	obvr::test::InstallWaterVRTest();
 	obvr::game::InstallNativeMenuPrototype(obse);
+	obvr::game::InstallNewsNotice(obse);
 	obvr::game::InstallQuickKeyPages(obse);
 	obvr::game::InstallConsoleLine(obse);
 	obvr::game::InstallSkillMessages(obse);

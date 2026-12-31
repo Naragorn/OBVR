@@ -80,15 +80,17 @@ bool CheckBackend() {
 
 bool Poll(int* button) { return Host().poll != nullptr && Host().poll(button); }
 
-void* GenericRoot() {
+void* MenuRoot(UInt32 id) {
 	const UInt16 count = *reinterpret_cast<const UInt16*>(addr::kTileMenuArrayCount);
 	const auto data = *reinterpret_cast<void***>(addr::kTileMenuArrayData);
-	const UInt32 index = kMenuIdGeneric - kMenuIdFirst;
+	const UInt32 index = id - kMenuIdFirst;
 	if (!Readable(data) || count <= index) {
 		return nullptr;
 	}
 	return data[index];
 }
+
+void* GenericRoot() { return MenuRoot(kMenuIdGeneric); }
 
 UInt32 TopMenu() {
 	void* manager = *reinterpret_cast<void**>(addr::kInterfaceManagerPointer);

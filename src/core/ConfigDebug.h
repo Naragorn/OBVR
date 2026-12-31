@@ -10,7 +10,7 @@ namespace obvr {
 struct Config;
 
 void ReadRecordStep(Config& config, const char* path);
-// The script clock's threshold (ScriptTimeTraceMs) and FlameTrace (game/FlameTrace.h).
+// The script clock's threshold (ScriptTimeTraceMs), FlameTrace (game/FlameTrace.h) and PretendNews (docs/news.md).
 void ReadDebugTracesStep(Config& config, const char* path);
 // [Render] LoadingStageLook: a word, sky or dark (stage/DomeLook.h).
 void ReadLoadingStageLookStep(Config& config, const char* path);

@@ -189,11 +189,10 @@ struct Config {
 	bool nativeOnboardingPrototype = true;
 
 	// [Updates] CheckForUpdates: ask GitHub once per start for the latest
-	// release and say so in the main menu when it is newer. Read at startup.
+	// release and the news (docs/news.md), for the main menu. Read at startup.
 	bool checkForUpdates = true;
-	// [Debug] ForceUpdateNotice: show the update notice with the running
-	// version - to see it without a newer release existing.
-	bool forceUpdateNotice = false;
+	bool forceUpdateNotice = false;  // [Debug] ForceUpdateNotice: the update notice with the running version
+	char pretendNews[128] = "";      // [Debug] PretendNews: a file beside OBVR.dll in the place of GitHub's news
 	// [SelfCheck] ShowPanel: the install self-check's panel in the main menu
 	// when it found something wrong (game/SelfCheck.h); 0 keeps the panel
 	// away, the log lines stay.

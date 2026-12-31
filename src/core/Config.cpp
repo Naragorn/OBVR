@@ -599,7 +599,7 @@ const obvr::config::IniKey kConfigKeys[] = {
 	OBVR_KEY(Bool, "Debug", "ScriptTimeTrace", scriptTimeTrace),
 	OBVR_KEY(Float, "Debug", "TorchTakeBackSeconds", torchTakeBackSeconds),
 	OBVR_KEY(Bool, "Debug", "DropTurnAsHeld", dropTurnAsHeld),
-	OBVR_STEP(ReadDebugTraces, "Debug", "ScriptTimeTraceMs FlameTrace TabletTrace HandLagTrace HandFitProbe LimbProbe PhysicsStepTimes WeaponSide NativeMenuTrace MirrorMouthTest AlchemyProbe AlchemyProbeIngredients AlchemyBenchPlace AlchemyBenchTrace AlchemyPredictCheck AlchemyPredictCases AlchemyCardTest AlchemyCardTrace"),
+	OBVR_STEP(ReadDebugTraces, "Debug", "ScriptTimeTraceMs FlameTrace TabletTrace HandLagTrace HandFitProbe LimbProbe PhysicsStepTimes WeaponSide NativeMenuTrace MirrorMouthTest AlchemyProbe AlchemyProbeIngredients AlchemyBenchPlace AlchemyBenchTrace AlchemyPredictCheck AlchemyPredictCases AlchemyCardTest AlchemyCardTrace PretendNews"),
 	OBVR_KEY(Bool, "Debug", "StreamCopyCheck", streamCopyCheck),
 	OBVR_KEY(Bool, "Debug", "StreamReuseCheck", streamReuseCheck),
 	OBVR_KEY(Bool, "Debug", "HudTileProbe", hudTileProbe),
