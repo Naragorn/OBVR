@@ -1,0 +1,38 @@
+# The game quits while OBVR still has a weapon at the hip and a charged spell in the hand in the scene (game/QuitRelease.h;
+# docs/verification/quit-crash.md). Before the fix the game crashed after it had closed, at
+# Oblivion.exe+33A5E8, when OBNG drew the model with Lighting30Shader - so run it with OBNG.dll
+# and OBNG's player INI beside OBVR.dll (--plugin). "ends": the game's own qqq, no kill.
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands ShowKeptWeapons=1
+ini Hands WeaponHold=0
+ini Hands SpellCharge=1
+ini Hands Fists=0
+ini Body Visible=1
+ends
+console player.additem 00000C0C 1
+console player.addspell 000A97DF
+console SetActiveSpell 000A97DF
+console-at settle CloseAllMenus
+console-at settle player.equipitem 00000C0C
+console-at charged qqq
+
+expect Kept on body: the left hip shows
+expect Spell orb: "SpecialIdle_Projectile" playing
+expect Quit: the main loop has ended
+reject CRASH:
+reject HandScript: WARNING
+
+wait 14
+mark settle
+wait 4
+left pos 0.02 -0.15 -0.35
+left rot 0 0 -90
+wait 1.5
+mark hung
+left trigger 1
+wait 2.5
+mark charged
+wait 10
+mark too-late

@@ -28,6 +28,9 @@ void WantSpellOrb(bool shown, float scale, bool full, bool prepare);
 // empty when it has none).
 void StepSpellOrb(const char* modelPath);
 
+// The copy let go, shown or hidden: the game quits (game/QuitRelease.h).
+void DropSpellOrb();
+
 // Whether `node` is the orb's copy (shown or hidden): what the hand's held-item read leaves out.
 bool IsSpellOrbNode(const NiAVObject* node);
 

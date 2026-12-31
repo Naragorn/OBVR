@@ -4116,6 +4116,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME weapon_body_release COMMAND weapon_body_release_test)
 
+# OBVR's models let go when the game quits: the call it goes in at, and that
+# what each holder is told means "nothing" (game/QuitReleaseLogic.h).
+add_executable(quit_release_test QuitReleaseTest.cpp ../src/core/AroundCall.cpp ../src/core/CodeWriter.cpp)
+target_include_directories(quit_release_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(quit_release_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME quit_release COMMAND quit_release_test)
+
 # The empty-world watch's rule: a world that stops drawing with no menu up,
 # said once a stretch (render/EmptyWorldLogic.h).
 add_executable(empty_world_test EmptyWorldTest.cpp)
