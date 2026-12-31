@@ -8,7 +8,7 @@ perhaps wait for OBNG 0.1.6 (`release-0.1.6`, still open) and ship it along. The
 | --- | --- | --- |
 | Corpses hanging by the weapon hand in places with water | `e5d4add5` | [hanging-corpses.md](verification/hanging-corpses.md) |
 | An enemy's weapon turning circles in a fight | the living-touch part of `e8714f68` | [enemy-weapon-turn.md on main](https://github.com/Naragorn/OBVR/blob/main/docs/verification/enemy-weapon-turn.md) |
-| The crash after Exit Game with OBNG (OBNG issue 4) | not yet | [quit-crash.md](verification/quit-crash.md) |
+| The crash after Exit Game with OBNG (OBNG issue 4) | `0657fb23` | [quit-crash.md](verification/quit-crash.md) |
 
 ## What else on main could go in
 
