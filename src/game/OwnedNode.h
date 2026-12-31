@@ -21,7 +21,8 @@ namespace obvr::game {
 // A copy of `source` and everything under it; nobody holds it yet.
 NiAVObject* CloneNode(const NiAVObject* source);
 
-// A reference of OBVR's own on `node`.
+// A reference of OBVR's own on `node`. Whoever holds one lets it go in game/QuitRelease.cpp too: the
+// game does not quit cleanly over a model still held.
 void HoldNode(NiAVObject* node);
 
 // A reference given back; the node destroyed when it was the last.

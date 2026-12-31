@@ -318,6 +318,7 @@ add_library(OBVR SHARED
 	src/game/BowVisual.cpp
 	src/game/KeptOnBody.cpp
 	src/game/OwnedNode.cpp
+	src/game/QuitRelease.cpp
 	src/game/ConsoleLine.cpp
 	src/game/SelfCheck.cpp
 	src/game/TeleportNoise.cpp

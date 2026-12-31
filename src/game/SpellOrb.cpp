@@ -115,6 +115,8 @@ void PrepareOrb(Orb& o, const char* modelPath) {
 
 }  // namespace
 
+void DropSpellOrb() { Drop(State(), FindFirstPersonNode(kHandBone)); }
+
 bool IsSpellOrbNode(const NiAVObject* node) { return node != nullptr && node == State().node; }
 
 const NiAVObject* DropSpellOrbUnder(const NiAVObject* root) {

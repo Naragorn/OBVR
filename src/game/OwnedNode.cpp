@@ -7,6 +7,7 @@
 #include "core/Memory.h"
 #include "game/DismemberLogic.h"
 #include "game/GameAddresses.h"
+#include "game/QuitRelease.h"
 
 namespace obvr::game {
 
@@ -15,7 +16,10 @@ NiAVObject* CloneNode(const NiAVObject* source) {
 	return reinterpret_cast<CloneFn>(addr::kNiObjectClone)(source);
 }
 
-void HoldNode(NiAVObject* node) { _InterlockedIncrement(reinterpret_cast<volatile long*>(&node->refCount)); }
+void HoldNode(NiAVObject* node) {
+	InstallQuitRelease();  // once: nothing held outlives the scene when the game quits
+	_InterlockedIncrement(reinterpret_cast<volatile long*>(&node->refCount));
+}
 
 void ReleaseNode(NiAVObject* node) {
 	if (_InterlockedDecrement(reinterpret_cast<volatile long*>(&node->refCount)) == 0) {

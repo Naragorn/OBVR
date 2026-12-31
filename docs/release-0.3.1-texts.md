@@ -1,6 +1,6 @@
 # OBVR 0.3.1
 
-Unpublished draft, 2026-12-30. Branch `release-0.3.1`, from the tag `v0.3.0`: 0.3.0 and two fixes,
+Unpublished draft, 2026-12-30. Branch `release-0.3.1`, from the tag `v0.3.0`: 0.3.0 and three fixes,
 nothing else from `main` yet. The five other plugins and both INIs stay as in 0.3.0. Nadi, 2026-12-30:
 perhaps wait for OBNG 0.1.6 (`release-0.1.6`, still open) and ship it along. The texts below still say 0.1.5.
 
@@ -8,6 +8,7 @@ perhaps wait for OBNG 0.1.6 (`release-0.1.6`, still open) and ship it along. The
 | --- | --- | --- |
 | Corpses hanging by the weapon hand in places with water | `e5d4add5` | [hanging-corpses.md](verification/hanging-corpses.md) |
 | An enemy's weapon turning circles in a fight | the living-touch part of `e8714f68` | [enemy-weapon-turn.md on main](https://github.com/Naragorn/OBVR/blob/main/docs/verification/enemy-weapon-turn.md) |
+| The crash after Exit Game with OBNG (OBNG issue 4) | not yet | [quit-crash.md](verification/quit-crash.md) |
 
 ## What else on main could go in
 
@@ -36,12 +37,18 @@ Linux build of this branch, OBVR.dll `eea6f7efdb3cae41`, with the release's OBNG
   full parries in the same build.
 - No package yet: the five other plugins are not on the Deck, they are in `OBVR-0.3.0.zip`.
 
+With the quit fix, 2026-12-31, OBVR.dll `6b7d9697f1078c22`: 403 of 405 unit tests pass, the same two need numpy. The
+three `quit-*` scenarios and `kept-on-body`, `spell-orb-fingers`, `bow-by-hand`, `reins-drawn` pass. The scenarios above
+were not repeated.
+
 ## GitHub release notes
 
-> **OBVR 0.3.1 fixes two bugs in Full VR fights.**
+> **OBVR 0.3.1 fixes two bugs in Full VR fights and a crash when you quit.**
 >
 > - Dead or knocked down enemies no longer hang in the air by their weapon hand. It happened in places with water.
 > - An enemy's weapon no longer spins in circles after you touch or block them.
+> - The game no longer crashes when you quit with a weapon at your hip, an arrow in your hand or on a horse. Your saves
+>   were never affected.
 >
 > **Updating from 0.3.0:** install `OBVR-0.3.1.zip` over the old version, in Mod Organizer 2 or in the
 > game's `Data` folder. Keep your own `OBVR.ini` and `OBVR_Controls.ini`, they have no new settings.
@@ -58,8 +65,8 @@ Linux build of this branch, OBVR.dll `eea6f7efdb3cae41`, with the release's OBNG
 > **OBVR 0.3.1 is out!**
 > https://github.com/Naragorn/OBVR/releases/tag/v0.3.1
 >
-> Two fixes for fights in Full VR: enemies no longer hang in the air by their hand when they die, and
-> their weapons no longer spin in circles. Install it over 0.3.0 and keep your own `OBVR.ini` and
+> Enemies no longer hang in the air by their hand when they die, their weapons no longer spin in circles,
+> and the game no longer crashes when you quit. Install it over 0.3.0 and keep your own `OBVR.ini` and
 > `OBVR_Controls.ini`.
 
 ## Nexus
@@ -70,6 +77,7 @@ Linux build of this branch, OBVR.dll `eea6f7efdb3cae41`, with the release's OBNG
 
 - Fixed dead or knocked down enemies hanging in the air by their weapon hand in places with water.
 - Fixed enemy weapons spinning in circles after a touch or a block.
+- Fixed a crash when quitting the game.
 
 **Main file description**
 

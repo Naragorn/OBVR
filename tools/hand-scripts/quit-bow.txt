@@ -1,0 +1,48 @@
+# The game quits while OBVR still has the arrow in the drawing hand in the scene (game/QuitRelease.h;
+# docs/verification/quit-crash.md). Before the fix the game crashed after it had closed, at
+# Oblivion.exe+33A5E8, when OBNG drew the model with Lighting30Shader - so run it with OBNG.dll
+# and OBNG's player INI beside OBVR.dll (--plugin). "ends": the game's own qqq, no kill.
+
+ini Hands Enabled=1
+ini Hands Holsters=1
+ini Hands BowByHand=1
+ends
+console-at settle CloseAllMenus
+console player.additem 00025231 1
+console player.equipitem 00025231
+console-at arrows player.additem 00017829 20
+console-at arrows_on player.equipitem 00017829
+console-at in_hand qqq
+
+expect Bow by hand: an arrow made for the hand from the quiver's
+expect Quit: the main loop has ended
+reject CRASH:
+reject HandScript: WARNING
+
+wait 14
+mark settle
+wait 1
+mark arrows
+wait 3
+mark arrows_on
+wait 6
+left pos -0.18 -0.15 0.12
+wait 0.3
+left grip 1
+wait 0.2
+left pos -0.25 -0.10 -0.70
+left rot 90 0 0
+wait 3
+head pitch -45
+wait 0.5
+mark bow_drawn
+right pos 0.15 -0.10 0.12
+wait 0.3
+right trigger 1
+wait 0.3
+mark arrow_taken
+right pos 0.12 -0.12 -0.55
+wait 0.5
+mark in_hand
+wait 10
+mark too-late
