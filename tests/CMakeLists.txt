@@ -1404,6 +1404,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME update_notice COMMAND update_notice_test)
 
+add_executable(news_notice_test
+	NewsNoticeTest.cpp
+)
+target_include_directories(news_notice_test PRIVATE ../src)
+if(NOT MSVC)
+	target_compile_options(news_notice_test PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME news_notice COMMAND news_notice_test)
+
 add_executable(self_check_test
 	SelfCheckTest.cpp
 )

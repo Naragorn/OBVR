@@ -5,6 +5,7 @@
 #include "core/UpdateNotice.h"
 #include "game/MenuType.h"
 #include "game/NativeMenuHost.h"
+#include "game/NewsNotice.h"
 #include "game/SelfCheck.h"
 #include "platform/UpdateFetch.h"
 #include "ui/NativeSettings.h"
@@ -51,7 +52,8 @@ bool StepUpdateNotice(UInt32 top, void* root, bool busy) {
 	static bool s_assetChecked = false, s_assetMissing = false;
 	char tag[32] = {};
 	const bool newer = platform::LatestReleaseTag(tag, sizeof(tag)) && update::IsNewerVersion(tag, OBVR_VERSION_STRING);
-	const bool known = (newer || GetConfig().forceUpdateNotice) && !s_assetMissing;
+	const bool known = (newer || GetConfig().forceUpdateNotice) && !s_assetMissing &&
+	                   (!GetConfig().checkForUpdates || UpdateNoticeMayOpen());
 	if (known && !s_assetChecked) {
 		s_assetChecked = true;
 		s_assetMissing = !native::AssetExists("Data\\Menus\\Generic\\OBVR_Update.xml");
@@ -73,6 +75,9 @@ bool StepUpdateNotice(UInt32 top, void* root, bool busy) {
 	const bool executed = native::Run("ShowGenericMenu \"OBVR_Update.xml\" 9401");
 	const bool texted = executed && native::GenericRoot() != nullptr && native::Text("user0", line);
 	OBVR_LOG("Native menus: update notice \"%s\" - open executed=%d text=%d", line, executed, texted);
+	if (executed) {
+		NoteUpdateNoticeShown();
+	}
 	return true;
 }
 

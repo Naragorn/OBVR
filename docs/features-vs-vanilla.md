@@ -133,7 +133,7 @@ The game has nothing like these.
 | Hints in play, ten of them (yield, draw, shield bash, parry, kick, stow, eat, potion belt, throw, door) | `[Onboarding] Hints` |
 | Settings menu in the headset (Insert) | `[SettingsMenu]` |
 | Self-check and doctor | `[SelfCheck]` |
-| Update check | `[Updates]` |
+| Update check, and [news](news.md) shown once in the main menu | `[Updates]` |
 | Performance ring; it saves slow stretches by itself | `[Performance] Ring`, `AutoSave*` |
 
 ## Rendering (technical, no gameplay)

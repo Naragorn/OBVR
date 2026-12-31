@@ -196,6 +196,7 @@ add_library(OBVR SHARED
 	src/game/NativeMenuPrototype.cpp
 	src/game/NativeMenuHost.cpp
 	src/game/NativeMenuNotices.cpp
+	src/game/NewsNotice.cpp
 	src/game/NativeMenuTrace.cpp
 	src/game/FirstStartSettings.cpp
 	src/camera/KeyboardShutLog.cpp

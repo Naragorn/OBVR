@@ -43,6 +43,7 @@ void ReadDebugTracesStep(Config& config, const char* path) {
 		config_read::ReadFloat("Debug", "ScriptTimeTraceMs", config.scriptTimeTraceMs, path));
 	config.flameTrace = config_read::ReadBool("Debug", "FlameTrace", config.flameTrace, path);
 	config.tabletTrace = config_read::ReadBool("Debug", "TabletTrace", config.tabletTrace, path);
+	config_read::ReadText("Debug", "PretendNews", config.pretendNews, sizeof(config.pretendNews), path);
 	config.handLagTraceFrames = config_read::ReadUInt("Debug", "HandLagTrace", config.handLagTraceFrames, path);
 	config.handFitProbeFrames = config_read::ReadUInt("Debug", "HandFitProbe", config.handFitProbeFrames, path);
 	config.limbProbe = config_read::ReadBool("Debug", "LimbProbe", config.limbProbe, path);

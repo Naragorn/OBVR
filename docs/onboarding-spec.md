@@ -25,6 +25,7 @@ Scope: what a player meets on the first start and in the first hour, in both mod
 | Vanilla tutorial messages | the engine's MessageMenu (0x3E9, src/game/MenuType.h:30); the prison intro's quest messages | Shown as the game writes them: "Press W", "Press E", the keyboard names. | **Gap, unverified in the game:** no code rewrites them for the controllers; I found none. Where the engine builds the key name for a message has not been researched. Titanfall 2 VR rewrites its prompts (UploadVR, 2026-10-06, named as the reason it "feels like a native VR game"). |
 | Failures | OBVR.log only | SteamVR not running, `openvr_api.dll` missing, MenuQue missing, Enhanced Camera loaded: the game runs flat or without menus, and the headset says nothing. | **Gap.** A native notice window exists (the update notice, `OBVR_Update.xml`, NativeMenuPrototype.cpp:521-548) and could carry these. |
 | Update notice | src/core/UpdateNotice.h, NativeMenuPrototype.cpp:521 | A native window in the main menu with the new version. | Built. |
+| News | src/core/NewsNotice.h, src/game/NewsNotice.cpp | The game's message box in the main menu, each text once, after the guide ([news.md](news.md)). | Built. |
 
 ### 1.3 What the public texts say
 

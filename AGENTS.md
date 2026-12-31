@@ -44,6 +44,10 @@
 - Start several runs at once from a bash script with `&` and `wait`; never wait with `pgrep -f` on the runner's name (it finds the waiting shell itself).
 - On Windows: `tools/hand-script-run.ps1 -NoSteamVR` (with `-Headset`, `-Hz`, `-Eye`, `-Ipd`) is written and has not run yet; there are no slots there.
 
+## News for the players
+
+- `docs/news.md` says how to tell every player something in the main menu without a release (from 0.3.1 on): `news.txt` on the branch `main`. Once pushed, all of them see it at their next start. It also says why another product's release here must never be marked as the latest.
+
 ## GitHub issues
 
 - Always check the GitHub issues as well (Nadi, 2026-12-09): at the start of work and before reporting a status, look for new issues and for changes on the ones being worked on - new comments, edits, a patch attached, closed or reopened (`gh issue list --state all`, `gh issue view <n> --comments`). Say what is new, and take a changed issue into the work before going on.
