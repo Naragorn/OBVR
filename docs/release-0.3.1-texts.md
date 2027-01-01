@@ -1,14 +1,16 @@
 # OBVR 0.3.1
 
-Unpublished draft, 2026-12-30. Branch `release-0.3.1`, from the tag `v0.3.0`: 0.3.0 and three fixes,
-nothing else from `main` yet. The five other plugins and both INIs stay as in 0.3.0. Nadi, 2026-12-30:
-perhaps wait for OBNG 0.1.6 (`release-0.1.6`, still open) and ship it along. The texts below still say 0.1.5.
+Unpublished draft, 2026-12-30. Branch `release-0.3.1`, from the tag `v0.3.0`: 0.3.0, three fixes and the news
+in the main menu, nothing else from `main` yet. The five other plugins and `OBVR_Controls.ini`
+stay as in 0.3.0, `OBVR.ini` gains a comment and a test key (`PretendNews`). Nadi, 2026-12-30: perhaps wait for OBNG 0.1.6
+(`release-0.1.6`, still open) and ship it along. The texts below still say 0.1.5.
 
 | Fix | On main | Record |
 | --- | --- | --- |
 | Corpses hanging by the weapon hand in places with water | `e5d4add5` | [hanging-corpses.md](verification/hanging-corpses.md) |
 | An enemy's weapon turning circles in a fight | the living-touch part of `e8714f68` | [enemy-weapon-turn.md on main](https://github.com/Naragorn/OBVR/blob/main/docs/verification/enemy-weapon-turn.md) |
 | The crash after Exit Game with OBNG (OBNG issue 4) | `0657fb23` | [quit-crash.md](verification/quit-crash.md) |
+| New: our news in the main menu, each shown once | `79488f59` | [news.md](news.md), the checks below |
 
 ## What else on main could go in
 
@@ -41,6 +43,13 @@ With the quit fix, 2026-12-31, OBVR.dll `6b7d9697f1078c22`: 403 of 405 unit test
 three `quit-*` scenarios and `kept-on-body`, `spell-orb-fingers`, `bow-by-hand`, `reins-drawn` pass. The scenarios above
 were not repeated.
 
+With the news, 2027-01-01, OBVR.dll `8b0a00a6ca65fd48`, main menu only, Linux harness, no headset; the same starts pass with
+`main`: 404 of 406 unit tests pass, the same two need numpy. `news-box` passes, its OK clicked with the laser. Also right:
+no box at the second start; an update first, the news at the start after it, then the update again; the welcome window
+before the news; OBNG's news and OBVR's one after the other; nothing asked with `CheckForUpdates=0`. A real `news.txt` on
+GitHub came up once and stayed away at the second start, in a test build that asks in the harness too. Not tried: Windows,
+a headset, the whole package.
+
 ## GitHub release notes
 
 > **OBVR 0.3.1 fixes two bugs in Full VR fights and a crash when you quit.**
@@ -49,6 +58,9 @@ were not repeated.
 > - An enemy's weapon no longer spins in circles after you touch or block them.
 > - The game no longer crashes when you quit with a weapon at your hip, an arrow in your hand or on a horse. Your saves
 >   were never affected.
+> - New: news about OBVR can now appear in the main menu, each only once. OBVR asks GitHub when the game starts and
+>   sends nothing about you or your game. To turn off news and update notices, set `CheckForUpdates=0` under `[Updates]`
+>   in `OBVR.ini`.
 >
 > **Updating from 0.3.0:** install `OBVR-0.3.1.zip` over the old version, in Mod Organizer 2 or in the
 > game's `Data` folder. Keep your own `OBVR.ini` and `OBVR_Controls.ini`, they have no new settings.
@@ -78,6 +90,7 @@ were not repeated.
 - Fixed dead or knocked down enemies hanging in the air by their weapon hand in places with water.
 - Fixed enemy weapons spinning in circles after a touch or a block.
 - Fixed a crash when quitting the game.
+- News about OBVR can now appear in the main menu, each only once.
 
 **Main file description**
 
