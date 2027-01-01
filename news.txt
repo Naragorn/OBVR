@@ -1,0 +1,4 @@
+OBVR news 1
+Hello from OBVR!
+
+This is only a test of our news box. You can close it with OK.
